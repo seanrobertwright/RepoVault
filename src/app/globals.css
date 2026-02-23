@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  /* Cyberpunk/Synthwave Neon Theme */
+  --background: #0a0a14;
+  --background-secondary: #12121f;
+  --background-card: #16162a;
+  --foreground: #e0e0ff;
+  --foreground-muted: #8888aa;
+
+  /* Neon accent colors */
+  --neon-pink: #ff2d95;
+  --neon-cyan: #00f0ff;
+  --neon-purple: #b44dff;
+  --neon-green: #39ff14;
+  --neon-orange: #ff6e27;
+  --neon-yellow: #f0ff00;
+
+  /* Glow variants */
+  --glow-pink: 0 0 20px rgba(255, 45, 149, 0.4);
+  --glow-cyan: 0 0 20px rgba(0, 240, 255, 0.4);
+  --glow-purple: 0 0 20px rgba(180, 77, 255, 0.4);
+
+  /* Borders */
+  --border-color: rgba(255, 45, 149, 0.2);
+  --border-hover: rgba(0, 240, 255, 0.5);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-background-card: var(--background-card);
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-neon-pink: var(--neon-pink);
+  --color-neon-cyan: var(--neon-cyan);
+  --color-neon-purple: var(--neon-purple);
+  --color-neon-green: var(--neon-green);
+  --color-neon-orange: var(--neon-orange);
+  --color-neon-yellow: var(--neon-yellow);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Neon glow utilities */
+.glow-pink { box-shadow: var(--glow-pink); }
+.glow-cyan { box-shadow: var(--glow-cyan); }
+.glow-purple { box-shadow: var(--glow-purple); }
+
+.text-glow-pink { text-shadow: 0 0 10px rgba(255, 45, 149, 0.6); }
+.text-glow-cyan { text-shadow: 0 0 10px rgba(0, 240, 255, 0.6); }
+.text-glow-purple { text-shadow: 0 0 10px rgba(180, 77, 255, 0.6); }
+
+/* Neon border hover effect */
+.neon-border {
+  border: 1px solid var(--border-color);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.neon-border:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--glow-cyan);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 45, 149, 0.3);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 45, 149, 0.5);
+}
