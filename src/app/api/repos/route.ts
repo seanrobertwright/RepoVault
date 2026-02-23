@@ -1,0 +1,85 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+// GET /api/repos — list repos with search/filter params
+export async function GET(request: NextRequest) {
+  // TODO: auth check — get session and extract userId
+  // const session = await auth();
+  // if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // const userId = session.user.id;
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const search = searchParams.get("search") || "";
+    const language = searchParams.get("language") || "";
+    const source = searchParams.get("source") || "";
+    const tagId = searchParams.get("tagId") || "";
+    const collectionId = searchParams.get("collectionId") || "";
+    const page = parseInt(searchParams.get("page") || "1", 10);
+    const limit = parseInt(searchParams.get("limit") || "30", 10);
+    const skip = (page - 1) * limit;
+
+    // Build where clause
+    const where: Record<string, unknown> = {
+      // TODO: add userId filter once auth is integrated
+      // userId,
+    };
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search } },
+        { fullName: { contains: search } },
+        { description: { contains: search } },
+        { owner: { contains: search } },
+      ];
+    }
+
+    if (language) {
+      where.language = language;
+    }
+
+    if (source) {
+      where.source = source;
+    }
+
+    if (tagId) {
+      where.repoTags = {
+        some: { tagId },
+      };
+    }
+
+    if (collectionId) {
+      where.repoCollections = {
+        some: { collectionId },
+      };
+    }
+
+    const [repos, total] = await Promise.all([
+      prisma.repo.findMany({
+        where,
+        include: {
+          repoTags: { include: { tag: true } },
+          repoCollections: { include: { collection: true } },
+        },
+        orderBy: { stargazersCount: "desc" },
+        skip,
+        take: limit,
+      }),
+      prisma.repo.count({ where }),
+    ]);
+
+    return NextResponse.json({
+      repos,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    });
+  } catch (error) {
+    console.error("GET /api/repos error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}

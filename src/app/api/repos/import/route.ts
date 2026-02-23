@@ -1,0 +1,119 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import type { SessionWithToken } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { fetchStarredRepos, fetchForkedRepos } from "@/lib/github";
+import type { NormalizedRepo } from "@/lib/github";
+
+export async function POST() {
+  const session = (await auth()) as SessionWithToken | null;
+
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!session.accessToken) {
+    return NextResponse.json(
+      { error: "No GitHub access token found. Please re-authenticate." },
+      { status: 401 }
+    );
+  }
+
+  try {
+    // Fetch starred and forked repos in parallel
+    const [starred, forked] = await Promise.all([
+      fetchStarredRepos(session.accessToken),
+      fetchForkedRepos(session.accessToken),
+    ]);
+
+    // Deduplicate: a forked repo might also be starred
+    const repoMap = new Map<number, NormalizedRepo & { source: string }>();
+
+    for (const repo of starred) {
+      repoMap.set(repo.githubId, { ...repo, source: "star" });
+    }
+
+    for (const repo of forked) {
+      if (repoMap.has(repo.githubId)) {
+        // Already present from stars — keep as star but mark it's also a fork
+        continue;
+      }
+      repoMap.set(repo.githubId, { ...repo, source: "fork" });
+    }
+
+    const allRepos = Array.from(repoMap.values());
+
+    // Upsert each repo into the database
+    let imported = 0;
+    let updated = 0;
+
+    for (const repo of allRepos) {
+      const existing = await prisma.repo.findUnique({
+        where: { githubId: repo.githubId },
+        select: { id: true },
+      });
+
+      await prisma.repo.upsert({
+        where: { githubId: repo.githubId },
+        create: {
+          githubId: repo.githubId,
+          fullName: repo.fullName,
+          name: repo.name,
+          owner: repo.owner,
+          description: repo.description,
+          url: repo.url,
+          homepage: repo.homepage,
+          language: repo.language,
+          stargazersCount: repo.stargazersCount,
+          forksCount: repo.forksCount,
+          openIssuesCount: repo.openIssuesCount,
+          isArchived: repo.isArchived,
+          isFork: repo.isFork,
+          source: repo.source,
+          lastActivityAt: repo.lastActivityAt,
+          userId: session.user.id,
+        },
+        update: {
+          fullName: repo.fullName,
+          name: repo.name,
+          owner: repo.owner,
+          description: repo.description,
+          url: repo.url,
+          homepage: repo.homepage,
+          language: repo.language,
+          stargazersCount: repo.stargazersCount,
+          forksCount: repo.forksCount,
+          openIssuesCount: repo.openIssuesCount,
+          isArchived: repo.isArchived,
+          isFork: repo.isFork,
+          lastActivityAt: repo.lastActivityAt,
+        },
+      });
+
+      if (existing) {
+        updated++;
+      } else {
+        imported++;
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      imported,
+      updated,
+      total: allRepos.length,
+      starred: starred.length,
+      forked: forked.length,
+    });
+  } catch (error) {
+    console.error("Failed to import repos:", error);
+
+    const message =
+      error instanceof Error ? error.message : "Unknown error occurred";
+
+    return NextResponse.json(
+      { error: "Failed to import repositories", details: message },
+      { status: 500 }
+    );
+  }
+}
