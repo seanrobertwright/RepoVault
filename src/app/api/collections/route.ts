@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import { SessionWithToken } from "@/lib/auth";
 
 // GET /api/collections — list all collections for the user
 export async function GET(_request: NextRequest) {
-  // TODO: auth check — get session and extract userId
-  // const session = await auth();
-  // if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // const userId = session.user.id;
+  const session = (await auth()) as SessionWithToken;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   try {
     const collections = await prisma.collection.findMany({
-      // TODO: filter by userId once auth is integrated
-      // where: { userId },
+      where: { userId: session.user.id },
       include: {
         _count: {
           select: { repoCollections: true },
@@ -38,31 +39,91 @@ export async function GET(_request: NextRequest) {
 
 // POST /api/collections — create a new collection
 export async function POST(request: NextRequest) {
-  // TODO: auth check
+  const session = (await auth()) as SessionWithToken;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
-    const { name, description, icon, color, userId } = body;
+    const { name, description, icon, color } = body;
 
-    if (!name || !userId) {
+    if (!name) {
       return NextResponse.json(
-        { error: "name and userId are required" },
+        { error: "name is required" },
         { status: 400 }
       );
     }
 
+    const existingCol = await prisma.collection.findFirst({
+      where: {
+        userId: session.user.id,
+        name: { equals: name.trim() }
+      }
+    });
+
+    if (existingCol) {
+      return NextResponse.json({ error: "Collection already exists" }, { status: 400 });
+    }
+
     const collection = await prisma.collection.create({
       data: {
-        name,
+        name: name.trim(),
         description: description || null,
         icon: icon || null,
         color: color || "#00ffff",
-        userId,
+        userId: session.user.id,
       },
     });
 
     return NextResponse.json(collection, { status: 201 });
   } catch (error) {
     console.error("POST /api/collections error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE /api/collections — delete a collection by id
+export async function DELETE(request: NextRequest) {
+  const session = (await auth()) as SessionWithToken;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const colId = searchParams.get("id");
+
+    if (!colId) {
+      return NextResponse.json(
+        { error: "id query param is required" },
+        { status: 400 }
+      );
+    }
+
+    const col = await prisma.collection.findUnique({
+      where: { id: colId },
+      select: { userId: true }
+    });
+
+    if (!col) {
+      return NextResponse.json({ error: "Collection not found" }, { status: 404 });
+    }
+
+    if (col.userId !== session.user.id) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    await prisma.collection.delete({
+      where: { id: colId },
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("DELETE /api/collections error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

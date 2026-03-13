@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Star, GitFork, Clock, Tag, Package } from "lucide-react";
+import { RepoThumbnail } from "@/components/repos/repo-thumbnail";
 
 /** Language color mapping for common languages */
 const languageColors: Record<string, string> = {
@@ -53,6 +55,8 @@ export interface RepoCardData {
 }
 
 export function RepoCard({ repo }: { repo: RepoCardData }) {
+  const [isHovered, setIsHovered] = useState(false);
+
   const langColor = repo.language
     ? languageColors[repo.language] || "#8888aa"
     : null;
@@ -66,31 +70,39 @@ export function RepoCard({ repo }: { repo: RepoCardData }) {
     : null;
 
   return (
-    <Link href={`/repos/${repo.id}`} className="block group">
-      <div className="h-full bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5 transition-all duration-300 hover:border-[#00f0ff]/50 hover:shadow-[0_0_20px_rgba(0,240,255,0.4)] flex flex-col gap-3">
+    <Link 
+      href={`/repos/${repo.id}`} 
+      className="block group relative overflow-hidden rounded-xl h-full"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      {/* Dynamic README Thumbnail Background */}
+      <RepoThumbnail repoId={repo.id} isHovered={isHovered} />
+
+      <div className="relative z-10 h-full bg-[#16162a]/90 backdrop-blur-sm border border-[#ff2d95]/20 rounded-xl p-5 transition-all duration-300 group-hover:border-[#00f0ff]/50 group-hover:shadow-[0_0_20px_rgba(0,240,255,0.2)] flex flex-col gap-3 group-hover:bg-transparent">
         {/* Header: name + source */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-[#e0e0ff] font-semibold text-base truncate group-hover:text-[#00f0ff] transition-colors">
+            <h3 className="text-[#e0e0ff] font-semibold text-base truncate group-hover:text-[#00f0ff] transition-colors drop-shadow-md">
               {repo.name}
             </h3>
-            <p className="text-xs text-[#8888aa] truncate">{repo.owner}</p>
+            <p className="text-xs text-[#8888aa] truncate group-hover:text-[#e0e0ff]/80 font-medium">{repo.owner}</p>
           </div>
           <div
-            className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md text-xs"
+            className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md text-xs backdrop-blur-md"
             style={{
               backgroundColor: `${sourceInfo.color}15`,
               color: sourceInfo.color,
             }}
             title={sourceInfo.label}
           >
-            <SourceIcon className="w-3 h-3" />
-            <span className="hidden sm:inline">{sourceInfo.label}</span>
+            <SourceIcon className="w-3 h-3 drop-shadow-sm" />
+            <span className="hidden sm:inline font-medium drop-shadow-sm">{sourceInfo.label}</span>
           </div>
         </div>
 
         {/* Description */}
-        <p className="text-sm text-[#8888aa] line-clamp-2 flex-1">
+        <p className="text-sm text-[#8888aa] group-hover:text-[#e0e0ff]/90 line-clamp-2 flex-1 drop-shadow-sm transition-colors">
           {repo.description || "No description"}
         </p>
 
@@ -100,7 +112,7 @@ export function RepoCard({ repo }: { repo: RepoCardData }) {
             {repo.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag.id}
-                className="text-xs px-2 py-0.5 rounded-full border"
+                className="text-xs px-2 py-0.5 rounded-full border backdrop-blur-md font-medium"
                 style={{
                   borderColor: `${tag.color}40`,
                   color: tag.color,
@@ -111,7 +123,7 @@ export function RepoCard({ repo }: { repo: RepoCardData }) {
               </span>
             ))}
             {repo.tags.length > 3 && (
-              <span className="text-xs text-[#8888aa] px-1">
+              <span className="text-xs text-[#8888aa] px-1 group-hover:text-[#e0e0ff]/70 font-medium">
                 +{repo.tags.length - 3}
               </span>
             )}
@@ -119,41 +131,41 @@ export function RepoCard({ repo }: { repo: RepoCardData }) {
         )}
 
         {/* Footer: stats */}
-        <div className="flex items-center gap-4 pt-2 border-t border-[#ff2d95]/10 text-xs text-[#8888aa]">
+        <div className="flex items-center gap-4 pt-2 border-t border-[#ff2d95]/10 group-hover:border-[#00f0ff]/30 text-xs text-[#8888aa] group-hover:text-[#e0e0ff]/80 transition-colors font-medium">
           {/* Language */}
           {repo.language && (
             <div className="flex items-center gap-1.5">
               <span
-                className="w-2.5 h-2.5 rounded-full shrink-0"
+                className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
                 style={{ backgroundColor: langColor || "#8888aa" }}
               />
-              <span>{repo.language}</span>
+              <span className="drop-shadow-sm">{repo.language}</span>
             </div>
           )}
 
           {/* Stars */}
           <div className="flex items-center gap-1">
             <Star className="w-3.5 h-3.5 text-[#ff2d95]" />
-            <span>{formatCount(repo.stargazersCount)}</span>
+            <span className="drop-shadow-sm">{formatCount(repo.stargazersCount)}</span>
           </div>
 
           {/* Forks */}
           <div className="flex items-center gap-1">
             <GitFork className="w-3.5 h-3.5 text-[#b44dff]" />
-            <span>{formatCount(repo.forksCount)}</span>
+            <span className="drop-shadow-sm">{formatCount(repo.forksCount)}</span>
           </div>
 
           {/* Latest release */}
           {repo.latestRelease && (
             <div className="flex items-center gap-1 ml-auto">
               <Package className="w-3.5 h-3.5 text-[#39ff14]" />
-              <span className="text-[#39ff14]">{repo.latestRelease}</span>
+              <span className="text-[#39ff14] drop-shadow-sm">{repo.latestRelease}</span>
             </div>
           )}
 
           {/* Last activity */}
           {timeAgo && !repo.latestRelease && (
-            <div className="flex items-center gap-1 ml-auto">
+            <div className="flex items-center gap-1 ml-auto drop-shadow-sm">
               <Clock className="w-3.5 h-3.5" />
               <span>{timeAgo}</span>
             </div>

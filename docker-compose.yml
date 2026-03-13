@@ -1,0 +1,35 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    ports:
+      - "6809:6809"
+    environment:
+      - DATABASE_URL=file:/app/data/dev.db
+      - NEXTAUTH_URL=http://localhost:6809
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - GITHUB_ID=${GITHUB_ID}
+      - GITHUB_SECRET=${GITHUB_SECRET}
+    volumes:
+      - db_data:/app/data
+    depends_on:
+      - agent
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    ports:
+      - "8008:8008"
+      - "7681:7681"
+    volumes:
+      - ./python-agent:/app
+      - claude_data:/root
+      - db_data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+
+volumes:
+  db_data:
+  claude_data:

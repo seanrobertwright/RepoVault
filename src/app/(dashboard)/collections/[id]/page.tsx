@@ -1,87 +1,67 @@
-"use client";
-
-import { use } from "react";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, FolderOpen } from "lucide-react";
 import { RepoGrid } from "@/components/dashboard/repo-grid";
-import type { RepoCardData } from "@/components/dashboard/repo-card";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
-// Mock data for collection detail
-const MOCK_COLLECTION = {
-  id: "c1",
-  name: "Frontend Frameworks",
-  description: "React, Vue, Svelte, and other UI frameworks worth tracking.",
-  icon: "🎨",
-  color: "#00f0ff",
-};
-
-const MOCK_REPOS_IN_COLLECTION: RepoCardData[] = [
-  {
-    id: "1",
-    name: "next.js",
-    owner: "vercel",
-    fullName: "vercel/next.js",
-    description:
-      "The React Framework for the Web. Build full-stack applications with the power of React.",
-    language: "TypeScript",
-    stargazersCount: 128000,
-    forksCount: 27400,
-    source: "star",
-    lastActivityAt: new Date(Date.now() - 86400000).toISOString(),
-    latestRelease: "v15.2.0",
-    url: "https://github.com/vercel/next.js",
-    tags: [
-      { id: "t1", name: "framework", color: "#00f0ff" },
-      { id: "t2", name: "react", color: "#ff2d95" },
-    ],
-  },
-  {
-    id: "7",
-    name: "shadcn-ui",
-    owner: "shadcn-ui",
-    fullName: "shadcn-ui/ui",
-    description:
-      "Beautifully designed components built with Radix UI and Tailwind CSS.",
-    language: "TypeScript",
-    stargazersCount: 78400,
-    forksCount: 4890,
-    source: "star",
-    lastActivityAt: new Date(Date.now() - 518400000).toISOString(),
-    latestRelease: null,
-    url: "https://github.com/shadcn-ui/ui",
-    tags: [
-      { id: "t8", name: "ui", color: "#b44dff" },
-      { id: "t2", name: "react", color: "#ff2d95" },
-    ],
-  },
-  {
-    id: "4",
-    name: "tailwindcss",
-    owner: "tailwindlabs",
-    fullName: "tailwindlabs/tailwindcss",
-    description:
-      "A utility-first CSS framework for rapid UI development with composable classes.",
-    language: "CSS",
-    stargazersCount: 84500,
-    forksCount: 4280,
-    source: "star",
-    lastActivityAt: new Date(Date.now() - 345600000).toISOString(),
-    latestRelease: "v4.0.0",
-    url: "https://github.com/tailwindlabs/tailwindcss",
-    tags: [{ id: "t5", name: "css", color: "#ff6e27" }],
-  },
-];
-
-export default function CollectionDetailPage({
+export default async function CollectionDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = use(params);
+  const session = await auth();
+  if (!session?.user?.id) {
+    return notFound();
+  }
 
-  // In production this would fetch from the API using the id
-  const collection = MOCK_COLLECTION;
-  const repos = MOCK_REPOS_IN_COLLECTION;
+  const { id } = await params;
+
+  // Fetch from Prisma ORM
+  const collection = await prisma.collection.findUnique({
+    where: { 
+      id,
+      userId: session.user.id
+    },
+    include: {
+      repoCollections: {
+        include: {
+          repo: {
+            include: {
+              repoTags: {
+                include: { tag: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!collection) {
+    return notFound();
+  }
+
+  // Transform to RepoCardData format
+  const repos = collection.repoCollections.map(({ repo }) => ({
+    id: repo.id,
+    name: repo.name,
+    owner: repo.owner,
+    fullName: repo.fullName,
+    description: repo.description,
+    language: repo.language,
+    stargazersCount: repo.stargazersCount,
+    forksCount: repo.forksCount,
+    source: repo.source as "star" | "fork",
+    lastActivityAt: repo.lastActivityAt ? repo.lastActivityAt.toISOString() : null,
+    latestRelease: repo.latestRelease,
+    url: repo.url,
+    tags: repo.repoTags.map(({ tag }) => ({
+      id: tag.id,
+      name: tag.name,
+      color: tag.color,
+    })),
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -140,7 +120,21 @@ export default function CollectionDetailPage({
       </div>
 
       {/* Repos */}
-      <RepoGrid repos={repos} />
+      {repos.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center bg-[#16162a] border border-[#ff2d95]/20 rounded-xl">
+          <div className="w-16 h-16 mb-4 rounded-full bg-[#1e1e36] flex items-center justify-center text-2xl">
+            📭
+          </div>
+          <h3 className="text-[#e0e0ff] font-semibold text-lg mb-1">
+            Empty Collection
+          </h3>
+          <p className="text-[#8888aa] text-sm max-w-xs">
+            You haven't added any repositories to this collection yet. Head over to a repository to add it to a collection!
+          </p>
+        </div>
+      ) : (
+        <RepoGrid repos={repos} />
+      )}
     </div>
   );
 }

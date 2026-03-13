@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import { SessionWithToken } from "@/lib/auth";
 
 // POST /api/repos/[id]/tags — add a tag to a repo
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  // TODO: auth check
+  const session = (await auth()) as SessionWithToken;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id: repoId } = await params;
     const body = await request.json();
@@ -19,7 +25,7 @@ export async function POST(
       );
     }
 
-    // Check the repo and tag exist
+    // Check the repo and tag exist and belong to the user
     const [repo, tag] = await Promise.all([
       prisma.repo.findUnique({ where: { id: repoId } }),
       prisma.tag.findUnique({ where: { id: tagId } }),
@@ -29,8 +35,16 @@ export async function POST(
       return NextResponse.json({ error: "Repo not found" }, { status: 404 });
     }
 
+    if (repo.userId !== session.user.id) {
+       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     if (!tag) {
       return NextResponse.json({ error: "Tag not found" }, { status: 404 });
+    }
+
+    if (tag.userId !== session.user.id) {
+       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     // Create the relation (upsert-like: ignore if already exists)
@@ -58,7 +72,11 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  // TODO: auth check
+  const session = (await auth()) as SessionWithToken;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id: repoId } = await params;
     const { searchParams } = new URL(request.url);
@@ -71,6 +89,20 @@ export async function DELETE(
       );
     }
 
+    // Verify repo belongs to user
+    const repo = await prisma.repo.findUnique({
+      where: { id: repoId },
+      select: { userId: true }
+    });
+
+    if (!repo) {
+       return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+    }
+
+    if (repo.userId !== session.user.id) {
+       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     await prisma.repoTag.delete({
       where: {
         repoId_tagId: { repoId, tagId },
@@ -78,7 +110,11 @@ export async function DELETE(
     });
 
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch (error: any) {
+    if (error.code === 'P2025') {
+       return NextResponse.json({ success: true }); // already deleted
+    }
+
     console.error("DELETE /api/repos/[id]/tags error:", error);
     return NextResponse.json(
       { error: "Internal server error" },

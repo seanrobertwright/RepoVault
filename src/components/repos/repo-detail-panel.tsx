@@ -12,8 +12,15 @@ import {
   Save,
 } from "lucide-react";
 import { TagManager } from "@/components/tags/tag-manager";
+import { CollectionManager } from "@/components/collections/collection-manager";
 
 interface RepoTag {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface RepoCollection {
   id: string;
   name: string;
   color: string;
@@ -39,56 +46,202 @@ interface RepoDetailData {
   latestReleaseAt: string | null;
   notes: string | null;
   tags: RepoTag[];
-  collections: { id: string; name: string; color: string }[];
+  collections: RepoCollection[];
 }
 
 interface RepoDetailPanelProps {
   repo: RepoDetailData;
   availableTags: RepoTag[];
+  availableCollections: RepoCollection[];
 }
 
-export function RepoDetailPanel({ repo, availableTags }: RepoDetailPanelProps) {
+export function RepoDetailPanel({ repo, availableTags, availableCollections }: RepoDetailPanelProps) {
   const [notes, setNotes] = useState(repo.notes ?? "");
   const [tags, setTags] = useState<RepoTag[]>(repo.tags);
+  const [collections, setCollections] = useState<RepoCollection[]>(repo.collections);
   const [saving, setSaving] = useState(false);
 
   const handleSaveNotes = useCallback(async () => {
     setSaving(true);
     try {
-      // TODO: call API to save notes
-      // await fetch(`/api/repos/${repo.id}`, {
-      //   method: "PATCH",
-      //   body: JSON.stringify({ notes }),
-      // });
-      // For now, simulate a save
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      const res = await fetch(`/api/repos/${repo.id}/notes`, {
+        method: "PATCH",
+        body: JSON.stringify({ notes }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to save notes");
+      }
+    } catch (error) {
+       console.error(error);
+       alert("Failed to save notes");
     } finally {
       setSaving(false);
     }
-  }, [notes]);
+  }, [repo.id, notes]);
 
-  const handleAddTag = useCallback((tagId: string) => {
+  const handleAddTag = useCallback(async (tagId: string) => {
     const tag = availableTags.find((t) => t.id === tagId);
-    if (tag) {
-      setTags((prev) => [...prev, tag]);
-      // TODO: POST /api/repos/${repo.id}/tags
+    if (!tag) return;
+    
+    // Optimsitic UI update
+    setTags((prev) => [...prev, tag]);
+    
+    try {
+      const res = await fetch(`/api/repos/${repo.id}/tags`, {
+        method: "POST",
+        body: JSON.stringify({ tagId }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to add tag");
+      }
+    } catch (e) {
+      console.error(e);
+      // Revert optimistic update
+      setTags((prev) => prev.filter((t) => t.id !== tagId));
+      alert("Failed to add tag.");
     }
-  }, [availableTags]);
+  }, [availableTags, repo.id]);
 
-  const handleRemoveTag = useCallback((tagId: string) => {
+  const handleRemoveTag = useCallback(async (tagId: string) => {
+    // Find the tag we are removing so we can restore it on error
+    const tagToRemove = tags.find(t => t.id === tagId);
+    if (!tagToRemove) return;
+
+    // Optimistic UI update
     setTags((prev) => prev.filter((t) => t.id !== tagId));
-    // TODO: DELETE /api/repos/${repo.id}/tags
-  }, []);
 
-  const handleCreateTag = useCallback((name: string, color: string) => {
-    const newTag: RepoTag = {
-      id: `t-${Date.now()}`,
-      name,
-      color,
-    };
-    setTags((prev) => [...prev, newTag]);
-    // TODO: POST /api/tags then POST /api/repos/${repo.id}/tags
-  }, []);
+    try {
+       const res = await fetch(`/api/repos/${repo.id}/tags?tagId=${tagId}`, {
+         method: "DELETE"
+       });
+       if (!res.ok) {
+         throw new Error("Failed to remove tag");
+       }
+    } catch (e) {
+       console.error(e);
+       // Revert optimistic update
+       setTags((prev) => [...prev, tagToRemove]);
+       alert("Failed to remove tag.");
+    }
+  }, [repo.id, tags]);
+
+  const handleCreateTag = useCallback(async (name: string, color: string) => {
+    try {
+      // 1. Create the new global tag
+      const res = await fetch("/api/tags", {
+        method: "POST",
+        body: JSON.stringify({ name, color }),
+      });
+      
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to create tag");
+      }
+      
+      const tag = await res.json();
+      
+      // Optimsitic UI update for the repo
+      setTags((prev) => [...prev, tag]);
+
+      // 2. Add it to the repo
+      const linkRes = await fetch(`/api/repos/${repo.id}/tags`, {
+        method: "POST",
+        body: JSON.stringify({ tagId: tag.id }),
+      });
+
+      if (!linkRes.ok) {
+         throw new Error("Failed to link tag to repo");
+      }
+
+      window.location.reload();
+
+    } catch (e: any) {
+       console.error(e);
+       alert(e.message || "Failed to create tag.");
+    }
+  }, [repo.id]);
+
+  const handleAddCollection = useCallback(async (collectionId: string) => {
+    const col = availableCollections.find((c) => c.id === collectionId);
+    if (!col) return;
+    
+    // Optimsitic UI update
+    setCollections((prev) => [...prev, col]);
+    
+    try {
+      const res = await fetch(`/api/repos/${repo.id}/collections`, {
+        method: "POST",
+        body: JSON.stringify({ collectionId }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to add collection");
+      }
+    } catch (e) {
+      console.error(e);
+      // Revert optimistic update
+      setCollections((prev) => prev.filter((c) => c.id !== collectionId));
+      alert("Failed to add collection.");
+    }
+  }, [availableCollections, repo.id]);
+
+  const handleRemoveCollection = useCallback(async (collectionId: string) => {
+    // Find the collection we are removing so we can restore it on error
+    const colToRemove = collections.find(c => c.id === collectionId);
+    if (!colToRemove) return;
+
+    // Optimistic UI update
+    setCollections((prev) => prev.filter((c) => c.id !== collectionId));
+
+    try {
+       const res = await fetch(`/api/repos/${repo.id}/collections?collectionId=${collectionId}`, {
+         method: "DELETE"
+       });
+       if (!res.ok) {
+         throw new Error("Failed to remove collection");
+       }
+    } catch (e) {
+       console.error(e);
+       // Revert optimistic update
+       setCollections((prev) => [...prev, colToRemove]);
+       alert("Failed to remove collection.");
+    }
+  }, [repo.id, collections]);
+
+  const handleCreateCollection = useCallback(async (name: string, color: string) => {
+    try {
+      // 1. Create the new global collection
+      const res = await fetch("/api/collections", {
+        method: "POST",
+        body: JSON.stringify({ name, color }),
+      });
+      
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to create collection");
+      }
+      
+      const col = await res.json();
+      
+      // Optimsitic UI update for the repo
+      setCollections((prev) => [...prev, col]);
+
+      // 2. Add it to the repo
+      const linkRes = await fetch(`/api/repos/${repo.id}/collections`, {
+        method: "POST",
+        body: JSON.stringify({ collectionId: col.id }),
+      });
+
+      if (!linkRes.ok) {
+         throw new Error("Failed to link collection to repo");
+      }
+
+      window.location.reload();
+
+    } catch (e: any) {
+       console.error(e);
+       alert(e.message || "Failed to create collection.");
+    }
+  }, [repo.id]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -219,28 +372,18 @@ export function RepoDetailPanel({ repo, availableTags }: RepoDetailPanelProps) {
       </div>
 
       {/* Collections section */}
-      {repo.collections.length > 0 && (
-        <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5">
+      <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5">
           <h2 className="text-sm font-semibold text-[#e0e0ff] mb-3">
             Collections
           </h2>
-          <div className="flex flex-wrap gap-2">
-            {repo.collections.map((col) => (
-              <span
-                key={col.id}
-                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border"
-                style={{
-                  borderColor: `${col.color}40`,
-                  color: col.color,
-                  backgroundColor: `${col.color}10`,
-                }}
-              >
-                {col.name}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+          <CollectionManager
+            collections={collections}
+            availableCollections={availableCollections}
+            onAdd={handleAddCollection}
+            onRemove={handleRemoveCollection}
+            onCreate={handleCreateCollection}
+          />
+      </div>
 
       {/* Notes editor */}
       <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5">

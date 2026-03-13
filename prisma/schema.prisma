@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../src/generated/prisma"
 }
 
@@ -77,6 +77,7 @@ model Repo {
   latestRelease   String?
   latestReleaseAt DateTime?
   notes           String?
+  thumbnailUrl    String?
   userId          String
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   repoTags        RepoTag[]

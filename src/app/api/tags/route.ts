@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import { SessionWithToken } from "@/lib/auth";
 
 // GET /api/tags — list all tags for the user with repo counts
 export async function GET(_request: NextRequest) {
-  // TODO: auth check — get session and extract userId
-  // const session = await auth();
-  // if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // const userId = session.user.id;
+  const session = (await auth()) as SessionWithToken;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   try {
     const tags = await prisma.tag.findMany({
-      // TODO: filter by userId once auth is integrated
-      // where: { userId },
+      where: { userId: session.user.id },
       include: {
         _count: {
           select: { repoTags: true },
@@ -37,23 +38,39 @@ export async function GET(_request: NextRequest) {
 
 // POST /api/tags — create a new tag
 export async function POST(request: NextRequest) {
-  // TODO: auth check
+  const session = (await auth()) as SessionWithToken;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
-    const { name, color, userId } = body;
+    const { name, color } = body;
 
-    if (!name || !userId) {
+    if (!name) {
       return NextResponse.json(
-        { error: "name and userId are required" },
+        { error: "name is required" },
         { status: 400 }
       );
     }
 
+    // Check for existing tag
+    const existingTag = await prisma.tag.findFirst({
+        where: {
+            userId: session.user.id,
+            name: { equals: name.trim() }
+        }
+    });
+
+    if (existingTag) {
+        return NextResponse.json({ error: "Tag already exists" }, { status: 400 });
+    }
+
     const tag = await prisma.tag.create({
       data: {
-        name,
+        name: name.trim(),
         color: color || "#ff00ff",
-        userId,
+        userId: session.user.id,
       },
     });
 
@@ -69,7 +86,11 @@ export async function POST(request: NextRequest) {
 
 // DELETE /api/tags — delete a tag by id
 export async function DELETE(request: NextRequest) {
-  // TODO: auth check
+  const session = (await auth()) as SessionWithToken;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const tagId = searchParams.get("id");
@@ -79,6 +100,20 @@ export async function DELETE(request: NextRequest) {
         { error: "id query param is required" },
         { status: 400 }
       );
+    }
+
+    // Verify tag belongs to user
+    const tag = await prisma.tag.findUnique({
+      where: { id: tagId },
+      select: { userId: true }
+    });
+
+    if (!tag) {
+       return NextResponse.json({ error: "Tag not found" }, { status: 404 });
+    }
+
+    if (tag.userId !== session.user.id) {
+       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     // This will cascade-delete RepoTag entries as well

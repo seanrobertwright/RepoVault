@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+build
+.git
+.env
+.env.local
+Dockerfile*
+docker-compose*
+README.md
+WALKTHROUGH.md
+python-agent/venv
+python-agent/__pycache__

@@ -1,63 +1,100 @@
-"use client";
-
-import { use } from "react";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { RepoDetailPanel } from "@/components/repos/repo-detail-panel";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
-// Mock data for development
-const MOCK_REPO = {
-  id: "1",
-  name: "next.js",
-  owner: "vercel",
-  fullName: "vercel/next.js",
-  description:
-    "The React Framework for the Web. Build full-stack applications with the power of React. Server Components, App Router, and more.",
-  url: "https://github.com/vercel/next.js",
-  homepage: "https://nextjs.org",
-  language: "TypeScript",
-  stargazersCount: 128000,
-  forksCount: 27400,
-  openIssuesCount: 2340,
-  isArchived: false,
-  isFork: false,
-  source: "star",
-  lastActivityAt: new Date(Date.now() - 86400000).toISOString(),
-  latestRelease: "v15.2.0",
-  latestReleaseAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-  notes: "Great framework. Check out the new App Router patterns.",
-  tags: [
-    { id: "t1", name: "framework", color: "#00f0ff" },
-    { id: "t2", name: "react", color: "#ff2d95" },
-  ],
-  collections: [
-    { id: "c1", name: "Frontend Frameworks", color: "#00f0ff" },
-  ],
-};
-
-const MOCK_AVAILABLE_TAGS = [
-  { id: "t1", name: "framework", color: "#00f0ff" },
-  { id: "t2", name: "react", color: "#ff2d95" },
-  { id: "t3", name: "language", color: "#b44dff" },
-  { id: "t4", name: "orm", color: "#39ff14" },
-  { id: "t5", name: "css", color: "#ff6e27" },
-  { id: "t6", name: "runtime", color: "#00f0ff" },
-  { id: "t7", name: "validation", color: "#ff2d95" },
-  { id: "t8", name: "ui", color: "#b44dff" },
-];
-
-export default function RepoDetailPage({
+export default async function RepoDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = use(params);
+  const session = await auth();
+  if (!session?.user?.id) {
+    return notFound();
+  }
 
-  // In production this would fetch from the API using the id
-  const repo = MOCK_REPO;
+  const { id } = await params;
+
+  // Fetch from Prisma ORM
+  const rawRepo = await prisma.repo.findUnique({
+    where: { 
+      id,
+      userId: session.user.id
+    },
+    include: {
+      repoTags: {
+        include: { tag: true },
+      },
+      repoCollections: {
+        include: { collection: true },
+      }
+    },
+  });
+
+  if (!rawRepo) {
+    return notFound();
+  }
+
+  // Fetch available tags globally for the tags manager
+  const availableTagsRaw = await prisma.tag.findMany({
+    where: { userId: session.user.id },
+    orderBy: { name: 'asc' }
+  });
+
+  const availableTags = availableTagsRaw.map(t => ({
+    id: t.id,
+    name: t.name,
+    color: t.color
+  }));
+
+  // Fetch available collections globally
+  const availableCollectionsRaw = await prisma.collection.findMany({
+    where: { userId: session.user.id },
+    orderBy: { name: 'asc' }
+  });
+
+  const availableCollections = availableCollectionsRaw.map(c => ({
+    id: c.id,
+    name: c.name,
+    color: c.color
+  }));
+
+  // Transform repo to the format the frontend expects
+  const repo = {
+    id: rawRepo.id,
+    name: rawRepo.name,
+    owner: rawRepo.owner,
+    fullName: rawRepo.fullName,
+    description: rawRepo.description,
+    url: rawRepo.url,
+    homepage: rawRepo.homepage,
+    language: rawRepo.language,
+    stargazersCount: rawRepo.stargazersCount,
+    forksCount: rawRepo.forksCount,
+    openIssuesCount: rawRepo.openIssuesCount,
+    isArchived: rawRepo.isArchived,
+    isFork: rawRepo.isFork,
+    source: rawRepo.source,
+    lastActivityAt: rawRepo.lastActivityAt ? rawRepo.lastActivityAt.toISOString() : null,
+    latestRelease: rawRepo.latestRelease,
+    latestReleaseAt: rawRepo.latestReleaseAt ? rawRepo.latestReleaseAt.toISOString() : null,
+    notes: rawRepo.notes,
+    tags: rawRepo.repoTags.map(({ tag }) => ({
+      id: tag.id,
+      name: tag.name,
+      color: tag.color,
+    })),
+    collections: rawRepo.repoCollections.map(({ collection }) => ({
+      id: collection.id,
+      name: collection.name,
+      color: collection.color,
+    })),
+  };
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl">
+    <div className="flex flex-col gap-6 max-w-4xl border border-transparent">
       {/* Back link */}
       <Link
         href="/"
@@ -68,8 +105,9 @@ export default function RepoDetailPage({
       </Link>
 
       <RepoDetailPanel
-        repo={{ ...repo, id }}
-        availableTags={MOCK_AVAILABLE_TAGS}
+        repo={repo}
+        availableTags={availableTags}
+        availableCollections={availableCollections}
       />
     </div>
   );
