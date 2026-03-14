@@ -78,3 +78,18 @@ export interface SessionWithToken {
   accessToken?: string;
   expires: string;
 }
+
+/**
+ * Require authentication for API routes. Returns the session with access token,
+ * or throws a Response with 401 status if not authenticated.
+ */
+export async function requireAuth(): Promise<SessionWithToken> {
+  const session = (await auth()) as SessionWithToken | null;
+  if (!session?.user?.id) {
+    throw new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  return session;
+}

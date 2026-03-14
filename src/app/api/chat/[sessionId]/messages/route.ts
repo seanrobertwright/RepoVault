@@ -1,0 +1,162 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { searchGitHubRepos } from "@/lib/github";
+import {
+  buildSearchQueries,
+  generateScoutResponse,
+  type RepoSuggestion,
+} from "@/lib/scout-ai";
+
+// POST /api/chat/[sessionId]/messages — send a message and get AI response
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ sessionId: string }> }
+) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { sessionId } = await params;
+    const body = await request.json();
+    const { content } = body;
+
+    if (!content || typeof content !== "string" || content.trim().length === 0) {
+      return NextResponse.json(
+        { error: "Message content is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify session ownership
+    const chatSession = await prisma.chatSession.findUnique({
+      where: { id: sessionId },
+      select: { userId: true },
+    });
+
+    if (!chatSession) {
+      return NextResponse.json({ error: "Chat session not found" }, { status: 404 });
+    }
+
+    if (chatSession.userId !== session.user.id) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    // Get GitHub access token
+    const account = await prisma.account.findFirst({
+      where: { userId: session.user.id, provider: "github" },
+    });
+
+    if (!account?.access_token) {
+      return NextResponse.json(
+        { error: "GitHub account not connected" },
+        { status: 403 }
+      );
+    }
+
+    // Save user message
+    const userMessage = await prisma.chatMessage.create({
+      data: {
+        sessionId,
+        role: "user",
+        content: content.trim(),
+      },
+    });
+
+    // Get conversation history for context
+    const history = await prisma.chatMessage.findMany({
+      where: { sessionId },
+      orderBy: { createdAt: "asc" },
+      take: 20, // Limit history for API calls
+    });
+
+    const conversationHistory = history.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
+    // Build search queries from user's message
+    const queries = buildSearchQueries(content);
+
+    // Search GitHub with multiple queries for breadth
+    const allRepos = new Map<number, any>();
+    for (const query of queries) {
+      try {
+        const results = await searchGitHubRepos(
+          account.access_token,
+          query,
+          8
+        );
+        for (const repo of results) {
+          if (!allRepos.has(repo.githubId)) {
+            allRepos.set(repo.githubId, repo);
+          }
+        }
+      } catch (error) {
+        console.warn(`Search query failed: "${query}"`, error);
+      }
+    }
+
+    const uniqueRepos = Array.from(allRepos.values());
+
+    // Generate AI response
+    const scoutResponse = await generateScoutResponse(
+      content,
+      uniqueRepos,
+      conversationHistory
+    );
+
+    // Build the assistant message content
+    let assistantContent = scoutResponse.message;
+    if (scoutResponse.followUpQuestion) {
+      assistantContent += "\n\n" + scoutResponse.followUpQuestion;
+    }
+
+    // Save assistant message with repo results
+    const assistantMessage = await prisma.chatMessage.create({
+      data: {
+        sessionId,
+        role: "assistant",
+        content: assistantContent,
+        repoResults: JSON.stringify(scoutResponse.suggestions),
+      },
+    });
+
+    // Update session title based on first user message
+    const messageCount = await prisma.chatMessage.count({
+      where: { sessionId, role: "user" },
+    });
+
+    if (messageCount === 1) {
+      // Generate a title from the first message
+      const title =
+        content.length > 50 ? content.substring(0, 47) + "..." : content;
+      await prisma.chatSession.update({
+        where: { id: sessionId },
+        data: { title },
+      });
+    }
+
+    // Update session timestamp
+    await prisma.chatSession.update({
+      where: { id: sessionId },
+      data: { updatedAt: new Date() },
+    });
+
+    return NextResponse.json({
+      userMessage,
+      assistantMessage: {
+        ...assistantMessage,
+        repoResults: scoutResponse.suggestions,
+      },
+    });
+  } catch (error: any) {
+    console.error("POST /api/chat/[sessionId]/messages error:", error);
+    return NextResponse.json(
+      { error: "Internal server error", details: error.message },
+      { status: 500 }
+    );
+  }
+}

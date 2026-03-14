@@ -46,6 +46,8 @@ model User {
   repos         Repo[]
   collections   Collection[]
   tags          Tag[]
+  chatSessions  ChatSession[]
+  comparisons   Comparison[]
 }
 
 model VerificationToken {
@@ -131,4 +133,35 @@ model RepoCollection {
   collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
 
   @@unique([repoId, collectionId])
+}
+
+// AI Scout Chat models
+model ChatSession {
+  id        String        @id @default(cuid())
+  title     String        @default("New Chat")
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model ChatMessage {
+  id          String      @id @default(cuid())
+  sessionId   String
+  session     ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role        String      // "user" | "assistant"
+  content     String
+  repoResults String?     // JSON string of repo suggestions
+  createdAt   DateTime    @default(now())
+}
+
+// Repo Comparison model
+model Comparison {
+  id        String   @id @default(cuid())
+  title     String   @default("Untitled Comparison")
+  repoIds   String   // JSON array of repo IDs
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }

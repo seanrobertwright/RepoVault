@@ -54,7 +54,7 @@ export interface RepoCardData {
   tags?: { id: string; name: string; color: string }[];
 }
 
-export function RepoCard({ repo }: { repo: RepoCardData }) {
+export function RepoCard({ repo, onClick }: { repo: RepoCardData; onClick?: (repo: RepoCardData) => void }) {
   const [isHovered, setIsHovered] = useState(false);
 
   const langColor = repo.language
@@ -69,10 +69,19 @@ export function RepoCard({ repo }: { repo: RepoCardData }) {
     ? formatTimeAgo(new Date(repo.lastActivityAt))
     : null;
 
+  const Wrapper = onClick ? "div" : Link;
+  const wrapperProps = onClick
+    ? {
+        onClick: (e: React.MouseEvent) => { e.preventDefault(); onClick(repo); },
+        role: "button" as const,
+        tabIndex: 0,
+      }
+    : { href: `/repos/${repo.id}` };
+
   return (
-    <Link 
-      href={`/repos/${repo.id}`} 
-      className="block group relative overflow-hidden rounded-xl h-full"
+    <Wrapper
+      {...(wrapperProps as any)}
+      className="block group relative overflow-hidden rounded-xl h-full cursor-pointer"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -172,7 +181,7 @@ export function RepoCard({ repo }: { repo: RepoCardData }) {
           )}
         </div>
       </div>
-    </Link>
+    </Wrapper>
   );
 }
 

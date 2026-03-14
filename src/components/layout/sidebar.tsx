@@ -17,14 +17,21 @@ import {
   Sparkles,
   Settings,
   Terminal,
+  Bot,
+  GitCompareArrows,
 } from "lucide-react";
 
 const navItems = [
+  // Discover
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/scout", label: "AI Scout", icon: Bot },
   { href: "/trending", label: "Trending Repos", icon: Sparkles },
+  // Organize
   { href: "/collections", label: "Collections", icon: FolderOpen },
   { href: "/tags", label: "Tags", icon: Tags },
+  { href: "/compare", label: "Compare", icon: GitCompareArrows },
   { href: "/repos", label: "All Repos", icon: BookMarked },
+  // Tools
   { href: "/terminal", label: "Terminal", icon: Terminal },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

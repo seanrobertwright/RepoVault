@@ -1,0 +1,130 @@
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import { CompareClient } from "./compare-client";
+
+export interface CompareRepoData {
+  id: string;
+  name: string;
+  owner: string;
+  fullName: string;
+  description: string | null;
+  language: string | null;
+  stargazersCount: number;
+  forksCount: number;
+  openIssuesCount: number;
+  isArchived: boolean;
+  isFork: boolean;
+  source: string;
+  url: string;
+  homepage: string | null;
+  lastActivityAt: string | null;
+  latestRelease: string | null;
+  latestReleaseAt: string | null;
+  createdAt: string;
+}
+
+export interface SavedComparison {
+  id: string;
+  title: string | null;
+  repoIds: string[];
+  repos: { id: string; name: string; owner: string; fullName: string }[];
+  createdAt: string;
+}
+
+export default async function ComparePage() {
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
+        <h1
+          className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
+          style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+        >
+          Repo Comparison
+        </h1>
+        <p className="text-[#8888aa] max-w-md">
+          Please login with your GitHub account to compare repositories.
+        </p>
+      </div>
+    );
+  }
+
+  // Fetch all user repos for selection
+  const rawRepos = await prisma.repo.findMany({
+    where: { userId: session.user.id },
+    orderBy: { stargazersCount: "desc" },
+  });
+
+  const repos: CompareRepoData[] = rawRepos.map((repo) => ({
+    id: repo.id,
+    name: repo.name,
+    owner: repo.owner,
+    fullName: repo.fullName,
+    description: repo.description,
+    language: repo.language,
+    stargazersCount: repo.stargazersCount,
+    forksCount: repo.forksCount,
+    openIssuesCount: repo.openIssuesCount,
+    isArchived: repo.isArchived,
+    isFork: repo.isFork,
+    source: repo.source,
+    url: repo.url,
+    homepage: repo.homepage,
+    lastActivityAt: repo.lastActivityAt
+      ? repo.lastActivityAt.toISOString()
+      : null,
+    latestRelease: repo.latestRelease,
+    latestReleaseAt: repo.latestReleaseAt
+      ? repo.latestReleaseAt.toISOString()
+      : null,
+    createdAt: repo.createdAt.toISOString(),
+  }));
+
+  // Fetch saved comparisons
+  const rawComparisons = await prisma.comparison.findMany({
+    where: { userId: session.user.id },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+  });
+
+  const savedComparisons: SavedComparison[] = await Promise.all(
+    rawComparisons.map(async (c) => {
+      const repoIds = JSON.parse(c.repoIds) as string[];
+      const compRepos = await prisma.repo.findMany({
+        where: { id: { in: repoIds } },
+        select: { id: true, name: true, owner: true, fullName: true },
+      });
+      return {
+        id: c.id,
+        title: c.title,
+        repoIds,
+        repos: compRepos,
+        createdAt: c.createdAt.toISOString(),
+      };
+    })
+  );
+
+  if (repos.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
+        <h1
+          className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
+          style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+        >
+          No Repositories Found
+        </h1>
+        <p className="text-[#8888aa] max-w-md">
+          Import some repositories first before comparing them.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <CompareClient
+      allRepos={repos}
+      savedComparisons={savedComparisons}
+    />
+  );
+}

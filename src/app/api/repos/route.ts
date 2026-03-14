@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth, type SessionWithToken } from "@/lib/auth";
 
 // GET /api/repos — list repos with search/filter params
 export async function GET(request: NextRequest) {
-  // TODO: auth check — get session and extract userId
-  // const session = await auth();
-  // if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // const userId = session.user.id;
+  const session = (await auth()) as SessionWithToken | null;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const userId = session.user.id;
 
   try {
     const { searchParams } = new URL(request.url);
@@ -21,8 +23,7 @@ export async function GET(request: NextRequest) {
 
     // Build where clause
     const where: Record<string, unknown> = {
-      // TODO: add userId filter once auth is integrated
-      // userId,
+      userId,
     };
 
     if (search) {

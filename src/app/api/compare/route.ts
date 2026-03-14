@@ -1,0 +1,81 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+
+// GET /api/compare — list saved comparisons for the current user
+export async function GET() {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const comparisons = await prisma.comparison.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    });
+
+    // Parse repoIds JSON and fetch repo names for display
+    const enriched = await Promise.all(
+      comparisons.map(async (c) => {
+        const repoIds = JSON.parse(c.repoIds) as string[];
+        const repos = await prisma.repo.findMany({
+          where: { id: { in: repoIds } },
+          select: { id: true, name: true, owner: true, fullName: true },
+        });
+        return {
+          id: c.id,
+          title: c.title,
+          repoIds,
+          repos,
+          createdAt: c.createdAt.toISOString(),
+        };
+      })
+    );
+
+    return NextResponse.json({ comparisons: enriched });
+  } catch (error) {
+    console.error("GET /api/compare error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+// POST /api/compare — save a new comparison
+export async function POST(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { repoIds, title } = body as { repoIds: string[]; title?: string };
+
+    if (!repoIds || !Array.isArray(repoIds) || repoIds.length < 2 || repoIds.length > 4) {
+      return NextResponse.json(
+        { error: "Must provide 2-4 repo IDs" },
+        { status: 400 }
+      );
+    }
+
+    const comparison = await prisma.comparison.create({
+      data: {
+        repoIds: JSON.stringify(repoIds),
+        title: title || undefined,
+        userId: session.user.id,
+      },
+    });
+
+    return NextResponse.json({ comparison }, { status: 201 });
+  } catch (error) {
+    console.error("POST /api/compare error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}

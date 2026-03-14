@@ -1,0 +1,327 @@
+"use client";
+
+import { useState, useMemo, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  GitCompareArrows,
+  Share2,
+  Save,
+  History,
+  X,
+  Check,
+  Clipboard,
+  Trash2,
+} from "lucide-react";
+import type { CompareRepoData, SavedComparison } from "./page";
+import { RepoSelector } from "@/components/compare/repo-selector";
+import { ComparisonTable } from "@/components/compare/comparison-table";
+import { ComparisonCharts } from "@/components/compare/comparison-charts";
+import { ActivityTimeline } from "@/components/compare/activity-timeline";
+
+// Color assignment for compared repos
+const REPO_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#39ff14"];
+
+export function CompareClient({
+  allRepos,
+  savedComparisons: initialSaved,
+}: {
+  allRepos: CompareRepoData[];
+  savedComparisons: SavedComparison[];
+}) {
+  const searchParams = useSearchParams();
+
+  // Initialize selected repos from URL params if present
+  const initialRepoIds = useMemo(() => {
+    const ids = searchParams.get("repos");
+    if (ids) {
+      return ids.split(",").filter((id) => allRepos.some((r) => r.id === id));
+    }
+    return [];
+  }, [searchParams, allRepos]);
+
+  const [selectedRepoIds, setSelectedRepoIds] =
+    useState<string[]>(initialRepoIds);
+  const [savedComparisons, setSavedComparisons] =
+    useState<SavedComparison[]>(initialSaved);
+  const [showHistory, setShowHistory] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState(false);
+
+  const selectedRepos = useMemo(
+    () =>
+      selectedRepoIds
+        .map((id) => allRepos.find((r) => r.id === id))
+        .filter(Boolean) as CompareRepoData[],
+    [selectedRepoIds, allRepos]
+  );
+
+  const handleSelectRepo = useCallback(
+    (repoId: string) => {
+      setSelectedRepoIds((prev) => {
+        if (prev.includes(repoId)) {
+          return prev.filter((id) => id !== repoId);
+        }
+        if (prev.length >= 4) return prev;
+        return [...prev, repoId];
+      });
+    },
+    []
+  );
+
+  const handleRemoveRepo = useCallback((repoId: string) => {
+    setSelectedRepoIds((prev) => prev.filter((id) => id !== repoId));
+  }, []);
+
+  const handleClearAll = useCallback(() => {
+    setSelectedRepoIds([]);
+  }, []);
+
+  // Generate shareable URL
+  const shareUrl = useMemo(() => {
+    if (selectedRepoIds.length < 2) return "";
+    if (typeof window === "undefined") return "";
+    const url = new URL(window.location.origin + "/compare");
+    url.searchParams.set("repos", selectedRepoIds.join(","));
+    return url.toString();
+  }, [selectedRepoIds]);
+
+  const handleCopyUrl = useCallback(async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopyFeedback(true);
+      setTimeout(() => setCopyFeedback(false), 2000);
+    } catch {
+      // fallback
+    }
+  }, [shareUrl]);
+
+  const handleCopySummary = useCallback(async () => {
+    if (selectedRepos.length < 2) return;
+    const lines = ["Repo Comparison Summary", "=".repeat(40), ""];
+    for (const repo of selectedRepos) {
+      lines.push(`${repo.fullName}`);
+      lines.push(`  Stars: ${repo.stargazersCount.toLocaleString()}`);
+      lines.push(`  Forks: ${repo.forksCount.toLocaleString()}`);
+      lines.push(`  Issues: ${repo.openIssuesCount.toLocaleString()}`);
+      lines.push(`  Language: ${repo.language || "N/A"}`);
+      lines.push(
+        `  Last Activity: ${repo.lastActivityAt ? new Date(repo.lastActivityAt).toLocaleDateString() : "N/A"}`
+      );
+      lines.push(`  URL: ${repo.url}`);
+      lines.push("");
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopyFeedback(true);
+      setTimeout(() => setCopyFeedback(false), 2000);
+    } catch {
+      // fallback
+    }
+  }, [selectedRepos]);
+
+  const handleSaveComparison = useCallback(async () => {
+    if (selectedRepoIds.length < 2) return;
+    try {
+      const title = selectedRepos.map((r) => r.name).join(" vs ");
+      const res = await fetch("/api/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repoIds: selectedRepoIds, title }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSavedComparisons((prev) => [
+          {
+            id: data.comparison.id,
+            title,
+            repoIds: selectedRepoIds,
+            repos: selectedRepos.map((r) => ({
+              id: r.id,
+              name: r.name,
+              owner: r.owner,
+              fullName: r.fullName,
+            })),
+            createdAt: new Date().toISOString(),
+          },
+          ...prev,
+        ]);
+        setSaveFeedback(true);
+        setTimeout(() => setSaveFeedback(false), 2000);
+      }
+    } catch {
+      // ignore
+    }
+  }, [selectedRepoIds, selectedRepos]);
+
+  const handleLoadComparison = useCallback((comp: SavedComparison) => {
+    setSelectedRepoIds(comp.repoIds);
+    setShowHistory(false);
+  }, []);
+
+  const handleDeleteComparison = useCallback(async (id: string) => {
+    try {
+      await fetch(`/api/compare/${id}`, { method: "DELETE" });
+      setSavedComparisons((prev) => prev.filter((c) => c.id !== id));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex items-start justify-between flex-wrap gap-4">
+        <div>
+          <h1
+            className="text-3xl font-bold text-[#e0e0ff] tracking-tight flex items-center gap-3"
+            style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+          >
+            <GitCompareArrows className="w-8 h-8 text-[#00f0ff]" />
+            Repo Comparison
+          </h1>
+          <p className="text-sm text-[#8888aa] mt-1">
+            Select 2-4 repositories to compare side-by-side
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* History button */}
+          <button
+            onClick={() => setShowHistory(!showHistory)}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all duration-200 ${
+              showHistory
+                ? "border-[#b44dff]/50 text-[#b44dff] bg-[#b44dff]/10"
+                : "border-[#ff2d95]/20 text-[#8888aa] hover:text-[#e0e0ff] hover:border-[#ff2d95]/40"
+            }`}
+          >
+            <History className="w-4 h-4" />
+            History
+            {savedComparisons.length > 0 && (
+              <span className="text-xs bg-[#b44dff]/20 text-[#b44dff] px-1.5 py-0.5 rounded-full">
+                {savedComparisons.length}
+              </span>
+            )}
+          </button>
+
+          {/* Save button */}
+          {selectedRepos.length >= 2 && (
+            <button
+              onClick={handleSaveComparison}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#39ff14]/20 text-[#39ff14] hover:bg-[#39ff14]/10 hover:border-[#39ff14]/40 text-sm font-medium transition-all duration-200"
+            >
+              {saveFeedback ? (
+                <Check className="w-4 h-4" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              {saveFeedback ? "Saved!" : "Save"}
+            </button>
+          )}
+
+          {/* Share / Copy buttons */}
+          {selectedRepos.length >= 2 && (
+            <>
+              <button
+                onClick={handleCopyUrl}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/10 hover:border-[#00f0ff]/40 text-sm font-medium transition-all duration-200"
+                title="Copy shareable URL"
+              >
+                {copyFeedback ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <Share2 className="w-4 h-4" />
+                )}
+                {copyFeedback ? "Copied!" : "Share URL"}
+              </button>
+              <button
+                onClick={handleCopySummary}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#ff2d95]/20 text-[#ff2d95] hover:bg-[#ff2d95]/10 hover:border-[#ff2d95]/40 text-sm font-medium transition-all duration-200"
+                title="Copy comparison summary"
+              >
+                <Clipboard className="w-4 h-4" />
+                Summary
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Saved comparisons history panel */}
+      {showHistory && (
+        <div className="bg-[#16162a] border border-[#b44dff]/30 rounded-xl p-4">
+          <h3 className="text-sm font-semibold text-[#b44dff] mb-3 flex items-center gap-2">
+            <History className="w-4 h-4" />
+            Recent Comparisons
+          </h3>
+          {savedComparisons.length === 0 ? (
+            <p className="text-sm text-[#8888aa]">No saved comparisons yet.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {savedComparisons.map((comp) => (
+                <div
+                  key={comp.id}
+                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[#ff2d95]/10 hover:border-[#b44dff]/30 transition-colors group"
+                >
+                  <button
+                    onClick={() => handleLoadComparison(comp)}
+                    className="flex-1 text-left"
+                  >
+                    <span className="text-sm text-[#e0e0ff] font-medium">
+                      {comp.title || comp.repos.map((r) => r.name).join(" vs ")}
+                    </span>
+                    <span className="text-xs text-[#8888aa] ml-3">
+                      {new Date(comp.createdAt).toLocaleDateString()}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => handleDeleteComparison(comp.id)}
+                    className="opacity-0 group-hover:opacity-100 p-1 text-[#8888aa] hover:text-[#ff2d95] transition-all"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Repo Selector */}
+      <RepoSelector
+        allRepos={allRepos}
+        selectedRepoIds={selectedRepoIds}
+        onSelectRepo={handleSelectRepo}
+        onRemoveRepo={handleRemoveRepo}
+        onClearAll={handleClearAll}
+        repoColors={REPO_COLORS}
+      />
+
+      {/* Comparison content */}
+      {selectedRepos.length >= 2 ? (
+        <div className="flex flex-col gap-6">
+          {/* Side-by-side comparison table */}
+          <ComparisonTable repos={selectedRepos} repoColors={REPO_COLORS} />
+
+          {/* Visual charts */}
+          <ComparisonCharts repos={selectedRepos} repoColors={REPO_COLORS} />
+
+          {/* Activity timeline */}
+          <ActivityTimeline repos={selectedRepos} repoColors={REPO_COLORS} />
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <GitCompareArrows
+            className="w-16 h-16 text-[#8888aa]/30 mb-4"
+          />
+          <p className="text-[#8888aa] text-lg">
+            Select at least 2 repositories to start comparing
+          </p>
+          <p className="text-[#8888aa]/60 text-sm mt-1">
+            You can compare up to 4 repos side-by-side
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

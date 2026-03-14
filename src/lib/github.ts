@@ -306,3 +306,33 @@ export async function fetchTrendingRepos(
 
   return data.items.map(normalizeRepo);
 }
+
+/**
+ * Search GitHub repositories by query string.
+ * Supports GitHub search qualifiers like language:, stars:>, topic:, etc.
+ */
+export async function searchGitHubRepos(
+  token: string,
+  query: string,
+  limit: number = 10
+): Promise<NormalizedRepo[]> {
+  const encodedQuery = encodeURIComponent(query);
+  const url = `${GITHUB_API_BASE}/search/repositories?q=${encodedQuery}&sort=stars&order=desc&per_page=${limit}`;
+
+  try {
+    const response = await githubFetch(url, token);
+    const data = await response.json();
+
+    if (!data.items) {
+      return [];
+    }
+
+    return data.items.map(normalizeRepo);
+  } catch (error) {
+    if (error instanceof GitHubApiError && error.status === 403) {
+      console.warn("GitHub API rate limit hit during search");
+      return [];
+    }
+    throw error;
+  }
+}
