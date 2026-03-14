@@ -71,6 +71,11 @@ export async function GET(request: NextRequest) {
       }
 
       parsedData = await pythonRes.json();
+
+      if (!parsedData?.recommendations || !Array.isArray(parsedData.recommendations)) {
+        console.error("Unexpected response from Python AI Agent:", parsedData);
+        return NextResponse.json({ error: "AI Agent returned an invalid response format." }, { status: 502 });
+      }
     } catch (e: any) {
       if (e.name === 'AbortError') {
         return NextResponse.json({ error: "AI recommendation timed out. Please try again." }, { status: 504 });
