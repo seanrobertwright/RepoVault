@@ -37,7 +37,7 @@ Trending repositories to choose from:
             
             is_win = os.name == 'nt'
             bin_cmd = "claude"
-            args = ["--model", "claude-3-5-haiku-20241022", "-p", prompt, "--print"]
+            args = ["--model", "claude-haiku-4-5-20251001", "-p", prompt, "--print"]
 
             if is_win:
                 # Bypass cmd.exe limits by using node directly
