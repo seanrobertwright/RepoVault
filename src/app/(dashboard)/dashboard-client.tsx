@@ -1,16 +1,26 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { StatsBar } from "@/components/dashboard/stats-bar";
 import { RepoGrid } from "@/components/dashboard/repo-grid";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
+import { RepoViewerPane } from "@/components/repos/repo-viewer-pane";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 
 export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[] }) {
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<FilterChip[]>([]);
+  const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
+
+  const handleViewerOpen = useCallback((repo: RepoCardData) => {
+    setSelectedRepo(repo);
+  }, []);
+
+  const handleViewerClose = useCallback(() => {
+    setSelectedRepo(null);
+  }, []);
 
   const filteredRepos = useMemo(() => {
     let result = initialRepos;
@@ -102,7 +112,12 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       </div>
 
       {/* Repo Grid */}
-      <RepoGrid repos={filteredRepos} />
+      <RepoGrid repos={filteredRepos} onViewerOpen={handleViewerOpen} />
+
+      {/* Repo Viewer Pane */}
+      {selectedRepo && (
+        <RepoViewerPane repo={selectedRepo} onClose={handleViewerClose} />
+      )}
     </div>
   );
 }
