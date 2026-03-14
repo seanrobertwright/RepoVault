@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 600000);
 
-      const pythonRes = await fetch("http://127.0.0.1:8008/api/recommendations", {
+      const pythonRes = await fetch("http://127.0.0.1:8009/api/recommendations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: "AI recommendation timed out. Please try again." }, { status: 504 });
       }
       console.error("Failed to get recommendations from Python backend:", e);
-      return NextResponse.json({ error: "Python AI Agent is not responding. Please make sure it is running on port 8008." }, { status: 503 });
+      return NextResponse.json({ error: "Python AI Agent is not responding. Please make sure it is running on port 8009." }, { status: 503 });
     }
 
     // Enrich recommendations with full repo data
