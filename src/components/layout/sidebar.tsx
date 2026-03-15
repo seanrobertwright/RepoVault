@@ -16,7 +16,6 @@ import {
   LogIn,
   Sparkles,
   Settings,
-  Terminal,
   Bot,
   GitCompareArrows,
 } from "lucide-react";
@@ -32,7 +31,6 @@ const navItems = [
   { href: "/compare", label: "Compare", icon: GitCompareArrows },
   { href: "/repos", label: "All Repos", icon: BookMarked },
   // Tools
-  { href: "/terminal", label: "Terminal", icon: Terminal },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
