@@ -6,7 +6,7 @@ import { RepoGrid } from "@/components/dashboard/repo-grid";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
-import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
+import { RepoViewerPane } from "@/components/repos/repo-viewer-pane";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 
 export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[] }) {
@@ -14,11 +14,11 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   const [filters, setFilters] = useState<FilterChip[]>([]);
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
 
-  const handleRepoClick = useCallback((repo: RepoCardData) => {
+  const handleViewerOpen = useCallback((repo: RepoCardData) => {
     setSelectedRepo(repo);
   }, []);
 
-  const handleCloseViewer = useCallback(() => {
+  const handleViewerClose = useCallback(() => {
     setSelectedRepo(null);
   }, []);
 
@@ -112,15 +112,11 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       </div>
 
       {/* Repo Grid */}
-      <RepoGrid repos={filteredRepos} onRepoClick={handleRepoClick} />
+      <RepoGrid repos={filteredRepos} onViewerOpen={handleViewerOpen} />
 
-      {/* GitHub Viewer Pane */}
+      {/* Repo Viewer Pane */}
       {selectedRepo && (
-        <GitHubViewerPane
-          key={selectedRepo.id}
-          repo={selectedRepo}
-          onClose={handleCloseViewer}
-        />
+        <RepoViewerPane repo={selectedRepo} onClose={handleViewerClose} />
       )}
     </div>
   );

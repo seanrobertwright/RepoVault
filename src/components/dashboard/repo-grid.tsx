@@ -4,10 +4,10 @@ import { RepoCard, type RepoCardData } from "./repo-card";
 
 interface RepoGridProps {
   repos: RepoCardData[];
-  onRepoClick?: (repo: RepoCardData) => void;
+  onViewerOpen?: (repo: RepoCardData) => void;
 }
 
-export function RepoGrid({ repos, onRepoClick }: RepoGridProps) {
+export function RepoGrid({ repos, onViewerOpen }: RepoGridProps) {
   if (repos.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -27,7 +27,7 @@ export function RepoGrid({ repos, onRepoClick }: RepoGridProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {repos.map((repo) => (
-        <RepoCard key={repo.id} repo={repo} onClick={onRepoClick} />
+        <RepoCard key={repo.id} repo={repo} onViewerOpen={onViewerOpen} />
       ))}
     </div>
   );

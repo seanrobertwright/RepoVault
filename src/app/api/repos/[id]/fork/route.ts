@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth, type SessionWithToken } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+// POST /api/repos/[id]/fork — fork a repo via GitHub API
+export async function POST(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = (await auth()) as SessionWithToken | null;
+    if (!session?.accessToken) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const repo = await prisma.repo.findUnique({ where: { id } });
+    if (!repo) {
+      return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+    }
+
+    const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/forks`;
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        Accept: "application/vnd.github.v3+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
+
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: `GitHub API error: ${response.status}` },
+        { status: response.status }
+      );
+    }
+
+    const data = await response.json();
+    return NextResponse.json({
+      fullName: data.full_name,
+      htmlUrl: data.html_url,
+    });
+  } catch (error) {
+    console.error("POST /api/repos/[id]/fork error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}

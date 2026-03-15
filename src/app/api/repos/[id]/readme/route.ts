@@ -1,46 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+// GET /api/repos/[id]/readme — proxy GitHub API to get README content
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
+    const session = (await auth()) as SessionWithToken | null;
+    if (!session?.accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const account = await prisma.account.findFirst({
-      where: { userId: session.user.id, provider: "github" },
-    });
-
-    if (!account?.access_token) {
-      return NextResponse.json({ error: "GitHub account not connected" }, { status: 403 });
-    }
-
     const { id } = await params;
-
-    const repo = await prisma.repo.findUnique({
-      where: { id, userId: session.user.id },
-      select: { owner: true, name: true },
-    });
-
+    const repo = await prisma.repo.findUnique({ where: { id } });
     if (!repo) {
-      return NextResponse.json({ error: "Repository not found" }, { status: 404 });
+      return NextResponse.json({ error: "Repo not found" }, { status: 404 });
     }
 
-    const response = await fetch(
-      `https://api.github.com/repos/${repo.owner}/${repo.name}/readme`,
-      {
-        headers: {
-          Authorization: `Bearer ${account.access_token}`,
-          Accept: "application/vnd.github.v3+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-      }
-    );
+    const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/readme`;
+
+    const response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        Accept: "application/vnd.github.v3+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
 
     if (!response.ok) {
       if (response.status === 404) {
@@ -54,11 +41,11 @@ export async function GET(
 
     const data = await response.json();
 
-    if (!data.content || data.encoding !== "base64") {
-      return NextResponse.json({ content: null, message: "README not base64 encoded" });
+    // Decode base64 content
+    let content = "";
+    if (data.content && data.encoding === "base64") {
+      content = Buffer.from(data.content, "base64").toString("utf-8");
     }
-
-    const content = Buffer.from(data.content, "base64").toString("utf-8");
 
     return NextResponse.json({
       content,
@@ -66,10 +53,10 @@ export async function GET(
       path: data.path,
       htmlUrl: data.html_url,
     });
-  } catch (error: any) {
-    console.error("Error fetching README:", error);
+  } catch (error) {
+    console.error("GET /api/repos/[id]/readme error:", error);
     return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }
