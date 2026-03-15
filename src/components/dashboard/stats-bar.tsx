@@ -1,6 +1,6 @@
 "use client";
 
-import { Star, GitFork, Code2, Database, Sparkles } from "lucide-react";
+import { Star, GitFork, Code2, Database, Sparkles, ChevronDown } from "lucide-react";
 import Link from "next/link";
 
 interface StatsBarProps {
@@ -8,6 +8,12 @@ interface StatsBarProps {
   starredCount: number;
   forkedCount: number;
   languageCount: number;
+  // Filter props
+  activeFilters: { starred: boolean; forked: boolean; language: string | null };
+  onToggleStarred: () => void;
+  onToggleForked: () => void;
+  onLanguageChange: (language: string | null) => void;
+  languages: { name: string; count: number }[];
 }
 
 const statItems = [
@@ -32,6 +38,7 @@ const statItems = [
     icon: Star,
     color: "#ff2d95",
     field: "starredCount" as const,
+    filterable: true,
   },
   {
     key: "forked",
@@ -39,6 +46,7 @@ const statItems = [
     icon: GitFork,
     color: "#b44dff",
     field: "forkedCount" as const,
+    filterable: true,
   },
   {
     key: "languages",
@@ -54,59 +62,144 @@ export function StatsBar({
   starredCount,
   forkedCount,
   languageCount,
+  activeFilters,
+  onToggleStarred,
+  onToggleForked,
+  onLanguageChange,
+  languages,
 }: StatsBarProps) {
   const values = { totalRepos, starredCount, forkedCount, languageCount };
 
+  const getFilterActive = (key: string): boolean => {
+    if (key === "starred") return activeFilters.starred;
+    if (key === "forked") return activeFilters.forked;
+    return false;
+  };
+
+  const getFilterHandler = (key: string): (() => void) | undefined => {
+    if (key === "starred") return onToggleStarred;
+    if (key === "forked") return onToggleForked;
+    return undefined;
+  };
+
+  const getAriaLabel = (key: string, isActive: boolean): string => {
+    if (key === "starred") return isActive ? "Remove starred filter" : "Filter by starred repos";
+    if (key === "forked") return isActive ? "Remove forked filter" : "Filter by forked repos";
+    return "";
+  };
+
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
       {statItems.map((stat) => {
         const Icon = stat.icon;
         const displayValue = stat.staticValue ?? values[stat.field as keyof typeof values];
+        const isActive = getFilterActive(stat.key);
+        const filterHandler = getFilterHandler(stat.key);
 
-        const innerContent = (
-          <div
-            className={`bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[0_0_20px_rgba(0,240,255,0.15)] ${stat.href ? 'hover:-translate-y-1' : ''}`}
-            style={{ 
-              borderColor: `${stat.color}33`,
-              boxShadow: stat.href ? `0 0 10px ${stat.color}20` : undefined
-            }}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className="flex items-center justify-center w-10 h-10 rounded-lg"
-                style={{ backgroundColor: `${stat.color}15` }}
+        const cardStyle: React.CSSProperties = {
+          borderColor: isActive ? `${stat.color}80` : `${stat.color}33`,
+          boxShadow: isActive
+            ? `0 0 15px ${stat.color}40, inset 0 0 15px ${stat.color}10`
+            : stat.href
+              ? `0 0 10px ${stat.color}20`
+              : undefined,
+          borderBottomWidth: isActive ? "2px" : undefined,
+          borderBottomColor: isActive ? stat.color : undefined,
+        };
+
+        const cardContent = (
+          <div className="flex items-center gap-3">
+            <div
+              className="flex items-center justify-center w-10 h-10 rounded-lg"
+              style={{ backgroundColor: `${stat.color}15` }}
+            >
+              <Icon
+                className="w-5 h-5"
+                style={{
+                  color: stat.color,
+                  filter: `drop-shadow(0 0 4px ${stat.color}80)`,
+                }}
+              />
+            </div>
+            <div>
+              <p
+                className="text-2xl font-bold"
+                style={{ color: stat.color }}
               >
-                <Icon
-                  className="w-5 h-5"
-                  style={{
-                    color: stat.color,
-                    filter: `drop-shadow(0 0 4px ${stat.color}80)`,
-                  }}
-                />
-              </div>
-              <div>
-                <p
-                  className="text-2xl font-bold"
-                  style={{ color: stat.color }}
-                >
-                  {displayValue}
-                </p>
-                <p className="text-xs text-[#8888aa]">{stat.label}</p>
-              </div>
+                {displayValue}
+              </p>
+              <p className="text-xs text-[#8888aa]">{stat.label}</p>
             </div>
           </div>
         );
 
+        // Clickable filterable stat cards (starred, forked)
+        if (stat.filterable && filterHandler) {
+          return (
+            <button
+              key={stat.key}
+              onClick={filterHandler}
+              className="bg-[#16162a] border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[0_0_20px_rgba(0,240,255,0.15)] cursor-pointer text-left"
+              style={cardStyle}
+              aria-label={getAriaLabel(stat.key, isActive)}
+            >
+              {cardContent}
+            </button>
+          );
+        }
+
+        // Link stat cards (AI Matches)
         if (stat.href) {
           return (
             <Link href={stat.href} key={stat.key} className="block group">
-              {innerContent}
+              <div
+                className="bg-[#16162a] border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[0_0_20px_rgba(0,240,255,0.15)] hover:-translate-y-1"
+                style={cardStyle}
+              >
+                {cardContent}
+              </div>
             </Link>
           );
         }
 
-        return <div key={stat.key}>{innerContent}</div>;
+        // Non-interactive stat cards (Total Repos, Languages)
+        return (
+          <div key={stat.key}>
+            <div
+              className="bg-[#16162a] border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[0_0_20px_rgba(0,240,255,0.15)]"
+              style={cardStyle}
+            >
+              {cardContent}
+            </div>
+          </div>
+        );
       })}
+
+      {/* Language dropdown */}
+      <div className="relative">
+        <select
+          value={activeFilters.language || ""}
+          onChange={(e) => onLanguageChange(e.target.value || null)}
+          className="w-full bg-[#16162a] border rounded-xl px-3 py-2 text-sm appearance-none cursor-pointer pr-8 h-full min-h-[72px] transition-all duration-300"
+          style={{
+            borderColor: activeFilters.language ? "rgba(57, 255, 20, 0.8)" : "rgba(57, 255, 20, 0.3)",
+            color: activeFilters.language ? "#e0e0ff" : "#8888aa",
+            boxShadow: activeFilters.language ? "0 0 10px rgba(57, 255, 20, 0.2)" : undefined,
+          }}
+          aria-label="Filter by programming language"
+        >
+          <option value="">All Languages</option>
+          {languages.map((lang) => (
+            <option key={lang.name} value={lang.name}>
+              {lang.name} ({lang.count})
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+          style={{ color: "#39ff14", filter: "drop-shadow(0 0 4px rgba(57, 255, 20, 0.5))" }}
+        />
+      </div>
     </div>
   );
 }
