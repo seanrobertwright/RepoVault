@@ -1,9 +1,17 @@
 {
-
   "env": {
-
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
-
+  },
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:/Projects/tp1/.rlm/hooks/rlm-session-end.js\""
+          }
+        ]
+      }
+    ]
   }
-
 }

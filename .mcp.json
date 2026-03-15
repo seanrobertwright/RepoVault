@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "rlm-navigator": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "C:\\Projects\\tp1\\.rlm\\server\\build\\index.js"
+      ],
+      "env": {}
+    }
+  }
+}
