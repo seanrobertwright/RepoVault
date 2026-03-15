@@ -1,6 +1,7 @@
 import os
 import subprocess
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import List, Dict, Any
 import json
@@ -13,6 +14,65 @@ class RepoContext(BaseModel):
     trendingRepos: List[Dict[str, Any]]
 
 import asyncio
+
+
+@app.get("/api/auth/status")
+async def auth_status():
+    """Check if Claude CLI is authenticated."""
+    process = await asyncio.create_subprocess_exec(
+        "claude", "--version",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE
+    )
+    stdout, stderr = await process.communicate()
+
+    # Try a minimal prompt to see if auth works
+    test = await asyncio.create_subprocess_exec(
+        "claude", "-p", "--print", "--model", "claude-haiku-4-5-20251001",
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE
+    )
+    test_out, test_err = await test.communicate(input=b"Say OK")
+
+    if test.returncode == 0:
+        return {"authenticated": True, "version": stdout.decode().strip()}
+    else:
+        error = test_err.decode().strip() or test_out.decode().strip()
+        return {"authenticated": False, "error": error, "version": stdout.decode().strip()}
+
+
+@app.post("/api/auth/login")
+async def auth_login():
+    """Start Claude CLI login and return the URL for the user to visit."""
+    process = await asyncio.create_subprocess_exec(
+        "claude", "auth", "login", "--no-open",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE
+    )
+    stdout, stderr = await process.communicate()
+    output = stdout.decode().strip()
+    err_output = stderr.decode().strip()
+
+    # Claude auth login --no-open prints a URL the user should visit
+    # Look for a URL in the output
+    all_output = output + "\n" + err_output
+    url = None
+    for line in all_output.split("\n"):
+        line = line.strip()
+        if line.startswith("http://") or line.startswith("https://"):
+            url = line
+            break
+
+    if process.returncode == 0 and not url:
+        # Already authenticated or login succeeded without URL
+        return {"success": True, "message": "Already authenticated or login completed."}
+
+    if url:
+        return {"success": True, "url": url, "message": "Please visit the URL to complete authentication."}
+
+    return {"success": False, "error": all_output or "Failed to initiate login"}
+
 
 @app.post("/api/recommendations")
 async def generate_recommendations(context: RepoContext):
@@ -78,4 +138,3 @@ Trending repositories to choose from:
         raise HTTPException(status_code=502, detail=f"Invalid AI response: {e}")
 
     return result
-

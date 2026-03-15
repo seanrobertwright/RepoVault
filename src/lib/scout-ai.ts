@@ -152,7 +152,7 @@ async function generatePythonAgentResponse(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout
 
-  const pythonRes = await fetch("http://127.0.0.1:8008/api/recommendations", {
+  const pythonRes = await fetch("http://agent:8008/api/recommendations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
