@@ -29,7 +29,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. User can click the forked count in the stats bar to filter the repo list to forked repos only
   4. User can pick a language from a dropdown to narrow the repo list to that language
   5. The comparison table displays a "Data as of: [date]" label showing when the data was last fetched
-**Plans**: TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Terminal cleanup and comparison freshness timestamp
+- [ ] 01-02-PLAN.md — Dashboard stats bar filter controls (starred, forked, language)
 
 ### Phase 2: Trending Inline Actions
 **Goal**: Users can star and fork trending repos without leaving RepoVault, and add them to comparison
@@ -70,7 +74,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Cleanup and Quick Wins | 0/TBD | Not started | - |
+| 1. Cleanup and Quick Wins | 0/2 | Not started | - |
 | 2. Trending Inline Actions | 0/TBD | Not started | - |
 | 3. Embedded GitHub Views | 0/TBD | Not started | - |
 | 4. Polish and Viewer Completion | 0/TBD | Not started | - |
