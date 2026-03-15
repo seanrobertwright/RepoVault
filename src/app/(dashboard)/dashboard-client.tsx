@@ -72,6 +72,57 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     };
   }, [initialRepos]);
 
+  // Compute language list from all repos (not filtered) for stable dropdown
+  const languages = useMemo(() => {
+    const langMap = new Map<string, number>();
+    for (const repo of initialRepos) {
+      if (repo.language) {
+        langMap.set(repo.language, (langMap.get(repo.language) || 0) + 1);
+      }
+    }
+    return Array.from(langMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [initialRepos]);
+
+  // Derive active filter state from filters array
+  const activeFilters = useMemo(() => ({
+    starred: filters.some(f => f.type === "source" && f.label === "star"),
+    forked: filters.some(f => f.type === "source" && f.label === "fork"),
+    language: filters.find(f => f.type === "language")?.label || null,
+  }), [filters]);
+
+  const handleToggleStarred = useCallback(() => {
+    setFilters(prev => {
+      const existing = prev.find(f => f.type === "source" && f.label === "star");
+      if (existing) {
+        return prev.filter(f => f.id !== existing.id);
+      }
+      return [...prev, { id: "source-star", label: "star", type: "source" as const }];
+    });
+  }, []);
+
+  const handleToggleForked = useCallback(() => {
+    setFilters(prev => {
+      const existing = prev.find(f => f.type === "source" && f.label === "fork");
+      if (existing) {
+        return prev.filter(f => f.id !== existing.id);
+      }
+      return [...prev, { id: "source-fork", label: "fork", type: "source" as const }];
+    });
+  }, []);
+
+  const handleLanguageChange = useCallback((language: string | null) => {
+    setFilters(prev => {
+      // Remove any existing language filter
+      const withoutLang = prev.filter(f => f.type !== "language");
+      if (language) {
+        return [...withoutLang, { id: `language-${language}`, label: language, type: "language" as const }];
+      }
+      return withoutLang;
+    });
+  }, []);
+
   const handleRemoveFilter = (id: string) => {
     setFilters((prev) => prev.filter((f) => f.id !== id));
   };
@@ -99,7 +150,14 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       </div>
 
       {/* Stats */}
-      <StatsBar {...stats} />
+      <StatsBar
+        {...stats}
+        activeFilters={activeFilters}
+        onToggleStarred={handleToggleStarred}
+        onToggleForked={handleToggleForked}
+        onLanguageChange={handleLanguageChange}
+        languages={languages}
+      />
 
       {/* Search + Filters */}
       <div className="flex flex-col gap-3">
