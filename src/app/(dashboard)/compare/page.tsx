@@ -56,6 +56,10 @@ export default async function ComparePage() {
     orderBy: { stargazersCount: "desc" },
   });
 
+  const dataAsOf = rawRepos.length > 0
+    ? new Date(Math.max(...rawRepos.map(r => r.updatedAt.getTime()))).toISOString()
+    : null;
+
   const repos: CompareRepoData[] = rawRepos.map((repo) => ({
     id: repo.id,
     name: repo.name,
@@ -125,6 +129,7 @@ export default async function ComparePage() {
     <CompareClient
       allRepos={repos}
       savedComparisons={savedComparisons}
+      dataAsOf={dataAsOf}
     />
   );
 }

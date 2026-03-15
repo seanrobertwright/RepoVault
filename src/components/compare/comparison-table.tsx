@@ -33,6 +33,7 @@ const languageColors: Record<string, string> = {
 interface ComparisonTableProps {
   repos: CompareRepoData[];
   repoColors: string[];
+  dataAsOf: string | null;
 }
 
 function formatCount(n: number): string {
@@ -65,6 +66,19 @@ function timeAgo(dateStr: string | null): string {
   return `${diffYears}y ago`;
 }
 
+function formatFreshness(isoDate: string): string {
+  const date = new Date(isoDate);
+  const relative = timeAgo(isoDate);
+  const absolute = date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `${relative} (${absolute})`;
+}
+
 function repoAge(dateStr: string | null): string {
   if (!dateStr) return "N/A";
   const now = new Date();
@@ -86,7 +100,7 @@ type MetricRow = {
   higherIsBetter?: boolean;
 };
 
-export function ComparisonTable({ repos, repoColors }: ComparisonTableProps) {
+export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTableProps) {
   const metrics: MetricRow[] = [
     {
       label: "Stars",
@@ -172,6 +186,14 @@ export function ComparisonTable({ repos, repoColors }: ComparisonTableProps) {
   }
 
   return (
+    <>
+    {dataAsOf && (
+      <div className="flex justify-end mb-2">
+        <span className="text-xs text-[#8888aa]">
+          Data as of: {formatFreshness(dataAsOf)}
+        </span>
+      </div>
+    )}
     <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
       <div className="px-5 py-4 border-b border-[#ff2d95]/20">
         <h2
@@ -275,5 +297,6 @@ export function ComparisonTable({ repos, repoColors }: ComparisonTableProps) {
         </table>
       </div>
     </div>
+    </>
   );
 }

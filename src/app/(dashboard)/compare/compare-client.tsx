@@ -24,9 +24,11 @@ const REPO_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#39ff14"];
 export function CompareClient({
   allRepos,
   savedComparisons: initialSaved,
+  dataAsOf,
 }: {
   allRepos: CompareRepoData[];
   savedComparisons: SavedComparison[];
+  dataAsOf: string | null;
 }) {
   const searchParams = useSearchParams();
 
@@ -301,7 +303,7 @@ export function CompareClient({
       {selectedRepos.length >= 2 ? (
         <div className="flex flex-col gap-6">
           {/* Side-by-side comparison table */}
-          <ComparisonTable repos={selectedRepos} repoColors={REPO_COLORS} />
+          <ComparisonTable repos={selectedRepos} repoColors={REPO_COLORS} dataAsOf={dataAsOf} />
 
           {/* Visual charts */}
           <ComparisonCharts repos={selectedRepos} repoColors={REPO_COLORS} />
