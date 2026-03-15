@@ -22,11 +22,11 @@ Requirements for v1.0 Polishing milestone. Each maps to roadmap phases.
 
 ### Cleanup
 
-- [ ] **CLEAN-01**: Web terminal feature and all related code removed (route, nav link, Docker refs)
+- [x] **CLEAN-01**: Web terminal feature and all related code removed (route, nav link, Docker refs)
 
 ### Comparison
 
-- [ ] **COMP-01**: Comparison table shows data freshness timestamp ("Data as of: [date]")
+- [x] **COMP-01**: Comparison table shows data freshness timestamp ("Data as of: [date]")
 
 ### Embedded GitHub Viewer
 
@@ -77,8 +77,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TREND-01 | Phase 2 | Pending |
 | TREND-02 | Phase 2 | Pending |
 | TREND-03 | Phase 2 | Pending |
-| CLEAN-01 | Phase 1 | Pending |
-| COMP-01 | Phase 1 | Pending |
+| CLEAN-01 | Phase 1 | Complete |
+| COMP-01 | Phase 1 | Complete |
 | VIEW-01 | Phase 3 | Pending |
 | VIEW-02 | Phase 3 | Pending |
 | VIEW-03 | Phase 3 | Pending |
