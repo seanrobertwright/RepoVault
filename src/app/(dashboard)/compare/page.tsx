@@ -31,7 +31,13 @@ export interface SavedComparison {
   createdAt: string;
 }
 
-export default async function ComparePage() {
+export default async function ComparePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ repos?: string; add?: string }>;
+}) {
+  const params = await searchParams;
+  const addRepo = params.add || null;
   const session = await auth();
 
   if (!session?.user?.id) {
@@ -109,7 +115,12 @@ export default async function ComparePage() {
     })
   );
 
-  if (repos.length === 0) {
+  // Check if addRepo matches an existing Prisma repo by fullName
+  const existingMatch = addRepo
+    ? repos.find((r) => r.fullName === addRepo)
+    : null;
+
+  if (repos.length === 0 && !addRepo) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
         <h1
@@ -130,6 +141,8 @@ export default async function ComparePage() {
       allRepos={repos}
       savedComparisons={savedComparisons}
       dataAsOf={dataAsOf}
+      addRepo={addRepo}
+      addRepoExistingId={existingMatch?.id || null}
     />
   );
 }

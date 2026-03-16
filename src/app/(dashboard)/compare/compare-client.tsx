@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   GitCompareArrows,
@@ -22,15 +22,20 @@ import { ActivityTimeline } from "@/components/compare/activity-timeline";
 const REPO_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#39ff14"];
 
 export function CompareClient({
-  allRepos,
+  allRepos: initialRepos,
   savedComparisons: initialSaved,
   dataAsOf,
+  addRepo,
+  addRepoExistingId,
 }: {
   allRepos: CompareRepoData[];
   savedComparisons: SavedComparison[];
   dataAsOf: string | null;
+  addRepo?: string | null;
+  addRepoExistingId?: string | null;
 }) {
   const searchParams = useSearchParams();
+  const [allRepos, setAllRepos] = useState<CompareRepoData[]>(initialRepos);
 
   // Initialize selected repos from URL params if present
   const initialRepoIds = useMemo(() => {
@@ -39,7 +44,8 @@ export function CompareClient({
       return ids.split(",").filter((id) => allRepos.some((r) => r.id === id));
     }
     return [];
-  }, [searchParams, allRepos]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const [selectedRepoIds, setSelectedRepoIds] =
     useState<string[]>(initialRepoIds);
@@ -48,6 +54,51 @@ export function CompareClient({
   const [showHistory, setShowHistory] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(false);
+
+  // Handle ?add=owner/repo flow from trending cards
+  useEffect(() => {
+    if (!addRepo) return;
+
+    // If the repo exists in Prisma, just select it
+    if (addRepoExistingId) {
+      setSelectedRepoIds((prev) => {
+        if (prev.includes(addRepoExistingId)) return prev;
+        if (prev.length >= 4) return prev;
+        return [...prev, addRepoExistingId];
+      });
+      return;
+    }
+
+    // Otherwise fetch from GitHub API
+    const syntheticId = `github:${addRepo}`;
+    // Don't re-fetch if already added
+    if (allRepos.some((r) => r.id === syntheticId)) {
+      setSelectedRepoIds((prev) => {
+        if (prev.includes(syntheticId)) return prev;
+        if (prev.length >= 4) return prev;
+        return [...prev, syntheticId];
+      });
+      return;
+    }
+
+    fetch(`/api/github/repo?fullName=${encodeURIComponent(addRepo)}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch repo");
+        return res.json();
+      })
+      .then((repo: CompareRepoData) => {
+        setAllRepos((prev) => [...prev, repo]);
+        setSelectedRepoIds((prev) => {
+          if (prev.includes(repo.id)) return prev;
+          if (prev.length >= 4) return prev;
+          return [...prev, repo.id];
+        });
+      })
+      .catch(() => {
+        // Silent fail — repo just won't appear in comparison
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addRepo, addRepoExistingId]);
 
   const selectedRepos = useMemo(
     () =>
