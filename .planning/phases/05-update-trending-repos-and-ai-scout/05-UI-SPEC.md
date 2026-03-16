@@ -36,12 +36,11 @@ Declared values (must be multiples of 4):
 | xs | 4px | Icon gaps, inline padding, gap-1 |
 | sm | 8px | Compact element spacing, gap-2 |
 | md | 16px | Default element spacing, px-4 py-4 |
-| lg | 20px | Card internal padding, px-5 py-4 (existing trending card pattern) |
-| xl | 24px | Section padding, gap-6 |
-| 2xl | 32px | Layout gaps, py-8 |
-| 3xl | 48px | Major section breaks (between "For You" and "Explore" sections) |
+| lg | 24px | Section padding, gap-6 |
+| xl | 32px | Layout gaps, py-8 |
+| 2xl | 48px | Major section breaks (between "For You" and "Explore" sections) |
 
-Exceptions: Trending card padding uses 20px (px-5) per existing pattern. Touch targets on feedback buttons use 32px minimum height for clickability.
+Exceptions: Existing TrendingCard component uses px-5 (20px) as an established pattern -- not changed in this phase. Touch targets on feedback buttons use 32px minimum height for clickability.
 
 ---
 
@@ -52,9 +51,9 @@ Exceptions: Trending card padding uses 20px (px-5) per existing pattern. Touch t
 | Body | 14px (text-sm) | 400 (normal) | 1.5 (leading-relaxed) |
 | Label | 10px (text-[10px]) | 700 (bold) | 1.2 (tight) |
 | Heading | 20px (text-xl) | 700 (bold) | 1.2 |
-| Section Title | 14px (text-sm) | 500 (medium) | 1.5 |
+| Section Title | 14px (text-sm) | 400 (normal) | 1.5 |
 
-Source: Extracted from existing trending-client.tsx and repo-suggestion-card.tsx patterns. Labels use uppercase tracking-wider per established convention.
+Source: Extracted from existing trending-client.tsx and repo-suggestion-card.tsx patterns. Labels use uppercase tracking-wider per established convention. Section titles are visually distinguished by muted color (`text-[#8888aa]`), making a separate weight unnecessary.
 
 ---
 
@@ -135,8 +134,8 @@ Accent reserved for:
 ### "For You" vs "Explore" Sections
 
 - **Layout**: Vertical stack. "For You" section first, "Explore" second, separated by 48px gap.
-- **"For You" header**: `text-sm font-medium text-[#8888aa]` with Sparkles icon in `text-[#ff8c00]`, text "Recommended for You" + count badge
-- **"Explore" header**: `text-sm font-medium text-[#8888aa]` with TrendingUp icon in `text-[#00f0ff]`, text "Trending on GitHub" + count badge
+- **"For You" header**: `text-sm text-[#8888aa]` with Sparkles icon in `text-[#ff8c00]`, text "Recommended for You" + count badge
+- **"Explore" header**: `text-sm text-[#8888aa]` with TrendingUp icon in `text-[#00f0ff]`, text "Trending on GitHub" + count badge
 - **Empty "For You"**: Show when no personalized results available (e.g., no user repos for context). Displays fallback message.
 - **Card layout**: Single column (`grid-cols-1 gap-5`) per existing pattern.
 
@@ -144,6 +143,7 @@ Accent reserved for:
 
 - **Position**: Bottom-right of each recommendation card, inside the action button bar
 - **Icons**: `ThumbsUp` and `ThumbsDown` from lucide-react, 16px
+- **Accessibility**: `aria-label="This is relevant"` on ThumbsUp button, `aria-label="This is not relevant"` on ThumbsDown button
 - **Inactive state**: `text-[#8888aa] bg-transparent border border-[#8888aa]/20` (ghost style)
 - **Active thumbs up**: `text-[#39ff14] bg-[#39ff14]/10 border-[#39ff14]/30 shadow-[0_0_8px_rgba(57,255,20,0.3)]`
 - **Active thumbs down**: `text-[#ff2d95] bg-[#ff2d95]/10 border-[#ff2d95]/30 shadow-[0_0_8px_rgba(255,45,149,0.3)]`
@@ -153,6 +153,7 @@ Accent reserved for:
 
 - **Position**: Top-right corner of each recommendation card (absolute positioned)
 - **Icon**: `X` from lucide-react, 14px
+- **Accessibility**: `aria-label="Dismiss this repo"`
 - **Resting state**: Hidden (opacity-0), appears on card hover (opacity-100 via group-hover)
 - **Styling**: `text-[#8888aa] hover:text-[#ff2d95] bg-[#0a0a14]/80 rounded-full p-1`
 - **Behavior**: Removes card with 300ms fade-out animation. Shows toast with "Undo" action button (8-second timer). Persists to Prisma via `/api/dismissed` route. Undo restores card and deletes Prisma record.
