@@ -98,7 +98,7 @@ Plans:
   8. Scout chat sends full user context (all repos, tags, feedback) to AI
   9. Scout suggestion cards show "In Your Collection" or "Discover on GitHub" badges
   10. Scout suggestion cards have star and compare action buttons
-**Plans:** 4 plans
+**Plans:** 3/4 plans executed
 
 Plans:
 - [ ] 05-01-PLAN.md — Backend: Prisma schema, GitHub search functions, fallback scoring, trending API, feedback/dismissed routes
@@ -117,4 +117,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 2. Trending Inline Actions | 3/3 | Complete   | 2026-03-16 |
 | 3. Embedded GitHub Views | 3/3 | Complete   | 2026-03-16 |
 | 4. Polish and Viewer Completion | 1/3 | In progress | - |
-| 5. Update Trending Repos and AI Scout | 0/4 | Not started | - |
+| 5. Update Trending Repos and AI Scout | 3/4 | In Progress|  |
