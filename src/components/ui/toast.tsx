@@ -9,16 +9,17 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Check, X } from "lucide-react";
+import { AlertCircle, Check, Info, X } from "lucide-react";
 
 interface ToastAction {
   label: string;
-  href: string;
+  href?: string;
+  onClick?: () => void;
 }
 
 interface Toast {
   id: string;
-  type: "success" | "error" | "warning";
+  type: "success" | "error" | "warning" | "info";
   message: string;
   action?: ToastAction;
   createdAt: number;
@@ -27,7 +28,7 @@ interface Toast {
 
 interface ToastContextValue {
   showToast: (opts: {
-    type: "success" | "error" | "warning";
+    type: "success" | "error" | "warning" | "info";
     message: string;
     action?: ToastAction;
   }) => void;
@@ -47,17 +48,22 @@ const ICON_MAP = {
   error: <AlertCircle size={20} className="text-red-400 shrink-0" />,
   success: <Check size={20} className="text-[#00f0ff] shrink-0" />,
   warning: <AlertCircle size={20} className="text-[#f0c000] shrink-0" />,
+  info: <Info size={20} className="text-[#8888aa] shrink-0" />,
 };
 
 const BORDER_MAP = {
   error: "border-red-500/50",
   success: "border-[#00f0ff]/30",
   warning: "border-[#f0c000]/30",
+  info: "border-[#8888aa]/30",
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [mounted, setMounted] = useState(false);
   const timersRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
+
+  useEffect(() => setMounted(true), []);
 
   const removeToast = useCallback((id: string) => {
     // Trigger exit animation
@@ -72,7 +78,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback(
     (opts: {
-      type: "success" | "error" | "warning";
+      type: "success" | "error" | "warning" | "info";
       message: string;
       action?: ToastAction;
     }) => {
@@ -122,7 +128,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {typeof document !== "undefined" &&
+      {mounted &&
         createPortal(<ToastContainer toasts={toasts} onDismiss={removeToast} />, document.body)}
     </ToastContext.Provider>
   );
@@ -150,13 +156,21 @@ function ToastContainer({
         >
           {ICON_MAP[toast.type]}
           <span className="text-sm text-[#e0e0ff]">{toast.message}</span>
-          {toast.action && (
+          {toast.action && toast.action.href && (
             <a
               href={toast.action.href}
               className="text-sm font-medium text-[#00f0ff] hover:text-[#00f0ff]/80 underline underline-offset-2 whitespace-nowrap"
             >
               {toast.action.label}
             </a>
+          )}
+          {toast.action && toast.action.onClick && (
+            <button
+              onClick={toast.action.onClick}
+              className="text-sm font-medium text-[#00f0ff] hover:text-[#00f0ff]/80 underline underline-offset-2 whitespace-nowrap"
+            >
+              {toast.action.label}
+            </button>
           )}
           <button
             onClick={() => onDismiss(toast.id)}
