@@ -6,6 +6,7 @@ import {
   buildSearchQueries,
   generateScoutResponse,
   type RepoSuggestion,
+  type UserContext,
 } from "@/lib/scout-ai";
 
 // POST /api/chat/[sessionId]/messages — send a message and get AI response
@@ -56,6 +57,42 @@ export async function POST(
       );
     }
 
+    // Fetch all user repos for context (no limit — scout needs full picture)
+    const userRepos = await prisma.repo.findMany({
+      where: { userId: session.user.id },
+      select: {
+        fullName: true,
+        language: true,
+        description: true,
+        source: true,
+        repoTags: {
+          include: { tag: { select: { name: true } } },
+        },
+      },
+    });
+
+    // Fetch user's feedback history
+    const feedbackRecords = await prisma.recommendationFeedback.findMany({
+      where: { userId: session.user.id },
+      select: { repoFullName: true, feedback: true },
+    });
+
+    // Build UserContext for AI
+    const userContext: UserContext = {
+      repos: userRepos.map((r) => ({
+        fullName: r.fullName,
+        language: r.language,
+        tags: r.repoTags.map((rt) => rt.tag.name),
+        source: r.source,
+      })),
+      feedback: feedbackRecords.map((f) => ({
+        repoFullName: f.repoFullName,
+        feedback: f.feedback as "up" | "down",
+      })),
+    };
+
+    const userRepoFullNames = new Set(userRepos.map((r) => r.fullName));
+
     // Save user message
     const userMessage = await prisma.chatMessage.create({
       data: {
@@ -105,7 +142,8 @@ export async function POST(
     const scoutResponse = await generateScoutResponse(
       content,
       uniqueRepos,
-      conversationHistory
+      conversationHistory,
+      userContext
     );
 
     // Build the assistant message content
@@ -151,6 +189,7 @@ export async function POST(
         ...assistantMessage,
         repoResults: scoutResponse.suggestions,
       },
+      userRepoFullNames: Array.from(userRepoFullNames),
     });
   } catch (error: any) {
     console.error("POST /api/chat/[sessionId]/messages error:", error);
