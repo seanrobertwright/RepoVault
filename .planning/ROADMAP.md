@@ -43,7 +43,12 @@ Plans:
   1. User can click a star button on a trending card and the star count updates immediately with a revert if the API call fails
   2. User can click a fork button on a trending card and is confirmed the fork was created on GitHub
   3. User can click "Add to comparison" on a trending card and is taken to the comparison page with that repo pre-loaded
-**Plans**: TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 02-01-PLAN.md -- API routes (star, fork, status) and shared UI components (Toast, ConfirmDialog)
+- [ ] 02-02-PLAN.md -- TrendingActionButtons component and trending card integration
+- [ ] 02-03-PLAN.md -- Comparison page add-from-trending flow
 
 ### Phase 3: Embedded GitHub Views
 **Goal**: Users can browse issues, PRs, and commits for any repo from inside RepoVault without exhausting API rate limits
@@ -55,7 +60,12 @@ Plans:
   3. User can open the Commits tab and see commit SHA, message, author, and date for recent commits
   4. GitHub API responses are cached with ETag conditional requests so repeated tab opens do not burn rate-limit quota
   5. For a starred external repo the user does not own, the viewer shows a "View on GitHub" fallback instead of a broken empty list
-**Plans**: TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 02-01-PLAN.md -- API routes (star, fork, status) and shared UI components (Toast, ConfirmDialog)
+- [ ] 02-02-PLAN.md -- TrendingActionButtons component and trending card integration
+- [ ] 02-03-PLAN.md -- Comparison page add-from-trending flow
 
 ### Phase 4: Polish and Viewer Completion
 **Goal**: Filtered dashboard views are bookmarkable and the viewer has branch/settings access and a github.dev shortcut
@@ -65,7 +75,12 @@ Plans:
   1. User can copy the URL of a filtered dashboard view and share or bookmark it — the filters restore on load
   2. User can open the Management tab to see the branch list with deep-links to GitHub settings and collaborator pages
   3. User can click "Open in github.dev" from the Code tab and land in the browser-based editor for that repo
-**Plans**: TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 02-01-PLAN.md -- API routes (star, fork, status) and shared UI components (Toast, ConfirmDialog)
+- [ ] 02-02-PLAN.md -- TrendingActionButtons component and trending card integration
+- [ ] 02-03-PLAN.md -- Comparison page add-from-trending flow
 
 ## Progress
 
