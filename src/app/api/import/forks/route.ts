@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchForkedRepos } from "@/lib/github";
 import { SessionWithToken } from "@/lib/auth";
+import { syncRepoTopicsAsTags } from "@/lib/sync-tags";
 
 export const maxDuration = 60; // Allow more time for API requests
 
@@ -20,11 +21,14 @@ export async function POST() {
     // 2. Upsert into database
     let createdCount = 0;
     let updatedCount = 0;
+    let tagsCreated = 0;
 
     for (const repo of repos) {
       const existing = await prisma.repo.findUnique({
         where: { githubId: repo.githubId },
       });
+
+      let repoId: string;
 
       if (existing) {
         await prisma.repo.update({
@@ -43,12 +47,13 @@ export async function POST() {
             isArchived: repo.isArchived,
             isFork: repo.isFork,
             lastActivityAt: repo.lastActivityAt,
-            source: "fork", // ensure source is set
+            source: "fork",
           },
         });
+        repoId = existing.id;
         updatedCount++;
       } else {
-        await prisma.repo.create({
+        const created = await prisma.repo.create({
           data: {
             githubId: repo.githubId,
             fullName: repo.fullName,
@@ -68,14 +73,20 @@ export async function POST() {
             userId: session.user.id,
           },
         });
+        repoId = created.id;
         createdCount++;
+      }
+
+      // Sync GitHub topics as tags
+      if (repo.topics.length > 0) {
+        tagsCreated += await syncRepoTopicsAsTags(repoId, repo.topics, session.user.id);
       }
     }
 
     return NextResponse.json({
       success: true,
-      message: `Sync complete. ${createdCount} created, ${updatedCount} updated.`,
-      stats: { created: createdCount, updated: updatedCount }
+      message: `Sync complete. ${createdCount} created, ${updatedCount} updated, ${tagsCreated} new tags.`,
+      stats: { created: createdCount, updated: updatedCount, tagsCreated }
     });
   } catch (error: any) {
     console.error("Error syncing forks:", error);

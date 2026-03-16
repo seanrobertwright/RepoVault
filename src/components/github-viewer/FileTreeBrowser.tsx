@@ -92,7 +92,7 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
       setError(null);
       try {
         const query = path ? `?path=${encodeURIComponent(path)}` : "";
-        const res = await fetch(`/api/repos/${repoId}/contents${query}`);
+        const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/contents${query}`);
         if (!res.ok) {
           const data = await res.json();
           throw new Error(data.error || `Error ${res.status}`);
@@ -134,7 +134,7 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
     setLoadingDirs((prev) => new Set(prev).add(dirPath));
     try {
       const query = `?path=${encodeURIComponent(dirPath)}`;
-      const res = await fetch(`/api/repos/${repoId}/contents${query}`);
+      const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/contents${query}`);
       if (!res.ok) throw new Error("Failed to load");
       const data = await res.json();
       if (data.type === "directory") {

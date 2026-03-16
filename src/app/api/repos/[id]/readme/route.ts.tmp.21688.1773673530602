@@ -1,0 +1,75 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth, type SessionWithToken } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+// GET /api/repos/[id]/readme — proxy GitHub API to get README content
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = (await auth()) as SessionWithToken | null;
+    if (!session?.accessToken) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    let owner: string;
+    let name: string;
+    if (id.startsWith("github:")) {
+      const parts = id.slice("github:".length).split("/");
+      if (parts.length !== 2 || !parts[0] || !parts[1]) {
+        return NextResponse.json({ error: "Invalid repository identifier" }, { status: 400 });
+      }
+      [owner, name] = parts;
+    } else {
+      const repo = await prisma.repo.findUnique({ where: { id } });
+      if (!repo) {
+        return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+      }
+      owner = repo.owner;
+      name = repo.name;
+    }
+
+    const url = `https://api.github.com/repos/${owner}/${name}/readme`;
+
+    const response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        Accept: "application/vnd.github.v3+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        return NextResponse.json({ content: null, message: "No README found" });
+      }
+      return NextResponse.json(
+        { error: `GitHub API error: ${response.status}` },
+        { status: response.status }
+      );
+    }
+
+    const data = await response.json();
+
+    // Decode base64 content
+    let content = "";
+    if (data.content && data.encoding === "base64") {
+      content = Buffer.from(data.content, "base64").toString("utf-8");
+    }
+
+    return NextResponse.json({
+      content,
+      name: data.name,
+      path: data.path,
+      htmlUrl: data.html_url,
+    });
+  } catch (error) {
+    console.error("GET /api/repos/[id]/readme error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}

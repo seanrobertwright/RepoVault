@@ -34,6 +34,7 @@ import { IssuesTab } from "./IssuesTab";
 import { PullRequestsTab } from "./PullRequestsTab";
 import { CommitsTab } from "./CommitsTab";
 import { ManagementTab } from "./ManagementTab";
+import { AddToCollectionButton } from "./AddToCollectionButton";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "management" | "about";
 
@@ -129,10 +130,15 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/repos/${repo.id}/github-info`);
+        const res = await fetch(`/api/repos/${encodeURIComponent(repo.id)}/github-info`);
         if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error || `Error ${res.status}`);
+          const text = await res.text();
+          try {
+            const data = JSON.parse(text);
+            throw new Error(data.error || `Error ${res.status}`);
+          } catch {
+            throw new Error(`Error ${res.status}`);
+          }
         }
         const data = await res.json();
         setGithubInfo(data);
@@ -277,8 +283,8 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             </div>
           </div>
 
-          {/* Clone/Fork options */}
-          <div className="mt-3">
+          {/* Clone/Fork options + Collection */}
+          <div className="mt-3 flex items-start gap-2">
             <CloneOptions
               owner={repo.owner}
               name={repo.name}
@@ -286,6 +292,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               sshUrl={githubInfo?.sshUrl}
               htmlUrl={repo.url}
             />
+            <AddToCollectionButton repoId={repo.id} />
           </div>
 
           {/* Tab navigation */}

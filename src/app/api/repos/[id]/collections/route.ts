@@ -3,6 +3,31 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SessionWithToken } from "@/lib/auth";
 
+// GET /api/repos/[id]/collections — list collections for a repo
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = (await auth()) as SessionWithToken;
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id: repoId } = await params;
+
+    const links = await prisma.repoCollection.findMany({
+      where: { repoId },
+      include: { collection: { select: { id: true, name: true, color: true } } },
+    });
+
+    return NextResponse.json(links.map((l) => l.collection));
+  } catch (error) {
+    console.error("GET /api/repos/[id]/collections error:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
 // POST /api/repos/[id]/collections — add a collection to a repo
 export async function POST(
   request: Request,

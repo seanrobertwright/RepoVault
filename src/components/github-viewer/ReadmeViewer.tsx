@@ -46,7 +46,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/repos/${repoId}/readme`);
+        const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/readme`);
         if (!res.ok) {
           const data = await res.json();
           throw new Error(data.error || `Error ${res.status}`);

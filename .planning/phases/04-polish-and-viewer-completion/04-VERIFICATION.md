@@ -117,61 +117,61 @@ The following items require live browser testing. All automated checks pass.
 
 #### 1. URL filter bookmark round-trip
 
-**Test:** Toggle Starred filter on the dashboard. Copy the URL (should contain `?starred=1`). Open the copied URL in a new browser tab.
+[✅]**Test:** Toggle Starred filter on the dashboard. Copy the URL (should contain `?starred=1`). Open the copied URL in a new browser tab.
 **Expected:** Dashboard loads with the Starred chip active, filtering applied silently without flash.
 **Why human:** Browser navigation and URL parsing behavior cannot be verified programmatically.
 
 #### 2. Browser back button filter undo
 
-**Test:** Toggle Starred filter (URL changes to `?starred=1`). Toggle Forked filter (URL changes to `?starred=1&forked=1`). Press browser Back button.
+[✅]**Test:** Toggle Starred filter (URL changes to `?starred=1`). Toggle Forked filter (URL changes to `?starred=1&forked=1`). Press browser Back button.
 **Expected:** Forked chip disappears; only Starred chip remains active.
 **Why human:** History stack interaction requires browser.
 
 #### 3. Management tab branch list
 
-**Test:** Open any repo in the viewer from the dashboard. Click the Management tab.
+[✅]**Test:** Open any repo in the viewer from the dashboard. Click the Management tab.
 **Expected:** Branch list loads; the repo's default branch shows a cyan "default" badge; protected branches show an orange "protected" badge.
 **Why human:** Requires live GitHub API call and visual confirmation.
 
 #### 4. Settings links visibility for owned repos
 
-**Test:** Open a repo you own in the viewer. Click Management tab.
+[✅]**Test:** Open a repo you own in the viewer. Click Management tab.
 **Expected:** Below the branch list, a "Repository Settings" section appears with 4 links in a 2-column grid: General, Collaborators, Branch Rules, Danger Zone.
 **Why human:** Requires a repo where `permissions.admin === true` from the GitHub API.
 
 #### 5. Settings links hidden for non-owned repos
 
-**Test:** Open a repo you starred but do not own. Click Management tab.
+[✅]**Test:** Open a repo you starred but do not own. Click Management tab.
 **Expected:** Only the branch list is visible; no "Repository Settings" section.
 **Why human:** Requires a non-owned repo and visual confirmation of conditional hide.
 
 #### 6. github.dev button opens correct URL
 
-**Test:** Open any repo in the viewer. Click the Code tab. Click "Open in github.dev" in the breadcrumb header.
+[✅]**Test:** Open any repo in the viewer. Click the Code tab. Click "Open in github.dev" in the breadcrumb header.
 **Expected:** Browser opens `https://github.dev/{owner}/{repo}` in a new tab showing the VS Code web editor.
 **Why human:** Requires visual confirmation and external navigation.
 
 #### 7. Viewer on All Repos page
 
-**Test:** Navigate to the All Repos page (`/repos`). Click any repo card.
+[✅]**Test:** Navigate to the All Repos page (`/repos`). Click any repo card.
 **Expected:** GitHubViewerPane slides in from the right showing 7 tabs.
 **Why human:** Slide-in animation requires visual confirmation; 7-tab count needs rendered output.
 
 #### 8. Viewer on Collection detail page
 
-**Test:** Navigate to any Collection. Click a repo card.
+[❌]**Test:** Navigate to any Collection. Click a repo card.
 **Expected:** GitHubViewerPane slides in.
 **Why human:** Requires a collection with repos in the database.
 
 #### 9. Viewer on Trending page (opens on card click)
 
-**Test:** Navigate to the Trending page. Click the main body area of a trending repo card (not the Star/Fork buttons).
+[❌]**Test:** Navigate to the Trending page. Click the main body area of a trending repo card (not the Star/Fork buttons).
 **Expected:** GitHubViewerPane opens showing the trending repo's details.
 **Why human:** Requires live trending data from the AI agent.
 
 #### 10. stopPropagation on Trending action buttons
 
-**Test:** On the Trending page, click the Star or Fork button on any card.
+[❌]**Test:** On the Trending page, click the Star or Fork button on any card.
 **Expected:** The star/fork action executes; the GitHubViewerPane does NOT open.
 **Why human:** Click event propagation correctness requires browser interaction.
 

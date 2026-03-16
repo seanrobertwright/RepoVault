@@ -1,0 +1,672 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import {
+  X,
+  Star,
+  GitFork,
+  Eye,
+  ExternalLink,
+  Copy,
+  Check,
+  ChevronDown,
+  FileText,
+  FolderCode,
+  Info,
+  Scale,
+  Tag,
+  GitBranch,
+  Terminal,
+  Globe,
+  Calendar,
+  HardDrive,
+  BookOpen,
+  AlertCircle,
+  GitPullRequest,
+  GitCommit,
+  AlertTriangle,
+  Settings,
+} from "lucide-react";
+import type { RepoCardData } from "@/components/dashboard/repo-card";
+import { ReadmeViewer } from "./ReadmeViewer";
+import { FileTreeBrowser } from "./FileTreeBrowser";
+import { IssuesTab } from "./IssuesTab";
+import { PullRequestsTab } from "./PullRequestsTab";
+import { CommitsTab } from "./CommitsTab";
+import { ManagementTab } from "./ManagementTab";
+import { AddToCollectionButton } from "./AddToCollectionButton";
+
+type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "management" | "about";
+
+interface GitHubInfo {
+  fullName: string;
+  description: string | null;
+  homepage: string | null;
+  language: string | null;
+  stargazersCount: number;
+  forksCount: number;
+  watchersCount: number;
+  openIssuesCount: number;
+  defaultBranch: string;
+  license: { name: string; spdxId: string } | null;
+  topics: string[];
+  createdAt: string;
+  updatedAt: string;
+  pushedAt: string;
+  size: number;
+  isArchived: boolean;
+  isFork: boolean;
+  isTemplate: boolean;
+  hasWiki: boolean;
+  hasPages: boolean;
+  htmlUrl: string;
+  cloneUrl: string;
+  sshUrl: string;
+  subscribersCount: number;
+  owner: {
+    login: string;
+    avatarUrl: string;
+    htmlUrl: string;
+  };
+  permissions?: {
+    admin: boolean;
+    push: boolean;
+    pull: boolean;
+  };
+}
+
+interface GitHubViewerPaneProps {
+  repo: RepoCardData;
+  onClose: () => void;
+}
+
+export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
+  const [activeTab, setActiveTab] = useState<Tab>("readme");
+  const [githubInfo, setGithubInfo] = useState<GitHubInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
+  const [rateLimitReset, setRateLimitReset] = useState(0);
+
+  const handleRateLimitUpdate = (remaining: number, reset: number) => {
+    setRateLimitRemaining(prev => Math.min(prev, remaining));
+    setRateLimitReset(reset);
+  };
+
+  const rateLimitLow = rateLimitRemaining < 500;
+  const resetMinutes = rateLimitReset > 0
+    ? Math.max(1, Math.ceil((rateLimitReset * 1000 - Date.now()) / 60000))
+    : 0;
+
+  // Slide-in animation + lock body scroll
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      setIsVisible(true);
+    });
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  const handleClose = useCallback(() => {
+    setIsVisible(false);
+    setTimeout(onClose, 300);
+  }, [onClose]);
+
+  // Close on Escape
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleClose]);
+
+  // Fetch extended GitHub info
+  useEffect(() => {
+    async function fetchInfo() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(`/api/repos/${encodeURIComponent(repo.id)}/github-info`);
+        if (!res.ok) {
+          const text = await res.text();
+          try {
+            const data = JSON.parse(text);
+            throw new Error(data.error || `Error ${res.status}`);
+          } catch {
+            throw new Error(`Error ${res.status}`);
+          }
+        }
+        const data = await res.json();
+        setGithubInfo(data);
+      } catch (err: any) {
+        setError(err.message || "Failed to load repository info");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchInfo();
+  }, [repo.id]);
+
+  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
+    { id: "readme", label: "README", icon: <BookOpen className="w-4 h-4" /> },
+    { id: "code", label: "Code", icon: <FolderCode className="w-4 h-4" /> },
+    { id: "issues" as Tab, label: "Issues", icon: <AlertCircle className="w-3.5 h-3.5" /> },
+    { id: "prs" as Tab, label: "Pull Requests", icon: <GitPullRequest className="w-3.5 h-3.5" /> },
+    { id: "commits" as Tab, label: "Commits", icon: <GitCommit className="w-3.5 h-3.5" /> },
+    { id: "management" as Tab, label: "Management", icon: <Settings className="w-3.5 h-3.5" /> },
+    { id: "about", label: "About", icon: <Info className="w-4 h-4" /> },
+  ];
+
+  return (
+    <>
+      {/* Backdrop overlay */}
+      <div
+        className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
+          isVisible ? "opacity-100" : "opacity-0"
+        }`}
+        onClick={handleClose}
+      />
+
+      {/* Panel */}
+      <div
+        className={`fixed top-0 right-0 z-50 h-full w-full md:w-[680px] lg:w-[780px] xl:w-[860px] bg-[#0a0a14] border-l border-[#ff2d95]/20 shadow-[−4px_0_40px_rgba(255,45,149,0.15)] flex flex-col transition-transform duration-300 ease-out ${
+          isVisible ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        {/* Header */}
+        <div className="shrink-0 border-b border-[#ff2d95]/20 px-5 py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                {githubInfo?.owner?.avatarUrl && (
+                  <img
+                    src={githubInfo.owner.avatarUrl}
+                    alt={repo.owner}
+                    className="w-6 h-6 rounded-full border border-[#ff2d95]/30"
+                  />
+                )}
+                <a
+                  href={`https://github.com/${repo.owner}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+                >
+                  {repo.owner}
+                </a>
+                <span className="text-[#8888aa]/50">/</span>
+                <h2
+                  className="text-lg font-bold text-[#e0e0ff] truncate"
+                  style={{ textShadow: "0 0 15px rgba(0, 240, 255, 0.3)" }}
+                >
+                  {repo.name}
+                </h2>
+              </div>
+              {repo.description && (
+                <p className="text-sm text-[#8888aa] line-clamp-2 mt-1">
+                  {repo.description}
+                </p>
+              )}
+
+              {/* Stats row */}
+              <div className="flex items-center gap-4 mt-3 text-xs">
+                <StatBadge
+                  icon={<Star className="w-3.5 h-3.5" />}
+                  value={formatCount(githubInfo?.stargazersCount ?? repo.stargazersCount)}
+                  color="#ff2d95"
+                  label="stars"
+                />
+                <StatBadge
+                  icon={<GitFork className="w-3.5 h-3.5" />}
+                  value={formatCount(githubInfo?.forksCount ?? repo.forksCount)}
+                  color="#b44dff"
+                  label="forks"
+                />
+                {githubInfo && (
+                  <StatBadge
+                    icon={<Eye className="w-3.5 h-3.5" />}
+                    value={formatCount(githubInfo.subscribersCount)}
+                    color="#00f0ff"
+                    label="watchers"
+                  />
+                )}
+                {(githubInfo?.language || repo.language) && (
+                  <span className="inline-flex items-center gap-1.5 text-[#e0e0ff]/80">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#00f0ff]" />
+                    {githubInfo?.language || repo.language}
+                  </span>
+                )}
+                {githubInfo?.license && (
+                  <span className="inline-flex items-center gap-1 text-[#8888aa]">
+                    <Scale className="w-3.5 h-3.5" />
+                    {githubInfo.license.spdxId || githubInfo.license.name}
+                  </span>
+                )}
+              </div>
+
+              {/* Topics */}
+              {githubInfo?.topics && githubInfo.topics.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-3">
+                  {githubInfo.topics.map((topic) => (
+                    <span
+                      key={topic}
+                      className="text-xs px-2 py-0.5 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff]"
+                    >
+                      {topic}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Close + action buttons */}
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={`https://github.com/${repo.owner}/${repo.name}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Open on GitHub
+              </a>
+              <button
+                onClick={handleClose}
+                className="p-2 rounded-lg bg-[#16162a] border border-[#ff2d95]/20 text-[#8888aa] hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 hover:border-[#ff2d95]/40 transition-all"
+                title="Close panel"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Clone/Fork options */}
+          <div className="mt-3">
+            <CloneOptions
+              owner={repo.owner}
+              name={repo.name}
+              cloneUrl={githubInfo?.cloneUrl}
+              sshUrl={githubInfo?.sshUrl}
+              htmlUrl={repo.url}
+            />
+          </div>
+
+          {/* Tab navigation */}
+          <div className="flex gap-1 mt-4 -mb-4">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all ${
+                  activeTab === tab.id
+                    ? "text-[#00f0ff] border-[#00f0ff] bg-[#16162a]/50"
+                    : "text-[#8888aa] border-transparent hover:text-[#e0e0ff] hover:bg-[#16162a]/30"
+                }`}
+              >
+                {tab.icon}
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Rate limit warning banner */}
+        {rateLimitLow && (
+          <div className="bg-[#ff6e27]/10 border border-[#ff6e27]/30 rounded-lg px-4 py-2 text-xs text-[#ff6e27] flex items-center gap-2 mx-4 mt-2">
+            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+            Rate limit low — data may be stale. Resets in {resetMinutes} min.
+          </div>
+        )}
+
+        {/* Tab content */}
+        <div className="flex-1 overflow-y-auto">
+          {error ? (
+            <div className="p-6">
+              <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+                {error}
+              </div>
+            </div>
+          ) : activeTab === "readme" ? (
+            <ReadmeViewer repoId={repo.id} owner={repo.owner} name={repo.name} />
+          ) : activeTab === "code" ? (
+            <FileTreeBrowser repoId={repo.id} owner={repo.owner} name={repo.name} />
+          ) : activeTab === "issues" ? (
+            <IssuesTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "prs" ? (
+            <PullRequestsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "commits" ? (
+            <CommitsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "management" ? (
+            <ManagementTab
+              owner={repo.owner}
+              name={repo.name}
+              defaultBranch={githubInfo?.defaultBranch}
+              isOwner={githubInfo?.permissions?.admin === true}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : (
+            <AboutTab info={githubInfo} loading={loading} repo={repo} />
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ---------- Clone/Fork dropdown ---------- */
+
+function CloneOptions({
+  owner,
+  name,
+  cloneUrl,
+  sshUrl,
+  htmlUrl,
+}: {
+  owner: string;
+  name: string;
+  cloneUrl?: string;
+  sshUrl?: string;
+  htmlUrl: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const httpsUrl = cloneUrl || `https://github.com/${owner}/${name}.git`;
+  const ssh = sshUrl || `git@github.com:${owner}/${name}.git`;
+  const ghCli = `gh repo clone ${owner}/${name}`;
+
+  const handleCopy = async (text: string, label: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopied(label);
+    setTimeout(() => setCopied(null), 2000);
+  };
+
+  return (
+    <div className="relative">
+      <div className="flex gap-2">
+        <button
+          onClick={() => setOpen(!open)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/20 transition-all"
+        >
+          <Terminal className="w-3.5 h-3.5" />
+          Clone
+          <ChevronDown className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        <a
+          href={`${htmlUrl}/fork`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#b44dff]/10 border border-[#b44dff]/30 text-[#b44dff] hover:bg-[#b44dff]/20 transition-all"
+        >
+          <GitFork className="w-3.5 h-3.5" />
+          Fork
+        </a>
+      </div>
+
+      {open && (
+        <div className="absolute top-full left-0 mt-2 w-80 bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-3 shadow-[0_0_30px_rgba(0,0,0,0.5)] z-10">
+          <CloneRow label="HTTPS" value={httpsUrl} copied={copied} onCopy={handleCopy} />
+          <CloneRow label="SSH" value={ssh} copied={copied} onCopy={handleCopy} />
+          <CloneRow label="GitHub CLI" value={ghCli} copied={copied} onCopy={handleCopy} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CloneRow({
+  label,
+  value,
+  copied,
+  onCopy,
+}: {
+  label: string;
+  value: string;
+  copied: string | null;
+  onCopy: (text: string, label: string) => void;
+}) {
+  return (
+    <div className="mb-2 last:mb-0">
+      <label className="text-[10px] uppercase tracking-wider text-[#8888aa] mb-1 block">
+        {label}
+      </label>
+      <div className="flex items-center gap-1">
+        <input
+          readOnly
+          value={value}
+          className="flex-1 bg-[#0a0a14] border border-[#ff2d95]/15 rounded-lg px-3 py-1.5 text-xs text-[#e0e0ff] font-mono outline-none focus:border-[#00f0ff]/40"
+          onClick={(e) => (e.target as HTMLInputElement).select()}
+        />
+        <button
+          onClick={() => onCopy(value, label)}
+          className="p-1.5 rounded-lg border border-[#ff2d95]/15 text-[#8888aa] hover:text-[#00f0ff] hover:border-[#00f0ff]/30 transition-all"
+          title={`Copy ${label}`}
+        >
+          {copied === label ? (
+            <Check className="w-3.5 h-3.5 text-[#39ff14]" />
+          ) : (
+            <Copy className="w-3.5 h-3.5" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- About tab ---------- */
+
+function AboutTab({
+  info,
+  loading,
+  repo,
+}: {
+  info: GitHubInfo | null;
+  loading: boolean;
+  repo: RepoCardData;
+}) {
+  if (loading) {
+    return (
+      <div className="p-6 flex flex-col gap-4">
+        {[...Array(6)].map((_, i) => (
+          <div key={i} className="h-5 bg-[#16162a] rounded animate-pulse" style={{ width: `${60 + Math.random() * 30}%` }} />
+        ))}
+      </div>
+    );
+  }
+
+  if (!info) {
+    return (
+      <div className="p-6 text-[#8888aa] text-sm">
+        Could not load repository details.
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 flex flex-col gap-5">
+      {/* Description */}
+      {info.description && (
+        <div>
+          <h3 className="text-xs uppercase tracking-wider text-[#8888aa] mb-2">About</h3>
+          <p className="text-sm text-[#e0e0ff]/90 leading-relaxed">{info.description}</p>
+        </div>
+      )}
+
+      {/* Links */}
+      <div className="flex flex-col gap-2">
+        {info.homepage && (
+          <a
+            href={info.homepage}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-sm text-[#00f0ff] hover:text-[#00f0ff]/80 transition-colors"
+          >
+            <Globe className="w-4 h-4" />
+            {info.homepage}
+          </a>
+        )}
+        <a
+          href={info.htmlUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 text-sm text-[#00f0ff] hover:text-[#00f0ff]/80 transition-colors"
+        >
+          <ExternalLink className="w-4 h-4" />
+          View on GitHub
+        </a>
+      </div>
+
+      {/* Metadata grid */}
+      <div className="grid grid-cols-2 gap-3">
+        <MetaCard icon={<Star className="w-4 h-4" />} label="Stars" value={info.stargazersCount.toLocaleString()} color="#ff2d95" />
+        <MetaCard icon={<GitFork className="w-4 h-4" />} label="Forks" value={info.forksCount.toLocaleString()} color="#b44dff" />
+        <MetaCard icon={<Eye className="w-4 h-4" />} label="Watchers" value={info.subscribersCount.toLocaleString()} color="#00f0ff" />
+        <MetaCard icon={<HardDrive className="w-4 h-4" />} label="Size" value={formatSize(info.size)} color="#39ff14" />
+        <MetaCard icon={<GitBranch className="w-4 h-4" />} label="Default Branch" value={info.defaultBranch} color="#00f0ff" />
+        {info.license && (
+          <MetaCard icon={<Scale className="w-4 h-4" />} label="License" value={info.license.name} color="#ff6e27" />
+        )}
+        <MetaCard
+          icon={<Calendar className="w-4 h-4" />}
+          label="Created"
+          value={new Date(info.createdAt).toLocaleDateString()}
+          color="#8888aa"
+        />
+        <MetaCard
+          icon={<Calendar className="w-4 h-4" />}
+          label="Last Push"
+          value={new Date(info.pushedAt).toLocaleDateString()}
+          color="#8888aa"
+        />
+      </div>
+
+      {/* Topics */}
+      {info.topics.length > 0 && (
+        <div>
+          <h3 className="text-xs uppercase tracking-wider text-[#8888aa] mb-2 flex items-center gap-1.5">
+            <Tag className="w-3.5 h-3.5" />
+            Topics
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {info.topics.map((topic) => (
+              <a
+                key={topic}
+                href={`https://github.com/topics/${topic}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs px-2.5 py-1 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all"
+              >
+                {topic}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Flags */}
+      <div className="flex flex-wrap gap-2">
+        {info.isArchived && (
+          <span className="text-xs px-2.5 py-1 rounded-full bg-[#ff6e27]/10 border border-[#ff6e27]/20 text-[#ff6e27]">
+            Archived
+          </span>
+        )}
+        {info.isFork && (
+          <span className="text-xs px-2.5 py-1 rounded-full bg-[#b44dff]/10 border border-[#b44dff]/20 text-[#b44dff]">
+            Fork
+          </span>
+        )}
+        {info.isTemplate && (
+          <span className="text-xs px-2.5 py-1 rounded-full bg-[#39ff14]/10 border border-[#39ff14]/20 text-[#39ff14]">
+            Template
+          </span>
+        )}
+        {info.hasWiki && (
+          <span className="text-xs px-2.5 py-1 rounded-full bg-[#8888aa]/10 border border-[#8888aa]/20 text-[#8888aa]">
+            Wiki
+          </span>
+        )}
+        {info.hasPages && (
+          <span className="text-xs px-2.5 py-1 rounded-full bg-[#8888aa]/10 border border-[#8888aa]/20 text-[#8888aa]">
+            Pages
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MetaCard({
+  icon,
+  label,
+  value,
+  color,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  color: string;
+}) {
+  return (
+    <div
+      className="bg-[#16162a] border rounded-xl p-3 transition-all"
+      style={{ borderColor: `${color}20` }}
+    >
+      <div className="flex items-center gap-2 mb-1" style={{ color }}>
+        {icon}
+        <span className="text-[10px] uppercase tracking-wider text-[#8888aa]">{label}</span>
+      </div>
+      <p className="text-sm font-semibold text-[#e0e0ff] truncate">{value}</p>
+    </div>
+  );
+}
+
+/* ---------- Helpers ---------- */
+
+function formatCount(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return n.toString();
+}
+
+function formatSize(kb: number): string {
+  if (kb >= 1024 * 1024) return `${(kb / (1024 * 1024)).toFixed(1)} GB`;
+  if (kb >= 1024) return `${(kb / 1024).toFixed(1)} MB`;
+  return `${kb} KB`;
+}
+
+function StatBadge({
+  icon,
+  value,
+  color,
+  label,
+}: {
+  icon: React.ReactNode;
+  value: string;
+  color: string;
+  label: string;
+}) {
+  return (
+    <span
+      className="inline-flex items-center gap-1"
+      style={{ color }}
+      title={label}
+    >
+      {icon}
+      <span className="font-semibold">{value}</span>
+    </span>
+  );
+}

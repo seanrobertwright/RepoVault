@@ -4,6 +4,7 @@ import type { SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchStarredRepos, fetchForkedRepos } from "@/lib/github";
 import type { NormalizedRepo } from "@/lib/github";
+import { syncRepoTopicsAsTags } from "@/lib/sync-tags";
 
 export async function POST() {
   const session = (await auth()) as SessionWithToken | null;
@@ -46,6 +47,7 @@ export async function POST() {
     // Upsert each repo into the database
     let imported = 0;
     let updated = 0;
+    let tagsCreated = 0;
 
     for (const repo of allRepos) {
       const existing = await prisma.repo.findUnique({
@@ -53,7 +55,7 @@ export async function POST() {
         select: { id: true },
       });
 
-      await prisma.repo.upsert({
+      const upserted = await prisma.repo.upsert({
         where: { githubId: repo.githubId },
         create: {
           githubId: repo.githubId,
@@ -95,12 +97,18 @@ export async function POST() {
       } else {
         imported++;
       }
+
+      // Sync GitHub topics as tags
+      if (repo.topics.length > 0) {
+        tagsCreated += await syncRepoTopicsAsTags(upserted.id, repo.topics, session.user.id);
+      }
     }
 
     return NextResponse.json({
       success: true,
       imported,
       updated,
+      tagsCreated,
       total: allRepos.length,
       starred: starred.length,
       forked: forked.length,

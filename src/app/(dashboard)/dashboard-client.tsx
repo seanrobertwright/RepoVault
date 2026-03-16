@@ -65,6 +65,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   const router = useRouter();
   const pathname = usePathname();
   const isInitialMount = useRef(true);
+  const isProgrammaticNav = useRef(false);
 
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [filters, setFilters] = useState<FilterChip[]>(() => parseFiltersFromURL(searchParams));
@@ -203,6 +204,16 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     setFilters([]);
   };
 
+  // Sync URL → state on browser back/forward navigation
+  useEffect(() => {
+    if (isProgrammaticNav.current) {
+      isProgrammaticNav.current = false;
+      return;
+    }
+    setFilters(parseFiltersFromURL(searchParams));
+    setSearch(searchParams.get("q") || "");
+  }, [searchParams]);
+
   // Sync filters and search to URL query params (push history entry on each change)
   useEffect(() => {
     // Skip the initial mount to avoid pushing the URL we just read from
@@ -210,6 +221,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       isInitialMount.current = false;
       return;
     }
+    isProgrammaticNav.current = true;
     const url = serializeFiltersToURL(filters, search, pathname);
     router.push(url, { scroll: false });
   }, [filters, search, pathname, router]);

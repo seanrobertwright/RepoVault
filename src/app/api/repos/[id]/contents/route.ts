@@ -14,13 +14,25 @@ export async function GET(
     }
 
     const { id } = await params;
-    const repo = await prisma.repo.findUnique({ where: { id } });
-    if (!repo) {
-      return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+    let owner: string;
+    let name: string;
+    if (id.startsWith("github:")) {
+      const parts = id.slice("github:".length).split("/");
+      if (parts.length !== 2 || !parts[0] || !parts[1]) {
+        return NextResponse.json({ error: "Invalid repository identifier" }, { status: 400 });
+      }
+      [owner, name] = parts;
+    } else {
+      const repo = await prisma.repo.findUnique({ where: { id } });
+      if (!repo) {
+        return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+      }
+      owner = repo.owner;
+      name = repo.name;
     }
 
     const path = request.nextUrl.searchParams.get("path") || "";
-    const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/contents/${path}`;
+    const url = `https://api.github.com/repos/${owner}/${name}/contents/${path}`;
 
     const response = await fetch(url, {
       headers: {
@@ -38,6 +50,26 @@ export async function GET(
     }
 
     const data = await response.json();
+
+    // Normalize GitHub's response into the shape FileTreeBrowser expects
+    if (Array.isArray(data)) {
+      // Directory listing — GitHub returns an array of items
+      const items = data
+        .map((item: { name: string; path: string; type: string; size: number }) => ({
+          name: item.name,
+          path: item.path,
+          type: item.type === "dir" ? "dir" : "file",
+          size: item.size || 0,
+        }))
+        .sort((a: { type: string; name: string }, b: { type: string; name: string }) => {
+          // Directories first, then files, alphabetical within each
+          if (a.type !== b.type) return a.type === "dir" ? -1 : 1;
+          return a.name.localeCompare(b.name);
+        });
+      return NextResponse.json({ type: "directory", items });
+    }
+
+    // Single file — return as-is
     return NextResponse.json(data);
   } catch (error) {
     console.error("GET /api/repos/[id]/contents error:", error);

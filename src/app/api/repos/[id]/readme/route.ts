@@ -14,12 +14,24 @@ export async function GET(
     }
 
     const { id } = await params;
-    const repo = await prisma.repo.findUnique({ where: { id } });
-    if (!repo) {
-      return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+    let owner: string;
+    let name: string;
+    if (id.startsWith("github:")) {
+      const parts = id.slice("github:".length).split("/");
+      if (parts.length !== 2 || !parts[0] || !parts[1]) {
+        return NextResponse.json({ error: "Invalid repository identifier" }, { status: 400 });
+      }
+      [owner, name] = parts;
+    } else {
+      const repo = await prisma.repo.findUnique({ where: { id } });
+      if (!repo) {
+        return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+      }
+      owner = repo.owner;
+      name = repo.name;
     }
 
-    const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/readme`;
+    const url = `https://api.github.com/repos/${owner}/${name}/readme`;
 
     const response = await fetch(url, {
       headers: {

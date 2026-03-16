@@ -22,17 +22,30 @@ export async function GET(
 
     const { id } = await params;
 
-    const repo = await prisma.repo.findUnique({
-      where: { id, userId: session.user.id },
-      select: { owner: true, name: true },
-    });
-
-    if (!repo) {
-      return NextResponse.json({ error: "Repository not found" }, { status: 404 });
+    // Support synthetic IDs from trending repos (e.g., "github:owner/name")
+    let owner: string;
+    let name: string;
+    if (id.startsWith("github:")) {
+      const fullName = id.slice("github:".length);
+      const parts = fullName.split("/");
+      if (parts.length !== 2 || !parts[0] || !parts[1]) {
+        return NextResponse.json({ error: "Invalid repository identifier" }, { status: 400 });
+      }
+      [owner, name] = parts;
+    } else {
+      const repo = await prisma.repo.findUnique({
+        where: { id, userId: session.user.id },
+        select: { owner: true, name: true },
+      });
+      if (!repo) {
+        return NextResponse.json({ error: "Repository not found" }, { status: 404 });
+      }
+      owner = repo.owner;
+      name = repo.name;
     }
 
     const response = await fetch(
-      `https://api.github.com/repos/${repo.owner}/${repo.name}`,
+      `https://api.github.com/repos/${owner}/${name}`,
       {
         headers: {
           Authorization: `Bearer ${account.access_token}`,

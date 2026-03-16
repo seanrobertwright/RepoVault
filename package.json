@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 6809",
+    "dev:agent": "cd python-agent && pip install -q -r requirements.txt && python run.py",
+    "dev:all": "concurrently -n next,agent -c cyan,magenta \"npm run dev\" \"npm run dev:agent\"",
     "build": "next build",
     "start": "next start -p 6809",
     "lint": "eslint"
@@ -29,6 +31,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "concurrently": "^9.2.1",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "tailwindcss": "^4.2.1",
