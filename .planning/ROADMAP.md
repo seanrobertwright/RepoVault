@@ -60,7 +60,7 @@ Plans:
   3. User can open the Commits tab and see commit SHA, message, author, and date for recent commits
   4. GitHub API responses are cached with ETag conditional requests so repeated tab opens do not burn rate-limit quota
   5. For a starred external repo the user does not own, the viewer shows a "View on GitHub" fallback instead of a broken empty list
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 
 Plans:
 - [ ] 03-01-PLAN.md — ETag caching utility and GitHub API routes (issues, pulls, commits)
@@ -91,5 +91,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Cleanup and Quick Wins | 0/2 | Not started | - |
 | 2. Trending Inline Actions | 3/3 | Complete   | 2026-03-16 |
-| 3. Embedded GitHub Views | 0/3 | Not started | - |
+| 3. Embedded GitHub Views | 1/3 | In Progress|  |
 | 4. Polish and Viewer Completion | 0/TBD | Not started | - |

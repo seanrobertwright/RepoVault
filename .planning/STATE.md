@@ -3,30 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 3 UI-SPEC approved
-last_updated: "2026-03-16T10:56:23.698Z"
-last_activity: 2026-03-16 — Executed plan 02-03 (Add to Compare flow)
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-03-16T12:04:57.098Z"
+last_activity: 2026-03-16 — Executed plan 03-01 (GitHub API caching and data routes)
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
----
-
----
-gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: executing
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-03-16T02:10:47.485Z"
-last_activity: 2026-03-16 — Executed plan 02-03 (Add to Compare flow)
-progress:
-  total_phases: 4
-  completed_phases: 2
-  total_plans: 6
-  completed_plans: 5
-  percent: 83
+  total_plans: 9
+  completed_plans: 7
+  percent: 78
 ---
 
 # Project State
@@ -36,23 +21,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 3 — next phase (Phase 2 complete)
+**Current focus:** Phase 3 — Embedded GitHub Views (in progress)
 
 ## Current Position
 
-Phase: 2 of 4 (Trending Inline Actions) — COMPLETE
-Plan: 3 of 3 in current phase (all complete)
+Phase: 3 of 4 (Embedded GitHub Views)
+Plan: 1 of 3 in current phase (1 complete)
 Status: Executing
-Last activity: 2026-03-16 — Executed plan 02-03 (Add to Compare flow)
+Last activity: 2026-03-16 — Executed plan 03-01 (GitHub API caching and data routes)
 
-Progress: [████████░░] 83%
+Progress: [████████░░] 78%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
+- Total plans completed: 7
 - Average duration: 2min
-- Total execution time: 10min
+- Total execution time: 13min
 
 **By Phase:**
 
@@ -60,6 +45,7 @@ Progress: [████████░░] 83%
 |-------|-------|-------|----------|
 | 01-cleanup-and-quick-wins | 3 | 6min | 2min |
 | 02-trending-inline-actions | 2 | 4min | 2min |
+| 03-embedded-github-views | 1 | 3min | 3min |
 
 **Recent Trend:**
 - Last 5 plans: 2min avg
@@ -71,6 +57,7 @@ Progress: [████████░░] 83%
 | Phase 02 P01 | 2min | 2 tasks | 5 files |
 | Phase 02 P03 | 2min | 1 tasks | 3 files |
 | Phase 02 P02 | 1min | 3 tasks | 2 files |
+| Phase 03 P01 | 3min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -94,6 +81,9 @@ Recent decisions affecting current work:
 - 02-03: Server component extracts ?add= param and checks Prisma match before passing to client
 - 02-03: Allow compare page to render with zero Prisma repos when addRepo is present
 - [Phase 02]: Used optimistic updates for star toggle with revert on API failure
+- 03-01: Used Map.forEach instead of for-of iteration to satisfy es2017 target without downlevelIteration
+- 03-01: Cache key is full URL including query string to correctly separate paginated results
+- 03-01: Rate limit 403 from GitHub re-thrown as 429 to normalize error codes for consumers
 
 ### Pending Todos
 
@@ -108,6 +98,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T10:56:23.673Z
-Stopped at: Phase 3 UI-SPEC approved
-Resume file: .planning/phases/03-embedded-github-views/03-UI-SPEC.md
+Last session: 2026-03-16T12:04:10Z
+Stopped at: Completed 03-01-PLAN.md
+Resume file: .planning/phases/03-embedded-github-views/03-02-PLAN.md

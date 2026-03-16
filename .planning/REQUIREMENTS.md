@@ -36,7 +36,7 @@ Requirements for v1.0 Polishing milestone. Each maps to roadmap phases.
 - [ ] **VIEW-04**: User can view branches and access repo settings via deep-links in a Management tab
 - [ ] **VIEW-05**: User can open repo in github.dev editor from the Code tab
 - [ ] **VIEW-06**: Viewer uses hybrid approach — custom cyberpunk UI for reads, links out to GitHub for writes/complex operations
-- [ ] **VIEW-07**: GitHub API responses are cached with ETag conditional requests to manage rate limits
+- [x] **VIEW-07**: GitHub API responses are cached with ETag conditional requests to manage rate limits
 
 ## v2 Requirements
 
@@ -85,7 +85,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VIEW-04 | Phase 4 | Pending |
 | VIEW-05 | Phase 4 | Pending |
 | VIEW-06 | Phase 3 | Pending |
-| VIEW-07 | Phase 3 | Pending |
+| VIEW-07 | Phase 3 | Complete |
 
 **Coverage:**
 - v1 requirements: 16 total
