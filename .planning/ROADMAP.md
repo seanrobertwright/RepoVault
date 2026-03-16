@@ -13,7 +13,7 @@ This milestone closes the UX gaps in an already-functional RepoVault: dashboard 
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Cleanup and Quick Wins** - Remove dead terminal code, wire up dashboard filters, add comparison freshness timestamp
-- [ ] **Phase 2: Trending Inline Actions** - Add inline star/fork buttons to trending cards with optimistic update and error revert
+- [x] **Phase 2: Trending Inline Actions** - Add inline star/fork buttons to trending cards with optimistic update and error revert (completed 2026-03-16)
 - [ ] **Phase 3: Embedded GitHub Views** - Extend viewer with Issues, PRs, Commits tabs and server-side API caching
 - [ ] **Phase 4: Polish and Viewer Completion** - Add filter URL persistence, Management tab, github.dev link, and comparison shortcut from trending
 
@@ -43,7 +43,7 @@ Plans:
   1. User can click a star button on a trending card and the star count updates immediately with a revert if the API call fails
   2. User can click a fork button on a trending card and is confirmed the fork was created on GitHub
   3. User can click "Add to comparison" on a trending card and is taken to the comparison page with that repo pre-loaded
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 - [ ] 02-01-PLAN.md -- API routes (star, fork, status) and shared UI components (Toast, ConfirmDialog)
@@ -90,6 +90,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Cleanup and Quick Wins | 0/2 | Not started | - |
-| 2. Trending Inline Actions | 2/3 | In Progress|  |
+| 2. Trending Inline Actions | 3/3 | Complete   | 2026-03-16 |
 | 3. Embedded GitHub Views | 0/TBD | Not started | - |
 | 4. Polish and Viewer Completion | 0/TBD | Not started | - |
