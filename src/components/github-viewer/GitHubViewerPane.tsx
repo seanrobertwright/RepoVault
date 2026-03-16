@@ -21,12 +21,19 @@ import {
   Calendar,
   HardDrive,
   BookOpen,
+  AlertCircle,
+  GitPullRequest,
+  GitCommit,
+  AlertTriangle,
 } from "lucide-react";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { ReadmeViewer } from "./ReadmeViewer";
 import { FileTreeBrowser } from "./FileTreeBrowser";
+import { IssuesTab } from "./IssuesTab";
+import { PullRequestsTab } from "./PullRequestsTab";
+import { CommitsTab } from "./CommitsTab";
 
-type Tab = "readme" | "code" | "about";
+type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "about";
 
 interface GitHubInfo {
   fullName: string;
@@ -71,6 +78,18 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
+  const [rateLimitReset, setRateLimitReset] = useState(0);
+
+  const handleRateLimitUpdate = (remaining: number, reset: number) => {
+    setRateLimitRemaining(prev => Math.min(prev, remaining));
+    setRateLimitReset(reset);
+  };
+
+  const rateLimitLow = rateLimitRemaining < 500;
+  const resetMinutes = rateLimitReset > 0
+    ? Math.max(1, Math.ceil((rateLimitReset * 1000 - Date.now()) / 60000))
+    : 0;
 
   // Slide-in animation + lock body scroll
   useEffect(() => {
@@ -122,6 +141,9 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "readme", label: "README", icon: <BookOpen className="w-4 h-4" /> },
     { id: "code", label: "Code", icon: <FolderCode className="w-4 h-4" /> },
+    { id: "issues" as Tab, label: "Issues", icon: <AlertCircle className="w-3.5 h-3.5" /> },
+    { id: "prs" as Tab, label: "Pull Requests", icon: <GitPullRequest className="w-3.5 h-3.5" /> },
+    { id: "commits" as Tab, label: "Commits", icon: <GitCommit className="w-3.5 h-3.5" /> },
     { id: "about", label: "About", icon: <Info className="w-4 h-4" /> },
   ];
 
@@ -229,13 +251,13 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             {/* Close + action buttons */}
             <div className="flex items-center gap-2 shrink-0">
               <a
-                href={repo.url}
+                href={`https://github.com/${repo.owner}/${repo.name}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-lg bg-[#16162a] border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/10 hover:border-[#00f0ff]/40 transition-all"
-                title="Open on GitHub"
+                className="text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors flex items-center gap-1.5"
               >
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="w-3.5 h-3.5" />
+                Open on GitHub
               </a>
               <button
                 onClick={handleClose}
@@ -277,6 +299,14 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
           </div>
         </div>
 
+        {/* Rate limit warning banner */}
+        {rateLimitLow && (
+          <div className="bg-[#ff6e27]/10 border border-[#ff6e27]/30 rounded-lg px-4 py-2 text-xs text-[#ff6e27] flex items-center gap-2 mx-4 mt-2">
+            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+            Rate limit low — data may be stale. Resets in {resetMinutes} min.
+          </div>
+        )}
+
         {/* Tab content */}
         <div className="flex-1 overflow-y-auto">
           {error ? (
@@ -289,6 +319,24 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <ReadmeViewer repoId={repo.id} owner={repo.owner} name={repo.name} />
           ) : activeTab === "code" ? (
             <FileTreeBrowser repoId={repo.id} owner={repo.owner} name={repo.name} />
+          ) : activeTab === "issues" ? (
+            <IssuesTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "prs" ? (
+            <PullRequestsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "commits" ? (
+            <CommitsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
           ) : (
             <AboutTab info={githubInfo} loading={loading} repo={repo} />
           )}
