@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Sparkles, ExternalLink, Star, GitFork, RefreshCw, AlertCircle } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Sparkles, ExternalLink, RefreshCw, AlertCircle } from "lucide-react";
+import { ToastProvider, useToast } from "@/components/ui/toast";
+import { TrendingActionButtons } from "@/components/trending/action-buttons";
 
 interface Recommendation {
   githubId: number;
@@ -17,9 +19,23 @@ interface Recommendation {
 }
 
 export function TrendingClient() {
+  return (
+    <ToastProvider>
+      <TrendingClientInner />
+    </ToastProvider>
+  );
+}
+
+function TrendingClientInner() {
+  const { showToast } = useToast();
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Batch status state
+  const [repoStatuses, setRepoStatuses] = useState<Record<string, { starred: boolean; forked: boolean }>>({});
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [rateLimited, setRateLimited] = useState(false);
 
   const fetchRecommendations = async () => {
     setLoading(true);
@@ -27,11 +43,11 @@ export function TrendingClient() {
     try {
       const res = await fetch("/api/trending");
       const data = await res.json();
-      
+
       if (!res.ok) {
         throw new Error(data.error || "Failed to fetch recommendations");
       }
-      
+
       setRecommendations(data.recommendations || []);
     } catch (err: any) {
       setError(err.message);
@@ -43,6 +59,33 @@ export function TrendingClient() {
   useEffect(() => {
     fetchRecommendations();
   }, []);
+
+  // Fetch star/fork status after recommendations load
+  useEffect(() => {
+    if (recommendations.length === 0 || loading) return;
+    setStatusLoading(true);
+    const fullNames = recommendations.map(r => r.fullName).join(",");
+    fetch(`/api/github/status?repos=${encodeURIComponent(fullNames)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.rateLimitReset) {
+          setRateLimited(true);
+        }
+        const statuses = data.statuses || data;
+        setRepoStatuses(statuses);
+      })
+      .catch(() => {
+        // Silent fail -- buttons will show default unstarred/unforked state
+      })
+      .finally(() => setStatusLoading(false));
+  }, [recommendations, loading]);
+
+  const handleRateLimitHit = useCallback((resetTimestamp: number) => {
+    setRateLimited(true);
+    const resetDate = new Date(resetTimestamp * 1000);
+    const minutes = Math.max(1, Math.ceil((resetDate.getTime() - Date.now()) / 60000));
+    showToast({ type: "warning", message: `GitHub rate limit reached. Try again in ${minutes} minutes.` });
+  }, [showToast]);
 
   if (loading) {
     return (
@@ -63,7 +106,7 @@ export function TrendingClient() {
       <div className="flex flex-col items-center justify-center py-20 gap-4 bg-[#16162a] rounded-xl border border-red-500/30">
         <AlertCircle className="w-10 h-10 text-red-400" />
         <p className="text-red-400 font-medium">{error}</p>
-        <button 
+        <button
           onClick={fetchRecommendations}
           className="px-4 py-2 mt-2 bg-red-400/10 hover:bg-red-400/20 text-red-400 rounded-lg text-sm transition-colors"
         >
@@ -99,8 +142,8 @@ export function TrendingClient() {
 
       <div className="grid grid-cols-1 gap-5">
         {recommendations.map((repo) => (
-          <div 
-            key={repo.githubId} 
+          <div
+            key={repo.githubId}
             className="flex flex-col bg-[#16162a] border border-[#ff8c00]/20 rounded-xl overflow-hidden hover:border-[#ff8c00]/50 transition-colors shadow-[0_4px_20px_rgba(0,0,0,0.2)]"
           >
             {/* AI Explanation Header */}
@@ -113,11 +156,11 @@ export function TrendingClient() {
             </div>
 
             {/* Repo Info */}
-            <div className="p-5 flex flex-col sm:flex-row justify-between gap-6 items-start sm:items-center">
+            <div className="p-5 flex flex-col gap-4">
               <div className="flex-1">
-                <a 
-                  href={repo.url} 
-                  target="_blank" 
+                <a
+                  href={repo.url}
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="group flex items-center gap-2"
                 >
@@ -126,40 +169,35 @@ export function TrendingClient() {
                   </h3>
                   <ExternalLink className="w-4 h-4 text-[#8888aa] group-hover:text-[#00f0ff] opacity-0 group-hover:opacity-100 transition-all" />
                 </a>
-                
+
                 {repo.description && (
                   <p className="text-[#8888aa] text-sm mt-2 line-clamp-2">
                     {repo.description}
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-4 mt-4 text-xs font-medium text-[#8888aa]">
-                  {repo.language && (
+                {repo.language && (
+                  <div className="flex items-center gap-4 mt-4 text-xs font-medium text-[#8888aa]">
                     <span className="flex items-center gap-1.5 px-2 py-1 bg-[#22223a] rounded-md border border-gray-700/50">
                       <span className="w-2 h-2 rounded-full bg-[#00f0ff]"></span>
                       {repo.language}
                     </span>
-                  )}
-                  <span className="flex items-center gap-1">
-                    <Star className="w-4 h-4 text-yellow-500" />
-                    {repo.stargazersCount.toLocaleString()}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <GitFork className="w-4 h-4" />
-                    {repo.forksCount.toLocaleString()}
-                  </span>
-                </div>
+                  </div>
+                )}
               </div>
-
-              <a 
-                href={repo.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-5 py-2.5 bg-[#00f0ff]/10 hover:bg-[#00f0ff]/20 text-[#00f0ff] rounded-lg font-medium text-sm transition-colors border border-[#00f0ff]/20 whitespace-nowrap"
-              >
-                View on GitHub
-              </a>
             </div>
+
+            {/* Action Buttons */}
+            <TrendingActionButtons
+              fullName={repo.fullName}
+              initialStarCount={repo.stargazersCount}
+              initialForkCount={repo.forksCount}
+              initialStarred={repoStatuses[repo.fullName]?.starred ?? false}
+              initialForked={repoStatuses[repo.fullName]?.forked ?? false}
+              statusLoading={statusLoading}
+              rateLimited={rateLimited}
+              onRateLimitHit={handleRateLimitHit}
+            />
           </div>
         ))}
       </div>
