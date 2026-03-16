@@ -49,10 +49,10 @@ Exceptions: Touch target for "Load more" button is 40px height (py-2 + text + bo
 |------|------|--------|-------------|---------------------|
 | Body | 14px (text-sm) | 400 (normal) | 1.5 | Issue/PR/commit titles, commit messages |
 | Label | 12px (text-xs) | 500 (font-medium) | 1.5 | State badges, relative dates, author names, SHA, branch names, label chips, filter toggle counts |
-| Heading | 18px (text-lg) | 700 (font-bold) | 1.2 | Viewer repo title (existing) |
+| Heading | 18px (text-lg) | 500 (font-medium) | 1.2 | Viewer repo title (existing) |
 | Section | 10px (text-[10px]) | 500 (font-medium) | 1.0 | Uppercase tracking-wider section labels (existing pattern), rate limit banner text |
 
-Note: These match the existing viewer typography exactly. The `text-sm` body and `text-xs` label pattern is used consistently across `GitHubViewerPane.tsx`, `FileTreeBrowser.tsx`, and `ReadmeViewer.tsx`.
+Note: Two weights only -- 400 (normal) and 500 (font-medium). The Heading role uses the larger 18px size as its visual differentiator rather than a heavier weight. These match the existing viewer typography. The `text-sm` body and `text-xs` label pattern is used consistently across `GitHubViewerPane.tsx`, `FileTreeBrowser.tsx`, and `ReadmeViewer.tsx`.
 
 ---
 
@@ -105,7 +105,13 @@ Accent reserved for: active tab underline border, item title hover color, "Open 
 - Tab order: readme | code | issues | prs | commits | about
 - Active tab: `border-b-2 border-[#00f0ff] text-[#00f0ff]` (existing pattern)
 - Inactive tab: `text-[#8888aa] hover:text-[#e0e0ff]` (existing pattern)
-- New tab icons: `AlertCircle` (issues), `GitPullRequest` (prs), `GitCommit` (commits) from lucide-react
+- Tab rendering: icon+label (icon on the left, text label on the right, inline with `gap-1.5`)
+- New tab icons and labels:
+  - Issues: `AlertCircle` icon + "Issues" label, `aria-label="Issues tab"`
+  - Pull Requests: `GitPullRequest` icon + "Pull Requests" label, `aria-label="Pull Requests tab"`
+  - Commits: `GitCommit` icon + "Commits" label, `aria-label="Commits tab"`
+- Icon size: 14px (`w-3.5 h-3.5`) to match `text-xs` tab label
+- Accessibility: Each tab button carries an explicit `aria-label` as listed above, ensuring screen readers announce the tab purpose even if icon rendering fails
 
 ### Compact List Items
 - Each item is a single row, full-width, with `border-b border-[#ff2d95]/8` separator (matches FileTreeBrowser)
