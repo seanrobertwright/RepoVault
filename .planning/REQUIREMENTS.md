@@ -16,8 +16,8 @@ Requirements for v1.0 Polishing milestone. Each maps to roadmap phases.
 
 ### Trending Actions
 
-- [ ] **TREND-01**: User can star a trending repo with a color-styled button (optimistic update + revert on error)
-- [ ] **TREND-02**: User can fork a trending repo with a color-styled button
+- [x] **TREND-01**: User can star a trending repo with a color-styled button (optimistic update + revert on error)
+- [x] **TREND-02**: User can fork a trending repo with a color-styled button
 - [ ] **TREND-03**: User can add a trending repo to comparison directly from trending page
 
 ### Cleanup
@@ -74,8 +74,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FILT-02 | Phase 1 | Complete |
 | FILT-03 | Phase 1 | Complete |
 | FILT-04 | Phase 4 | Pending |
-| TREND-01 | Phase 2 | Pending |
-| TREND-02 | Phase 2 | Pending |
+| TREND-01 | Phase 2 | Complete |
+| TREND-02 | Phase 2 | Complete |
 | TREND-03 | Phase 2 | Pending |
 | CLEAN-01 | Phase 1 | Complete |
 | COMP-01 | Phase 1 | Complete |
