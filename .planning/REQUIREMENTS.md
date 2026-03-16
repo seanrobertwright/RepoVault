@@ -12,7 +12,7 @@ Requirements for v1.0 Polishing milestone. Each maps to roadmap phases.
 - [x] **FILT-01**: User can click starred count in stats bar to filter repos by starred status
 - [x] **FILT-02**: User can click forked count in stats bar to filter repos by forked status
 - [x] **FILT-03**: User can select a language from a dropdown to filter repos by language
-- [ ] **FILT-04**: Active filters persist in URL query string for bookmarkable filtered views
+- [x] **FILT-04**: Active filters persist in URL query string for bookmarkable filtered views
 
 ### Trending Actions
 
@@ -73,7 +73,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FILT-01 | Phase 1 | Complete |
 | FILT-02 | Phase 1 | Complete |
 | FILT-03 | Phase 1 | Complete |
-| FILT-04 | Phase 4 | Pending |
+| FILT-04 | Phase 4 | Complete |
 | TREND-01 | Phase 2 | Complete |
 | TREND-02 | Phase 2 | Complete |
 | TREND-03 | Phase 2 | Complete |

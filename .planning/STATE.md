@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 4 UI-SPEC approved
-last_updated: "2026-03-16T13:42:39.722Z"
-last_activity: 2026-03-16 — Executed plan 03-03 (GitHubViewerPane integration)
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-03-16T13:58:55Z"
+last_activity: 2026-03-16 — Executed plan 04-01 (Management tab and github.dev button)
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 9
-  completed_plans: 9
+  total_plans: 12
+  completed_plans: 11
 ---
 
 ---
@@ -36,16 +36,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 3 complete — ready for Phase 4 (Polish and Viewer Completion)
+**Current focus:** Phase 4 in progress — Polish and Viewer Completion
 
 ## Current Position
 
-Phase: 3 of 4 (Embedded GitHub Views) - COMPLETE
-Plan: 3 of 3 in current phase (3 complete)
+Phase: 4 of 4 (Polish and Viewer Completion)
+Plan: 2 of 3 in current phase (2 complete)
 Status: Executing
-Last activity: 2026-03-16 — Executed plan 03-03 (GitHubViewerPane integration)
+Last activity: 2026-03-16 — Executed plan 04-02 (Dashboard URL filter persistence and repo dedup)
 
-Progress: [██████████] 100%
+Progress: [████████░░] 83%
 
 ## Performance Metrics
 
@@ -75,6 +75,7 @@ Progress: [██████████] 100%
 | Phase 03 P01 | 3min | 2 tasks | 4 files |
 | Phase 03 P02 | 2min | 2 tasks | 3 files |
 | Phase 03 P03 | 4min | 2 tasks | 2 files |
+| Phase 04 P02 | 2min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -105,6 +106,9 @@ Recent decisions affecting current work:
 - [Phase 03]: Label chip colors use inline styles for dynamic hex values from GitHub API since Tailwind cannot do dynamic classes
 - 03-03: Rate limit state uses Math.min to track lowest remaining value across all tab components
 - 03-03: Dashboard import updated from old RepoViewerPane to new GitHubViewerPane during verification
+- 04-02: Used useSearchParams + router.push for URL sync to ensure proper browser history entries
+- 04-02: Dedup merges repos by fullName keeping highest star/fork counts and union of tags
+- 04-02: Source "both" repos match either starred or forked source filter for inclusive filtering
 
 ### Pending Todos
 
@@ -117,6 +121,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T13:42:39.719Z
-Stopped at: Phase 4 UI-SPEC approved
-Resume file: .planning/phases/04-polish-and-viewer-completion/04-UI-SPEC.md
+Last session: 2026-03-16T13:58:31Z
+Stopped at: Completed 04-02-PLAN.md
+Resume file: .planning/phases/04-polish-and-viewer-completion/04-03-PLAN.md
