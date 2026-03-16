@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Star,
   GitFork,
@@ -37,12 +37,15 @@ interface Collection {
 
 export function RepoSuggestionCard({
   suggestion,
+  isInCollection = false,
 }: {
   suggestion: RepoSuggestion;
+  isInCollection?: boolean;
 }) {
   const { repo, why, relevanceScore, relevantFeatures } = suggestion;
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [starred, setStarred] = useState(false);
   const [showCollections, setShowCollections] = useState(false);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loadingCollections, setLoadingCollections] = useState(false);
@@ -82,6 +85,23 @@ export function RepoSuggestionCard({
       console.error("Failed to save repo:", err);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleStar() {
+    const newState = !starred;
+    setStarred(newState); // Optimistic
+    try {
+      const res = await fetch(`/api/github/star`, {
+        method: newState ? "PUT" : "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName: repo.fullName }),
+      });
+      if (!res.ok) {
+        setStarred(!newState); // Revert
+      }
+    } catch {
+      setStarred(!newState); // Revert
     }
   }
 
@@ -155,47 +175,82 @@ export function RepoSuggestionCard({
       </div>
 
       {/* Repo Info */}
-      <div className="px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <a
-            href={repo.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 group/link"
-          >
-            <span className="font-bold text-sm text-[#e0e0ff] group-hover/link:text-[#00f0ff] transition-colors truncate">
-              {repo.fullName}
-            </span>
-            <ExternalLink className="w-3 h-3 text-[#8888aa] group-hover/link:text-[#00f0ff] opacity-0 group-hover/link:opacity-100 transition-all shrink-0" />
-          </a>
-          {repo.description && (
-            <p className="text-[#8888aa] text-xs mt-1 line-clamp-1">
-              {repo.description}
-            </p>
-          )}
-          <div className="flex items-center gap-3 mt-2 text-xs text-[#8888aa]">
-            {repo.language && (
-              <span className="flex items-center gap-1">
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: langDotColor }}
-                />
-                {repo.language}
+      <div className="px-4 py-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            <a
+              href={repo.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 group/link"
+            >
+              <span className="font-bold text-sm text-[#e0e0ff] group-hover/link:text-[#00f0ff] transition-colors truncate">
+                {repo.fullName}
               </span>
+              <ExternalLink className="w-3 h-3 text-[#8888aa] group-hover/link:text-[#00f0ff] opacity-0 group-hover/link:opacity-100 transition-all shrink-0" />
+            </a>
+            {repo.description && (
+              <p className="text-[#8888aa] text-xs mt-1 line-clamp-1">
+                {repo.description}
+              </p>
             )}
-            <span className="flex items-center gap-1">
-              <Star className="w-3 h-3 text-yellow-500" />
-              {repo.stargazersCount.toLocaleString()}
-            </span>
-            <span className="flex items-center gap-1">
-              <GitFork className="w-3 h-3" />
-              {repo.forksCount.toLocaleString()}
-            </span>
+            <div className="flex items-center gap-3 mt-2 text-xs text-[#8888aa]">
+              {repo.language && (
+                <span className="flex items-center gap-1">
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: langDotColor }}
+                  />
+                  {repo.language}
+                </span>
+              )}
+              <span className="flex items-center gap-1">
+                <Star className="w-3 h-3 text-yellow-500" />
+                {repo.stargazersCount.toLocaleString()}
+              </span>
+              <span className="flex items-center gap-1">
+                <GitFork className="w-3 h-3" />
+                {repo.forksCount.toLocaleString()}
+              </span>
+            </div>
           </div>
-        </div>
 
-        {/* Save Button */}
-        <div className="relative shrink-0">
+          {/* Collection Status Badge */}
+          {isInCollection ? (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 font-bold uppercase tracking-wider whitespace-nowrap shrink-0">
+              In Your Collection
+            </span>
+          ) : (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/20 font-bold uppercase tracking-wider whitespace-nowrap shrink-0">
+              Discover on GitHub
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="px-4 py-2.5 border-t border-[#39ff14]/10 flex items-center gap-2">
+        {/* Star Button */}
+        <button
+          onClick={(e) => { e.stopPropagation(); handleStar(); }}
+          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#f0c000]/10 text-[#f0c000] border border-[#f0c000]/20 hover:bg-[#f0c000]/20 transition-colors"
+        >
+          <Star className="w-3.5 h-3.5" />
+          {starred ? "Starred" : "Star"}
+        </button>
+
+        {/* Compare Link */}
+        <a
+          href={`/compare?add=${encodeURIComponent(repo.fullName)}`}
+          onClick={(e) => e.stopPropagation()}
+          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#8888aa]/10 text-[#8888aa] border border-[#8888aa]/20 hover:bg-[#8888aa]/20 transition-colors"
+        >
+          <GitFork className="w-3.5 h-3.5" />
+          Compare
+        </a>
+
+        {/* Save Button (pushed right) */}
+        <div className="relative shrink-0 ml-auto">
           {saved ? (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] text-xs font-medium">
               <Check className="w-3.5 h-3.5" />
@@ -204,7 +259,7 @@ export function RepoSuggestionCard({
           ) : (
             <div className="flex items-center gap-0.5">
               <button
-                onClick={() => saveRepo()}
+                onClick={(e) => { e.stopPropagation(); saveRepo(); }}
                 disabled={saving}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-l-lg bg-[#b44dff]/10 hover:bg-[#b44dff]/20 border border-[#b44dff]/30 text-[#b44dff] text-xs font-medium transition-all disabled:opacity-50"
               >
@@ -216,7 +271,8 @@ export function RepoSuggestionCard({
                 Save
               </button>
               <button
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   setShowCollections(!showCollections);
                   fetchCollections();
                 }}
