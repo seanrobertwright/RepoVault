@@ -37,23 +37,36 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       );
     }
 
-    // Active filters
-    for (const filter of filters) {
-      if (filter.type === "language") {
-        result = result.filter(
-          (r) => r.language?.toLowerCase() === filter.label.toLowerCase()
-        );
-      } else if (filter.type === "source") {
-        result = result.filter(
-          (r) => r.source.toLowerCase() === filter.label.toLowerCase()
-        );
-      } else if (filter.type === "tag") {
-        result = result.filter((r) =>
-          r.tags?.some(
-            (t) => t.name.toLowerCase() === filter.label.toLowerCase()
-          )
-        );
-      }
+    // Group filters by type
+    const sourceFilters = filters.filter((f) => f.type === "source");
+    const languageFilters = filters.filter((f) => f.type === "language");
+    const tagFilters = filters.filter((f) => f.type === "tag");
+
+    // Apply source filters as OR (union): repo matches ANY active source
+    if (sourceFilters.length > 0) {
+      result = result.filter((r) =>
+        sourceFilters.some(
+          (f) => r.source.toLowerCase() === f.label.toLowerCase()
+        )
+      );
+    }
+
+    // Apply language filters as OR (union): repo matches ANY active language
+    if (languageFilters.length > 0) {
+      result = result.filter((r) =>
+        languageFilters.some(
+          (f) => r.language?.toLowerCase() === f.label.toLowerCase()
+        )
+      );
+    }
+
+    // Apply tag filters as AND: repo must have ALL active tags
+    for (const filter of tagFilters) {
+      result = result.filter((r) =>
+        r.tags?.some(
+          (t) => t.name.toLowerCase() === filter.label.toLowerCase()
+        )
+      );
     }
 
     return result;
