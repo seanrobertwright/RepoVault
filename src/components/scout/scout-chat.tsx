@@ -58,6 +58,7 @@ export function ScoutChat() {
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [userRepoFullNames, setUserRepoFullNames] = useState<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -73,6 +74,18 @@ export function ScoutChat() {
   // Load sessions on mount
   useEffect(() => {
     fetchSessions();
+  }, []);
+
+  // Fetch user's repo list for collection badges
+  useEffect(() => {
+    fetch("/api/repos?limit=9999")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.repos && Array.isArray(data.repos)) {
+          setUserRepoFullNames(new Set(data.repos.map((r: any) => r.fullName)));
+        }
+      })
+      .catch(() => {}); // Silent fail -- badges just won't show
   }, []);
 
   async function fetchSessions() {
@@ -201,6 +214,11 @@ export function ScoutChat() {
       }
 
       const data = await res.json();
+
+      // Update collection membership from API response
+      if (data.userRepoFullNames) {
+        setUserRepoFullNames(new Set(data.userRepoFullNames));
+      }
 
       // Replace temp message with real one and add assistant response
       setMessages((prev) => {
@@ -355,6 +373,7 @@ export function ScoutChat() {
                             <RepoSuggestionCard
                               key={`${msg.id}-repo-${idx}`}
                               suggestion={suggestion}
+                              isInCollection={userRepoFullNames.has(suggestion.repo.fullName)}
                             />
                           )
                         )}
