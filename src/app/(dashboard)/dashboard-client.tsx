@@ -6,7 +6,7 @@ import { RepoGrid } from "@/components/dashboard/repo-grid";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
-import { RepoViewerPane } from "@/components/repos/repo-viewer-pane";
+import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 
 export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[] }) {
@@ -187,7 +187,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
       {/* Repo Viewer Pane */}
       {selectedRepo && (
-        <RepoViewerPane repo={selectedRepo} onClose={handleViewerClose} />
+        <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />
       )}
     </div>
   );
