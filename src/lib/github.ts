@@ -17,6 +17,7 @@ interface GitHubRepo {
   archived: boolean;
   fork: boolean;
   pushed_at: string | null;
+  topics?: string[];
 }
 
 interface GitHubRelease {
@@ -41,6 +42,7 @@ export interface NormalizedRepo {
   isArchived: boolean;
   isFork: boolean;
   lastActivityAt: Date | null;
+  topics: string[];
 }
 
 export interface NormalizedRelease {
@@ -161,6 +163,7 @@ function normalizeRepo(repo: GitHubRepo): NormalizedRepo {
     isArchived: repo.archived,
     isFork: repo.fork,
     lastActivityAt: repo.pushed_at ? new Date(repo.pushed_at) : null,
+    topics: repo.topics || [],
   };
 }
 
@@ -305,6 +308,45 @@ export async function fetchTrendingRepos(
   }
 
   return data.items.map(normalizeRepo);
+}
+
+/**
+ * Fetch trending repositories with configurable time window, language, and topic filters.
+ */
+export async function fetchTrendingByTimeWindow(
+  token: string,
+  options: {
+    timeWindow: 'day' | 'week' | 'month';
+    language?: string;
+    topic?: string;
+    limit?: number;
+  }
+): Promise<NormalizedRepo[]> {
+  const daysBack = { day: 1, week: 7, month: 30 }[options.timeWindow];
+  const date = new Date();
+  date.setDate(date.getDate() - daysBack);
+  const dateStr = date.toISOString().split("T")[0];
+
+  let query = `created:>${dateStr} stars:>50`;
+  if (options.language) query += ` language:${options.language}`;
+  if (options.topic) query += ` topic:${options.topic}`;
+
+  const limit = options.limit || 30;
+  const encodedQuery = encodeURIComponent(query);
+  const url = `${GITHUB_API_BASE}/search/repositories?q=${encodedQuery}&sort=stars&order=desc&per_page=${limit}`;
+
+  try {
+    const response = await githubFetch(url, token);
+    const data = await response.json();
+    if (!data.items) return [];
+    return data.items.map(normalizeRepo);
+  } catch (error) {
+    if (error instanceof GitHubApiError && error.status === 403) {
+      console.warn("GitHub search API rate limit hit for trending query");
+      return [];
+    }
+    throw error;
+  }
 }
 
 /**

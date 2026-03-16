@@ -48,6 +48,8 @@ model User {
   tags          Tag[]
   chatSessions  ChatSession[]
   comparisons   Comparison[]
+  recommendationFeedback RecommendationFeedback[]
+  dismissedRepos         DismissedRepo[]
 }
 
 model VerificationToken {
@@ -164,4 +166,27 @@ model Comparison {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+}
+
+// Recommendation Feedback model
+model RecommendationFeedback {
+  id           String   @id @default(cuid())
+  userId       String
+  repoFullName String
+  feedback     String   // "up" | "down"
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, repoFullName])
+}
+
+// Dismissed Repo model
+model DismissedRepo {
+  id           String   @id @default(cuid())
+  userId       String
+  repoFullName String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, repoFullName])
 }

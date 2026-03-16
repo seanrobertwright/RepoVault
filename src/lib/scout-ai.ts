@@ -23,6 +23,91 @@ export interface ScoutResponse {
   followUpQuestion?: string;
 }
 
+export interface UserContext {
+  repos: Array<{
+    fullName: string;
+    language: string | null;
+    tags: string[];
+    source: string;
+  }>;
+  feedback?: Array<{ repoFullName: string; feedback: 'up' | 'down' }>;
+  recentlyViewed?: string[];   // fullNames of recently viewed/starred/compared repos
+}
+
+export function calculateRelevanceScore(repo: NormalizedRepo, userContext: UserContext): { score: number; reason: string } {
+  let score = 0;
+  const reasons: string[] = [];
+
+  // Language match (0-3 points)
+  const userLangs = userContext.repos.map(r => r.language).filter(Boolean) as string[];
+  const langCounts = new Map<string, number>();
+  for (const lang of userLangs) {
+    langCounts.set(lang.toLowerCase(), (langCounts.get(lang.toLowerCase()) || 0) + 1);
+  }
+  if (repo.language && langCounts.has(repo.language.toLowerCase())) {
+    score += 3;
+    reasons.push(`Written in ${repo.language}, which matches your collection`);
+  }
+
+  // Topic overlap (0-4 points)
+  const userTags = new Set(userContext.repos.flatMap(r => r.tags).map(t => t.toLowerCase()));
+  const repoTopics = repo.topics.map(t => t.toLowerCase());
+  const overlap = repoTopics.filter(t => userTags.has(t));
+  if (overlap.length > 0) {
+    score += Math.min(overlap.length * 2, 4);
+    reasons.push(`Topics overlap with your interests: ${overlap.slice(0, 3).join(', ')}`);
+  }
+
+  // Star count (0-2 points, log scale)
+  if (repo.stargazersCount > 1000) {
+    score += 2;
+    reasons.push(`Popular project with ${repo.stargazersCount.toLocaleString()} stars`);
+  } else if (repo.stargazersCount > 100) {
+    score += 1;
+  }
+
+  // Recency (0-1 point)
+  if (repo.lastActivityAt) {
+    const daysSinceActivity = (Date.now() - new Date(repo.lastActivityAt).getTime()) / 86400000;
+    if (daysSinceActivity < 7) {
+      score += 1;
+      reasons.push('Recently active');
+    }
+  }
+
+  // Activity-weighted context boost (0-2 points)
+  // Weight recently viewed/starred/compared repos higher.
+  // Repos whose language or topics match recently-interacted repos get a boost.
+  if (userContext.recentlyViewed && userContext.recentlyViewed.length > 0) {
+    const recentRepos = userContext.repos.filter(r => userContext.recentlyViewed!.includes(r.fullName));
+    const recentLangs = new Set(recentRepos.map(r => r.language?.toLowerCase()).filter(Boolean));
+    const recentTags = new Set(recentRepos.flatMap(r => r.tags).map(t => t.toLowerCase()));
+
+    let activityBoost = 0;
+    if (repo.language && recentLangs.has(repo.language.toLowerCase())) {
+      activityBoost += 1;
+    }
+    if (repoTopics.some(t => recentTags.has(t))) {
+      activityBoost += 1;
+    }
+    if (activityBoost > 0) {
+      score += activityBoost;
+      reasons.push('Matches your recent activity');
+    }
+  }
+
+  // Feedback boost/penalty
+  if (userContext.feedback) {
+    const fb = userContext.feedback.find(f => f.repoFullName === repo.fullName);
+    if (fb) {
+      score += fb.feedback === 'up' ? 2 : -3;
+    }
+  }
+
+  const reason = reasons.length > 0 ? reasons.join('. ') + '.' : `Trending ${repo.language || 'open-source'} project.`;
+  return { score: Math.max(0, Math.min(score, 10)), reason };
+}
+
 /**
  * Build GitHub search queries from the user's message.
  * Extracts technologies, patterns, and intent to create multiple targeted queries.
@@ -125,24 +210,25 @@ export function buildSearchQueries(userMessage: string): string[] {
 }
 
 /**
- * Generate a scout response using the Python AI Agent at localhost:8008.
+ * Generate a scout response using the Python AI Agent at localhost:8010.
  * Falls back to a keyword-scoring system if the agent is unavailable.
  */
 export async function generateScoutResponse(
   userMessage: string,
   repos: NormalizedRepo[],
-  conversationHistory: { role: string; content: string }[]
+  conversationHistory: { role: string; content: string }[],
+  userContext?: UserContext
 ): Promise<ScoutResponse> {
   try {
     return await generatePythonAgentResponse(userMessage, repos);
   } catch (error) {
     console.warn("Python AI Agent unavailable, using fallback scoring:", error);
-    return generateFallbackResponse(userMessage, repos);
+    return generateFallbackResponse(userMessage, repos, userContext);
   }
 }
 
 /**
- * Call the Python AI Agent at localhost:8008 to analyze repos
+ * Call the Python AI Agent at localhost:8010 to analyze repos
  * and generate intelligent recommendations with reasons.
  */
 async function generatePythonAgentResponse(
@@ -152,7 +238,7 @@ async function generatePythonAgentResponse(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout
 
-  const pythonRes = await fetch("http://agent:8008/api/recommendations", {
+  const pythonRes = await fetch("http://localhost:8010/api/recommendations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -243,10 +329,62 @@ async function generatePythonAgentResponse(
  */
 function generateFallbackResponse(
   userMessage: string,
-  repos: NormalizedRepo[]
+  repos: NormalizedRepo[],
+  userContext?: UserContext
 ): ScoutResponse {
   const msg = userMessage.toLowerCase();
 
+  // When userContext is available, use multi-factor relevance scoring
+  if (userContext) {
+    const scoredRepos = repos.map((repo) => {
+      const { score, reason } = calculateRelevanceScore(repo, userContext);
+      return {
+        repo,
+        score,
+        why: reason,
+        features: [
+          repo.language ? `Written in ${repo.language}` : "Open source",
+          repo.stargazersCount > 1000
+            ? `${repo.stargazersCount.toLocaleString()} stars`
+            : "Growing project",
+        ],
+      };
+    });
+
+    const topRepos = scoredRepos
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6);
+
+    const suggestions: RepoSuggestion[] = topRepos.map((r) => ({
+      repo: {
+        githubId: r.repo.githubId,
+        fullName: r.repo.fullName,
+        name: r.repo.name,
+        owner: r.repo.owner,
+        description: r.repo.description,
+        url: r.repo.url,
+        language: r.repo.language,
+        stargazersCount: r.repo.stargazersCount,
+        forksCount: r.repo.forksCount,
+      },
+      why: r.why,
+      relevanceScore: r.score,
+      relevantFeatures: r.features,
+    }));
+
+    const techMentions = msg.match(/react|vue|angular|next\.?js|typescript|python|rust|go|node|django|flask|express|tailwind/gi) || [];
+    const techStr = techMentions.length > 0 ? techMentions.join(", ") : "your tech stack";
+
+    return {
+      message: suggestions.length > 0
+        ? `I found ${suggestions.length} repositories that look relevant to ${techStr}. (Note: AI agent is offline — using personalized scoring as fallback.)`
+        : `I searched GitHub but couldn't find strong matches. Try describing your project with more specific technologies.`,
+      suggestions,
+      followUpQuestion: "Would you like me to search for more specific aspects of your project?",
+    };
+  }
+
+  // Original keyword-based scoring when no userContext
   const scoredRepos = repos.map((repo) => {
     let score = 0;
     const reasons: string[] = [];
