@@ -43,7 +43,7 @@ Plans:
   1. User can click a star button on a trending card and the star count updates immediately with a revert if the API call fails
   2. User can click a fork button on a trending card and is confirmed the fork was created on GitHub
   3. User can click "Add to comparison" on a trending card and is taken to the comparison page with that repo pre-loaded
-**Plans:** 3 plans
+**Plans:** 2/3 plans executed
 
 Plans:
 - [ ] 02-01-PLAN.md -- API routes (star, fork, status) and shared UI components (Toast, ConfirmDialog)
@@ -90,6 +90,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Cleanup and Quick Wins | 0/2 | Not started | - |
-| 2. Trending Inline Actions | 0/TBD | Not started | - |
+| 2. Trending Inline Actions | 2/3 | In Progress|  |
 | 3. Embedded GitHub Views | 0/TBD | Not started | - |
 | 4. Polish and Viewer Completion | 0/TBD | Not started | - |
