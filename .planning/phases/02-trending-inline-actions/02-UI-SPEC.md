@@ -34,12 +34,12 @@ Declared values (must be multiples of 4):
 | xs | 4px | Icon-to-text gaps inside buttons |
 | sm | 8px | Button internal padding (vertical), gap between action buttons |
 | md | 16px | Card section padding, button horizontal padding |
-| lg | 20px | Card body padding (matching existing `p-5` = 20px) |
-| xl | 24px | Gap between card sections |
-| 2xl | 32px | Not used this phase |
-| 3xl | 48px | Not used this phase |
+| lg | 24px | Gap between card sections, card body padding |
+| xl | 32px | Not used this phase |
+| 2xl | 48px | Not used this phase |
+| 3xl | 64px | Not used this phase |
 
-Exceptions: Card body uses 20px (`p-5`) to match existing trending card padding. Action button row uses 12px gap between buttons for visual grouping.
+Exceptions: Existing trending cards use `p-5` (20px) for body padding. If existing card padding must remain at 20px to avoid visual regression on non-action card content, retain `p-5` as a locked constraint from existing code. The action button row itself uses 24px (`p-6`) for its own section padding, and 8px gap between buttons.
 
 ---
 
@@ -47,12 +47,11 @@ Exceptions: Card body uses 20px (`p-5`) to match existing trending card padding.
 
 | Role | Size | Weight | Line Height |
 |------|------|--------|-------------|
-| Body | 14px (text-sm) | 400 (normal) | 1.5 |
-| Label | 12px (text-xs) | 500 (medium) | 1.4 |
+| Body / Button | 14px (text-sm) | 400 (normal) | 1.5 |
+| Label | 12px (text-xs) | 400 (normal) | 1.4 |
 | Heading | 20px (text-xl) | 700 (bold) | 1.2 |
-| Button | 13px (text-[13px]) | 500 (medium) | 1.0 |
 
-Notes: Button text at 13px balances readability with compact card layout. Matches existing card hierarchy where repo name is text-xl bold and metadata is text-xs/text-sm.
+Notes: Two weights only -- 400 for body, labels, and button text; 700 for headings and emphasis. Button text uses 14px (same as body) for clear readability. Three sizes form a clear hierarchy: 12px metadata, 14px content/actions, 20px titles.
 
 ---
 
@@ -62,15 +61,15 @@ Notes: Button text at 13px balances readability with compact card layout. Matche
 |------|-------|-------|
 | Dominant (60%) | `#0a0a14` (--background) | Page background |
 | Secondary (30%) | `#16162a` (--background-card) | Trending card surfaces, dialog overlay background |
-| Accent — Star | `#f0c000` | Star button fill, star button glow, star icon active state |
-| Accent — Fork | `#00f0ff` (--neon-cyan) | Fork button fill, fork button glow, "Forked" success state |
-| Accent — Compare | transparent with `#8888aa` border | Compare ghost button (secondary action) |
+| Accent -- Star | `#f0c000` | Star button fill, star button glow, star icon active state |
+| Accent -- Fork | `#00f0ff` (--neon-cyan) | Fork button fill, fork button glow, "Forked" success state |
+| Accent -- Compare | transparent with `#8888aa` border | Compare ghost button (secondary action) |
 | Destructive | `#ef4444` (red-400/red-500) | Error toast border, error icon, "Try Again" text |
 
 ### Accent reserved for
-- Star button: `#f0c000` gold/yellow — filled state background at 15% opacity, icon fill, count text, neon glow `0 0 12px rgba(240, 192, 0, 0.4)`
-- Fork button: `#00f0ff` cyan — filled state background at 15% opacity, icon fill, "Forked" text, neon glow `0 0 12px rgba(0, 240, 255, 0.4)`
-- Compare button: no accent color — uses `#8888aa` muted foreground with ghost styling
+- Star button: `#f0c000` gold/yellow -- filled state background at 15% opacity, icon fill, count text, neon glow `0 0 12px rgba(240, 192, 0, 0.4)`
+- Fork button: `#00f0ff` cyan -- filled state background at 15% opacity, icon fill, "Forked" text, neon glow `0 0 12px rgba(0, 240, 255, 0.4)`
+- Compare button: no accent color -- uses `#8888aa` muted foreground with ghost styling
 
 ### Button State Colors
 
@@ -110,11 +109,11 @@ Notes: Button text at 13px balances readability with compact card layout. Matche
 | Star button (starred) | "Starred {count}" |
 | Fork button (default) | "Fork {count}" |
 | Fork button (forked) | "Forked" |
-| Compare button | "Compare" |
+| Compare button | "Add to Compare" |
 | Fork confirmation heading | "Fork this repository?" |
 | Fork confirmation body | "This will create a fork of {owner}/{repo} in your GitHub account." |
 | Fork confirm CTA | "Fork Repository" |
-| Fork cancel | "Cancel" |
+| Fork cancel | "Never Mind" |
 | Toast: star success | (no toast -- optimistic UI is sufficient feedback) |
 | Toast: star error | "Failed to star repository. Please try again." |
 | Toast: unstar error | "Failed to unstar repository. Please try again." |
@@ -129,6 +128,10 @@ Notes: Button text at 13px balances readability with compact card layout. Matche
 ---
 
 ## Interaction Contract
+
+### Focal Point Declaration
+
+The action button row is the focal point of this phase. Within each trending card, the eye should flow: card heading (20px bold) then action row. The action row draws attention through color contrast (gold star, cyan fork) against the muted card surface. The star button is the primary action (leftmost, brightest accent). Compare is intentionally subdued as a secondary action.
 
 ### Star Button (Toggle)
 
@@ -153,12 +156,12 @@ Notes: Button text at 13px balances readability with compact card layout. Matche
 - **Overlay:** `#0a0a14` at 80% opacity, `backdrop-blur-sm`
 - **Dialog:** `#16162a` background, `border border-[#00f0ff]/30`, rounded-xl, max-width 420px
 - **Layout:** 24px padding, 16px gap between elements
-- **Heading:** 18px semibold `#e0e0ff`
-- **Body:** 14px regular `#8888aa`
-- **Actions row:** right-aligned, 8px gap between Cancel and Fork Repository
-- **Cancel button:** ghost style, `#8888aa` text, no border
+- **Heading:** 20px bold `#e0e0ff`
+- **Body:** 14px normal `#8888aa`
+- **Actions row:** right-aligned, 8px gap between Never Mind and Fork Repository
+- **Never Mind button:** ghost style, `#8888aa` text, no border
 - **Confirm button:** `#00f0ff/10` bg, `#00f0ff` text, `#00f0ff/30` border, hover glow
-- **Close on:** Escape key, overlay click, Cancel button click
+- **Close on:** Escape key, overlay click, Never Mind button click
 
 ### Compare Button
 
