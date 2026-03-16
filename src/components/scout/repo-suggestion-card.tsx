@@ -135,9 +135,9 @@ export function RepoSuggestionCard({
     : "#8888aa";
 
   return (
-    <div className="rounded-xl bg-[#16162a] border border-[#39ff14]/20 overflow-hidden hover:border-[#39ff14]/40 transition-all group shadow-[0_2px_15px_rgba(0,0,0,0.3)]">
+    <div className="rounded-xl bg-[#16162a] border border-[#39ff14]/20 hover:border-[#39ff14]/40 transition-all group shadow-[0_2px_15px_rgba(0,0,0,0.3)]">
       {/* Why Section */}
-      <div className="bg-[#39ff14]/5 px-4 py-3 border-b border-[#39ff14]/10 flex gap-3">
+      <div className="bg-[#39ff14]/5 px-4 py-3 border-b border-[#39ff14]/10 flex gap-3 rounded-t-xl">
         <Sparkles
           className="w-4 h-4 text-[#39ff14] shrink-0 mt-0.5"
           style={{ filter: "drop-shadow(0 0 6px rgba(57,255,20,0.6))" }}
