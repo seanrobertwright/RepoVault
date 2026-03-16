@@ -16,6 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Trending Inline Actions** - Add inline star/fork buttons to trending cards with optimistic update and error revert (completed 2026-03-16)
 - [x] **Phase 3: Embedded GitHub Views** - Extend viewer with Issues, PRs, Commits tabs and server-side API caching (completed 2026-03-16)
 - [ ] **Phase 4: Polish and Viewer Completion** - Add filter URL persistence, Management tab, github.dev link, and comparison shortcut from trending
+- [ ] **Phase 5: Update Trending Repos and AI Scout** - Enhanced trending discovery with time windows, language filters, personalized sections, feedback, and improved scout chat
 
 ## Phase Details
 
@@ -82,10 +83,33 @@ Plans:
 - [ ] 04-02-PLAN.md — Dashboard URL filter persistence and repo deduplication
 - [ ] 04-03-PLAN.md — GitHubViewerPane wiring to All Repos, Collections, and Trending pages
 
+### Phase 5: Update Trending Repos and AI Scout
+**Goal**: Trending discovery is personalized with time windows, language filters, and two-section layout; AI Scout chat provides richer recommendations with collection awareness and inline actions
+**Depends on:** Phase 4
+**Requirements**: TREND-04, TREND-05, TREND-06, TREND-07, TREND-08, TREND-09, TREND-10, TREND-11, TREND-12, TREND-13, TREND-14, TREND-15, SCOUT-01, SCOUT-02, SCOUT-03, SCOUT-04, SCOUT-05
+**Success Criteria** (what must be TRUE):
+  1. User can select time windows (Today, This Week, This Month) to change trending results
+  2. User can filter trending by language
+  3. Trending page shows "Recommended for You" and "Trending on GitHub" as separate sections
+  4. Fallback scoring works when Python agent is unavailable (multi-factor: language, topics, stars, recency)
+  5. Python agent timeout is 45 seconds, not 10 minutes
+  6. User can thumbs up/down recommendations and feedback persists
+  7. User can dismiss repos from trending, dismissed repos don't reappear
+  8. Scout chat sends full user context (all repos, tags, feedback) to AI
+  9. Scout suggestion cards show "In Your Collection" or "Discover on GitHub" badges
+  10. Scout suggestion cards have star and compare action buttons
+**Plans:** 4 plans
+
+Plans:
+- [ ] 05-01-PLAN.md — Backend: Prisma schema, GitHub search functions, fallback scoring, trending API, feedback/dismissed routes
+- [ ] 05-02-PLAN.md — Scout chat context enrichment and suggestion card badges/actions
+- [ ] 05-03-PLAN.md — Trending UI: filters, two-section layout, feedback buttons, dismiss
+- [ ] 05-04-PLAN.md — Scout chat wiring and end-to-end verification checkpoint
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -93,13 +117,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 2. Trending Inline Actions | 3/3 | Complete   | 2026-03-16 |
 | 3. Embedded GitHub Views | 3/3 | Complete   | 2026-03-16 |
 | 4. Polish and Viewer Completion | 1/3 | In progress | - |
-
-### Phase 5: Update Trending Repos and AI Scout
-
-**Goal:** [To be planned]
-**Requirements**: TBD
-**Depends on:** Phase 4
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (run /gsd:plan-phase 5 to break down)
+| 5. Update Trending Repos and AI Scout | 0/4 | Not started | - |
