@@ -179,15 +179,19 @@ export function getRateLimitInfo(): {
   remaining: number;
   reset: number;
 } | null {
-  let lowest: CacheEntry | null = null;
+  let lowestRemaining = Infinity;
+  let lowestReset = 0;
+  let found = false;
   cache.forEach((entry) => {
-    if (!lowest || entry.rateLimitRemaining < lowest.rateLimitRemaining) {
-      lowest = entry;
+    if (entry.rateLimitRemaining < lowestRemaining) {
+      lowestRemaining = entry.rateLimitRemaining;
+      lowestReset = entry.rateLimitReset;
+      found = true;
     }
   });
-  if (!lowest) return null;
+  if (!found) return null;
   return {
-    remaining: lowest.rateLimitRemaining,
-    reset: lowest.rateLimitReset,
+    remaining: lowestRemaining,
+    reset: lowestReset,
   };
 }
