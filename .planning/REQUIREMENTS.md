@@ -33,8 +33,8 @@ Requirements for v1.0 Polishing milestone. Each maps to roadmap phases.
 - [x] **VIEW-01**: User can view a list of issues with open/closed state badges in the repo viewer
 - [x] **VIEW-02**: User can view a list of pull requests with state badges in the repo viewer
 - [x] **VIEW-03**: User can view commit history (SHA, message, author, date) in the repo viewer
-- [ ] **VIEW-04**: User can view branches and access repo settings via deep-links in a Management tab
-- [ ] **VIEW-05**: User can open repo in github.dev editor from the Code tab
+- [x] **VIEW-04**: User can view branches and access repo settings via deep-links in a Management tab
+- [x] **VIEW-05**: User can open repo in github.dev editor from the Code tab
 - [x] **VIEW-06**: Viewer uses hybrid approach — custom cyberpunk UI for reads, links out to GitHub for writes/complex operations
 - [x] **VIEW-07**: GitHub API responses are cached with ETag conditional requests to manage rate limits
 
@@ -82,8 +82,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VIEW-01 | Phase 3 | Complete |
 | VIEW-02 | Phase 3 | Complete |
 | VIEW-03 | Phase 3 | Complete |
-| VIEW-04 | Phase 4 | Pending |
-| VIEW-05 | Phase 4 | Pending |
+| VIEW-04 | Phase 4 | Complete |
+| VIEW-05 | Phase 4 | Complete |
 | VIEW-06 | Phase 3 | Complete |
 | VIEW-07 | Phase 3 | Complete |
 
