@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__rlm-navigator__get_status",
+      "mcp__rlm-navigator__rlm_tree",
+      "mcp__rlm-navigator__rlm_search",
+      "mcp__rlm-navigator__rlm_drill",
+      "mcp__rlm-navigator__rlm_map",
+      "mcp__rlm-navigator__rlm_repl_init"
+    ]
+  }
+}

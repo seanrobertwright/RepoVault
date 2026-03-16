@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check auth status via the Python agent
-    const res = await fetch("http://agent:8008/api/auth/status");
+    const res = await fetch("http://localhost:8010/api/auth/status");
     const data = await res.json();
     return NextResponse.json(data);
   } catch (error: any) {
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Proxy login request to the Python agent where Claude CLI lives
-    const res = await fetch("http://agent:8008/api/auth/login", {
+    const res = await fetch("http://localhost:8010/api/auth/login", {
       method: "POST",
     });
     const data = await res.json();
