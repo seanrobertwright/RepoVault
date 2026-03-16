@@ -84,6 +84,13 @@ export async function GET(
         avatarUrl: data.owner.avatar_url,
         htmlUrl: data.owner.html_url,
       },
+      permissions: data.permissions
+        ? {
+            admin: data.permissions.admin,
+            push: data.permissions.push,
+            pull: data.permissions.pull,
+          }
+        : undefined,
     });
   } catch (error: any) {
     console.error("Error fetching GitHub info:", error);

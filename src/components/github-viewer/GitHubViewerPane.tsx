@@ -25,6 +25,7 @@ import {
   GitPullRequest,
   GitCommit,
   AlertTriangle,
+  Settings,
 } from "lucide-react";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { ReadmeViewer } from "./ReadmeViewer";
@@ -32,8 +33,9 @@ import { FileTreeBrowser } from "./FileTreeBrowser";
 import { IssuesTab } from "./IssuesTab";
 import { PullRequestsTab } from "./PullRequestsTab";
 import { CommitsTab } from "./CommitsTab";
+import { ManagementTab } from "./ManagementTab";
 
-type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "about";
+type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "management" | "about";
 
 interface GitHubInfo {
   fullName: string;
@@ -64,6 +66,11 @@ interface GitHubInfo {
     login: string;
     avatarUrl: string;
     htmlUrl: string;
+  };
+  permissions?: {
+    admin: boolean;
+    push: boolean;
+    pull: boolean;
   };
 }
 
@@ -144,6 +151,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
     { id: "issues" as Tab, label: "Issues", icon: <AlertCircle className="w-3.5 h-3.5" /> },
     { id: "prs" as Tab, label: "Pull Requests", icon: <GitPullRequest className="w-3.5 h-3.5" /> },
     { id: "commits" as Tab, label: "Commits", icon: <GitCommit className="w-3.5 h-3.5" /> },
+    { id: "management" as Tab, label: "Management", icon: <Settings className="w-3.5 h-3.5" /> },
     { id: "about", label: "About", icon: <Info className="w-4 h-4" /> },
   ];
 
@@ -335,6 +343,14 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <CommitsTab
               owner={repo.owner}
               name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "management" ? (
+            <ManagementTab
+              owner={repo.owner}
+              name={repo.name}
+              defaultBranch={githubInfo?.defaultBranch}
+              isOwner={githubInfo?.permissions?.admin === true}
               onRateLimitUpdate={handleRateLimitUpdate}
             />
           ) : (

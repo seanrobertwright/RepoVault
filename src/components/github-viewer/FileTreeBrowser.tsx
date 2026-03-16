@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ArrowLeft,
   Loader2,
+  ExternalLink,
 } from "lucide-react";
 
 interface FileItem {
@@ -217,6 +218,15 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
               </span>
             );
           })}
+          <a
+            href={`https://github.dev/${owner}/${name}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all ml-auto shrink-0"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            Open in github.dev
+          </a>
         </div>
 
         {/* Back row when in subdirectory */}
