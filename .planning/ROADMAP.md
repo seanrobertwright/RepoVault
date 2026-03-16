@@ -93,3 +93,13 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 2. Trending Inline Actions | 3/3 | Complete   | 2026-03-16 |
 | 3. Embedded GitHub Views | 3/3 | Complete   | 2026-03-16 |
 | 4. Polish and Viewer Completion | 1/3 | In progress | - |
+
+### Phase 5: Update Trending Repos and AI Scout
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 4
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 5 to break down)

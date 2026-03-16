@@ -133,6 +133,10 @@ Recent decisions affecting current work:
 - [Phase 04]: Created CollectionDetailClient wrapper for viewer state on server-rendered collection page
 - [Phase 04]: Used synthetic github: prefix IDs for trending repos to avoid Prisma UUID collisions
 
+### Roadmap Evolution
+
+- Phase 5 added: Update Trending Repos and AI Scout
+
 ### Pending Todos
 
 None yet.
