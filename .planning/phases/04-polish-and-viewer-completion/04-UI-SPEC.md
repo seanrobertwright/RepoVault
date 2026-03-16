@@ -39,7 +39,9 @@ Declared values (must be multiples of 4):
 | 2xl | 48px | Major section breaks (`py-12`) |
 | 3xl | 64px | Page-level spacing |
 
-Exceptions: none
+Exceptions:
+- `py-0.5` (2px) on badge elements (default/protected branch badges). Justified: badges use compact inline padding where 4px (`py-1`) creates excessive vertical bulk at 12px font size. This is a deliberate sub-scale value for pill-shaped badges only.
+- `gap-1.5` (6px) on the github.dev button icon-to-text gap. Justified: 4px (`gap-1`) is too tight between a 14px icon and text at 12px; 8px (`gap-2`) is too loose. 6px is the optical midpoint for inline icon+label pairs at small sizes.
 
 ---
 
@@ -48,9 +50,11 @@ Exceptions: none
 | Role | Size | Weight | Line Height | Tailwind Class |
 |------|------|--------|-------------|----------------|
 | Body | 14px | 400 (regular) | 1.5 | `text-sm` |
-| Label | 12px | 500 (medium) | 1.4 | `text-xs font-medium` |
+| Label | 12px | 400 (regular) | 1.4 | `text-xs` |
 | Heading | 18px | 700 (bold) | 1.2 | `text-lg font-bold` |
 | Display | 24px | 700 (bold) | 1.2 | `text-2xl font-bold` |
+
+Two weights only: 400 (regular) for Body and Label, 700 (bold) for Heading and Display. The 12px Label size already provides sufficient visual distinction from 14px Body without needing a separate weight.
 
 Source: Derived from existing codebase patterns -- viewer uses `text-sm` for body, `text-xs` for labels/badges, `text-lg font-bold` for repo names.
 
@@ -79,6 +83,19 @@ Accent reserved for: active filter chips, active tab underline, github.dev butto
 
 ---
 
+## Focal Points
+
+Each primary screen section declares a single visual anchor that draws the user's eye first.
+
+| Screen / Section | Focal Point |
+|------------------|-------------|
+| Dashboard (filtered view) | The active filter chip bar -- neon cyan chips against the dark background signal the current filter state immediately. |
+| Management tab | The branch list occupies the upper two-thirds of the tab; the default branch badge (cyan pill) anchors the eye to the primary branch. |
+| Code tab (with github.dev button) | The github.dev button in the top-right of the breadcrumb header -- its cyan border and background tint make it the secondary action anchor after the file tree. |
+| All Repos / Collections / Trending (with viewer) | The repo card grid remains the focal point; the viewer slide-in panel draws focus on open via its full-height overlay. |
+
+---
+
 ## Copywriting Contract
 
 ### URL Filter Persistence (FILT-04)
@@ -102,7 +119,8 @@ No toast or animation on URL restore -- filters appear silently as active chips 
 | Branch section heading | Branches |
 | Default branch badge | default |
 | Protected branch badge | protected |
-| Branch list empty state | No branches found |
+| Branch list empty state heading | No branches found |
+| Branch list empty state body | This may be a newly created repository. |
 | Branch list loading state | Loading branches... |
 | Settings section heading | Repository Settings |
 | Settings link: General | General |
@@ -240,7 +258,7 @@ Layout: 2-column grid (grid-cols-2 gap-2) on the 4 settings links
 ```
 Display: inline-flex items-center gap-1.5
 Padding: px-3 py-1.5
-Font: text-xs font-medium
+Font: text-xs
 Border radius: rounded-lg
 Background: bg-[#00f0ff]/10
 Border: border border-[#00f0ff]/30
