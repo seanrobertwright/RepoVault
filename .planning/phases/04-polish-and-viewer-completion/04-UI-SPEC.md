@@ -42,6 +42,7 @@ Declared values (must be multiples of 4):
 Exceptions:
 - `py-0.5` (2px) on badge elements (default/protected branch badges). Justified: badges use compact inline padding where 4px (`py-1`) creates excessive vertical bulk at 12px font size. This is a deliberate sub-scale value for pill-shaped badges only.
 - `gap-1.5` (6px) on the github.dev button icon-to-text gap. Justified: 4px (`gap-1`) is too tight between a 14px icon and text at 12px; 8px (`gap-2`) is too loose. 6px is the optical midpoint for inline icon+label pairs at small sizes.
+- `py-1.5` (6px) on the github.dev button vertical padding. Justified: 4px (`py-1`) is too tight for a touch-target button at 12px font; 8px (`py-2`) creates a button that visually outweighs its compact inline context. 6px is the optical midpoint consistent with the already-justified `gap-1.5` value on the same element.
 
 ---
 
@@ -120,7 +121,7 @@ No toast or animation on URL restore -- filters appear silently as active chips 
 | Default branch badge | default |
 | Protected branch badge | protected |
 | Branch list empty state heading | No branches found |
-| Branch list empty state body | This may be a newly created repository. |
+| Branch list empty state body | Visit GitHub to manage branches for this repository. |
 | Branch list loading state | Loading branches... |
 | Settings section heading | Repository Settings |
 | Settings link: General | General |
