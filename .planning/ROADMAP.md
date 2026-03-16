@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Trending Inline Actions** - Add inline star/fork buttons to trending cards with optimistic update and error revert (completed 2026-03-16)
 - [x] **Phase 3: Embedded GitHub Views** - Extend viewer with Issues, PRs, Commits tabs and server-side API caching (completed 2026-03-16)
 - [ ] **Phase 4: Polish and Viewer Completion** - Add filter URL persistence, Management tab, github.dev link, and comparison shortcut from trending
-- [ ] **Phase 5: Update Trending Repos and AI Scout** - Enhanced trending discovery with time windows, language filters, personalized sections, feedback, and improved scout chat
+- [x] **Phase 5: Update Trending Repos and AI Scout** - Enhanced trending discovery with time windows, language filters, personalized sections, feedback, and improved scout chat (completed 2026-03-16)
 
 ## Phase Details
 
@@ -98,7 +98,7 @@ Plans:
   8. Scout chat sends full user context (all repos, tags, feedback) to AI
   9. Scout suggestion cards show "In Your Collection" or "Discover on GitHub" badges
   10. Scout suggestion cards have star and compare action buttons
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] 05-01-PLAN.md — Backend: Prisma schema, GitHub search functions, fallback scoring, trending API, feedback/dismissed routes
@@ -117,4 +117,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 2. Trending Inline Actions | 3/3 | Complete   | 2026-03-16 |
 | 3. Embedded GitHub Views | 3/3 | Complete   | 2026-03-16 |
 | 4. Polish and Viewer Completion | 1/3 | In progress | - |
-| 5. Update Trending Repos and AI Scout | 3/4 | In Progress|  |
+| 5. Update Trending Repos and AI Scout | 4/4 | Complete   | 2026-03-16 |
