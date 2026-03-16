@@ -78,9 +78,9 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- API routes (star, fork, status) and shared UI components (Toast, ConfirmDialog)
-- [ ] 02-02-PLAN.md -- TrendingActionButtons component and trending card integration
-- [ ] 02-03-PLAN.md -- Comparison page add-from-trending flow
+- [ ] 04-01-PLAN.md — Management tab (branches + settings deep-links) and github.dev shortcut
+- [ ] 04-02-PLAN.md — Dashboard URL filter persistence and repo deduplication
+- [ ] 04-03-PLAN.md — GitHubViewerPane wiring to All Repos, Collections, and Trending pages
 
 ## Progress
 
@@ -92,4 +92,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Cleanup and Quick Wins | 0/2 | Not started | - |
 | 2. Trending Inline Actions | 3/3 | Complete   | 2026-03-16 |
 | 3. Embedded GitHub Views | 3/3 | Complete   | 2026-03-16 |
-| 4. Polish and Viewer Completion | 0/TBD | Not started | - |
+| 4. Polish and Viewer Completion | 0/3 | Not started | - |
