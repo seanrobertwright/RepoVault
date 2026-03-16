@@ -33,9 +33,10 @@ const languageColors: Record<string, string> = {
 
 /** Source indicator icons */
 const sourceConfig = {
-  star: { icon: Star, label: "Starred", color: "#ff2d95" },
-  fork: { icon: GitFork, label: "Forked", color: "#b44dff" },
-  manual: { icon: Tag, label: "Manual", color: "#00f0ff" },
+  star: { icon: Star, label: "Starred", color: "#ff2d95", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  fork: { icon: GitFork, label: "Forked", color: "#b44dff", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  manual: { icon: Tag, label: "Manual", color: "#00f0ff", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  both: { icon: Star, label: "Starred & Forked", color: "#ff2d95", secondaryIcon: GitFork, secondaryColor: "#b44dff" },
 };
 
 export interface RepoCardData {
@@ -110,6 +111,9 @@ export function RepoCard({ repo, onViewerOpen }: RepoCardProps) {
             title={sourceInfo.label}
           >
             <SourceIcon className="w-3 h-3 drop-shadow-sm" />
+            {sourceInfo.secondaryIcon && (
+              <sourceInfo.secondaryIcon className="w-3 h-3 drop-shadow-sm" style={{ color: sourceInfo.secondaryColor }} />
+            )}
             <span className="hidden sm:inline font-medium drop-shadow-sm">{sourceInfo.label}</span>
           </div>
         </div>

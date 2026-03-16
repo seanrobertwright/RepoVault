@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { DashboardClient } from "./dashboard-client";
 import { auth } from "@/lib/auth";
@@ -68,5 +69,9 @@ export default async function DashboardPage() {
     );
   }
 
-  return <DashboardClient initialRepos={transformedRepos} />;
+  return (
+    <Suspense fallback={<div className="text-[#8888aa] text-center mt-20">Loading dashboard...</div>}>
+      <DashboardClient initialRepos={transformedRepos} />
+    </Suspense>
+  );
 }
