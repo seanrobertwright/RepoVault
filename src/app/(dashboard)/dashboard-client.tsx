@@ -3,11 +3,12 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { StatsBar } from "@/components/dashboard/stats-bar";
-import { RepoGrid } from "@/components/dashboard/repo-grid";
+import { RepoCard } from "@/components/dashboard/repo-card";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
+import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 
 function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
@@ -70,6 +71,39 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [filters, setFilters] = useState<FilterChip[]>(() => parseFiltersFromURL(searchParams));
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
+  const [checkedRepoIds, setCheckedRepoIds] = useState<Set<string>>(new Set());
+  const [repoProjectMap, setRepoProjectMap] = useState<Record<string, string[]>>({});
+
+  // Fetch project membership for repos
+  useEffect(() => {
+    fetch("/api/projects?includeArchived=false")
+      .then((res) => res.json())
+      .then((projects) => {
+        const map: Record<string, string[]> = {};
+        for (const p of projects) {
+          if (p.projectRepos) {
+            for (const pr of p.projectRepos) {
+              const rid = pr.repo?.id || pr.repoId;
+              if (rid) {
+                if (!map[rid]) map[rid] = [];
+                map[rid].push(p.id);
+              }
+            }
+          }
+        }
+        setRepoProjectMap(map);
+      })
+      .catch(() => {});
+  }, []);
+
+  const toggleRepoCheck = useCallback((repoId: string) => {
+    setCheckedRepoIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(repoId)) next.delete(repoId);
+      else next.add(repoId);
+      return next;
+    });
+  }, []);
 
   const handleViewerOpen = useCallback((repo: RepoCardData) => {
     setSelectedRepo(repo);
@@ -271,7 +305,56 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
           <p className="text-sm text-[#8888aa] mt-2">Try removing a filter to see more results.</p>
         </div>
       ) : (
-        <RepoGrid repos={filteredRepos} onViewerOpen={handleViewerOpen} />
+        <div className="relative">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredRepos.map((repo) => (
+              <div key={repo.id} className="relative group/card">
+                {/* Checkbox for bulk selection */}
+                <div className="absolute top-2 left-2 z-20">
+                  <input
+                    type="checkbox"
+                    checked={checkedRepoIds.has(repo.id)}
+                    onChange={() => toggleRepoCheck(repo.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-4 h-4 rounded border-[#b44dff]/40 bg-[#0a0a14] text-[#b44dff] focus:ring-[#b44dff]/30 cursor-pointer opacity-0 group-hover/card:opacity-100 transition-opacity"
+                    style={checkedRepoIds.has(repo.id) ? { opacity: 1 } : undefined}
+                  />
+                </div>
+                {/* Add to Project button */}
+                <div className="absolute top-2 right-2 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity" style={checkedRepoIds.size > 0 ? { opacity: 0 } : undefined}>
+                  <AddToProjectButton
+                    repoId={repo.id}
+                    repoFullName={repo.fullName}
+                    existingProjectIds={repoProjectMap[repo.id] || []}
+                    variant="icon"
+                  />
+                </div>
+                <RepoCard repo={repo} onViewerOpen={handleViewerOpen} />
+              </div>
+            ))}
+          </div>
+
+          {/* Bulk action bar */}
+          {checkedRepoIds.size > 0 && (
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 px-5 py-3 bg-[#16162a]/95 backdrop-blur-sm border border-[#b44dff]/40 rounded-xl shadow-[0_0_30px_rgba(180,77,255,0.2)]">
+              <span className="text-sm text-[#e0e0ff] font-medium">
+                {checkedRepoIds.size} selected
+              </span>
+              <AddToProjectButton
+                repoId=""
+                bulkRepoIds={Array.from(checkedRepoIds)}
+                variant="button"
+                onAdded={() => setCheckedRepoIds(new Set())}
+              />
+              <button
+                onClick={() => setCheckedRepoIds(new Set())}
+                className="text-xs text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Repo Viewer Pane */}

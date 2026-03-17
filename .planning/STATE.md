@@ -98,16 +98,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** All phases complete — Milestone v1.0 delivered
+**Current focus:** Phase 06 - Repo Shopping Cart (Projects system)
 
 ## Current Position
 
-Phase: 5 of 5 (Update Trending Repos and AI Scout)
-Plan: 4 of 4 in current phase (4 complete)
-Status: Complete
-Last activity: 2026-03-16 — Executed plan 05-04 (Scout collection wiring and Phase 5 verification)
+Phase: 6 of 6 (Repo Shopping Cart) -- COMPLETE
+Plan: 6 of 6 in current phase (all 6 complete, verified)
+Status: complete
+Last activity: 2026-03-17 — Completed plan 06-06 (Polish features verified end-to-end, milestone v1.0 complete)
 
-Progress: [██████████] 100%
+Progress: [██████████████████████████████] 22/22 (100%)
 
 ## Performance Metrics
 
@@ -144,6 +144,12 @@ Progress: [██████████] 100%
 | Phase 05 P03 | 4min | 2 tasks | 5 files |
 | Phase 05 P02 | 4min | 2 tasks | 2 files |
 | Phase 05 P04 | 3min | 2 tasks | 2 files |
+| Phase 06 P01 | 3min | 2 tasks | 7 files |
+| Phase 06 P02 | 5min | 2 tasks | 6 files |
+| Phase 06 P03 | 4min | 2 tasks | 5 files |
+| Phase 06 P04 | 6min | 2 tasks | 6 files |
+| Phase 06 P05 | 6min | 2 tasks | 4 files |
+| Phase 06 P06 | 6min | 1 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -190,10 +196,31 @@ Recent decisions affecting current work:
 - [Phase 05]: Return userRepoFullNames array in API response for client-side badge rendering
 - 05-04: Used Set<string> for O(1) collection membership lookup in scout chat
 - 05-04: Removed overflow-hidden from suggestion card to fix Save dropdown clipping
+- 06-01: Validated status values in API layer rather than schema enum for SQLite compatibility
+- 06-01: Used prisma.$transaction with sequential updates for reorder
+- 06-01: Export markdown uses text status labels instead of emoji for portability
+- 06-02: Used purple (#b44dff) accent for project cards to differentiate from collections
+- 06-02: Split sidebar navItems into before/after arrays with Projects section inserted manually
+- 06-02: Extracted NavLink component from sidebar for reuse across split nav arrays
+- 06-03: InlineEdit component uses input blur/enter/escape pattern for inline field editing
+- 06-03: TechStackBar parses topics as JSON with comma-separated fallback
+- 06-03: Multi-project badge shows total count with tooltip explaining context
+- 06-03: Add Repos button is placeholder until Plan 04 wires it
+- 06-04: Used inline RepoCard rendering in dashboard to support checkbox overlay for bulk selection
+- 06-04: API auto-imports repos from GitHub when repoFullName provided without existing DB entry
+- 06-04: Project detail uses vault-only search picker instead of global AddToProjectButton
+- 06-05: Used react-resizable-panels v4 Group/Separator API with orientation prop and string sizes
+- 06-05: PointerSensor with distance:8 activation constraint to allow clicks without triggering drag
+- 06-05: InlineGitHubViewer composes tab components directly rather than wrapping full GitHubViewerPane overlay
+- 06-05: Sidebar project reorder persists via Promise.all of individual PATCH calls
+- 06-06: Lazy-fetch README on first expand with component state cache to avoid refetch on toggle
+- 06-06: Blob + createObjectURL + anchor click pattern for file download
+- 06-06: readOnly prop cascade from project detail to repo cards for archive mode
 
 ### Roadmap Evolution
 
 - Phase 5 added: Update Trending Repos and AI Scout
+- Phase 6 added: Repo Shopping Cart
 
 ### Pending Todos
 
@@ -206,6 +233,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T20:09:41.881Z
-Stopped at: Completed 05-04-PLAN.md (final plan - milestone complete)
+Last session: 2026-03-17T04:21:32Z
+Stopped at: Completed 06-06-PLAN.md (final plan - phase 06 and milestone v1.0 complete)
 Resume file: None
