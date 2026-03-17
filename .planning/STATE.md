@@ -98,16 +98,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** All phases complete — Milestone v1.0 delivered
+**Current focus:** Phase 06 - Repo Shopping Cart (Projects system)
 
 ## Current Position
 
-Phase: 5 of 5 (Update Trending Repos and AI Scout)
-Plan: 4 of 4 in current phase (4 complete)
-Status: Complete
-Last activity: 2026-03-16 — Executed plan 05-04 (Scout collection wiring and Phase 5 verification)
+Phase: 6 of 6 (Repo Shopping Cart)
+Plan: 1 of 6 in current phase (1 complete)
+Status: executing
+Last activity: 2026-03-17 — Executed plan 06-01 (Data model and API routes for Projects)
 
-Progress: [██████████] 100%
+Progress: [██████████████░░░░░░░░░░░░░░░░] 17/22
 
 ## Performance Metrics
 
@@ -144,6 +144,7 @@ Progress: [██████████] 100%
 | Phase 05 P03 | 4min | 2 tasks | 5 files |
 | Phase 05 P02 | 4min | 2 tasks | 2 files |
 | Phase 05 P04 | 3min | 2 tasks | 2 files |
+| Phase 06 P01 | 3min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -190,6 +191,9 @@ Recent decisions affecting current work:
 - [Phase 05]: Return userRepoFullNames array in API response for client-side badge rendering
 - 05-04: Used Set<string> for O(1) collection membership lookup in scout chat
 - 05-04: Removed overflow-hidden from suggestion card to fix Save dropdown clipping
+- 06-01: Validated status values in API layer rather than schema enum for SQLite compatibility
+- 06-01: Used prisma.$transaction with sequential updates for reorder
+- 06-01: Export markdown uses text status labels instead of emoji for portability
 
 ### Roadmap Evolution
 
@@ -207,6 +211,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T20:09:41.881Z
-Stopped at: Completed 05-04-PLAN.md (final plan - milestone complete)
+Last session: 2026-03-17T02:53:54Z
+Stopped at: Completed 06-01-PLAN.md
 Resume file: None
