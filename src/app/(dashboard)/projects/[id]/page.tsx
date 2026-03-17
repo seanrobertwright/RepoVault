@@ -67,6 +67,7 @@ export default async function ProjectDetailPage({
         description: project.description,
         repoCount: project.projectRepos.length,
         updatedAt: project.updatedAt.toISOString(),
+        isArchived: project.isArchived,
       }}
       projectRepos={project.projectRepos.map((pr) => ({
         id: pr.id,

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Package, Plus, Check, X, Search, Loader2 } from "lucide-react";
+import { ArrowLeft, Package, Plus, Check, X, Search, Loader2, MoreHorizontal, Download, Archive } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -29,6 +29,7 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { SortableRepoCard } from "@/components/projects/sortable-repo-card";
 import { InlineGitHubViewer } from "@/components/projects/inline-github-viewer";
+import { ExportProjectDialog } from "@/components/projects/export-project-dialog";
 
 interface ProjectInfo {
   id: string;
@@ -36,6 +37,7 @@ interface ProjectInfo {
   description: string | null;
   repoCount: number;
   updatedAt: string;
+  isArchived: boolean;
 }
 
 interface SelectedRepo {
@@ -141,7 +143,11 @@ export function ProjectDetailClient({
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? "");
   const [selectedRepo, setSelectedRepo] = useState<SelectedRepo | null>(null);
+  const [showExport, setShowExport] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const { showToast } = useToast();
+  const isArchived = project.isArchived;
 
   // DnD sensors with distance activation to allow clicks
   const sensors = useSensors(
@@ -186,6 +192,18 @@ export function ProjectDetailClient({
       setVaultLoading(false);
     }
   }, []);
+
+  // Close menu on outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [menuOpen]);
 
   // Close add repos on outside click
   useEffect(() => {
@@ -404,6 +422,7 @@ export function ProjectDetailClient({
                   onStatusChange={handleStatusChange}
                   onNotesSave={handleNotesSave}
                   onRemove={handleRemove}
+                  readOnly={isArchived}
                 />
               </div>
             </SortableRepoCard>
@@ -415,6 +434,14 @@ export function ProjectDetailClient({
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Archive banner */}
+      {isArchived && (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#f0c000]/10 border border-[#f0c000]/20 text-sm text-[#f0c000]">
+          <Archive className="w-4 h-4 shrink-0" />
+          This project is archived. It is read-only for reference.
+        </div>
+      )}
+
       {/* Back link */}
       <Link
         href="/projects"
@@ -426,18 +453,59 @@ export function ProjectDetailClient({
 
       {/* Stats header */}
       <div className="space-y-2">
-        <InlineEdit
-          value={name}
-          onSave={handleNameSave}
-          tag="h1"
-          className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-        />
-        <InlineEdit
-          value={description || "Add a description..."}
-          onSave={handleDescriptionSave}
-          tag="p"
-          className={`text-sm ${description ? "text-[#8888aa]" : "text-[#666680] italic"}`}
-        />
+        <div className="flex items-center gap-3">
+          {isArchived ? (
+            <h1 className="text-3xl font-bold text-[#e0e0ff] tracking-tight">{name}</h1>
+          ) : (
+            <InlineEdit
+              value={name}
+              onSave={handleNameSave}
+              tag="h1"
+              className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
+            />
+          )}
+          {isArchived && (
+            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#f0c000]/10 text-[#f0c000] border border-[#f0c000]/20">
+              Archived
+            </span>
+          )}
+
+          {/* "..." menu */}
+          <div className="relative ml-auto" ref={menuRef}>
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="p-1.5 rounded-lg text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+            >
+              <MoreHorizontal className="w-5 h-5" />
+            </button>
+            {menuOpen && (
+              <div className="absolute right-0 top-full mt-1 bg-[#16162a] border border-[#2a2a3e] rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.5)] py-1 min-w-[160px] z-50">
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowExport(true);
+                  }}
+                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+        {isArchived ? (
+          <p className={`text-sm ${description ? "text-[#8888aa]" : "text-[#666680] italic"}`}>
+            {description || "No description"}
+          </p>
+        ) : (
+          <InlineEdit
+            value={description || "Add a description..."}
+            onSave={handleDescriptionSave}
+            tag="p"
+            className={`text-sm ${description ? "text-[#8888aa]" : "text-[#666680] italic"}`}
+          />
+        )}
         <div className="flex items-center gap-4 text-xs text-[#8888aa]">
           <span>
             {repos.length} {repos.length === 1 ? "repo" : "repos"}
@@ -446,11 +514,20 @@ export function ProjectDetailClient({
         </div>
       </div>
 
+      {/* Export dialog */}
+      {showExport && (
+        <ExportProjectDialog
+          projectId={project.id}
+          projectName={name}
+          onClose={() => setShowExport(false)}
+        />
+      )}
+
       {/* Tech stack bar */}
       <TechStackBar repos={techRepos} />
 
       {/* Add repos picker */}
-      <div className="relative" ref={addReposRef}>
+      {!isArchived && <div className="relative" ref={addReposRef}>
         <button
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 hover:bg-[#b44dff]/20 transition-colors text-sm font-medium"
           onClick={openAddRepos}
@@ -549,9 +626,10 @@ export function ProjectDetailClient({
             )}
           </div>
         )}
-      </div>
+      </div>}
 
-      {/* Repo card grid / split view */}
+      {/* Repo card grid / split view - reduce opacity when archived */}
+      <div className={isArchived ? "opacity-80" : ""}>
       {repos.length > 0 ? (
         selectedRepo ? (
           <PanelGroup orientation="horizontal" className="min-h-[600px]">
@@ -595,15 +673,18 @@ export function ProjectDetailClient({
             Add repos from your vault to start building this project&apos;s
             knowledgebase
           </p>
-          <button
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 hover:bg-[#b44dff]/20 transition-colors text-sm font-medium"
-            onClick={openAddRepos}
-          >
-            <Plus className="w-4 h-4" />
-            Add Repos
-          </button>
+          {!isArchived && (
+            <button
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 hover:bg-[#b44dff]/20 transition-colors text-sm font-medium"
+              onClick={openAddRepos}
+            >
+              <Plus className="w-4 h-4" />
+              Add Repos
+            </button>
+          )}
         </div>
       )}
+      </div>
     </div>
   );
 }

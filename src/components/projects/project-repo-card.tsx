@@ -8,6 +8,7 @@ import {
   type RepoStatus,
 } from "./project-status-badge";
 import { ProjectNotesEditor } from "./project-notes-editor";
+import { ReadmePreview } from "./readme-preview";
 
 export interface ProjectRepoData {
   id: string;
@@ -36,6 +37,7 @@ interface ProjectRepoCardProps {
   onStatusChange: (repoId: string, status: RepoStatus) => void;
   onNotesSave: (repoId: string, notes: string) => void;
   onRemove: (repoId: string, previousStatus: string) => void;
+  readOnly?: boolean;
 }
 
 export function ProjectRepoCard({
@@ -46,6 +48,7 @@ export function ProjectRepoCard({
   onStatusChange,
   onNotesSave,
   onRemove,
+  readOnly,
 }: ProjectRepoCardProps) {
   const [statusOpen, setStatusOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -83,13 +86,15 @@ export function ProjectRepoCard({
       }`}
     >
       {/* Remove button */}
-      <button
-        onClick={() => onRemove(repo.id, projectRepo.status)}
-        className="absolute top-3 right-3 p-1 rounded-md text-[#8888aa]/50 hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-colors"
-        title="Remove from project"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
+      {!readOnly && (
+        <button
+          onClick={() => onRemove(repo.id, projectRepo.status)}
+          className="absolute top-3 right-3 p-1 rounded-md text-[#8888aa]/50 hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-colors"
+          title="Remove from project"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
 
       {/* Header: repo name + stars */}
       <div className="flex items-start gap-2 pr-6">
@@ -120,7 +125,7 @@ export function ProjectRepoCard({
 
         {/* Status badge with dropdown */}
         <div className="relative" ref={dropdownRef}>
-          <button onClick={() => setStatusOpen(!statusOpen)}>
+          <button onClick={() => !readOnly && setStatusOpen(!statusOpen)} className={readOnly ? "cursor-default" : ""}>
             <ProjectStatusBadge status={status} />
           </button>
 
@@ -157,7 +162,15 @@ export function ProjectRepoCard({
       </div>
 
       {/* Notes editor */}
-      <ProjectNotesEditor notes={projectRepo.notes} onSave={handleNotesSave} />
+      {!readOnly && (
+        <ProjectNotesEditor notes={projectRepo.notes} onSave={handleNotesSave} />
+      )}
+      {readOnly && projectRepo.notes && (
+        <p className="text-xs text-[#8888aa] italic whitespace-pre-wrap">{projectRepo.notes}</p>
+      )}
+
+      {/* README preview */}
+      <ReadmePreview owner={repo.owner} name={repo.name} repoId={repo.id} />
 
       {/* Add flash animation style */}
       {justAdded && (
