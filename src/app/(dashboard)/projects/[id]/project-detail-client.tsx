@@ -2,13 +2,16 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Package, Plus, Check, X } from "lucide-react";
+import { ArrowLeft, Package, Plus, Check, X, Search, Loader2 } from "lucide-react";
 import { TechStackBar } from "@/components/projects/tech-stack-bar";
 import {
   ProjectRepoCard,
   type ProjectRepoData,
 } from "@/components/projects/project-repo-card";
-import type { RepoStatus } from "@/components/projects/project-status-badge";
+import {
+  STATUS_CONFIG,
+  type RepoStatus,
+} from "@/components/projects/project-status-badge";
 import { useToast } from "@/components/ui/toast";
 
 interface ProjectInfo {
@@ -115,6 +118,85 @@ export function ProjectDetailClient({
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? "");
   const { showToast } = useToast();
+
+  // Add Repos picker state
+  const [showAddRepos, setShowAddRepos] = useState(false);
+  const [vaultRepos, setVaultRepos] = useState<{ id: string; name: string; fullName: string; language: string | null }[]>([]);
+  const [vaultSearch, setVaultSearch] = useState("");
+  const [vaultLoading, setVaultLoading] = useState(false);
+  const [addingRepoId, setAddingRepoId] = useState<string | null>(null);
+  const [addingStatus, setAddingStatus] = useState<string | null>(null);
+  const addReposRef = useRef<HTMLDivElement>(null);
+
+  const existingRepoIds = new Set(repos.map((pr) => pr.repo.id));
+
+  const openAddRepos = useCallback(async () => {
+    setShowAddRepos(true);
+    setVaultSearch("");
+    setVaultLoading(true);
+    try {
+      const res = await fetch("/api/repos?limit=9999");
+      if (res.ok) {
+        const data = await res.json();
+        setVaultRepos(
+          (data.repos || []).map((r: any) => ({
+            id: r.id,
+            name: r.name,
+            fullName: r.fullName,
+            language: r.language,
+          }))
+        );
+      }
+    } catch {
+      // silent
+    } finally {
+      setVaultLoading(false);
+    }
+  }, []);
+
+  // Close add repos on outside click
+  useEffect(() => {
+    if (!showAddRepos) return;
+    const handler = (e: MouseEvent) => {
+      if (addReposRef.current && !addReposRef.current.contains(e.target as Node)) {
+        setShowAddRepos(false);
+        setAddingRepoId(null);
+        setAddingStatus(null);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [showAddRepos]);
+
+  const filteredVaultRepos = vaultRepos.filter((r) => {
+    if (!vaultSearch.trim()) return true;
+    const q = vaultSearch.toLowerCase();
+    return (
+      r.name.toLowerCase().includes(q) ||
+      r.fullName.toLowerCase().includes(q)
+    );
+  });
+
+  const handleAddRepoToProject = useCallback(
+    async (repoId: string, status: RepoStatus) => {
+      try {
+        const res = await fetch(`/api/projects/${project.id}/repos`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ repoId, status }),
+        });
+        if (res.ok) {
+          // Refresh the page to get updated data
+          window.location.reload();
+        }
+      } catch {
+        showToast({ type: "warning", message: "Failed to add repo" });
+      }
+      setAddingRepoId(null);
+      setAddingStatus(null);
+    },
+    [project.id, showToast]
+  );
 
   const handleNameSave = useCallback(
     async (newName: string) => {
@@ -249,17 +331,106 @@ export function ProjectDetailClient({
       {/* Tech stack bar */}
       <TechStackBar repos={techRepos} />
 
-      {/* Add repos button (placeholder for Plan 04) */}
-      <div>
+      {/* Add repos picker */}
+      <div className="relative" ref={addReposRef}>
         <button
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 hover:bg-[#b44dff]/20 transition-colors text-sm font-medium"
-          onClick={() =>
-            showToast({ type: "info", message: "Add repos coming in next update" })
-          }
+          onClick={openAddRepos}
         >
           <Plus className="w-4 h-4" />
           Add Repos
         </button>
+
+        {showAddRepos && (
+          <div className="absolute z-50 mt-2 left-0 w-80 bg-[#16162a] border border-[#b44dff]/30 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] overflow-hidden">
+            <div className="px-3 py-2 border-b border-[#b44dff]/10">
+              <div className="relative">
+                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8888aa]" />
+                <input
+                  type="text"
+                  value={vaultSearch}
+                  onChange={(e) => setVaultSearch(e.target.value)}
+                  placeholder="Search your vault..."
+                  className="w-full bg-[#0a0a14] border border-[#b44dff]/20 rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#e0e0ff] placeholder-[#8888aa]/50 outline-none focus:border-[#b44dff]/50 transition-all"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            {vaultLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-4 h-4 text-[#b44dff] animate-spin" />
+              </div>
+            ) : (
+              <div className="max-h-64 overflow-y-auto">
+                {filteredVaultRepos.length === 0 ? (
+                  <div className="px-3 py-6 text-xs text-[#8888aa] text-center">
+                    {vaultSearch ? "No repos match your search" : "No repos in vault"}
+                  </div>
+                ) : (
+                  filteredVaultRepos.map((r) => {
+                    const isAlready = existingRepoIds.has(r.id);
+                    const isPickingStatus = addingRepoId === r.id;
+
+                    if (isPickingStatus) {
+                      return (
+                        <div key={r.id} className="px-3 py-2 border-b border-[#b44dff]/5">
+                          <p className="text-[10px] text-[#8888aa] uppercase tracking-wider mb-1.5">
+                            Set status for {r.name}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(Object.entries(STATUS_CONFIG) as [RepoStatus, (typeof STATUS_CONFIG)[RepoStatus]][]).map(
+                              ([status, config]) => (
+                                <button
+                                  key={status}
+                                  onClick={() => handleAddRepoToProject(r.id, status)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium hover:opacity-80 transition-opacity"
+                                  style={{
+                                    border: `1px solid ${config.color}40`,
+                                    backgroundColor: `${config.color}15`,
+                                    color: config.color,
+                                  }}
+                                >
+                                  <span>{config.emoji}</span>
+                                  {config.label}
+                                </button>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={r.id}
+                        disabled={isAlready}
+                        onClick={() => setAddingRepoId(r.id)}
+                        className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between transition-colors border-b border-[#b44dff]/5 ${
+                          isAlready
+                            ? "text-[#8888aa]/50 cursor-not-allowed"
+                            : "text-[#e0e0ff] hover:bg-[#b44dff]/10 cursor-pointer"
+                        }`}
+                      >
+                        <div className="flex flex-col min-w-0">
+                          <span className="truncate text-xs font-medium">{r.fullName}</span>
+                          {r.language && (
+                            <span className="text-[10px] text-[#8888aa]">{r.language}</span>
+                          )}
+                        </div>
+                        {isAlready && (
+                          <span className="text-[10px] text-[#8888aa]/60 shrink-0 ml-2">
+                            Already added
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Repo card grid or empty state */}
@@ -291,12 +462,7 @@ export function ProjectDetailClient({
           </p>
           <button
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 hover:bg-[#b44dff]/20 transition-colors text-sm font-medium"
-            onClick={() =>
-              showToast({
-                type: "info",
-                message: "Add repos coming in next update",
-              })
-            }
+            onClick={openAddRepos}
           >
             <Plus className="w-4 h-4" />
             Add Repos

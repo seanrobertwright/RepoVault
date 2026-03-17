@@ -11,6 +11,7 @@ import {
   Sparkles,
   Loader2,
 } from "lucide-react";
+import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 
 interface RepoSuggestion {
   repo: {
@@ -248,6 +249,13 @@ export function RepoSuggestionCard({
           <GitFork className="w-3.5 h-3.5" />
           Compare
         </a>
+
+        {/* Add to Project */}
+        <AddToProjectButton
+          repoId={`github:${repo.fullName}`}
+          repoFullName={repo.fullName}
+          variant="icon"
+        />
 
         {/* Save Button (pushed right) */}
         <div className="relative shrink-0 ml-auto">
