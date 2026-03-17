@@ -103,11 +103,11 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 6 of 6 (Repo Shopping Cart)
-Plan: 1 of 6 in current phase (1 complete)
+Plan: 2 of 6 in current phase (2 complete)
 Status: executing
-Last activity: 2026-03-17 — Executed plan 06-01 (Data model and API routes for Projects)
+Last activity: 2026-03-17 — Executed plan 06-02 (Projects list page and sidebar)
 
-Progress: [██████████████░░░░░░░░░░░░░░░░] 17/22
+Progress: [██████████████████░░░░░░░░░░░░] 18/22
 
 ## Performance Metrics
 
@@ -145,6 +145,7 @@ Progress: [██████████████░░░░░░░░░
 | Phase 05 P02 | 4min | 2 tasks | 2 files |
 | Phase 05 P04 | 3min | 2 tasks | 2 files |
 | Phase 06 P01 | 3min | 2 tasks | 7 files |
+| Phase 06 P02 | 5min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -194,6 +195,9 @@ Recent decisions affecting current work:
 - 06-01: Validated status values in API layer rather than schema enum for SQLite compatibility
 - 06-01: Used prisma.$transaction with sequential updates for reorder
 - 06-01: Export markdown uses text status labels instead of emoji for portability
+- 06-02: Used purple (#b44dff) accent for project cards to differentiate from collections
+- 06-02: Split sidebar navItems into before/after arrays with Projects section inserted manually
+- 06-02: Extracted NavLink component from sidebar for reuse across split nav arrays
 
 ### Roadmap Evolution
 
@@ -211,6 +215,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-17T02:53:54Z
-Stopped at: Completed 06-01-PLAN.md
+Last session: 2026-03-17T03:01:34Z
+Stopped at: Completed 06-02-PLAN.md
 Resume file: None
