@@ -103,11 +103,11 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 6 of 6 (Repo Shopping Cart)
-Plan: 3 of 6 in current phase (3 complete)
+Plan: 4 of 6 in current phase (4 complete)
 Status: executing
-Last activity: 2026-03-17 — Executed plan 06-03 (Project detail page with repo card grid)
+Last activity: 2026-03-17 — Executed plan 06-04 (Add to Project button and integration)
 
-Progress: [███████████████████░░░░░░░░░░░] 19/22
+Progress: [████████████████████░░░░░░░░░░] 20/22
 
 ## Performance Metrics
 
@@ -147,6 +147,7 @@ Progress: [███████████████████░░░░
 | Phase 06 P01 | 3min | 2 tasks | 7 files |
 | Phase 06 P02 | 5min | 2 tasks | 6 files |
 | Phase 06 P03 | 4min | 2 tasks | 5 files |
+| Phase 06 P04 | 6min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -203,6 +204,9 @@ Recent decisions affecting current work:
 - 06-03: TechStackBar parses topics as JSON with comma-separated fallback
 - 06-03: Multi-project badge shows total count with tooltip explaining context
 - 06-03: Add Repos button is placeholder until Plan 04 wires it
+- 06-04: Used inline RepoCard rendering in dashboard to support checkbox overlay for bulk selection
+- 06-04: API auto-imports repos from GitHub when repoFullName provided without existing DB entry
+- 06-04: Project detail uses vault-only search picker instead of global AddToProjectButton
 
 ### Roadmap Evolution
 
@@ -220,6 +224,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-17T03:09:00Z
-Stopped at: Completed 06-03-PLAN.md
+Last session: 2026-03-17T03:17:00Z
+Stopped at: Completed 06-04-PLAN.md
 Resume file: None
