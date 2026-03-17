@@ -41,17 +41,15 @@ export function RepoSelector({
   const [isOpen, setIsOpen] = useState(false);
 
   const filteredRepos = useMemo(() => {
-    if (!search.trim()) return allRepos.slice(0, 20);
+    if (!search.trim()) return allRepos;
     const q = search.toLowerCase();
-    return allRepos
-      .filter(
-        (r) =>
-          r.name.toLowerCase().includes(q) ||
-          r.owner.toLowerCase().includes(q) ||
-          r.fullName.toLowerCase().includes(q) ||
-          r.language?.toLowerCase().includes(q)
-      )
-      .slice(0, 20);
+    return allRepos.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.owner.toLowerCase().includes(q) ||
+        r.fullName.toLowerCase().includes(q) ||
+        r.language?.toLowerCase().includes(q)
+    );
   }, [search, allRepos]);
 
   const selectedRepos = useMemo(

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import type { SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { fetchStarredRepos, fetchForkedRepos } from "@/lib/github";
+import { fetchStarredRepos, fetchForkedRepos, fetchOwnedRepos } from "@/lib/github";
 import type { NormalizedRepo } from "@/lib/github";
 import { syncRepoTopicsAsTags } from "@/lib/sync-tags";
 
@@ -21,24 +21,27 @@ export async function POST() {
   }
 
   try {
-    // Fetch starred and forked repos in parallel
-    const [starred, forked] = await Promise.all([
+    // Fetch owned, starred, and forked repos in parallel
+    const [owned, starred, forked] = await Promise.all([
+      fetchOwnedRepos(session.accessToken),
       fetchStarredRepos(session.accessToken),
       fetchForkedRepos(session.accessToken),
     ]);
 
-    // Deduplicate: a forked repo might also be starred
+    // Deduplicate: a repo might appear in multiple lists
     const repoMap = new Map<number, NormalizedRepo & { source: string }>();
 
+    for (const repo of owned) {
+      repoMap.set(repo.githubId, { ...repo, source: "own" });
+    }
+
     for (const repo of starred) {
+      if (repoMap.has(repo.githubId)) continue;
       repoMap.set(repo.githubId, { ...repo, source: "star" });
     }
 
     for (const repo of forked) {
-      if (repoMap.has(repo.githubId)) {
-        // Already present from stars — keep as star but mark it's also a fork
-        continue;
-      }
+      if (repoMap.has(repo.githubId)) continue;
       repoMap.set(repo.githubId, { ...repo, source: "fork" });
     }
 
@@ -110,6 +113,7 @@ export async function POST() {
       updated,
       tagsCreated,
       total: allRepos.length,
+      owned: owned.length,
       starred: starred.length,
       forked: forked.length,
     });

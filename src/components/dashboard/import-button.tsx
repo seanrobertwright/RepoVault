@@ -9,14 +9,21 @@ export function ImportButton() {
 
   const handleImport = async () => {
     setLoading(true);
-    setStatus("Importing stars...");
-    
+    setStatus("Importing your repos...");
+
     try {
+      // Import owned repos
+      let res = await fetch("/api/import/owned", { method: "POST" });
+      if (!res.ok) throw new Error("Failed to import owned repos");
+      const ownedData = await res.json();
+
+      setStatus("Importing stars...");
+
       // Import stars
-      let res = await fetch("/api/import/stars", { method: "POST" });
+      res = await fetch("/api/import/stars", { method: "POST" });
       if (!res.ok) throw new Error("Failed to import stars");
       let data = await res.json();
-      
+
       setStatus(`Importing forks...`);
 
       // Import forks
@@ -31,7 +38,7 @@ export function ImportButton() {
       if (!res.ok) throw new Error("Failed to sync releases");
       const releaseData = await res.json();
 
-      setStatus(`Done! Stars: ${data.stats?.created + data.stats?.updated}, Forks: ${forkData.stats?.created + forkData.stats?.updated}, Releases: ${releaseData.stats?.updated}`);
+      setStatus(`Done! Own: ${ownedData.stats?.created + ownedData.stats?.updated}, Stars: ${data.stats?.created + data.stats?.updated}, Forks: ${forkData.stats?.created + forkData.stats?.updated}, Releases: ${releaseData.stats?.updated}`);
       
       // Auto-clear status and refresh the page
       setTimeout(() => {

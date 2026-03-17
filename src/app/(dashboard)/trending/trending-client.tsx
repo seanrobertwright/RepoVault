@@ -9,6 +9,7 @@ import { TrendingFilters } from "@/components/trending/trending-filters";
 import { FeedbackButtons } from "@/components/trending/feedback-buttons";
 import { DismissButton } from "@/components/trending/dismiss-button";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
+import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 
 interface ForYouRepo {
@@ -374,16 +375,23 @@ function TrendingClientInner() {
 
                     {/* Action Buttons + Feedback */}
                     <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-[#ff8c00]/10">
-                      <TrendingActionButtons
-                        fullName={repo.fullName}
-                        initialStarCount={repo.stargazersCount}
-                        initialForkCount={repo.forksCount}
-                        initialStarred={repoStatuses[repo.fullName]?.starred ?? false}
-                        initialForked={repoStatuses[repo.fullName]?.forked ?? false}
-                        statusLoading={statusLoading}
-                        rateLimited={rateLimited}
-                        onRateLimitHit={handleRateLimitHit}
-                      />
+                      <div className="flex items-center gap-2">
+                        <TrendingActionButtons
+                          fullName={repo.fullName}
+                          initialStarCount={repo.stargazersCount}
+                          initialForkCount={repo.forksCount}
+                          initialStarred={repoStatuses[repo.fullName]?.starred ?? false}
+                          initialForked={repoStatuses[repo.fullName]?.forked ?? false}
+                          statusLoading={statusLoading}
+                          rateLimited={rateLimited}
+                          onRateLimitHit={handleRateLimitHit}
+                        />
+                        <AddToProjectButton
+                          repoId={`github:${repo.fullName}`}
+                          repoFullName={repo.fullName}
+                          variant="icon"
+                        />
+                      </div>
                       <FeedbackButtons repoFullName={repo.fullName} />
                     </div>
                   </div>
@@ -452,7 +460,7 @@ function TrendingClientInner() {
                     </div>
 
                     {/* Action Buttons */}
-                    <div onClick={(e) => e.stopPropagation()}>
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border-t border-[#00f0ff]/10">
                       <TrendingActionButtons
                         fullName={repo.fullName}
                         initialStarCount={repo.stargazersCount}
@@ -462,6 +470,11 @@ function TrendingClientInner() {
                         statusLoading={statusLoading}
                         rateLimited={rateLimited}
                         onRateLimitHit={handleRateLimitHit}
+                      />
+                      <AddToProjectButton
+                        repoId={`github:${repo.fullName}`}
+                        repoFullName={repo.fullName}
+                        variant="icon"
                       />
                     </div>
                   </div>

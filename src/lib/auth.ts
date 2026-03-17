@@ -13,6 +13,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       authorization: {
         params: {
           scope: "read:user repo",
+          prompt: "consent",
         },
       },
     }),

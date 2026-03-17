@@ -2,17 +2,38 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+### 1. Install dependencies
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
+
+### 2. Set up environment variables
+
+Copy the example env file and fill in your values:
+
+```bash
+cp .env.example .env
+```
+
+See `.env.example` for the required variables (database URL, NextAuth config, GitHub OAuth credentials).
+
+### 3. Set up the database
+
+Generate the Prisma client and apply migrations:
+
+```bash
+npx prisma generate
+npx prisma db push
+```
+
+### 4. Run the development server
+
+```bash
+npm run dev:all
+```
+
+This starts both the Next.js server and the Python agent concurrently.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
