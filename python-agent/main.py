@@ -16,11 +16,21 @@ class RepoContext(BaseModel):
 import asyncio
 
 
+def _claude_cmd():
+    """Return the base command to invoke the Claude CLI, handling Windows."""
+    if os.name == 'nt':
+        appdata = os.environ.get("APPDATA", "")
+        cli_js = os.path.join(appdata, "npm", "node_modules", "@anthropic-ai", "claude-code", "cli.js")
+        return ["node", cli_js]
+    return ["claude"]
+
+
 @app.get("/api/auth/status")
 async def auth_status():
     """Check if Claude CLI is authenticated."""
+    base = _claude_cmd()
     process = await asyncio.create_subprocess_exec(
-        "claude", "--version",
+        *base, "--version",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE
     )
@@ -28,7 +38,7 @@ async def auth_status():
 
     # Try a minimal prompt to see if auth works
     test = await asyncio.create_subprocess_exec(
-        "claude", "-p", "--print", "--model", "claude-haiku-4-5-20251001",
+        *base, "-p", "--print", "--model", "claude-haiku-4-5-20251001",
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE
@@ -45,8 +55,9 @@ async def auth_status():
 @app.post("/api/auth/login")
 async def auth_login():
     """Start Claude CLI login and return the URL for the user to visit."""
+    base = _claude_cmd()
     process = await asyncio.create_subprocess_exec(
-        "claude", "auth", "login", "--no-open",
+        *base, "auth", "login", "--no-open",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE
     )
@@ -92,20 +103,12 @@ Trending repositories to choose from:
 {json.dumps(context.trendingRepos, indent=2)}
 """
 
-    is_win = os.name == 'nt'
-    bin_cmd = "claude"
+    base = _claude_cmd()
     args = ["--model", "claude-haiku-4-5-20251001", "-p", "--print"]
-
-    if is_win:
-        # Bypass cmd.exe limits by using node directly
-        appdata = os.environ.get("APPDATA", "")
-        cli_js = os.path.join(appdata, "npm", "node_modules", "@anthropic-ai", "claude-code", "cli.js")
-        bin_cmd = "node"
-        args = [cli_js] + args
 
     # Pipe prompt via stdin to avoid OS argument length limits
     process = await asyncio.create_subprocess_exec(
-        bin_cmd, *args,
+        *base, *args,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE

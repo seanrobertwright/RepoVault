@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.app
+    container_name:  Repo-Vault
     ports:
       - "6809:6809"
     environment:
@@ -21,6 +22,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.agent
+    container_name:  Repo-Vault-Agent
     ports:
       - "8008:8008"
       - "7681:7681"
