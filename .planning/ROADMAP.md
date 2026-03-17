@@ -17,6 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Embedded GitHub Views** - Extend viewer with Issues, PRs, Commits tabs and server-side API caching (completed 2026-03-16)
 - [ ] **Phase 4: Polish and Viewer Completion** - Add filter URL persistence, Management tab, github.dev link, and comparison shortcut from trending
 - [x] **Phase 5: Update Trending Repos and AI Scout** - Enhanced trending discovery with time windows, language filters, personalized sections, feedback, and improved scout chat (completed 2026-03-16)
+- [ ] **Phase 6: Repo Shopping Cart** - Project-based knowledgebase system with curated repos, status tracking, notes, tech stack summaries, and split view
 
 ## Phase Details
 
@@ -106,10 +107,34 @@ Plans:
 - [ ] 05-03-PLAN.md — Trending UI: filters, two-section layout, feedback buttons, dismiss
 - [ ] 05-04-PLAN.md — Scout chat wiring and end-to-end verification checkpoint
 
+### Phase 6: Repo Shopping Cart
+**Goal**: Users can create named projects as curated knowledgebases of repos with per-repo status tracking, markdown notes, auto-derived tech stack summaries, split view browsing, drag-and-drop reordering, and export
+**Depends on:** Phase 5
+**Success Criteria** (what must be TRUE):
+  1. User can create, edit, pin, archive, and delete projects
+  2. User can add repos to projects from dashboard, trending, scout, and project page via two-step dropdown
+  3. Each repo in a project has a required status tag and optional markdown notes
+  4. Project detail page shows auto-derived tech stack bar from repo languages/topics
+  5. Clicking a repo opens a resizable split view with inline GitHub viewer
+  6. User can drag-and-drop to reorder repos within a project and projects in sidebar
+  7. User can export a project as Markdown or JSON
+  8. Archived projects are read-only
+  9. Sidebar shows expandable Projects section with project names and counts
+  10. Multi-project badge shows "In N projects" on repos belonging to multiple projects
+**Plans:** 6 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Prisma schema (Project + ProjectRepo models) and all API routes
+- [ ] 06-02-PLAN.md — Projects list page (card grid, create modal) and sidebar section
+- [ ] 06-03-PLAN.md — Project detail page (repo cards, notes editor, tech stack bar)
+- [ ] 06-04-PLAN.md — AddToProject dropdown and integration across all surfaces
+- [ ] 06-05-PLAN.md — Split view with resizable panels and drag-and-drop reordering
+- [ ] 06-06-PLAN.md — Polish (README preview, export, archive mode) and verification
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -118,12 +143,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 3. Embedded GitHub Views | 3/3 | Complete   | 2026-03-16 |
 | 4. Polish and Viewer Completion | 1/3 | In progress | - |
 | 5. Update Trending Repos and AI Scout | 4/4 | Complete   | 2026-03-16 |
-
-### Phase 6: Repo Shopping Cart - allow users to create a shopping-cart type collection of repos that they are, or intend on using in their own projects, as a type of knowledgebase
-
-**Goal:** [To be planned]
-**Depends on:** Phase 5
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (run /gsd:plan-phase 6 to break down)
+| 6. Repo Shopping Cart | 0/6 | Not started | - |
