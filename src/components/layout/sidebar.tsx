@@ -333,6 +333,7 @@ export function Sidebar() {
           {!collapsed && projectsExpanded && projects.length > 0 && (
             <div className="ml-2 mt-0.5 flex flex-col gap-0.5">
               <DndContext
+                id="sidebar-projects-dnd"
                 sensors={sensors}
                 collisionDetection={closestCenter}
                 onDragEnd={handleProjectDragEnd}

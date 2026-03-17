@@ -404,6 +404,7 @@ function ProjectDetailClientInner({
 
   const repoGrid = (
     <DndContext
+      id="project-detail-dnd"
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}
