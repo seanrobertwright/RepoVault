@@ -180,6 +180,17 @@ export async function fetchStarredRepos(
 }
 
 /**
+ * Fetch all repos owned by the authenticated user.
+ */
+export async function fetchOwnedRepos(
+  token: string
+): Promise<NormalizedRepo[]> {
+  const url = `${GITHUB_API_BASE}/user/repos?per_page=100&type=owner&sort=updated&direction=desc`;
+  const repos = await fetchAllPages<GitHubRepo>(url, token);
+  return repos.map(normalizeRepo);
+}
+
+/**
  * Fetch all forked repos for the authenticated user.
  * Filters the user's repos to only include forks.
  */

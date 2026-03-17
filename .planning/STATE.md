@@ -194,6 +194,7 @@ Recent decisions affecting current work:
 ### Roadmap Evolution
 
 - Phase 5 added: Update Trending Repos and AI Scout
+- Phase 6 added: Repo Shopping Cart
 
 ### Pending Todos
 
