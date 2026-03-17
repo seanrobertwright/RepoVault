@@ -17,7 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Embedded GitHub Views** - Extend viewer with Issues, PRs, Commits tabs and server-side API caching (completed 2026-03-16)
 - [ ] **Phase 4: Polish and Viewer Completion** - Add filter URL persistence, Management tab, github.dev link, and comparison shortcut from trending
 - [x] **Phase 5: Update Trending Repos and AI Scout** - Enhanced trending discovery with time windows, language filters, personalized sections, feedback, and improved scout chat (completed 2026-03-16)
-- [ ] **Phase 6: Repo Shopping Cart** - Project-based knowledgebase system with curated repos, status tracking, notes, tech stack summaries, and split view
+- [x] **Phase 6: Repo Shopping Cart** - Project-based knowledgebase system with curated repos, status tracking, notes, tech stack summaries, and split view
 
 ## Phase Details
 
@@ -143,4 +143,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 3. Embedded GitHub Views | 3/3 | Complete   | 2026-03-16 |
 | 4. Polish and Viewer Completion | 1/3 | In progress | - |
 | 5. Update Trending Repos and AI Scout | 4/4 | Complete   | 2026-03-16 |
-| 6. Repo Shopping Cart | 0/6 | Not started | - |
+| 6. Repo Shopping Cart | 6/6 | Complete   | 2026-03-17 |
