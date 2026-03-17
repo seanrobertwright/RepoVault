@@ -52,7 +52,7 @@ completed: 2026-03-17
 - **Duration:** 6 min
 - **Started:** 2026-03-17T03:29:03Z
 - **Completed:** 2026-03-17T03:35:04Z
-- **Tasks:** 1 auto (1 checkpoint pending human verification)
+- **Tasks:** 2 (1 auto + 1 human-verify, all complete)
 - **Files modified:** 5
 
 ## Accomplishments
@@ -66,7 +66,7 @@ completed: 2026-03-17
 Each task was committed atomically:
 
 1. **Task 1: README preview, export dialog, and archive mode** - `e18a0e1` (feat)
-2. **Task 2: Verify complete Projects feature end-to-end** - checkpoint:human-verify (pending)
+2. **Task 2: Verify complete Projects feature end-to-end** - human-verify (approved)
 
 ## Files Created/Modified
 - `src/components/projects/readme-preview.tsx` - Expandable README preview with lazy fetch and show more/less
@@ -83,19 +83,45 @@ Each task was committed atomically:
 
 ## Deviations from Plan
 
-None - plan executed exactly as written.
+### Post-Plan Fixes (applied by orchestrator during verification)
+
+**1. [Rule 1 - Bug] ToastProvider wrapping added to ProjectDetailClient**
+- **Issue:** Toast notifications not rendering on project detail page
+- **Fix:** Wrapped component with ToastProvider
+
+**2. [Rule 1 - Bug] Edit button navigation fix**
+- **Issue:** Edit button on project card did not navigate to detail page
+- **Fix:** Updated to navigate to project detail page on click
+
+**3. [Rule 2 - Missing Critical] Sidebar re-fetches projects on navigation**
+- **Issue:** Sidebar project list became stale after creating/modifying projects
+- **Fix:** Sidebar re-fetches projects on pathname change and custom event dispatch
+
+**4. [Rule 2 - Missing Critical] Projects count in sidebar nav item**
+- **Issue:** No indication of project count in sidebar navigation
+- **Fix:** Added count badge to Projects nav item
+
+---
+
+**Total deviations:** 4 auto-fixed (2 bugs, 2 missing critical)
+**Impact on plan:** All fixes necessary for correct end-to-end behavior. No scope creep.
 
 ## Issues Encountered
 
-None.
+None beyond the deviations listed above.
 
 ## User Setup Required
 
 None - no external service configuration required.
 
 ## Next Phase Readiness
-- All code for Phase 06 is complete pending human verification
-- Checkpoint Task 2 awaits manual end-to-end testing of the full Projects feature
+- Phase 06 (Repo Shopping Cart) is fully complete -- all 6 plans executed and verified
+- The complete Projects feature is end-to-end functional: CRUD, detail view, add-to-project, notes, status tags, split view, drag-and-drop, README preview, export, archive mode
+- No further phases planned -- milestone v1.0 complete
+
+## Self-Check: PASSED
+
+All key files verified present. All commit hashes verified in git log.
 
 ---
 *Phase: 06-repo-shopping-cart*
