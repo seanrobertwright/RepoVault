@@ -67,6 +67,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
       },
       ...prev,
     ]);
+    window.dispatchEvent(new Event("projects-changed"));
   };
 
   const handleUpdate = (id: string, data: Partial<ProjectCardData>) => {
@@ -77,6 +78,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
 
   const handleDelete = (id: string) => {
     setProjects((prev) => prev.filter((p) => p.id !== id));
+    window.dispatchEvent(new Event("projects-changed"));
   };
 
   return (

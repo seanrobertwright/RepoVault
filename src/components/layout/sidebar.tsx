@@ -190,18 +190,24 @@ export function Sidebar() {
     if (session?.user) {
       fetchProjects();
     }
-  }, [session, fetchProjects]);
+  }, [session, fetchProjects, pathname]);
 
-  // Refresh on window focus
+  // Refresh on window focus or when projects change via custom event
   useEffect(() => {
     function handleVisibility() {
       if (document.visibilityState === "visible" && session?.user) {
         fetchProjects();
       }
     }
+    function handleProjectsChanged() {
+      fetchProjects();
+    }
     document.addEventListener("visibilitychange", handleVisibility);
-    return () =>
+    window.addEventListener("projects-changed", handleProjectsChanged);
+    return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("projects-changed", handleProjectsChanged);
+    };
   }, [session, fetchProjects]);
 
   const handleProjectDragEnd = useCallback(
@@ -300,7 +306,7 @@ export function Sidebar() {
               {!collapsed && (
                 <>
                   <span className="text-sm font-medium whitespace-nowrap flex-1">
-                    Projects
+                    Projects{projects.length > 0 && ` (${projects.length})`}
                   </span>
                   {projects.length > 0 && (
                     <button

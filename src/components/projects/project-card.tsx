@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Pin,
   Archive,
@@ -44,6 +45,7 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -195,7 +197,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
                       e.preventDefault();
                       e.stopPropagation();
                       setMenuOpen(false);
-                      // Edit will be handled in detail page for now
+                      router.push(`/projects/${project.id}`);
                     }}
                     className="flex items-center gap-2 w-full px-3 py-2 text-sm text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
                   >

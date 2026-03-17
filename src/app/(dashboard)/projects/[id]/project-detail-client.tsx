@@ -26,7 +26,7 @@ import {
   STATUS_CONFIG,
   type RepoStatus,
 } from "@/components/projects/project-status-badge";
-import { useToast } from "@/components/ui/toast";
+import { ToastProvider, useToast } from "@/components/ui/toast";
 import { SortableRepoCard } from "@/components/projects/sortable-repo-card";
 import { InlineGitHubViewer } from "@/components/projects/inline-github-viewer";
 import { ExportProjectDialog } from "@/components/projects/export-project-dialog";
@@ -134,7 +134,15 @@ function InlineEdit({
   );
 }
 
-export function ProjectDetailClient({
+export function ProjectDetailClient(props: Parameters<typeof ProjectDetailClientInner>[0]) {
+  return (
+    <ToastProvider>
+      <ProjectDetailClientInner {...props} />
+    </ToastProvider>
+  );
+}
+
+function ProjectDetailClientInner({
   project,
   projectRepos: initialRepos,
   projectCounts,
