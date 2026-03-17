@@ -103,11 +103,11 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 6 of 6 (Repo Shopping Cart)
-Plan: 5 of 6 in current phase (5 complete)
-Status: executing
-Last activity: 2026-03-17 — Executed plan 06-05 (Split view and drag-and-drop reordering)
+Plan: 6 of 6 in current phase (6 complete, pending human verification)
+Status: checkpoint-verify
+Last activity: 2026-03-17 — Executed plan 06-06 (Polish features: README preview, export, archive mode)
 
-Progress: [█████████████████████░░░░░░░░░] 21/22
+Progress: [██████████████████████████████] 22/22 (pending verification)
 
 ## Performance Metrics
 
@@ -149,6 +149,7 @@ Progress: [█████████████████████░░
 | Phase 06 P03 | 4min | 2 tasks | 5 files |
 | Phase 06 P04 | 6min | 2 tasks | 6 files |
 | Phase 06 P05 | 6min | 2 tasks | 4 files |
+| Phase 06 P06 | 6min | 1 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -212,6 +213,9 @@ Recent decisions affecting current work:
 - 06-05: PointerSensor with distance:8 activation constraint to allow clicks without triggering drag
 - 06-05: InlineGitHubViewer composes tab components directly rather than wrapping full GitHubViewerPane overlay
 - 06-05: Sidebar project reorder persists via Promise.all of individual PATCH calls
+- 06-06: Lazy-fetch README on first expand with component state cache to avoid refetch on toggle
+- 06-06: Blob + createObjectURL + anchor click pattern for file download
+- 06-06: readOnly prop cascade from project detail to repo cards for archive mode
 
 ### Roadmap Evolution
 
@@ -229,6 +233,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-17T03:26:00Z
-Stopped at: Completed 06-05-PLAN.md
+Last session: 2026-03-17T03:35:04Z
+Stopped at: Checkpoint on 06-06-PLAN.md (Task 2: human-verify)
 Resume file: None
