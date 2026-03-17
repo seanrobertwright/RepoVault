@@ -3,6 +3,20 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Package, Plus, Check, X, Search, Loader2 } from "lucide-react";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+} from "@dnd-kit/sortable";
+import { Group as PanelGroup, Panel, Separator as PanelResizeHandle } from "react-resizable-panels";
 import { TechStackBar } from "@/components/projects/tech-stack-bar";
 import {
   ProjectRepoCard,
@@ -13,6 +27,8 @@ import {
   type RepoStatus,
 } from "@/components/projects/project-status-badge";
 import { useToast } from "@/components/ui/toast";
+import { SortableRepoCard } from "@/components/projects/sortable-repo-card";
+import { InlineGitHubViewer } from "@/components/projects/inline-github-viewer";
 
 interface ProjectInfo {
   id: string;
@@ -20,6 +36,13 @@ interface ProjectInfo {
   description: string | null;
   repoCount: number;
   updatedAt: string;
+}
+
+interface SelectedRepo {
+  repoId: string;
+  owner: string;
+  name: string;
+  fullName: string;
 }
 
 interface ProjectDetailClientProps {
@@ -117,7 +140,15 @@ export function ProjectDetailClient({
   const [repos, setRepos] = useState<ProjectRepoData[]>(initialRepos);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? "");
+  const [selectedRepo, setSelectedRepo] = useState<SelectedRepo | null>(null);
   const { showToast } = useToast();
+
+  // DnD sensors with distance activation to allow clicks
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 8 },
+    })
+  );
 
   // Add Repos picker state
   const [showAddRepos, setShowAddRepos] = useState(false);
@@ -129,6 +160,8 @@ export function ProjectDetailClient({
   const addReposRef = useRef<HTMLDivElement>(null);
 
   const existingRepoIds = new Set(repos.map((pr) => pr.repo.id));
+
+  const sortedRepos = [...repos].sort((a, b) => a.sortOrder - b.sortOrder);
 
   const openAddRepos = useCallback(async () => {
     setShowAddRepos(true);
@@ -258,6 +291,11 @@ export function ProjectDetailClient({
       // Optimistic removal
       setRepos((prev) => prev.filter((pr) => pr.repo.id !== repoId));
 
+      // If viewing this repo, close the viewer
+      if (selectedRepo?.repoId === repoId) {
+        setSelectedRepo(null);
+      }
+
       // Call API
       await fetch(`/api/projects/${project.id}/repos`, {
         method: "DELETE",
@@ -287,13 +325,93 @@ export function ProjectDetailClient({
         },
       });
     },
-    [repos, project.id, showToast]
+    [repos, project.id, showToast, selectedRepo]
+  );
+
+  const handleRepoClick = useCallback((pr: ProjectRepoData) => {
+    setSelectedRepo({
+      repoId: pr.repo.id,
+      owner: pr.repo.owner,
+      name: pr.repo.name,
+      fullName: pr.repo.fullName,
+    });
+  }, []);
+
+  // Drag-and-drop reorder handler
+  const handleDragEnd = useCallback(
+    async (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
+
+      const oldIndex = sortedRepos.findIndex((r) => r.id === active.id);
+      const newIndex = sortedRepos.findIndex((r) => r.id === over.id);
+      if (oldIndex === -1 || newIndex === -1) return;
+
+      const reordered = arrayMove(sortedRepos, oldIndex, newIndex);
+
+      // Optimistic update: assign new sortOrder values
+      const updated = reordered.map((r, i) => ({ ...r, sortOrder: i }));
+      setRepos(updated);
+
+      // Persist via API
+      try {
+        await fetch(`/api/projects/${project.id}/repos/reorder`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            repoIds: reordered.map((r) => r.repo.id),
+          }),
+        });
+      } catch {
+        // Revert on failure
+        setRepos(sortedRepos);
+        showToast({ type: "warning", message: "Failed to reorder repos" });
+      }
+    },
+    [sortedRepos, project.id, showToast]
   );
 
   const techRepos = repos.map((pr) => ({
     language: pr.repo.language,
     topics: pr.repo.topics,
   }));
+
+  const repoGrid = (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext
+        items={sortedRepos.map((r) => r.id)}
+        strategy={rectSortingStrategy}
+      >
+        <div className={`grid gap-4 ${selectedRepo ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
+          {sortedRepos.map((pr) => (
+            <SortableRepoCard key={pr.id} id={pr.id}>
+              <div
+                onClick={() => handleRepoClick(pr)}
+                className={`cursor-pointer transition-all ${
+                  selectedRepo?.repoId === pr.repo.id
+                    ? "ring-2 ring-[#b44dff] rounded-xl"
+                    : ""
+                }`}
+              >
+                <ProjectRepoCard
+                  projectId={project.id}
+                  projectRepo={pr}
+                  projectCount={projectCounts[pr.repo.id] ?? 0}
+                  onStatusChange={handleStatusChange}
+                  onNotesSave={handleNotesSave}
+                  onRemove={handleRemove}
+                />
+              </div>
+            </SortableRepoCard>
+          ))}
+        </div>
+      </SortableContext>
+    </DndContext>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -433,23 +551,40 @@ export function ProjectDetailClient({
         )}
       </div>
 
-      {/* Repo card grid or empty state */}
+      {/* Repo card grid / split view */}
       {repos.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {repos
-            .sort((a, b) => a.sortOrder - b.sortOrder)
-            .map((pr) => (
-              <ProjectRepoCard
-                key={pr.id}
-                projectId={project.id}
-                projectRepo={pr}
-                projectCount={projectCounts[pr.repo.id] ?? 0}
-                onStatusChange={handleStatusChange}
-                onNotesSave={handleNotesSave}
-                onRemove={handleRemove}
-              />
-            ))}
-        </div>
+        selectedRepo ? (
+          <PanelGroup orientation="horizontal" className="min-h-[600px]">
+            <Panel defaultSize="45%" minSize="30%" className="overflow-y-auto pr-1">
+              {repoGrid}
+            </Panel>
+            <PanelResizeHandle className="w-[3px] mx-1 rounded-full bg-[#ff2d95]/10 hover:bg-[#ff2d95]/30 active:bg-[#ff2d95]/50 transition-colors cursor-col-resize" />
+            <Panel defaultSize="55%" minSize="35%" className="overflow-hidden rounded-xl border border-[#b44dff]/20 bg-[#0a0a14]">
+              <div className="flex flex-col h-full">
+                {/* Close button */}
+                <div className="flex items-center justify-end px-3 py-1.5 border-b border-[#b44dff]/10">
+                  <button
+                    onClick={() => setSelectedRepo(null)}
+                    className="p-1.5 rounded-lg text-[#8888aa] hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-colors"
+                    title="Close viewer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-hidden">
+                  <InlineGitHubViewer
+                    repoId={selectedRepo.repoId}
+                    owner={selectedRepo.owner}
+                    name={selectedRepo.name}
+                    fullName={selectedRepo.fullName}
+                  />
+                </div>
+              </div>
+            </Panel>
+          </PanelGroup>
+        ) : (
+          repoGrid
+        )
       ) : (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <Package className="w-12 h-12 text-[#8888aa]/40 mb-4" />
