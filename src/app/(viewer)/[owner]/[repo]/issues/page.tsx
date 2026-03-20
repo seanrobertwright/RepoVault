@@ -32,7 +32,7 @@ export default function IssueListPage({
   const [page, setPage] = useState(1);
   const { data, isLoading, error } = useIssueList(owner, repo, state, page);
   const issues = Array.isArray(data) ? data : (data?.items ?? []);
-  const hasMore = issues.length >= 25;
+  const hasMore = data?.hasMore ?? issues.length >= 25;
 
   // Reset page when switching state
   const handleStateChange = (newState: "open" | "closed") => {
