@@ -13,9 +13,13 @@ export default function NewIssuePage({
 }) {
   const { owner, repo } = use(params);
   const router = useRouter();
-  const { createIssue, loading: creating, error } = useCreateIssue();
-  const { labels: availableLabels } = useLabels(owner, repo);
-  const { milestones: availableMilestones } = useMilestones(owner, repo);
+  const createMutation = useCreateIssue(owner, repo);
+  const creating = createMutation.isPending;
+  const error = createMutation.error;
+  const { data: labelsData } = useLabels(owner, repo);
+  const availableLabels: Array<{ name: string; color: string; description?: string }> = Array.isArray(labelsData) ? labelsData : [];
+  const { data: milestonesData } = useMilestones(owner, repo);
+  const availableMilestones: Array<{ number: number; title: string }> = Array.isArray(milestonesData) ? milestonesData : [];
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -34,16 +38,14 @@ export default function NewIssuePage({
     e.preventDefault();
     if (!title.trim() || creating) return;
 
-    const result = await createIssue({
-      owner,
-      repo,
+    const result = await createMutation.mutateAsync({
       title: title.trim(),
       body: body.trim() || undefined,
       labels: selectedLabels.length > 0 ? selectedLabels : undefined,
-      milestone: selectedMilestone,
+      milestone: selectedMilestone ?? undefined,
     });
 
-    if (result) {
+    if (result?.number) {
       router.push(`/${owner}/${repo}/issues/${result.number}`);
     }
   };
@@ -76,7 +78,7 @@ export default function NewIssuePage({
 
             {error && (
               <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-lg p-3 text-sm text-[#ff2d95]">
-                {error}
+                {error?.message || "Failed to create issue"}
               </div>
             )}
 
