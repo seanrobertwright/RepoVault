@@ -214,7 +214,7 @@ export default function IssueDetailPage({
               </h3>
               {issue.labels.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
-                  {issue.labels.map((label) => (
+                  {issue.labels.map((label: { name: string; color: string }) => (
                     <LabelBadge
                       key={label.name}
                       name={label.name}
