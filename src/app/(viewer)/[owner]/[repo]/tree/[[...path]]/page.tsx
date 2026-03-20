@@ -17,31 +17,29 @@ export default function TreePage({
   const filePath = pathSegments?.slice(1) || [];
   const currentPath = filePath.join("/");
 
-  const { entries, loading, error, truncated } = useRepoTree(owner, repo, branch);
+  const { data, isLoading, error } = useRepoTree(owner, repo, branch);
 
-  if (loading) {
+  if (isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="p-6 space-y-4">
         <Breadcrumbs owner={owner} repo={repo} branch={branch} path={filePath} type="tree" />
         <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-6 h-6 text-neon-cyan animate-spin" />
-          <span className="ml-3 text-foreground-muted">Loading repository tree...</span>
+          <Loader2 className="w-6 h-6 text-[#00f0ff] animate-spin" />
+          <span className="ml-3 text-[#8888aa]">Loading repository tree...</span>
         </div>
       </div>
     );
   }
 
-  if (error) {
+  if (error || !data) {
     return (
-      <div className="space-y-4">
+      <div className="p-6 space-y-4">
         <Breadcrumbs owner={owner} repo={repo} branch={branch} path={filePath} type="tree" />
         <div className="flex items-center justify-center py-16">
           <div className="text-center">
-            <AlertTriangle className="w-8 h-8 text-neon-pink mx-auto mb-3" />
-            <h2 className="text-lg font-semibold text-neon-pink text-glow-pink mb-1">
-              Failed to load
-            </h2>
-            <p className="text-foreground-muted text-sm">{error}</p>
+            <AlertTriangle className="w-8 h-8 text-[#ff2d95] mx-auto mb-3" />
+            <h2 className="text-lg font-semibold text-[#ff2d95] mb-1">Failed to load</h2>
+            <p className="text-[#8888aa] text-sm">{error?.message || "Unknown error"}</p>
           </div>
         </div>
       </div>
@@ -49,23 +47,25 @@ export default function TreePage({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="p-6 space-y-4">
       <Breadcrumbs owner={owner} repo={repo} branch={branch} path={filePath} type="tree" />
 
-      {truncated && (
-        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--background-card)] border border-neon-orange/30 text-sm text-neon-orange">
+      {data.truncated && (
+        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#12121f] border border-[#ff6e27]/30 text-sm text-[#ff6e27]">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           This tree is truncated. The repository may contain more files than shown.
         </div>
       )}
 
-      <FileTree
-        entries={entries}
-        owner={owner}
-        repo={repo}
-        branch={branch}
-        currentPath={currentPath || undefined}
-      />
+      <div className="border border-[#2a2a3a] rounded-lg bg-[#12121f] overflow-hidden max-h-[calc(100vh-250px)]">
+        <FileTree
+          entries={data.tree}
+          owner={owner}
+          repo={repo}
+          branch={branch}
+          currentPath={currentPath || undefined}
+        />
+      </div>
     </div>
   );
 }
