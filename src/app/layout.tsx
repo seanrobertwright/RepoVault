@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthSessionProvider } from "@/components/providers/session-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { PaletteProvider } from "@/components/command-palette/palette-provider";
+import { KeyboardShortcutsModal } from "@/components/layout/keyboard-shortcuts-modal";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -30,7 +32,12 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}
       >
         <AuthSessionProvider>
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            <PaletteProvider>
+              {children}
+              <KeyboardShortcutsModal />
+            </PaletteProvider>
+          </QueryProvider>
         </AuthSessionProvider>
       </body>
     </html>
