@@ -225,3 +225,16 @@ model ProjectRepo {
 
   @@unique([projectId, repoId])
 }
+
+// GitHub API Cache (persistent across restarts)
+model GithubCache {
+  url       String   @id
+  etag      String?
+  data      String
+  userId    String
+  fetchedAt DateTime
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@index([userId])
+}
