@@ -135,7 +135,7 @@ export default async function BlobPage({
     const highlighter = await getHighlighter();
     html = highlighter.codeToHtml(decoded, {
       lang: language,
-      theme: "vitesse-dark",
+      theme: "github-dark",
     });
   } catch {
     // Fallback to plaintext if language not supported
@@ -143,7 +143,7 @@ export default async function BlobPage({
       const highlighter = await getHighlighter();
       html = highlighter.codeToHtml(decoded, {
         lang: "plaintext",
-        theme: "vitesse-dark",
+        theme: "github-dark",
       });
     } catch {
       // Ultimate fallback

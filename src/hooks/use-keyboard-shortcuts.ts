@@ -22,7 +22,12 @@ export function useKeyboardShortcuts(onPaletteToggle: () => void) {
     }
     if (e.key === "/" && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
-      document.querySelector<HTMLInputElement>("[data-search-bar]")?.focus();
+      const searchBar = document.querySelector<HTMLInputElement>("[data-search-bar]");
+      if (searchBar) {
+        searchBar.focus();
+      } else {
+        onPaletteToggle();
+      }
       return;
     }
     if (e.key === "Escape") {
