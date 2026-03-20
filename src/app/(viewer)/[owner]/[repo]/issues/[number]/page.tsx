@@ -35,31 +35,24 @@ export default function IssueDetailPage({
 }) {
   const { owner, repo, number: numberStr } = use(params);
   const issueNumber = parseInt(numberStr, 10);
-  const { issue, loading: issueLoading, refetch: refetchIssue } = useIssueDetail(owner, repo, issueNumber);
-  const { comments, loading: commentsLoading, refetch: refetchComments } = useIssueComments(owner, repo, issueNumber);
-  const { updateIssue, loading: updating } = useUpdateIssue();
+  const { data: issue, isLoading: issueLoading } = useIssueDetail(owner, repo, issueNumber);
+  const { data: commentsRaw, isLoading: commentsLoading } = useIssueComments(owner, repo, issueNumber);
+  const comments = Array.isArray(commentsRaw) ? commentsRaw : (commentsRaw?.items ?? []);
+  const updateMutation = useUpdateIssue(owner, repo, issueNumber);
   const [showCloseDropdown, setShowCloseDropdown] = useState(false);
 
   const handleClose = async (reason?: string) => {
     setShowCloseDropdown(false);
-    await updateIssue({
-      owner,
-      repo,
-      number: issueNumber,
+    await updateMutation.mutateAsync({
       state: "closed",
       state_reason: reason || "completed",
     });
-    refetchIssue();
   };
 
   const handleReopen = async () => {
-    await updateIssue({
-      owner,
-      repo,
-      number: issueNumber,
+    await updateMutation.mutateAsync({
       state: "open",
     });
-    refetchIssue();
   };
 
   if (issueLoading) {
@@ -145,7 +138,7 @@ export default function IssueDetailPage({
                 {comments.length} comment{comments.length !== 1 ? "s" : ""}
               </h2>
               <div className="bg-[#12121f] border border-[#2a2a3a] rounded-xl px-4">
-                {comments.map((comment) => (
+                {comments.map((comment: Record<string, unknown>) => (
                   <IssueComment key={comment.id} comment={comment} />
                 ))}
               </div>
@@ -158,7 +151,7 @@ export default function IssueDetailPage({
               owner={owner}
               repo={repo}
               number={issueNumber}
-              onCommentCreated={refetchComments}
+              onCommentCreated={() => {}}
             />
           </div>
 
@@ -169,14 +162,14 @@ export default function IssueDetailPage({
                 <div className="flex">
                   <button
                     onClick={() => handleClose("completed")}
-                    disabled={updating}
+                    disabled={updateMutation.isPending}
                     className="px-4 py-2 text-sm font-medium rounded-l-lg bg-[#ff2d95]/10 border border-[#ff2d95]/30 text-[#ff2d95] hover:bg-[#ff2d95]/20 transition-all disabled:opacity-50"
                   >
-                    {updating ? "Closing..." : "Close issue"}
+                    {updateMutation.isPending ? "Closing..." : "Close issue"}
                   </button>
                   <button
                     onClick={() => setShowCloseDropdown(!showCloseDropdown)}
-                    disabled={updating}
+                    disabled={updateMutation.isPending}
                     className="px-2 py-2 text-sm rounded-r-lg bg-[#ff2d95]/10 border border-l-0 border-[#ff2d95]/30 text-[#ff2d95] hover:bg-[#ff2d95]/20 transition-all disabled:opacity-50"
                   >
                     <ChevronDown className="w-4 h-4" />
@@ -202,10 +195,10 @@ export default function IssueDetailPage({
             ) : (
               <button
                 onClick={handleReopen}
-                disabled={updating}
+                disabled={updateMutation.isPending}
                 className="px-4 py-2 text-sm font-medium rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/20 transition-all disabled:opacity-50"
               >
-                {updating ? "Reopening..." : "Reopen issue"}
+                {updateMutation.isPending ? "Reopening..." : "Reopen issue"}
               </button>
             )}
           </div>

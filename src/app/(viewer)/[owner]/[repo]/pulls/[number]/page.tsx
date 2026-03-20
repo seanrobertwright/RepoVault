@@ -92,18 +92,21 @@ export default function PRDetailPage({
     "conversation"
   );
 
-  const { pr, loading: prLoading, error: prError } = usePRDetail(
+  const { data: pr, isLoading: prLoading, error: prError } = usePRDetail(
     owner,
     repo,
     prNumber
   );
-  const { files, loading: filesLoading } = usePRFiles(
+  const { data: filesData, isLoading: filesLoading } = usePRFiles(
     owner,
     repo,
     prNumber
   );
-  const { reviews } = usePRReviews(owner, repo, prNumber);
-  const { comments } = usePRComments(owner, repo, prNumber);
+  const files = Array.isArray(filesData) ? filesData : (filesData?.items ?? []);
+  const { data: reviewsData } = usePRReviews(owner, repo, prNumber);
+  const reviews = Array.isArray(reviewsData) ? reviewsData : (reviewsData?.items ?? []);
+  const { data: commentsData } = usePRComments(owner, repo, prNumber);
+  const comments = Array.isArray(commentsData) ? commentsData : (commentsData?.items ?? []);
 
   // Loading state
   if (prLoading) {
