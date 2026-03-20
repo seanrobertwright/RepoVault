@@ -8,6 +8,7 @@
  */
 
 import { LRUCache } from "lru-cache";
+import { prisma } from "@/lib/prisma";
 
 const STALE_MS = 5 * 60 * 1000;
 
@@ -63,9 +64,10 @@ function hasNextPage(linkHeader: string | null): boolean {
 
 export async function cachedGitHubFetch(
   url: string,
-  token: string
+  token: string,
+  userId?: string
 ): Promise<CachedFetchResult> {
-  const entry = cache.get(url);
+  let entry = cache.get(url);
 
   // Fresh cache hit — return immediately without network request
   if (entry && Date.now() - entry.fetchedAt < STALE_MS) {
@@ -75,6 +77,19 @@ export async function cachedGitHubFetch(
       rateLimitReset: entry.rateLimitReset,
       hasMore: entry.hasMore,
     };
+  }
+
+  // SQLite fallback (if no in-memory hit and userId provided)
+  if (!entry && userId) {
+    const sqliteEntry = await checkSqliteCache(url, userId);
+    if (sqliteEntry && Date.now() - sqliteEntry.fetchedAt < STALE_MS) {
+      return {
+        data: sqliteEntry.data,
+        rateLimitRemaining: sqliteEntry.rateLimitRemaining,
+        rateLimitReset: sqliteEntry.rateLimitReset,
+        hasMore: sqliteEntry.hasMore,
+      };
+    }
   }
 
   // Build request headers (conditional if we have an ETag)
@@ -101,6 +116,9 @@ export async function cachedGitHubFetch(
     entry.fetchedAt = Date.now();
     entry.rateLimitRemaining = rateLimitRemaining;
     entry.rateLimitReset = rateLimitReset;
+    if (userId) {
+      writeSqliteCache(url, entry, userId);
+    }
     return {
       data: entry.data,
       rateLimitRemaining: entry.rateLimitRemaining,
@@ -146,7 +164,56 @@ export async function cachedGitHubFetch(
     hasMore,
   });
 
+  if (userId) {
+    writeSqliteCache(url, cache.get(url)!, userId);
+  }
+
   return { data, rateLimitRemaining, rateLimitReset, hasMore };
+}
+
+// ---------------------------------------------------------------------------
+// SQLite persistent cache helpers
+// ---------------------------------------------------------------------------
+
+async function checkSqliteCache(url: string, userId: string): Promise<CacheEntry | null> {
+  try {
+    const row = await prisma.githubCache.findUnique({ where: { url } });
+    if (!row || row.expiresAt < new Date()) return null;
+    const entry: CacheEntry = {
+      etag: row.etag ?? "",
+      data: JSON.parse(row.data),
+      fetchedAt: row.fetchedAt.getTime(),
+      rateLimitRemaining: -1,
+      rateLimitReset: 0,
+      hasMore: false,
+    };
+    cache.set(url, entry);
+    return entry;
+  } catch {
+    return null;
+  }
+}
+
+function writeSqliteCache(url: string, entry: CacheEntry, userId: string): void {
+  const expiresAt = new Date(entry.fetchedAt + STALE_MS * 4);
+  prisma.githubCache.upsert({
+    where: { url },
+    create: {
+      url,
+      etag: entry.etag || null,
+      data: JSON.stringify(entry.data),
+      userId,
+      fetchedAt: new Date(entry.fetchedAt),
+      expiresAt,
+    },
+    update: {
+      etag: entry.etag || null,
+      data: JSON.stringify(entry.data),
+      userId,
+      fetchedAt: new Date(entry.fetchedAt),
+      expiresAt,
+    },
+  }).catch(() => {});
 }
 
 // ---------------------------------------------------------------------------
