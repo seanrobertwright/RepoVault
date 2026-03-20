@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { withGitHubSession } from "@/lib/with-github-session";
 
-export const POST = withGitHubSession(async ({ octokit, req }) => {
+export const POST = withGitHubSession(async (req, octokit) => {
   const owner = req.nextUrl.searchParams.get("owner");
   const repo = req.nextUrl.searchParams.get("repo");
   if (!owner || !repo) {
