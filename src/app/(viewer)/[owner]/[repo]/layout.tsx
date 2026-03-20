@@ -1,10 +1,28 @@
 "use client";
 
-import { use } from "react";
+import { useState, useEffect, use } from "react";
 import Link from "next/link";
-import { ArrowLeft, GitPullRequest, Code, Home } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  BookOpen,
+  CircleDot,
+  GitPullRequest,
+  ArrowLeft,
+} from "lucide-react";
 
-export default function RepoViewerLayout({
+interface RepoData {
+  full_name: string;
+  description: string | null;
+  open_issues_count: number;
+  html_url: string;
+}
+
+function formatCount(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return n.toString();
+}
+
+export default function ViewerLayout({
   children,
   params,
 }: {
@@ -12,75 +30,110 @@ export default function RepoViewerLayout({
   params: Promise<{ owner: string; repo: string }>;
 }) {
   const { owner, repo } = use(params);
+  const pathname = usePathname();
+  const [repoData, setRepoData] = useState<RepoData | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const res = await fetch(
+          `/api/github/repo?fullName=${encodeURIComponent(`${owner}/${repo}`)}`,
+          { credentials: "include" }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setRepoData(data);
+        }
+      } catch {
+        // ignore
+      }
+    }
+    load();
+  }, [owner, repo]);
+
+  const tabs = [
+    {
+      href: `/${owner}/${repo}`,
+      label: "Overview",
+      icon: <BookOpen className="w-4 h-4" />,
+      exact: true,
+    },
+    {
+      href: `/${owner}/${repo}/issues`,
+      label: "Issues",
+      icon: <CircleDot className="w-4 h-4" />,
+      count: repoData?.open_issues_count,
+    },
+    {
+      href: `/${owner}/${repo}/pulls`,
+      label: "Pull Requests",
+      icon: <GitPullRequest className="w-4 h-4" />,
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-[#e0e0ff]">
-      {/* Top nav bar */}
-      <header className="sticky top-0 z-30 bg-[#0a0a14]/90 backdrop-blur-md border-b border-[#2a2a3a]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14">
-            {/* Left: back + repo name */}
-            <div className="flex items-center gap-3">
-              <Link
-                href="/"
-                className="p-1.5 rounded-lg text-[#8888aa] hover:text-[#00f0ff] hover:bg-[#16162a] transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </Link>
-              <div className="flex items-center gap-1.5 text-sm">
-                <Link
-                  href={`https://github.com/${owner}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#8888aa] hover:text-[#00f0ff] transition-colors"
-                >
-                  {owner}
-                </Link>
-                <span className="text-[#8888aa]/50">/</span>
-                <span
-                  className="font-bold text-[#e0e0ff]"
-                  style={{ textShadow: "0 0 15px rgba(0, 240, 255, 0.3)" }}
-                >
-                  {repo}
-                </span>
-              </div>
-            </div>
-
-            {/* Right: external link */}
-            <a
-              href={`https://github.com/${owner}/${repo}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+    <div className="min-h-screen bg-[#0a0a14]">
+      {/* Header */}
+      <div className="border-b border-[#2a2a3a] bg-[#12121f]">
+        <div className="max-w-6xl mx-auto px-6">
+          {/* Repo name */}
+          <div className="flex items-center gap-3 py-4">
+            <Link
+              href="/"
+              className="text-[#8888aa] hover:text-[#00f0ff] transition-colors"
             >
-              View on GitHub
-            </a>
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <div className="flex items-center gap-1.5 text-sm">
+              <Link
+                href={`/${owner}`}
+                className="text-[#00f0ff] hover:underline"
+              >
+                {owner}
+              </Link>
+              <span className="text-[#8888aa]">/</span>
+              <Link
+                href={`/${owner}/${repo}`}
+                className="text-[#00f0ff] font-semibold hover:underline"
+              >
+                {repo}
+              </Link>
+            </div>
           </div>
 
-          {/* Tab navigation */}
-          <nav className="flex gap-1 -mb-px">
-            <Link
-              href={`/${owner}/${repo}`}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors border-b-2 border-transparent"
-            >
-              <Code className="w-4 h-4" />
-              Code
-            </Link>
-            <Link
-              href={`/${owner}/${repo}/pulls`}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors border-b-2 border-transparent"
-            >
-              <GitPullRequest className="w-4 h-4" />
-              Pull Requests
-            </Link>
+          {/* Tabs */}
+          <nav className="flex items-center gap-1 -mb-px">
+            {tabs.map((tab) => {
+              const isActive = tab.exact
+                ? pathname === tab.href
+                : pathname.startsWith(tab.href);
+
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`flex items-center gap-2 px-4 py-2 text-sm border-b-2 transition-colors ${
+                    isActive
+                      ? "text-[#00f0ff] border-[#00f0ff]"
+                      : "text-[#8888aa] border-transparent hover:text-[#e0e0ff] hover:border-[#2a2a3a]"
+                  }`}
+                >
+                  {tab.icon}
+                  {tab.label}
+                  {tab.count != null && tab.count > 0 && (
+                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-[#2a2a3a] text-[#8888aa]">
+                      {formatCount(tab.count)}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
         </div>
-      </header>
+      </div>
 
-      {/* Main content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {children}
-      </main>
+      {/* Page content */}
+      <div className="max-w-6xl mx-auto px-6 py-6">{children}</div>
     </div>
   );
 }
