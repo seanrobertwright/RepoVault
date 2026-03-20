@@ -1,0 +1,27 @@
+"use client";
+import { useQuery } from "@tanstack/react-query";
+
+interface SearchOptions { query: string; page?: number; perPage?: number; }
+
+async function searchGitHub(endpoint: string, q: string, page: number, perPage: number) {
+  const params = new URLSearchParams({ q, page: String(page), per_page: String(perPage) });
+  const res = await fetch(`/api/search?endpoint=${endpoint}&${params}`);
+  if (!res.ok) throw new Error(`Search failed: ${res.status}`);
+  return res.json();
+}
+
+export function useSearchRepos({ query, page = 1, perPage = 20 }: SearchOptions) {
+  return useQuery({ queryKey: ["search", "repos", query, page], queryFn: () => searchGitHub("repositories", query, page, perPage), enabled: query.length > 0, staleTime: 5 * 60 * 1000 });
+}
+export function useSearchCode({ query, page = 1, perPage = 20 }: SearchOptions) {
+  return useQuery({ queryKey: ["search", "code", query, page], queryFn: () => searchGitHub("code", query, page, perPage), enabled: query.length > 0, staleTime: 5 * 60 * 1000 });
+}
+export function useSearchIssues({ query, page = 1, perPage = 20 }: SearchOptions) {
+  return useQuery({ queryKey: ["search", "issues", query, page], queryFn: () => searchGitHub("issues", `${query} type:issue`, page, perPage), enabled: query.length > 0, staleTime: 2 * 60 * 1000 });
+}
+export function useSearchPRs({ query, page = 1, perPage = 20 }: SearchOptions) {
+  return useQuery({ queryKey: ["search", "prs", query, page], queryFn: () => searchGitHub("issues", `${query} type:pr`, page, perPage), enabled: query.length > 0, staleTime: 2 * 60 * 1000 });
+}
+export function useSearchUsers({ query, page = 1, perPage = 20 }: SearchOptions) {
+  return useQuery({ queryKey: ["search", "users", query, page], queryFn: () => searchGitHub("users", query, page, perPage), enabled: query.length > 0, staleTime: 5 * 60 * 1000 });
+}
