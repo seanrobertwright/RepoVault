@@ -138,8 +138,8 @@ export default function IssueDetailPage({
                 {comments.length} comment{comments.length !== 1 ? "s" : ""}
               </h2>
               <div className="bg-[#12121f] border border-[#2a2a3a] rounded-xl px-4">
-                {comments.map((comment: Record<string, unknown>) => (
-                  <IssueComment key={comment.id} comment={comment} />
+                {comments.map((comment: Record<string, unknown>, idx: number) => (
+                  <IssueComment key={(comment.id as string) ?? idx} comment={comment} />
                 ))}
               </div>
             </div>
