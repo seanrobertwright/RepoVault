@@ -41,5 +41,8 @@ export const GET = withGitHubSession(async (req, octokit) => {
     (item) => !("pull_request" in item && item.pull_request)
   );
 
-  return NextResponse.json(filtered);
+  return NextResponse.json({
+    items: filtered,
+    hasMore: filtered.length >= per_page,
+  });
 });
