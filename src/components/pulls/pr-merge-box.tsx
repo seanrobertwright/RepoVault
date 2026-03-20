@@ -26,7 +26,10 @@ const MERGE_METHODS = [
 export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
   const [method, setMethod] = useState<"merge" | "squash" | "rebase">("merge");
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const { merge, loading, error, success } = useMergePR();
+  const mergeMutation = useMergePR(owner, repo, number);
+  const loading = mergeMutation.isPending;
+  const error = mergeMutation.error;
+  const success = mergeMutation.isSuccess;
 
   // Only render for open, unmerged PRs
   if (pr.state !== "open" || pr.merged) {
@@ -47,7 +50,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
 
   const handleMerge = () => {
     if (!canMerge || loading) return;
-    merge(owner, repo, number, method);
+    mergeMutation.mutate({ merge_method: method, sha: pr.head.sha });
   };
 
   return (
