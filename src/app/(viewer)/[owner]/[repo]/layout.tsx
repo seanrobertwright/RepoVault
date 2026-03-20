@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  Code,
   CircleDot,
   GitPullRequest,
   ArrowLeft,
@@ -57,6 +58,11 @@ export default function ViewerLayout({
       label: "Overview",
       icon: <BookOpen className="w-4 h-4" />,
       exact: true,
+    },
+    {
+      href: `/${owner}/${repo}/tree`,
+      label: "Code",
+      icon: <Code className="w-4 h-4" />,
     },
     {
       href: `/${owner}/${repo}/issues`,
