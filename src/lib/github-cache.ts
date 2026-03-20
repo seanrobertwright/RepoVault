@@ -7,8 +7,9 @@
  * network request during that window.
  */
 
+import { LRUCache } from "lru-cache";
+
 const STALE_MS = 5 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 100;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -34,7 +35,7 @@ export interface CachedFetchResult {
 // In-memory cache (module-scoped — shared across requests in the same worker)
 // ---------------------------------------------------------------------------
 
-const cache = new Map<string, CacheEntry>();
+const cache = new LRUCache<string, CacheEntry>({ max: 1000 });
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -54,20 +55,6 @@ class GitHubCacheError extends Error {
 function hasNextPage(linkHeader: string | null): boolean {
   if (!linkHeader) return false;
   return linkHeader.includes('rel="next"');
-}
-
-function evictOldest(): void {
-  let oldestKey: string | null = null;
-  let oldestTime = Infinity;
-  cache.forEach((entry, key) => {
-    if (entry.fetchedAt < oldestTime) {
-      oldestTime = entry.fetchedAt;
-      oldestKey = key;
-    }
-  });
-  if (oldestKey) {
-    cache.delete(oldestKey);
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -149,11 +136,6 @@ export async function cachedGitHubFetch(
   const etag = response.headers.get("etag") ?? "";
   const linkHeader = response.headers.get("link");
   const hasMore = hasNextPage(linkHeader);
-
-  // Evict oldest entry if at capacity
-  if (cache.size >= MAX_CACHE_ENTRIES && !cache.has(url)) {
-    evictOldest();
-  }
 
   cache.set(url, {
     etag,
