@@ -21,7 +21,8 @@ function conclusionIcon(status: string, conclusion: string | null) {
 }
 
 export function PRChecks({ owner, repo, sha }: PRChecksProps) {
-  const { checks, loading, error } = usePRChecks(owner, repo, sha);
+  const { data, isLoading: loading, error } = usePRChecks(owner, repo, sha);
+  const checks: Array<{ name: string; status: string; conclusion: string | null; html_url?: string; details_url?: string }> = data?.checkRuns ?? [];
 
   if (loading) {
     return (
@@ -39,7 +40,7 @@ export function PRChecks({ owner, repo, sha }: PRChecksProps) {
   if (error) {
     return (
       <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
-        Failed to load checks: {error}
+        Failed to load checks: {error?.message || "Unknown error"}
       </div>
     );
   }
