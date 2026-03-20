@@ -80,7 +80,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
 
       {error && (
         <div className="flex items-center gap-2 mb-3 text-sm text-[#ff2d95] bg-[#ff2d95]/10 border border-[#ff2d95]/20 rounded-lg px-3 py-2">
-          {error}
+          {error.message || "Merge failed"}
         </div>
       )}
 
