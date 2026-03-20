@@ -30,7 +30,9 @@ export default function IssueListPage({
   const { owner, repo } = use(params);
   const [state, setState] = useState<"open" | "closed">("open");
   const [page, setPage] = useState(1);
-  const { issues, loading, error, hasMore } = useIssueList(owner, repo, state, page);
+  const { data, isLoading, error } = useIssueList(owner, repo, state, page);
+  const issues = Array.isArray(data) ? data : (data?.items ?? []);
+  const hasMore = issues.length >= 25;
 
   // Reset page when switching state
   const handleStateChange = (newState: "open" | "closed") => {
@@ -39,7 +41,7 @@ export default function IssueListPage({
   };
 
   // Loading skeleton
-  if (loading) {
+  if (isLoading) {
     return (
       <div>
         <div className="flex items-center justify-between mb-4">
@@ -65,7 +67,7 @@ export default function IssueListPage({
   if (error) {
     return (
       <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-6 text-sm text-[#ff2d95]">
-        {error}
+        {error.message || "Failed to load issues"}
       </div>
     );
   }
