@@ -37,12 +37,14 @@ export default function PRListPage({
   const [stateFilter, setStateFilter] = useState<"open" | "closed">("open");
   const [page, setPage] = useState(1);
 
-  const { prs, hasMore, loading, error } = usePRList(
+  const { data, isLoading: loading, error } = usePRList(
     owner,
     repo,
     stateFilter,
     page
   );
+  const prs = Array.isArray(data) ? data : (data?.items ?? []);
+  const hasMore = prs.length >= 25;
 
   return (
     <div>
