@@ -2,13 +2,15 @@
 import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Search, ChevronRight } from "lucide-react";
+import { Search, ChevronRight, Folder, FileCode } from "lucide-react";
+import { useDashboardStore } from "@/stores/dashboard-store";
 
 interface CommandPaletteProps { open: boolean; onOpenChange: (open: boolean) => void; }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const recentItems = useDashboardStore((s) => s.recentItems);
 
   useEffect(() => { if (!open) setQuery(""); }, [open]);
 
@@ -28,6 +30,17 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </div>
           <Command.List className="max-h-80 overflow-auto p-2">
             <Command.Empty className="py-6 text-center text-sm text-[#555570]">No results found.</Command.Empty>
+            {!query && recentItems.length > 0 && (
+              <Command.Group heading="Recent" className="text-xs text-[#555570] px-2 py-1.5">
+                {recentItems.slice(0, 5).map((item) => (
+                  <Command.Item key={item.href} value={item.label} onSelect={() => navigate(item.href)}
+                    className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[#e0e0ff] cursor-pointer data-[selected=true]:bg-[#1a1a3a]">
+                    {item.type === "repo" ? <Folder size={16} className="text-[#00f0ff]" /> : <FileCode size={16} className="text-[#b44dff]" />}
+                    {item.label}
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
             <Command.Group heading="Navigation" className="text-xs text-[#555570] px-2 py-1.5">
               {[
                 { label: "Dashboard", href: "/" }, { label: "Trending", href: "/trending" },
