@@ -36,6 +36,7 @@ export type AIProviderType =
   | "openai-compat"
   | "codex-cli"
   | "gemini-cli"
+  | "claude-cli"
   | "none";
 
 export interface AIProviderConfig {

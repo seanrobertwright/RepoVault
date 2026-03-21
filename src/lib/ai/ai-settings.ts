@@ -37,6 +37,7 @@ export async function getAISettings(): Promise<AISettingsConfig> {
     endpointUrl: settings.endpointUrl,
     features: JSON.parse(settings.features),
     isConfigured:
+      settings.provider === "claude-cli" ||
       settings.provider === "codex-cli" ||
       settings.provider === "gemini-cli" ||
       (decryptedKey !== "" && settings.provider !== "none"),

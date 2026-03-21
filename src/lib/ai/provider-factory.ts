@@ -4,6 +4,7 @@ import { createGitHubModelsProvider } from "./providers/github-models";
 import { createOpenAICompatProvider } from "./providers/openai-compat";
 import { createCodexCLIProvider } from "./providers/codex-cli";
 import { createGeminiCLIProvider } from "./providers/gemini-cli";
+import { createClaudeCLIProvider } from "./providers/claude-cli";
 
 export async function createAIProvider(
   config: AIProviderConfig
@@ -13,6 +14,10 @@ export async function createAIProvider(
   }
 
   // CLI providers don't need an API key
+  if (config.provider === "claude-cli") {
+    return createClaudeCLIProvider(config.model);
+  }
+
   if (config.provider === "codex-cli") {
     return createCodexCLIProvider(config.model);
   }

@@ -4,6 +4,7 @@ import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
 
 const PROVIDERS = [
   { value: "none", label: "Disabled" },
+  { value: "claude-cli", label: "Claude Code CLI (uses claude -p)" },
   { value: "codex-cli", label: "OpenAI / Codex CLI (auto-detected)" },
   { value: "gemini-cli", label: "Gemini CLI (auto-detected)" },
   { value: "anthropic", label: "Claude (API Key)" },
@@ -12,6 +13,7 @@ const PROVIDERS = [
 ] as const;
 
 const PROVIDER_MODELS: Record<string, string[]> = {
+  "claude-cli": ["sonnet", "opus", "haiku"],
   "codex-cli": ["gpt-4o", "gpt-4o-mini", "o3-mini"],
   "gemini-cli": ["gemini-2.0-flash", "gemini-2.5-pro-preview-06-05", "gemini-2.5-flash-preview-05-20"],
   anthropic: ["claude-sonnet-4-20250514", "claude-haiku-4-20250506"],
@@ -20,7 +22,7 @@ const PROVIDER_MODELS: Record<string, string[]> = {
 };
 
 // CLI providers don't need API keys
-const CLI_PROVIDERS = new Set(["codex-cli", "gemini-cli"]);
+const CLI_PROVIDERS = new Set(["claude-cli", "codex-cli", "gemini-cli"]);
 
 const AI_FEATURES = [
   { key: "prSummary", label: "PR Summary Generation" },
@@ -98,9 +100,11 @@ export function AISettingsPage() {
           {isCLIProvider && (
             <div className="mb-6 p-3 bg-green-900/20 border border-green-700/30 rounded-lg">
               <p className="text-sm text-green-300">
-                {provider === "codex-cli"
-                  ? "Using credentials from Codex CLI (~/.codex/auth.json). No API key needed."
-                  : "Using credentials from Gemini CLI (~/.gemini/oauth_creds.json). No API key needed."}
+                {provider === "claude-cli"
+                  ? "Uses the Claude Code CLI (claude -p) subprocess. Requires Claude Code to be installed and authenticated. Uses your Max/Pro subscription."
+                  : provider === "codex-cli"
+                    ? "Using credentials from Codex CLI (~/.codex/auth.json). No API key needed."
+                    : "Using credentials from Gemini CLI (~/.gemini/oauth_creds.json). No API key needed."}
               </p>
             </div>
           )}
