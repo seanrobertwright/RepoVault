@@ -259,3 +259,16 @@ model AIUsage {
   costEstimate Float
   createdAt    DateTime @default(now())
 }
+
+model Embedding {
+  id           Int      @id @default(autoincrement())
+  repoFullName String
+  contentType  String
+  contentId    String
+  embedding    Bytes
+  model        String
+  createdAt    DateTime @default(now())
+
+  @@unique([repoFullName, contentType, contentId])
+  @@index([repoFullName, contentType])
+}
