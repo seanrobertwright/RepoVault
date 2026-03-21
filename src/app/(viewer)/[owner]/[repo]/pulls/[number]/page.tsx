@@ -9,6 +9,7 @@ import {
   usePRFiles,
   usePRReviews,
   usePRComments,
+  useUpdatePRState,
 } from "@/hooks/use-pr";
 import { PRStatusBadge } from "@/components/pulls/pr-status-badge";
 import { PRChecks } from "@/components/pulls/pr-checks";
@@ -16,15 +17,13 @@ import { PRMergeBox } from "@/components/pulls/pr-merge-box";
 import { PRFileList } from "@/components/pulls/pr-file-list";
 import { PRDiffViewer } from "@/components/pulls/pr-diff-viewer";
 import { AISummaryButton } from "@/components/ai/ai-summary-button";
+import { PRReviewPanel } from "@/components/pulls/pr-review-panel";
+import { PRTimeline } from "@/components/pulls/pr-timeline";
 import {
   ArrowLeft,
   GitBranch,
   ArrowRight,
   MessageSquare,
-  Clock,
-  CheckCircle,
-  XCircle,
-  Eye,
 } from "lucide-react";
 
 function timeAgo(date: string): string {
@@ -42,43 +41,6 @@ function timeAgo(date: string): string {
       return `${count} ${label}${count > 1 ? "s" : ""} ago`;
   }
   return "just now";
-}
-
-function reviewStateBadge(state: string) {
-  switch (state) {
-    case "APPROVED":
-      return (
-        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-[#39ff14]/15 border border-[#39ff14]/30 text-[#39ff14]">
-          <CheckCircle className="w-3 h-3" />
-          Approved
-        </span>
-      );
-    case "CHANGES_REQUESTED":
-      return (
-        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-[#ff2d95]/15 border border-[#ff2d95]/30 text-[#ff2d95]">
-          <XCircle className="w-3 h-3" />
-          Changes requested
-        </span>
-      );
-    case "COMMENTED":
-      return (
-        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-[#8888aa]/15 border border-[#8888aa]/30 text-[#8888aa]">
-          <Eye className="w-3 h-3" />
-          Commented
-        </span>
-      );
-    case "PENDING":
-      return (
-        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-[#ff6e27]/15 border border-[#ff6e27]/30 text-[#ff6e27]">
-          <Clock className="w-3 h-3" />
-          Pending
-        </span>
-      );
-    default:
-      return (
-        <span className="text-xs text-[#8888aa]">{state}</span>
-      );
-  }
 }
 
 export default function PRDetailPage({
@@ -108,6 +70,7 @@ export default function PRDetailPage({
   const reviews = Array.isArray(reviewsData) ? reviewsData : (reviewsData?.items ?? []);
   const { data: commentsData } = usePRComments(owner, repo, prNumber);
   const comments = Array.isArray(commentsData) ? commentsData : (commentsData?.items ?? []);
+  const updateState = useUpdatePRState(owner, repo, prNumber);
 
   // Loading state
   if (prLoading) {
@@ -245,38 +208,13 @@ export default function PRDetailPage({
               <h3 className="text-sm font-medium text-[#8888aa] uppercase tracking-wider">
                 Reviews
               </h3>
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {reviews.map((review: any) => (
-                <div
-                  key={review.id}
-                  className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4"
-                >
-                  <div className="flex items-center gap-2 mb-2">
-                    {review.user?.avatar_url && (
-                      <img
-                        src={review.user.avatar_url}
-                        alt={review.user.login}
-                        className="w-5 h-5 rounded-full"
-                      />
-                    )}
-                    <span className="text-sm font-medium text-[#e0e0ff]">
-                      {review.user?.login}
-                    </span>
-                    {reviewStateBadge(review.state)}
-                    <span className="text-xs text-[#8888aa] ml-auto">
-                      {timeAgo(review.submitted_at)}
-                    </span>
-                  </div>
-                  {review.body && (
-                    <div className="prose prose-invert prose-sm max-w-none overflow-x-auto break-words prose-a:text-[#00f0ff] prose-pre:overflow-x-auto">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {review.body}
-                      </ReactMarkdown>
-                    </div>
-                  )}
-                </div>
-              ))}
+              <PRTimeline reviews={reviews} />
             </div>
+          )}
+
+          {/* Review Panel */}
+          {pr.state === "open" && !pr.merged_at && (
+            <PRReviewPanel owner={owner} repo={repo} number={prNumber} />
           )}
 
           {/* Comments */}
@@ -325,6 +263,23 @@ export default function PRDetailPage({
 
           {/* Merge box */}
           <PRMergeBox owner={owner} repo={repo} number={prNumber} pr={pr} />
+
+          {/* Close/Reopen */}
+          {pr && !pr.merged_at && (
+            <button
+              onClick={() =>
+                updateState.mutate(pr.state === "open" ? "closed" : "open")
+              }
+              disabled={updateState.isPending}
+              className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm ${
+                pr.state === "open"
+                  ? "border border-[#ff2d95]/30 text-[#ff2d95] hover:bg-[#ff2d95]/10"
+                  : "border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/10"
+              } disabled:opacity-50`}
+            >
+              {pr.state === "open" ? "Close pull request" : "Reopen pull request"}
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-6">

@@ -4,8 +4,12 @@ import { useState } from "react";
 import { parseDiff, Diff, Hunk } from "react-diff-view";
 import type { ViewType } from "react-diff-view";
 import "react-diff-view/style/index.css";
-import { ChevronDown, ChevronRight, FileCode } from "lucide-react";
+import { ChevronDown, ChevronRight, FileCode, MessageSquare } from "lucide-react";
 import { AIReviewPanel } from "@/components/ai/ai-review-panel";
+import { InlineCommentForm } from "@/components/pulls/inline-comment-form";
+import { ReviewThread } from "@/components/pulls/review-thread";
+import { useCreateReviewComment, useReplyToComment } from "@/hooks/use-pr";
+
 interface PRFile {
   sha: string;
   filename: string;
@@ -16,12 +20,64 @@ interface PRFile {
   patch?: string;
 }
 
+type ReviewComment = {
+  id: number;
+  body: string;
+  path: string;
+  line: number | null;
+  side: string;
+  user: { login: string; avatar_url: string } | null;
+  created_at: string;
+  in_reply_to_id?: number;
+  diff_hunk?: string;
+};
+
 interface PRDiffViewerProps {
   files: PRFile[];
+  owner?: string;
+  repo?: string;
+  number?: number;
+  comments?: ReviewComment[];
 }
 
-function FileDiffSection({ file, viewType }: { file: PRFile; viewType: ViewType }) {
+function FileDiffSection({
+  file,
+  viewType,
+  owner,
+  repo,
+  number,
+  fileComments = [],
+}: {
+  file: PRFile;
+  viewType: ViewType;
+  owner?: string;
+  repo?: string;
+  number?: number;
+  fileComments?: ReviewComment[];
+}) {
   const [collapsed, setCollapsed] = useState(false);
+  const [commentingLine, setCommentingLine] = useState<number | null>(null);
+
+  const canComment = !!(owner && repo && number);
+
+  const createComment = useCreateReviewComment(
+    owner ?? "",
+    repo ?? "",
+    number ?? 0
+  );
+  const replyToComment = useReplyToComment(
+    owner ?? "",
+    repo ?? "",
+    number ?? 0
+  );
+
+  // Build thread groups: root comments keyed by id, with replies attached
+  const threads: ReviewComment[][] = [];
+  const rootComments = fileComments.filter((c) => !c.in_reply_to_id);
+  rootComments.forEach((root) => {
+    const replies = fileComments.filter((r) => r.in_reply_to_id === root.id);
+    threads.push([root, ...replies]);
+  });
 
   if (!file.patch) {
     return (
@@ -39,6 +95,12 @@ function FileDiffSection({ file, viewType }: { file: PRFile; viewType: ViewType 
           <span className="text-sm text-[#e0e0ff] font-mono flex-1 truncate">
             {file.filename}
           </span>
+          {fileComments.length > 0 && (
+            <span className="flex items-center gap-1 text-xs text-[#8888aa]">
+              <MessageSquare className="w-3 h-3" />
+              {fileComments.length}
+            </span>
+          )}
         </button>
         {!collapsed && (
           <div className="px-4 py-3 text-sm text-[#8888aa] italic">
@@ -82,6 +144,12 @@ function FileDiffSection({ file, viewType }: { file: PRFile; viewType: ViewType 
         </span>
         <span className="text-xs text-[#39ff14]">+{file.additions}</span>
         <span className="text-xs text-[#ff2d95]">-{file.deletions}</span>
+        {fileComments.length > 0 && (
+          <span className="flex items-center gap-1 text-xs text-[#8888aa]">
+            <MessageSquare className="w-3 h-3" />
+            {fileComments.length}
+          </span>
+        )}
       </button>
 
       {!collapsed && (
@@ -91,12 +159,80 @@ function FileDiffSection({ file, viewType }: { file: PRFile; viewType: ViewType 
               viewType={viewType}
               diffType={parsedFile.type}
               hunks={parsedFile.hunks}
+              gutterEvents={
+                canComment
+                  ? {
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      onClick: ({ change }: any) => {
+                        if (change) {
+                          const lineNum = (change.newLineNumber ?? change.lineNumber) as number | undefined;
+                          if (lineNum != null) {
+                            setCommentingLine(lineNum);
+                          }
+                        }
+                      },
+                    }
+                  : undefined
+              }
             >
               {(hunks) => hunks.map((hunk) => (
                 <Hunk key={hunk.content} hunk={hunk} />
               ))}
             </Diff>
           </div>
+
+          {/* Existing review comment threads for this file */}
+          {threads.length > 0 && (
+            <div className="border-t border-[#2a2a3a] px-4 py-2 space-y-2">
+              <h4 className="text-xs text-[#8888aa] uppercase tracking-wider">
+                Review Comments
+              </h4>
+              {threads.map((thread) => (
+                <div key={thread[0].id}>
+                  {thread[0].line !== null && (
+                    <div className="text-xs text-[#8888aa] mb-1 font-mono">
+                      Line {thread[0].line}
+                    </div>
+                  )}
+                  <ReviewThread
+                    comments={thread}
+                    onReply={async (body) => {
+                      await replyToComment.mutateAsync({
+                        body,
+                        in_reply_to: thread[0].id,
+                      });
+                    }}
+                    isReplyPending={replyToComment.isPending}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* New comment form triggered by gutter click */}
+          {commentingLine !== null && canComment && (
+            <div className="border-t border-[#00f0ff]/20 px-4 py-2">
+              <div className="text-xs text-[#8888aa] mb-1 font-mono">
+                Comment on line {commentingLine}
+              </div>
+              <InlineCommentForm
+                onSubmit={async (body) => {
+                  await createComment.mutateAsync({
+                    body,
+                    path: file.filename,
+                    line: commentingLine,
+                    side: "RIGHT",
+                    commit_id: file.sha,
+                  });
+                  setCommentingLine(null);
+                }}
+                onCancel={() => setCommentingLine(null)}
+                placeholder={`Comment on ${file.filename}:${commentingLine}...`}
+                isPending={createComment.isPending}
+              />
+            </div>
+          )}
+
           {file.patch && (
             <div className="px-4 py-2 border-t border-[#2a2a3a]">
               <AIReviewPanel filename={file.filename} diff={file.patch} />
@@ -108,7 +244,7 @@ function FileDiffSection({ file, viewType }: { file: PRFile; viewType: ViewType 
   );
 }
 
-export function PRDiffViewer({ files }: PRDiffViewerProps) {
+export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDiffViewerProps) {
   const [viewType, setViewType] = useState<ViewType>("unified");
 
   if (files.length === 0) {
@@ -147,7 +283,15 @@ export function PRDiffViewer({ files }: PRDiffViewerProps) {
 
       {/* Diff files */}
       {files.map((file) => (
-        <FileDiffSection key={file.filename} file={file} viewType={viewType} />
+        <FileDiffSection
+          key={file.filename}
+          file={file}
+          viewType={viewType}
+          owner={owner}
+          repo={repo}
+          number={number}
+          fileComments={comments.filter((c) => c.path === file.filename)}
+        />
       ))}
 
       {/* Cyberpunk theme overrides */}
