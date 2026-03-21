@@ -63,14 +63,23 @@ export function SettingsClient() {
       if (res.ok) {
         setAiStatus((s) => ({ ...s, connected: true, error: null }));
       } else {
-        const data = await res.json();
-        setAiStatus((s) => ({ ...s, connected: false, error: data.error || "Connection failed" }));
+        const data = await res.json().catch(() => ({ error: "Connection failed" }));
+        // Extract a human-readable message from potentially nested error JSON
+        let errorMsg = data.error || "Connection failed";
+        if (errorMsg.length > 120) {
+          // Try to extract just the message field from JSON error blobs
+          const msgMatch = errorMsg.match(/"message"\s*:\s*"([^"]+)"/);
+          errorMsg = msgMatch ? msgMatch[1] : errorMsg.slice(0, 120) + "...";
+        }
+        setAiStatus((s) => ({ ...s, connected: false, error: errorMsg }));
       }
     } catch (err) {
+      const raw = err instanceof Error ? err.message : "Connection failed";
+      const errorMsg = raw.length > 120 ? raw.slice(0, 120) + "..." : raw;
       setAiStatus((s) => ({
         ...s,
         connected: false,
-        error: err instanceof Error ? err.message : "Connection failed",
+        error: errorMsg,
       }));
     } finally {
       setTesting(false);
@@ -106,7 +115,7 @@ export function SettingsClient() {
         ) : (
           <div className="flex flex-col gap-4">
             {/* Current Provider Status */}
-            <div className={`flex items-center gap-2 p-3 rounded-lg text-sm ${
+            <div className={`flex items-start gap-2 p-3 rounded-lg text-sm break-words overflow-hidden ${
               !aiStatus.isConfigured
                 ? "bg-yellow-500/10 border border-yellow-500/20 text-yellow-400"
                 : aiStatus.connected === true
