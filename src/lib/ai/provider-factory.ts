@@ -2,9 +2,27 @@ import type { AIProvider, AIProviderConfig } from "./types";
 import { createAnthropicProvider } from "./providers/anthropic";
 import { createGitHubModelsProvider } from "./providers/github-models";
 import { createOpenAICompatProvider } from "./providers/openai-compat";
+import { createCodexCLIProvider } from "./providers/codex-cli";
+import { createGeminiCLIProvider } from "./providers/gemini-cli";
 
-export function createAIProvider(config: AIProviderConfig): AIProvider | null {
-  if (!config.apiKey || config.provider === "none") {
+export async function createAIProvider(
+  config: AIProviderConfig
+): Promise<AIProvider | null> {
+  if (config.provider === "none") {
+    return null;
+  }
+
+  // CLI providers don't need an API key
+  if (config.provider === "codex-cli") {
+    return createCodexCLIProvider(config.model);
+  }
+
+  if (config.provider === "gemini-cli") {
+    return createGeminiCLIProvider(config.model);
+  }
+
+  // API key providers require a key
+  if (!config.apiKey) {
     return null;
   }
 

@@ -501,7 +501,7 @@ export async function getAIScoutRecommendations(
     return null; // Fall back to keyword scoring
   }
 
-  const provider = createAIProvider(settings);
+  const provider = await createAIProvider(settings);
   if (!provider) return null;
 
   try {

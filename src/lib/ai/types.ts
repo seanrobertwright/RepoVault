@@ -30,8 +30,16 @@ export interface AIProvider {
   ): AsyncIterable<AIChunk>;
 }
 
+export type AIProviderType =
+  | "anthropic"
+  | "github-models"
+  | "openai-compat"
+  | "codex-cli"
+  | "gemini-cli"
+  | "none";
+
 export interface AIProviderConfig {
-  provider: "anthropic" | "github-models" | "openai-compat" | "none";
+  provider: AIProviderType;
   apiKey: string;
   model: string;
   endpointUrl: string;

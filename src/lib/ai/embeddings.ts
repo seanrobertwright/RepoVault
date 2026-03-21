@@ -33,7 +33,7 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
 
   // Use the AI chat endpoint to generate a pseudo-embedding via summarization
   // Real embedding APIs would be better but this works across all providers
-  const provider = createAIProvider(settings);
+  const provider = await createAIProvider(settings);
   if (!provider) return null;
 
   try {
