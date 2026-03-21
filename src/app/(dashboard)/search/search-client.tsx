@@ -7,11 +7,14 @@ import {
   useSearchIssues,
   useSearchPRs,
   useSearchUsers,
+  useSearchVault,
 } from "@/hooks/use-search";
+import Link from "next/link";
 
-type Tab = "repositories" | "issues" | "prs" | "users";
+type Tab = "vault" | "repositories" | "issues" | "prs" | "users";
 
 const TABS: { key: Tab; label: string }[] = [
+  { key: "vault", label: "Your Vault" },
   { key: "repositories", label: "Repositories" },
   { key: "issues", label: "Issues" },
   { key: "prs", label: "Pull Requests" },
@@ -25,7 +28,7 @@ function SearchContent() {
 
   const [inputValue, setInputValue] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery);
-  const [activeTab, setActiveTab] = useState<Tab>("repositories");
+  const [activeTab, setActiveTab] = useState<Tab>("vault");
   const [page, setPage] = useState(1);
 
   const handleSubmit = useCallback(
@@ -50,7 +53,7 @@ function SearchContent() {
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <h1 className="text-2xl font-bold text-[#e0e0ff] mb-6">
-          Search GitHub
+          Search
         </h1>
 
         {/* Search Form */}
@@ -114,7 +117,7 @@ export function SearchClient() {
         <div className="min-h-screen p-6 md:p-8">
           <div className="max-w-5xl mx-auto">
             <h1 className="text-2xl font-bold text-[#e0e0ff] mb-6">
-              Search GitHub
+              Search
             </h1>
             <SkeletonList />
           </div>
@@ -137,10 +140,24 @@ function SearchResults({
   page: number;
   onPageChange: (p: number) => void;
 }) {
+  const vault = useSearchVault({ query, page, perPage: 20 });
   const repos = useSearchRepos({ query, page, perPage: 20 });
   const issues = useSearchIssues({ query, page, perPage: 20 });
   const prs = useSearchPRs({ query, page, perPage: 20 });
   const users = useSearchUsers({ query, page, perPage: 20 });
+
+  // Vault tab has its own rendering
+  if (activeTab === "vault") {
+    return (
+      <VaultResults
+        vault={vault}
+        query={query}
+        page={page}
+        onPageChange={onPageChange}
+        onSwitchTab={() => onPageChange(1)}
+      />
+    );
+  }
 
   const results =
     activeTab === "repositories"
@@ -205,6 +222,110 @@ function SearchResults({
       )}
 
       {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-4 mt-8">
+          <button
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
+            className="px-4 py-2 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#e0e0ff] text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00f0ff]/30 transition-colors"
+          >
+            Previous
+          </button>
+          <span className="text-sm text-[#8888aa]">
+            Page {page} of {totalPages}
+          </span>
+          <button
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= totalPages}
+            className="px-4 py-2 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#e0e0ff] text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00f0ff]/30 transition-colors"
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VaultResults({
+  vault,
+  query,
+  page,
+  onPageChange,
+  onSwitchTab,
+}: {
+  vault: ReturnType<typeof useSearchVault>;
+  query: string;
+  page: number;
+  onPageChange: (p: number) => void;
+  onSwitchTab: () => void;
+}) {
+  if (vault.isLoading) return <SkeletonList />;
+
+  if (vault.isError) {
+    return (
+      <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-6 text-center">
+        <p className="text-red-400 font-medium">Vault search failed</p>
+      </div>
+    );
+  }
+
+  const data = vault.data;
+  const items: Record<string, unknown>[] = data?.repos ?? data?.items ?? [];
+  const total: number = data?.total ?? items.length;
+  const totalPages = Math.ceil(total / 20);
+
+  if (items.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-[#8888aa] text-lg mb-2">
+          No vault results for &ldquo;{query}&rdquo;
+        </p>
+        <p className="text-[#555570] text-sm">
+          Try the <span className="text-[#00f0ff]">Repositories</span> tab to search all of GitHub.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="text-sm text-[#8888aa] mb-4">
+        {total} result{total !== 1 ? "s" : ""} in your vault
+      </p>
+
+      <div className="space-y-3">
+        {items.map((item) => (
+          <Link
+            key={String(item.id)}
+            href={`/${String(item.fullName || item.full_name || `${item.owner}/${item.name}`)}`}
+            className="block rounded-lg border border-[#2a2a3a] bg-[#12121f] p-4 hover:border-[#00f0ff]/30 transition-colors"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[#00f0ff] font-medium truncate">
+                  {String(item.fullName || item.full_name || `${item.owner}/${item.name}`)}
+                </h3>
+                {item.description ? (
+                  <p className="text-sm text-[#8888aa] mt-1 line-clamp-2">
+                    {String(item.description)}
+                  </p>
+                ) : null}
+                <div className="flex items-center gap-4 mt-2 text-xs text-[#8888aa]">
+                  {item.language ? <span>{String(item.language)}</span> : null}
+                  {(item.stargazersCount || item.stargazers_count) ? (
+                    <span>
+                      {Number(item.stargazersCount || item.stargazers_count).toLocaleString()} stars
+                    </span>
+                  ) : null}
+                  <span className="text-[#b44dff]">In your vault</span>
+                </div>
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-4 mt-8">
           <button
