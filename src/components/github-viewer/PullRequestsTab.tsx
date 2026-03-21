@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { GitPullRequest } from "lucide-react";
 
 interface GitHubPullRequest {
@@ -153,14 +154,12 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
     <div>
       {/* Top bar: New PR button */}
       <div className="flex items-center justify-end px-4 py-3">
-        <a
-          href={`https://github.com/${owner}/${name}/compare`}
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href={`/${owner}/${name}/pulls/new`}
           className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/20 transition-all"
         >
           + New PR
-        </a>
+        </Link>
       </div>
 
       {/* Empty state */}
@@ -174,11 +173,9 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
           {/* PR list */}
           <div>
             {prs.map((pr) => (
-              <a
+              <Link
                 key={pr.number}
-                href={pr.html_url}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/${owner}/${name}/pulls/${pr.number}`}
                 className="flex items-center gap-2 px-4 py-3 border-b border-[#ff2d95]/8 hover:bg-[#00f0ff]/5 cursor-pointer transition-colors"
               >
                 {/* State dot */}
@@ -200,7 +197,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
                     {timeAgo(pr.created_at)}
                   </span>
                 </span>
-              </a>
+              </Link>
             ))}
           </div>
 
