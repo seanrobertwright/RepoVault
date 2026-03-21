@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useMergePR } from "@/hooks/use-pr";
-import { GitMerge, ChevronDown, CheckCircle, AlertTriangle } from "lucide-react";
+import { useAISummary } from "@/hooks/use-ai";
+import { GitMerge, ChevronDown, CheckCircle, AlertTriangle, Sparkles, Loader2 } from "lucide-react";
 
 interface PRMergeBoxProps {
   owner: string;
@@ -26,10 +27,22 @@ const MERGE_METHODS = [
 export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
   const [method, setMethod] = useState<"merge" | "squash" | "rebase">("merge");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [commitMsg, setCommitMsg] = useState("");
   const mergeMutation = useMergePR(owner, repo, number);
+  const aiCommitMsg = useAISummary();
   const loading = mergeMutation.isPending;
   const error = mergeMutation.error;
   const success = mergeMutation.isSuccess;
+
+  const handleSuggestCommit = () => {
+    aiCommitMsg.mutate({
+      feature: "commitMessage",
+      content: `PR #${number}: ${pr.head?.sha || ""}`,
+      systemPrompt: "Generate a concise git commit message for a PR merge. Include the PR number. One line, under 72 characters. No quotes.",
+    }, {
+      onSuccess: (data) => setCommitMsg(data.content.trim()),
+    });
+  };
 
   // Only render for open, unmerged PRs
   if (pr.state !== "open" || pr.merged) {
@@ -83,6 +96,29 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
           {error.message || "Merge failed"}
         </div>
       )}
+
+      {/* AI commit message suggestion */}
+      <div className="mb-3">
+        <button
+          onClick={handleSuggestCommit}
+          disabled={aiCommitMsg.isPending}
+          className="inline-flex items-center gap-1.5 px-2 py-1 text-xs bg-purple-600/20 border border-purple-500/30 text-purple-300 rounded hover:bg-purple-600/30 disabled:opacity-50 mb-2"
+        >
+          {aiCommitMsg.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+          {aiCommitMsg.isPending ? "Suggesting..." : "Suggest commit message"}
+        </button>
+        {aiCommitMsg.isError && (
+          <p className="text-xs text-red-400 mb-1">{aiCommitMsg.error.message}</p>
+        )}
+        {commitMsg && (
+          <textarea
+            value={commitMsg}
+            onChange={(e) => setCommitMsg(e.target.value)}
+            rows={2}
+            className="w-full px-3 py-2 text-sm bg-[#12121f] border border-[#2a2a3a] rounded-lg text-[#e0e0ff] placeholder-[#8888aa] focus:outline-none focus:border-[#00f0ff]/40 resize-y"
+          />
+        )}
+      </div>
 
       <div className="flex items-center gap-2">
         {/* Merge method dropdown */}
