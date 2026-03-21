@@ -4,10 +4,23 @@ import { redirect } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Star, GitFork, Eye, Scale, Calendar, ExternalLink } from "lucide-react";
+import { DORAMetrics } from "@/components/ai/dora-metrics";
 
 function formatCount(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
   return String(n);
+}
+
+interface RepoOverviewData {
+  description?: string;
+  stargazers_count: number;
+  forks_count: number;
+  subscribers_count?: number;
+  license?: { name: string };
+  pushed_at?: string;
+  topics?: string[];
+  homepage?: string;
+  html_url: string;
 }
 
 function timeAgo(date: string): string {
@@ -39,7 +52,7 @@ export default async function RepoOverviewPage({
   const octokit = createGitHubClient(session.accessToken);
 
   // Fetch repo data + README in parallel
-  let repoData: Record<string, unknown> | null = null;
+  let repoData: RepoOverviewData | null = null;
   let readmeContent: string | null = null;
 
   try {
@@ -49,7 +62,7 @@ export default async function RepoOverviewPage({
     ]);
 
     if (repoRes.status === "fulfilled") {
-      repoData = repoRes.value.data as Record<string, unknown>;
+      repoData = repoRes.value.data as unknown as RepoOverviewData;
     }
 
     if (readmeRes.status === "fulfilled") {
@@ -97,7 +110,7 @@ export default async function RepoOverviewPage({
           {repoData.description && (
             <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] p-4">
               <h3 className="text-sm font-semibold text-[#e0e0ff] mb-2">About</h3>
-              <p className="text-sm text-[#8888aa]">{repoData.description as string}</p>
+              <p className="text-sm text-[#8888aa]">{repoData.description}</p>
             </div>
           )}
 
@@ -105,39 +118,39 @@ export default async function RepoOverviewPage({
           <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] p-4 space-y-3">
             <div className="flex items-center gap-2 text-sm">
               <Star className="w-4 h-4 text-[#ff6e27]" />
-              <span className="text-[#e0e0ff]">{formatCount(repoData.stargazers_count as number)}</span>
+              <span className="text-[#e0e0ff]">{formatCount(repoData.stargazers_count)}</span>
               <span className="text-[#8888aa]">stars</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
               <GitFork className="w-4 h-4 text-[#00f0ff]" />
-              <span className="text-[#e0e0ff]">{formatCount(repoData.forks_count as number)}</span>
+              <span className="text-[#e0e0ff]">{formatCount(repoData.forks_count)}</span>
               <span className="text-[#8888aa]">forks</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
               <Eye className="w-4 h-4 text-[#b44dff]" />
-              <span className="text-[#e0e0ff]">{formatCount(repoData.subscribers_count as number || 0)}</span>
+              <span className="text-[#e0e0ff]">{formatCount(repoData.subscribers_count || 0)}</span>
               <span className="text-[#8888aa]">watchers</span>
             </div>
             {repoData.license && (
               <div className="flex items-center gap-2 text-sm">
                 <Scale className="w-4 h-4 text-[#39ff14]" />
-                <span className="text-[#e0e0ff]">{(repoData.license as { name: string }).name}</span>
+                <span className="text-[#e0e0ff]">{repoData.license.name}</span>
               </div>
             )}
             {repoData.pushed_at && (
               <div className="flex items-center gap-2 text-sm">
                 <Calendar className="w-4 h-4 text-[#8888aa]" />
-                <span className="text-[#8888aa]">Updated {timeAgo(repoData.pushed_at as string)}</span>
+                <span className="text-[#8888aa]">Updated {timeAgo(repoData.pushed_at)}</span>
               </div>
             )}
           </div>
 
           {/* Topics */}
-          {repoData.topics && (repoData.topics as string[]).length > 0 && (
+          {repoData.topics && repoData.topics.length > 0 && (
             <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] p-4">
               <h3 className="text-sm font-semibold text-[#e0e0ff] mb-2">Topics</h3>
               <div className="flex flex-wrap gap-1.5">
-                {(repoData.topics as string[]).map((topic) => (
+                {repoData.topics.map((topic) => (
                   <span
                     key={topic}
                     className="px-2 py-0.5 text-xs rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff]"
@@ -153,17 +166,17 @@ export default async function RepoOverviewPage({
           <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] p-4 space-y-2">
             {repoData.homepage && (
               <a
-                href={repoData.homepage as string}
+                href={repoData.homepage}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 text-sm text-[#00f0ff] hover:underline"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                {(repoData.homepage as string).replace(/^https?:\/\//, "")}
+                {repoData.homepage.replace(/^https?:\/\//, "")}
               </a>
             )}
             <a
-              href={repoData.html_url as string}
+              href={repoData.html_url}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 text-sm text-[#8888aa] hover:text-[#00f0ff]"
@@ -171,6 +184,11 @@ export default async function RepoOverviewPage({
               <ExternalLink className="w-3.5 h-3.5" />
               View on GitHub
             </a>
+          </div>
+
+          {/* DORA Metrics */}
+          <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] p-4">
+            <DORAMetrics owner={owner} repo={repo} />
           </div>
         </div>
       )}
