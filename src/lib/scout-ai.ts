@@ -1,4 +1,7 @@
 import { NormalizedRepo } from "./github";
+import { getAISettings } from "./ai/ai-settings";
+import { createAIProvider } from "./ai/provider-factory";
+import { logUsage } from "./ai/usage-tracker";
 
 export interface RepoSuggestion {
   repo: {
@@ -487,4 +490,42 @@ function generateFallbackResponse(
     suggestions,
     followUpQuestion: "Would you like me to search for more specific aspects of your project?",
   };
+}
+
+export async function getAIScoutRecommendations(
+  userContext: UserContext,
+  query: string
+): Promise<ScoutResponse | null> {
+  const settings = await getAISettings();
+  if (!settings.isConfigured || settings.features.enhancedScout === false) {
+    return null; // Fall back to keyword scoring
+  }
+
+  const provider = createAIProvider(settings);
+  if (!provider) return null;
+
+  try {
+    const response = await provider.chat([
+      {
+        role: "system",
+        content: "You are a GitHub repository recommendation engine. Given a user's existing repos and their query, suggest relevant GitHub repositories. Respond with JSON: {\"message\": \"brief intro\", \"suggestions\": [{\"fullName\": \"owner/repo\", \"why\": \"reason\", \"relevanceScore\": 0.9}], \"followUpQuestion\": \"optional question\"}",
+      },
+      {
+        role: "user",
+        content: `User's repos: ${userContext.repos.slice(0, 20).map(r => r.fullName).join(", ")}\n\nLanguages: ${[...new Set(userContext.repos.map(r => r.language).filter(Boolean))].join(", ")}\n\nQuery: ${query}`,
+      },
+    ], { temperature: 0.5, maxTokens: 2000 });
+
+    await logUsage({
+      feature: "enhancedScout",
+      provider: settings.provider,
+      model: response.model,
+      inputTokens: response.usage.inputTokens,
+      outputTokens: response.usage.outputTokens,
+    });
+
+    return JSON.parse(response.content);
+  } catch {
+    return null;
+  }
 }
