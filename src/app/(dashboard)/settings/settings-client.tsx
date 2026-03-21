@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { LogIn, CheckCircle2, AlertCircle, Loader2, Sparkles, ExternalLink, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { LogIn, CheckCircle2, AlertCircle, Loader2, Sparkles, ExternalLink, RefreshCw, Brain } from "lucide-react";
 
 export function SettingsClient() {
   const [loading, setLoading] = useState(false);
@@ -180,6 +181,27 @@ export function SettingsClient() {
             </div>
           )}
         </div>
+      </section>
+
+      {/* AI Provider Settings */}
+      <section className="bg-[#16162a] border border-gray-800 rounded-2xl p-6 shadow-xl">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 bg-[#00f0ff]/10 rounded-lg">
+            <Brain className="w-5 h-5 text-[#00f0ff]" />
+          </div>
+          <h2 className="text-xl font-semibold text-[#e0e0ff]">AI Provider</h2>
+        </div>
+        <p className="text-sm text-[#8888aa] mb-4">
+          Configure which AI provider powers PR summaries, code review, issue triage, and other AI features.
+          Supports Claude, OpenAI, GitHub Models, OpenRouter, Ollama, and custom endpoints.
+        </p>
+        <Link
+          href="/settings/ai"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all"
+        >
+          <Sparkles className="w-4 h-4" />
+          Configure AI Provider
+        </Link>
       </section>
 
       {/* Account Info Section */}
