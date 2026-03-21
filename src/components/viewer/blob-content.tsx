@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
-import { Pencil, X } from "lucide-react";
-import { CodeEditor } from "@/components/editor/code-editor";
+import { useState, useEffect } from "react";
+import { Pencil, X, GitCompare } from "lucide-react";
+import { CodeEditor, CodeDiffEditor } from "@/components/editor/code-editor";
 import { CommitDialog } from "@/components/editor/commit-dialog";
 import { BranchSelector } from "@/components/editor/branch-selector";
 import { FileHeader } from "@/components/viewer/file-header";
@@ -30,12 +30,43 @@ export function BlobContent({
   const [editing, setEditing] = useState(false);
   const [editorValue, setEditorValue] = useState(content);
   const [showCommitDialog, setShowCommitDialog] = useState(false);
+  const [showDiff, setShowDiff] = useState(false);
 
   const dirty = editorValue !== content;
+
+  // Ctrl+S / Cmd+S opens commit dialog
+  useEffect(() => {
+    if (!editing) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        if (dirty) {
+          setShowCommitDialog(true);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [editing, dirty]);
+
+  // Unsaved changes warning
+  useEffect(() => {
+    if (!editing || !dirty) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [editing, dirty]);
 
   const handleCancel = () => {
     setEditing(false);
     setEditorValue(content);
+    setShowDiff(false);
   };
 
   return (
@@ -57,6 +88,19 @@ export function BlobContent({
                 <span className="w-1.5 h-1.5 rounded-full bg-[#ff6e27]" />
                 Modified
               </span>
+            )}
+            {dirty && (
+              <button
+                onClick={() => setShowDiff(!showDiff)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border ${
+                  showDiff
+                    ? "bg-[#b44dff]/15 border-[#b44dff]/30 text-[#b44dff]"
+                    : "border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff] hover:border-[#b44dff]/30"
+                }`}
+              >
+                <GitCompare className="w-3 h-3" />
+                Diff
+              </button>
             )}
             <button
               onClick={handleCancel}
@@ -101,11 +145,19 @@ export function BlobContent({
       {/* Content: Shiki read view or Monaco editor */}
       <div className="-mt-[1px]">
         {editing ? (
-          <CodeEditor
-            value={editorValue}
-            fileName={fileName}
-            onChange={setEditorValue}
-          />
+          showDiff && dirty ? (
+            <CodeDiffEditor
+              original={content}
+              modified={editorValue}
+              fileName={fileName}
+            />
+          ) : (
+            <CodeEditor
+              value={editorValue}
+              fileName={fileName}
+              onChange={setEditorValue}
+            />
+          )
         ) : (
           <CodeView html={highlightedHtml} lineCount={lineCount} />
         )}
