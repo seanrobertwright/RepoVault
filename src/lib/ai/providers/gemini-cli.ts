@@ -1,3 +1,4 @@
+import { GoogleGenAI } from "@google/genai";
 import type {
   AIProvider,
   Message,
@@ -10,7 +11,6 @@ import { homedir } from "os";
 import { join } from "path";
 
 const OAUTH_FILE = join(homedir(), ".gemini", "oauth_creds.json");
-const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GEMINI_CLIENT_ID =
   "REDACTED_CLIENT_ID";
@@ -82,19 +82,6 @@ export async function isGeminiCLIAvailable(): Promise<boolean> {
   return !!auth?.access_token;
 }
 
-// Convert our Message format to Gemini API format
-function toGeminiMessages(messages: Message[]) {
-  const systemInstruction = messages.find((m) => m.role === "system");
-  const contents = messages
-    .filter((m) => m.role !== "system")
-    .map((m) => ({
-      role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.content }],
-    }));
-
-  return { systemInstruction, contents };
-}
-
 export function createGeminiCLIProvider(model: string): AIProvider {
   return {
     async chat(
@@ -105,50 +92,50 @@ export function createGeminiCLIProvider(model: string): AIProvider {
       if (!token) throw new Error("Gemini CLI not authenticated. Run `gemini` to login.");
 
       const useModel = options?.model ?? model;
-      const { systemInstruction, contents } = toGeminiMessages(messages);
 
-      const body: Record<string, unknown> = {
-        contents,
-        generationConfig: {
-          maxOutputTokens: options?.maxTokens ?? 4096,
-          temperature: options?.temperature ?? 0.7,
+      // Use @google/genai SDK with OAuth token
+      const ai = new GoogleGenAI({
+        vertexai: false,
+        googleAuthOptions: {
+          credentials: {
+            type: "authorized_user",
+            client_id: GEMINI_CLIENT_ID,
+            client_secret: GEMINI_CLIENT_SECRET,
+            refresh_token: (await readGeminiAuth())?.refresh_token || "",
+          },
         },
+      });
+
+      const systemMessage = messages.find((m) => m.role === "system");
+      const nonSystemMessages = messages.filter((m) => m.role !== "system");
+
+      const contents = nonSystemMessages.map((m) => ({
+        role: m.role === "assistant" ? ("model" as const) : ("user" as const),
+        parts: [{ text: m.content }],
+      }));
+
+      const config: Record<string, unknown> = {
+        maxOutputTokens: options?.maxTokens ?? 4096,
+        temperature: options?.temperature ?? 0.7,
       };
 
-      if (systemInstruction) {
-        body.systemInstruction = {
-          parts: [{ text: systemInstruction.content }],
-        };
+      if (systemMessage) {
+        config.systemInstruction = systemMessage.content;
       }
 
-      const res = await fetch(
-        `${GEMINI_API_BASE}/models/${useModel}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(body),
-          signal: options?.signal,
-        }
-      );
+      const response = await ai.models.generateContent({
+        model: useModel,
+        contents,
+        config,
+      });
 
-      if (!res.ok) {
-        const err = await res.text();
-        throw new Error(`Gemini API error: ${res.status} ${err}`);
-      }
-
-      const data = await res.json();
-      const candidate = data.candidates?.[0];
-      const content =
-        candidate?.content?.parts?.map((p: { text: string }) => p.text).join("") || "";
+      const content = response.text || "";
 
       return {
         content,
         usage: {
-          inputTokens: data.usageMetadata?.promptTokenCount ?? 0,
-          outputTokens: data.usageMetadata?.candidatesTokenCount ?? 0,
+          inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
+          outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
         },
         model: useModel,
       };
@@ -165,79 +152,54 @@ export function createGeminiCLIProvider(model: string): AIProvider {
       }
 
       const useModel = options?.model ?? model;
-      const { systemInstruction, contents } = toGeminiMessages(messages);
 
-      const body: Record<string, unknown> = {
-        contents,
-        generationConfig: {
-          maxOutputTokens: options?.maxTokens ?? 4096,
-          temperature: options?.temperature ?? 0.7,
+      const ai = new GoogleGenAI({
+        vertexai: false,
+        googleAuthOptions: {
+          credentials: {
+            type: "authorized_user",
+            client_id: GEMINI_CLIENT_ID,
+            client_secret: GEMINI_CLIENT_SECRET,
+            refresh_token: (await readGeminiAuth())?.refresh_token || "",
+          },
         },
+      });
+
+      const systemMessage = messages.find((m) => m.role === "system");
+      const nonSystemMessages = messages.filter((m) => m.role !== "system");
+
+      const contents = nonSystemMessages.map((m) => ({
+        role: m.role === "assistant" ? ("model" as const) : ("user" as const),
+        parts: [{ text: m.content }],
+      }));
+
+      const config: Record<string, unknown> = {
+        maxOutputTokens: options?.maxTokens ?? 4096,
+        temperature: options?.temperature ?? 0.7,
       };
 
-      if (systemInstruction) {
-        body.systemInstruction = {
-          parts: [{ text: systemInstruction.content }],
-        };
+      if (systemMessage) {
+        config.systemInstruction = systemMessage.content;
       }
 
       try {
-        const res = await fetch(
-          `${GEMINI_API_BASE}/models/${useModel}:streamGenerateContent?alt=sse`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(body),
-            signal: options?.signal,
-          }
-        );
+        const response = await ai.models.generateContentStream({
+          model: useModel,
+          contents,
+          config,
+        });
 
-        if (!res.ok) {
-          const err = await res.text();
-          yield { type: "error", content: `Gemini API error: ${res.status} ${err}` };
-          return;
-        }
-
-        const reader = res.body?.getReader();
-        if (!reader) {
-          yield { type: "error", content: "No response body" };
-          return;
-        }
-
-        const decoder = new TextDecoder();
-        let buffer = "";
         let totalInput = 0;
         let totalOutput = 0;
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              try {
-                const data = JSON.parse(line.slice(6));
-                const text = data.candidates?.[0]?.content?.parts
-                  ?.map((p: { text: string }) => p.text)
-                  .join("");
-                if (text) {
-                  yield { type: "text", content: text };
-                }
-                if (data.usageMetadata) {
-                  totalInput = data.usageMetadata.promptTokenCount ?? totalInput;
-                  totalOutput = data.usageMetadata.candidatesTokenCount ?? totalOutput;
-                }
-              } catch {
-                // skip unparseable SSE lines
-              }
-            }
+        for await (const chunk of response) {
+          const text = chunk.text;
+          if (text) {
+            yield { type: "text", content: text };
+          }
+          if (chunk.usageMetadata) {
+            totalInput = chunk.usageMetadata.promptTokenCount ?? totalInput;
+            totalOutput = chunk.usageMetadata.candidatesTokenCount ?? totalOutput;
           }
         }
 
