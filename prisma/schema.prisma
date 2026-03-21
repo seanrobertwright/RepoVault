@@ -238,3 +238,24 @@ model GithubCache {
   @@index([expiresAt])
   @@index([userId])
 }
+
+model AISettings {
+  id          Int      @id @default(1)
+  provider    String   @default("none")
+  apiKey      String   @default("")
+  model       String   @default("")
+  endpointUrl String   @default("")
+  features    String   @default("{}")
+  updatedAt   DateTime @updatedAt
+}
+
+model AIUsage {
+  id           Int      @id @default(autoincrement())
+  feature      String
+  provider     String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  costEstimate Float
+  createdAt    DateTime @default(now())
+}
