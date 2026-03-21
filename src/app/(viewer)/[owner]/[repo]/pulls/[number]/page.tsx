@@ -19,6 +19,7 @@ import { PRDiffViewer } from "@/components/pulls/pr-diff-viewer";
 import { AISummaryButton } from "@/components/ai/ai-summary-button";
 import { PRReviewPanel } from "@/components/pulls/pr-review-panel";
 import { PRTimeline } from "@/components/pulls/pr-timeline";
+import { NotificationContextBanner } from "@/components/notifications/notification-context-banner";
 import {
   ArrowLeft,
   GitBranch,
@@ -102,6 +103,9 @@ export default function PRDetailPage({
         <ArrowLeft className="w-4 h-4" />
         Back to Pull Requests
       </Link>
+
+      {/* Notification context */}
+      <NotificationContextBanner subjectType="PullRequest" />
 
       {/* Header */}
       <div className="mb-6">
