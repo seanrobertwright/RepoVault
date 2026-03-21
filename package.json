@@ -23,6 +23,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@google/genai": "^1.46.0",
     "@libsql/client": "^0.17.0",
+    "@monaco-editor/react": "^4.7.0",
     "@octokit/openapi-types": "^27.0.0",
     "@octokit/plugin-retry": "^8.1.0",
     "@octokit/plugin-throttling": "^11.0.3",
