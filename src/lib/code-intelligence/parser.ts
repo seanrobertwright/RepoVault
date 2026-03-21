@@ -1,7 +1,10 @@
-import type TreeSitter from "web-tree-sitter";
+// Client-side only — uses dynamic import to avoid SSR issues with WASM
+import type { Parser as TreeSitterParser, Language } from "web-tree-sitter";
 
-let Parser: typeof TreeSitter | null = null;
-const grammars = new Map<string, TreeSitter.Language>();
+let initialized = false;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let ParserClass: any = null;
+const grammars = new Map<string, Language>();
 
 const LANGUAGE_MAP: Record<string, string> = {
   typescript: "tree-sitter-typescript",
@@ -25,28 +28,28 @@ export function getLanguageForFile(filename: string): string | null {
   return map[ext || ""] || null;
 }
 
-export async function initParser(): Promise<typeof TreeSitter> {
-  if (Parser) return Parser;
-  const TreeSitterModule = await import("web-tree-sitter");
-  await TreeSitterModule.default.init();
-  Parser = TreeSitterModule.default;
-  return Parser;
+async function initParser(): Promise<void> {
+  if (initialized) return;
+  const mod = await import("web-tree-sitter");
+  ParserClass = mod.Parser;
+  await ParserClass.init();
+  initialized = true;
 }
 
-export async function getParser(language: string): Promise<TreeSitter | null> {
+export async function getParser(language: string): Promise<TreeSitterParser | null> {
   const grammarName = LANGUAGE_MAP[language];
   if (!grammarName) return null;
 
   try {
-    const TS = await initParser();
+    await initParser();
 
     if (!grammars.has(language)) {
       const wasmPath = `/tree-sitter-grammars/${grammarName}.wasm`;
-      const lang = await TS.Language.load(wasmPath);
+      const lang = await ParserClass.Language.load(wasmPath);
       grammars.set(language, lang);
     }
 
-    const parser = new TS();
+    const parser: TreeSitterParser = new ParserClass();
     parser.setLanguage(grammars.get(language)!);
     return parser;
   } catch {
