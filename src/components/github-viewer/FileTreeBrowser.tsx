@@ -16,6 +16,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 
+import { BranchSelector } from "@/components/editor/branch-selector";
+
 interface FileItem {
   name: string;
   path: string;
@@ -186,6 +188,14 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
 
   return (
     <div className="p-6">
+      <div className="px-4 py-2 border-b border-[#2a2a3a]">
+        <BranchSelector
+          owner={owner}
+          repo={name}
+          currentBranch="main"
+          viewType="tree"
+        />
+      </div>
       <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
         {/* Breadcrumb header */}
         <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[#ff2d95]/15 bg-[#16162a] text-sm overflow-x-auto">
