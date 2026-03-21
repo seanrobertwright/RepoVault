@@ -1,0 +1,38 @@
+export interface Message {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export interface ChatOptions {
+  model?: string;
+  maxTokens?: number;
+  temperature?: number;
+  signal?: AbortSignal;
+}
+
+export interface AIResponse {
+  content: string;
+  usage: { inputTokens: number; outputTokens: number };
+  model: string;
+}
+
+export interface AIChunk {
+  type: "text" | "error" | "done";
+  content: string;
+  usage?: { inputTokens: number; outputTokens: number };
+}
+
+export interface AIProvider {
+  chat(messages: Message[], options?: ChatOptions): Promise<AIResponse>;
+  streamChat(
+    messages: Message[],
+    options?: ChatOptions
+  ): AsyncIterable<AIChunk>;
+}
+
+export interface AIProviderConfig {
+  provider: "anthropic" | "github-models" | "openai-compat" | "none";
+  apiKey: string;
+  model: string;
+  endpointUrl: string;
+}
