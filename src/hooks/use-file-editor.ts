@@ -57,3 +57,32 @@ export function useCreateBranch() {
     },
   });
 }
+
+export function useDeleteFile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: {
+      owner: string;
+      repo: string;
+      path: string;
+      sha: string;
+      message: string;
+      branch?: string;
+    }) => {
+      const res = await fetch("/api/github/repos/contents", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Failed to delete file");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["branches"] });
+    },
+  });
+}
