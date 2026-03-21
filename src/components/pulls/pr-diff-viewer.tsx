@@ -5,7 +5,16 @@ import { parseDiff, Diff, Hunk } from "react-diff-view";
 import type { ViewType } from "react-diff-view";
 import "react-diff-view/style/index.css";
 import { ChevronDown, ChevronRight, FileCode } from "lucide-react";
-import type { PRFile } from "@/hooks/use-pr";
+import { AIReviewPanel } from "@/components/ai/ai-review-panel";
+interface PRFile {
+  sha: string;
+  filename: string;
+  status: string;
+  additions: number;
+  deletions: number;
+  changes: number;
+  patch?: string;
+}
 
 interface PRDiffViewerProps {
   files: PRFile[];
@@ -76,17 +85,24 @@ function FileDiffSection({ file, viewType }: { file: PRFile; viewType: ViewType 
       </button>
 
       {!collapsed && (
-        <div className="cyberpunk-diff overflow-x-auto">
-          <Diff
-            viewType={viewType}
-            diffType={parsedFile.type}
-            hunks={parsedFile.hunks}
-          >
-            {(hunks) => hunks.map((hunk) => (
-              <Hunk key={hunk.content} hunk={hunk} />
-            ))}
-          </Diff>
-        </div>
+        <>
+          <div className="cyberpunk-diff overflow-x-auto">
+            <Diff
+              viewType={viewType}
+              diffType={parsedFile.type}
+              hunks={parsedFile.hunks}
+            >
+              {(hunks) => hunks.map((hunk) => (
+                <Hunk key={hunk.content} hunk={hunk} />
+              ))}
+            </Diff>
+          </div>
+          {file.patch && (
+            <div className="px-4 py-2 border-t border-[#2a2a3a]">
+              <AIReviewPanel filename={file.filename} diff={file.patch} />
+            </div>
+          )}
+        </>
       )}
     </div>
   );
