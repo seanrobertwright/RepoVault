@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Star, GitFork, Eye, Scale, Calendar, ExternalLink } from "lucide-react";
 import { DORAMetrics } from "@/components/ai/dora-metrics";
+import { SecurityOverview } from "@/components/ai/security-overview";
 
 function formatCount(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
@@ -189,6 +190,11 @@ export default async function RepoOverviewPage({
           {/* DORA Metrics */}
           <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] p-4">
             <DORAMetrics owner={owner} repo={repo} />
+          </div>
+
+          {/* Security Overview */}
+          <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] p-4">
+            <SecurityOverview owner={owner} repo={repo} />
           </div>
         </div>
       )}
