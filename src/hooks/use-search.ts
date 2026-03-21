@@ -25,3 +25,21 @@ export function useSearchPRs({ query, page = 1, perPage = 20 }: SearchOptions) {
 export function useSearchUsers({ query, page = 1, perPage = 20 }: SearchOptions) {
   return useQuery({ queryKey: ["search", "users", query, page], queryFn: () => searchGitHub("users", query, page, perPage), enabled: query.length > 0, staleTime: 5 * 60 * 1000 });
 }
+
+export function useSearchVault({ query, page = 1, perPage = 20 }: SearchOptions) {
+  return useQuery({
+    queryKey: ["search", "vault", query, page],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        search: query,
+        page: String(page),
+        limit: String(perPage),
+      });
+      const res = await fetch(`/api/repos?${params}`);
+      if (!res.ok) throw new Error(`Vault search failed: ${res.status}`);
+      return res.json();
+    },
+    enabled: query.length > 0,
+    staleTime: 30 * 1000,
+  });
+}
