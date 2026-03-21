@@ -19,15 +19,13 @@ export function NotificationDropdown({
 
   const items = data?.items ?? [];
 
-  const grouped = items.reduce(
-    (acc: Record<string, typeof items>, item: (typeof items)[0]) => {
-      const repo = item.repository.full_name;
-      if (!acc[repo]) acc[repo] = [];
-      acc[repo].push(item);
-      return acc;
-    },
-    {} as Record<string, typeof items>
-  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const grouped: Record<string, any[]> = {};
+  for (const item of items) {
+    const repo = (item as any).repository.full_name;
+    if (!grouped[repo]) grouped[repo] = [];
+    grouped[repo].push(item);
+  }
 
   return (
     <div className="absolute right-0 top-full mt-2 w-[400px] bg-[#12121f] border border-[#2a2a3a] rounded-xl shadow-lg shadow-black/50 overflow-hidden z-50">
@@ -73,7 +71,7 @@ export function NotificationDropdown({
               <div className="px-4 py-1.5 text-[11px] text-[#8888aa] uppercase tracking-wider bg-[#16162a]/50">
                 {repo}
               </div>
-              {repoItems.map((item: (typeof items)[0]) => (
+              {repoItems.map((item: any) => (
                 <NotificationItem
                   key={item.id}
                   {...item}
