@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
+import { LogIn, RefreshCw, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 const PROVIDERS = [
   { value: "none", label: "Disabled" },
@@ -96,17 +97,9 @@ export function AISettingsPage() {
 
       {provider !== "none" && (
         <>
-          {/* CLI Provider Info */}
+          {/* CLI Provider Status + Login */}
           {isCLIProvider && (
-            <div className="mb-6 p-3 bg-green-900/20 border border-green-700/30 rounded-lg">
-              <p className="text-sm text-green-300">
-                {provider === "claude-cli"
-                  ? "Uses the Claude Code CLI (claude -p) subprocess. Requires Claude Code to be installed and authenticated. Uses your Max/Pro subscription."
-                  : provider === "codex-cli"
-                    ? "Using credentials from Codex CLI (~/.codex/auth.json). No API key needed."
-                    : "Using credentials from Gemini CLI (~/.gemini/oauth_creds.json). No API key needed."}
-              </p>
-            </div>
+            <CLIStatusPanel provider={provider} />
           )}
 
           {/* API Key (only for non-CLI providers) */}
@@ -269,6 +262,157 @@ export function AISettingsPage() {
               </table>
             </div>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- CLI Status Panel ---
+
+const CLI_MAP: Record<string, { key: string; name: string; description: string }> = {
+  "claude-cli": {
+    key: "claude",
+    name: "Claude Code CLI",
+    description: "Uses claude -p subprocess. Requires Claude Code to be installed and authenticated.",
+  },
+  "codex-cli": {
+    key: "codex",
+    name: "Codex CLI (OpenAI)",
+    description: "Uses OAuth credentials from ~/.codex/auth.json.",
+  },
+  "gemini-cli": {
+    key: "gemini",
+    name: "Gemini CLI",
+    description: "Uses OAuth credentials from ~/.gemini/oauth_creds.json.",
+  },
+};
+
+function CLIStatusPanel({ provider }: { provider: string }) {
+  const cli = CLI_MAP[provider];
+  const [status, setStatus] = useState<{
+    checking: boolean;
+    available: boolean;
+    authenticated: boolean;
+    error?: string;
+  }>({ checking: true, available: false, authenticated: false });
+  const [loginPending, setLoginPending] = useState(false);
+  const [loginMessage, setLoginMessage] = useState<string | null>(null);
+
+  const checkStatus = useCallback(async () => {
+    if (!cli) return;
+    setStatus((s) => ({ ...s, checking: true }));
+    try {
+      const res = await fetch("/api/ai/cli-status");
+      if (res.ok) {
+        const data = await res.json();
+        const cliStatus = data[cli.key];
+        setStatus({
+          checking: false,
+          available: cliStatus?.available ?? false,
+          authenticated: cliStatus?.authenticated ?? false,
+          error: cliStatus?.error,
+        });
+      } else {
+        setStatus({ checking: false, available: false, authenticated: false, error: "Failed to check" });
+      }
+    } catch {
+      setStatus({ checking: false, available: false, authenticated: false, error: "Failed to check" });
+    }
+  }, [cli]);
+
+  useEffect(() => {
+    checkStatus();
+  }, [checkStatus]);
+
+  const handleLogin = async () => {
+    if (!cli) return;
+    setLoginPending(true);
+    setLoginMessage(null);
+    try {
+      const res = await fetch("/api/ai/cli-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cli: cli.key }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setLoginMessage(data.message || "Login started. Complete in your browser.");
+      } else {
+        setLoginMessage(data.error || "Login failed");
+      }
+    } catch {
+      setLoginMessage("Failed to start login");
+    } finally {
+      setLoginPending(false);
+    }
+  };
+
+  if (!cli) return null;
+
+  return (
+    <div className="mb-6 space-y-3">
+      <p className="text-sm text-gray-400">{cli.description}</p>
+
+      {/* Status */}
+      <div className={`flex items-center gap-2 p-3 rounded-lg text-sm ${
+        status.checking
+          ? "bg-gray-800 border border-gray-700 text-gray-400"
+          : status.authenticated
+            ? "bg-green-900/20 border border-green-700/30 text-green-300"
+            : status.available
+              ? "bg-yellow-900/20 border border-yellow-700/30 text-yellow-300"
+              : "bg-red-900/20 border border-red-700/30 text-red-300"
+      }`}>
+        {status.checking ? (
+          <>
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Checking {cli.name} status...
+          </>
+        ) : status.authenticated ? (
+          <>
+            <CheckCircle2 className="w-4 h-4" />
+            {cli.name} is authenticated and ready
+          </>
+        ) : status.available ? (
+          <>
+            <AlertCircle className="w-4 h-4" />
+            {cli.name} found but not authenticated
+          </>
+        ) : (
+          <>
+            <AlertCircle className="w-4 h-4" />
+            {status.error || `${cli.name} not found`}
+          </>
+        )}
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex items-center gap-3">
+        {!status.authenticated && !status.checking && (
+          <button
+            onClick={handleLogin}
+            disabled={loginPending}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-purple-600/20 border border-purple-500/30 text-purple-300 rounded-md hover:bg-purple-600/30 disabled:opacity-50"
+          >
+            {loginPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+            {loginPending ? "Starting..." : `Login to ${cli.name}`}
+          </button>
+        )}
+        <button
+          onClick={checkStatus}
+          disabled={status.checking}
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm border border-gray-700 text-gray-400 rounded-md hover:text-white hover:border-gray-600 disabled:opacity-50"
+        >
+          <RefreshCw className={`w-4 h-4 ${status.checking ? "animate-spin" : ""}`} />
+          Check Status
+        </button>
+      </div>
+
+      {/* Login Message */}
+      {loginMessage && (
+        <div className="p-3 bg-blue-900/20 border border-blue-700/30 rounded-lg text-sm text-blue-300">
+          {loginMessage}
         </div>
       )}
     </div>

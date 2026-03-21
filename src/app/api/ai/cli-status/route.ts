@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth, type SessionWithToken } from "@/lib/auth";
+import { execFile } from "child_process";
+import { promisify } from "util";
+import { readFile } from "fs/promises";
+import { homedir } from "os";
+import { join } from "path";
+
+const execFileAsync = promisify(execFile);
+
+async function checkClaude(): Promise<{ available: boolean; authenticated: boolean; error?: string }> {
+  try {
+    const { stdout } = await execFileAsync("claude", ["-p", "--output-format", "json", "--no-session-persistence", "ping"], {
+      timeout: 15000,
+      encoding: "utf-8",
+    });
+    const result = JSON.parse(stdout);
+    return { available: true, authenticated: !result.is_error };
+  } catch {
+    return { available: false, authenticated: false, error: "Claude Code CLI not found" };
+  }
+}
+
+async function checkCodex(): Promise<{ available: boolean; authenticated: boolean; error?: string }> {
+  try {
+    const authFile = join(homedir(), ".codex", "auth.json");
+    const content = await readFile(authFile, "utf-8");
+    const data = JSON.parse(content);
+    const hasToken = !!(data.tokens?.access_token || data.OPENAI_API_KEY);
+    return { available: true, authenticated: hasToken };
+  } catch {
+    return { available: false, authenticated: false, error: "Codex CLI not configured" };
+  }
+}
+
+async function checkGemini(): Promise<{ available: boolean; authenticated: boolean; error?: string }> {
+  try {
+    const authFile = join(homedir(), ".gemini", "oauth_creds.json");
+    const content = await readFile(authFile, "utf-8");
+    const data = JSON.parse(content);
+    return { available: true, authenticated: !!data.access_token };
+  } catch {
+    return { available: false, authenticated: false, error: "Gemini CLI not configured" };
+  }
+}
+
+export async function GET() {
+  const session = (await auth()) as SessionWithToken | null;
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const [claude, codex, gemini] = await Promise.all([
+    checkClaude(),
+    checkCodex(),
+    checkGemini(),
+  ]);
+
+  return NextResponse.json({ claude, codex, gemini });
+}
+
+export async function POST(request: NextRequest) {
+  const session = (await auth()) as SessionWithToken | null;
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { cli } = await request.json();
+
+  const loginCommands: Record<string, { cmd: string; args: string[] }> = {
+    claude: { cmd: "claude", args: ["login"] },
+    codex: { cmd: "codex", args: ["login"] },
+    gemini: { cmd: "gemini", args: ["login"] },
+  };
+
+  const config = loginCommands[cli];
+  if (!config) {
+    return NextResponse.json({ error: "Unknown CLI" }, { status: 400 });
+  }
+
+  try {
+    // CLI login commands are interactive — they open a browser
+    // We spawn them detached so the user can complete auth in the browser
+    const { spawn } = require("child_process");
+    const child = spawn(config.cmd, config.args, {
+      detached: true,
+      stdio: "ignore",
+      shell: true,
+    });
+    child.unref();
+
+    return NextResponse.json({
+      success: true,
+      message: `${cli} login started. Complete authentication in your browser, then click "Check Status".`,
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: `Failed to start ${cli} login: ${error instanceof Error ? error.message : "unknown error"}` },
+      { status: 500 }
+    );
+  }
+}
