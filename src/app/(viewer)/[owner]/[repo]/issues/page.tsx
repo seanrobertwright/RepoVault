@@ -120,7 +120,8 @@ export default function IssueListPage({
         </div>
       ) : (
         <div className="border border-[#2a2a3a] rounded-xl overflow-hidden">
-          {issues.map((issue) => (
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          {issues.map((issue: any) => (
             <Link
               key={issue.number}
               href={`/${owner}/${repo}/issues/${issue.number}`}
@@ -139,7 +140,7 @@ export default function IssueListPage({
                   <span className="text-sm font-medium text-[#e0e0ff] hover:text-[#00f0ff]">
                     {issue.title}
                   </span>
-                  {issue.labels.map((label) => (
+                  {issue.labels.map((label: { name: string; color: string }) => (
                     <LabelBadge
                       key={label.name}
                       name={label.name}

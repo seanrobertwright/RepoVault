@@ -32,7 +32,7 @@ export interface AIProvider {
 
 export type AIProviderType =
   | "anthropic"
-  | "github-models"
+  | "github-copilot"
   | "openai-compat"
   | "codex-cli"
   | "gemini-cli"

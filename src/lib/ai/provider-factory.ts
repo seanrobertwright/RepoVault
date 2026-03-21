@@ -1,6 +1,6 @@
 import type { AIProvider, AIProviderConfig } from "./types";
 import { createAnthropicProvider } from "./providers/anthropic";
-import { createGitHubModelsProvider } from "./providers/github-models";
+import { createGitHubCopilotProvider } from "./providers/github-copilot";
 import { createOpenAICompatProvider } from "./providers/openai-compat";
 import { createCodexCLIProvider } from "./providers/codex-cli";
 import { createGeminiCLIProvider } from "./providers/gemini-cli";
@@ -26,6 +26,10 @@ export async function createAIProvider(
     return createGeminiCLIProvider(config.model);
   }
 
+  if (config.provider === "github-copilot") {
+    return createGitHubCopilotProvider(config.model);
+  }
+
   // API key providers require a key
   if (!config.apiKey) {
     return null;
@@ -34,8 +38,6 @@ export async function createAIProvider(
   switch (config.provider) {
     case "anthropic":
       return createAnthropicProvider(config.apiKey, config.model);
-    case "github-models":
-      return createGitHubModelsProvider(config.apiKey, config.model);
     case "openai-compat":
       return createOpenAICompatProvider(
         config.apiKey,

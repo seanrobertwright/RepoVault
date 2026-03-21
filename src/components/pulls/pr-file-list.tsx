@@ -1,7 +1,15 @@
 "use client";
 
 import { FilePlus, FileEdit, FileX, FileSymlink } from "lucide-react";
-import type { PRFile } from "@/hooks/use-pr";
+interface PRFile {
+  sha: string;
+  filename: string;
+  status: string;
+  additions: number;
+  deletions: number;
+  changes: number;
+  patch?: string;
+}
 
 interface PRFileListProps {
   files: PRFile[];

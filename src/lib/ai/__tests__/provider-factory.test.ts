@@ -50,14 +50,14 @@ describe("createAIProvider", () => {
     expect(provider).toHaveProperty("streamChat");
   });
 
-  it("returns an AIProvider for github-models", async () => {
+  it("returns null for unknown provider", async () => {
     const config: AIProviderConfig = {
-      provider: "github-models",
-      apiKey: "ghp_test",
-      model: "gpt-4o",
+      provider: "unknown" as AIProviderConfig["provider"],
+      apiKey: "test-key",
+      model: "model",
       endpointUrl: "",
     };
     const provider = await createAIProvider(config);
-    expect(provider).not.toBeNull();
+    expect(provider).toBeNull();
   });
 });

@@ -40,6 +40,7 @@ export async function getAISettings(): Promise<AISettingsConfig> {
       settings.provider === "claude-cli" ||
       settings.provider === "codex-cli" ||
       settings.provider === "gemini-cli" ||
+      settings.provider === "github-copilot" ||
       (decryptedKey !== "" && settings.provider !== "none"),
   };
 }

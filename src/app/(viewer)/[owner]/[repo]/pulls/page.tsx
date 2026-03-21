@@ -111,7 +111,7 @@ export default function PRListPage({
       {/* Error */}
       {error && (
         <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
-          {error}
+          {error instanceof Error ? error.message : String(error)}
         </div>
       )}
 
@@ -128,7 +128,8 @@ export default function PRListPage({
       {/* PR cards */}
       {!loading && !error && prs.length > 0 && (
         <div className="space-y-3">
-          {prs.map((pr) => (
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          {prs.map((pr: any) => (
             <Link
               key={pr.number}
               href={`/${owner}/${repo}/pulls/${pr.number}`}
@@ -173,7 +174,7 @@ export default function PRListPage({
                     </span>
 
                     {/* Labels */}
-                    {pr.labels?.map((label) => (
+                    {pr.labels?.map((label: { id: number; name: string; color: string }) => (
                       <span
                         key={label.id}
                         className="text-[10px] px-2 py-0.5 rounded-full border"

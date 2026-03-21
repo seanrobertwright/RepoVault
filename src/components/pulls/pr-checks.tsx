@@ -68,7 +68,7 @@ export function PRChecks({ owner, repo, sha }: PRChecksProps) {
       <div className="space-y-1.5">
         {checks.map((check) => (
           <div
-            key={check.id}
+            key={check.name}
             className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-[#12121f] transition-colors"
           >
             {conclusionIcon(check.status, check.conclusion)}
