@@ -3,7 +3,7 @@ import { createGitHubClient } from "@/lib/github-client";
 import { getHighlighter, getLanguageFromPath } from "@/lib/shiki";
 import { Breadcrumbs } from "@/components/viewer/breadcrumbs";
 import { FileHeader } from "@/components/viewer/file-header";
-import { CodeView } from "@/components/viewer/code-view";
+import { BlobContent } from "@/components/viewer/blob-content";
 import { redirect } from "next/navigation";
 import { Download } from "lucide-react";
 
@@ -155,20 +155,21 @@ export default async function BlobPage({
     <div className="space-y-0">
       <Breadcrumbs owner={owner} repo={repo} branch={branch} path={filePath} type="blob" />
       <div className="mt-4">
-        <FileHeader
-          path={filePathStr}
-          size={fileData.size}
-          lineCount={lineCount}
-          language={language}
-          downloadUrl={fileData.download_url}
-          htmlUrl={fileData.html_url}
+        <BlobContent
           owner={owner}
           repo={repo}
           branch={branch}
+          filePath={filePathStr}
+          fileName={fileData.name}
+          content={decoded}
+          sha={fileData.sha}
+          highlightedHtml={html}
+          lineCount={lineCount}
+          size={fileData.size}
+          language={language}
+          downloadUrl={fileData.download_url}
+          htmlUrl={fileData.html_url}
         />
-        <div className="-mt-[1px]">
-          <CodeView html={html} lineCount={lineCount} />
-        </div>
       </div>
     </div>
   );
