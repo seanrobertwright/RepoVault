@@ -1,10 +1,32 @@
 "use client";
 
 import { use } from "react";
+import { useQuery } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useRepoTree } from "@/hooks/use-repo-tree";
 import { Breadcrumbs } from "@/components/viewer/breadcrumbs";
 import { FileTree } from "@/components/viewer/file-tree";
 import { AlertTriangle, Loader2 } from "lucide-react";
+
+function useReadme(owner: string, repo: string) {
+  return useQuery({
+    queryKey: ["readme", owner, repo],
+    queryFn: async () => {
+      const res = await fetch(
+        `/api/github/content?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(repo)}&path=README.md`,
+        { credentials: "include" }
+      );
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data.content && data.encoding === "base64") {
+        return atob(data.content.replace(/\n/g, ""));
+      }
+      return null;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
 
 export default function TreePage({
   params,
@@ -18,6 +40,10 @@ export default function TreePage({
   const currentPath = filePath.join("/");
 
   const { data, isLoading, error } = useRepoTree(owner, repo, branch);
+  const { data: readmeContent } = useReadme(owner, repo);
+
+  // Only show README at root level (no subdirectory selected)
+  const showReadme = currentPath === "" && readmeContent;
 
   if (isLoading) {
     return (
@@ -57,7 +83,7 @@ export default function TreePage({
         </div>
       )}
 
-      <div className="border border-[#2a2a3a] rounded-lg bg-[#12121f] overflow-hidden max-h-[calc(100vh-250px)]">
+      <div className="border border-[#2a2a3a] rounded-lg bg-[#12121f] overflow-auto max-h-[calc(100vh-250px)]">
         <FileTree
           entries={data.tree}
           owner={owner}
@@ -66,6 +92,26 @@ export default function TreePage({
           currentPath={currentPath || undefined}
         />
       </div>
+
+      {/* README below file tree (like GitHub) */}
+      {showReadme && (
+        <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#2a2a3a] bg-[#16162a]">
+            <h2 className="text-sm font-semibold text-[#e0e0ff]">README.md</h2>
+          </div>
+          <div className="p-6 prose prose-invert prose-sm max-w-none overflow-x-auto break-words
+            prose-headings:text-[#e0e0ff] prose-headings:border-b prose-headings:border-[#2a2a3a] prose-headings:pb-2
+            prose-p:text-[#c0c0d0] prose-a:text-[#00f0ff] prose-strong:text-[#e0e0ff]
+            prose-code:text-[#ff2d95] prose-code:bg-[#1a1a3a] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:break-all
+            prose-pre:bg-[#0a0a14] prose-pre:border prose-pre:border-[#2a2a3a] prose-pre:overflow-x-auto
+            prose-li:text-[#c0c0d0] prose-blockquote:border-[#2a2a3a] prose-blockquote:text-[#8888aa]
+            prose-hr:border-[#2a2a3a] prose-img:rounded-lg prose-img:max-w-full">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {readmeContent}
+            </ReactMarkdown>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

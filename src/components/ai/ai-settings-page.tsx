@@ -8,8 +8,8 @@ const PROVIDERS = [
   { value: "claude-cli", label: "Claude Code CLI (uses claude -p)" },
   { value: "codex-cli", label: "OpenAI / Codex CLI (auto-detected)" },
   { value: "gemini-cli", label: "Gemini CLI (auto-detected)" },
+  { value: "github-copilot", label: "GitHub Copilot (uses gh CLI)" },
   { value: "anthropic", label: "Claude (API Key)" },
-  { value: "github-models", label: "GitHub Models (API Key)" },
   { value: "openai-compat", label: "OpenAI-compatible (API Key)" },
 ] as const;
 
@@ -17,13 +17,13 @@ const PROVIDER_MODELS: Record<string, string[]> = {
   "claude-cli": ["sonnet", "opus", "haiku"],
   "codex-cli": ["gpt-4o", "gpt-4o-mini", "o3-mini"],
   "gemini-cli": ["gemini-2.0-flash", "gemini-2.5-pro-preview-06-05", "gemini-2.5-flash-preview-05-20"],
+  "github-copilot": ["gpt-4o", "gpt-4o-mini", "claude-sonnet-4", "claude-sonnet-4.5", "gemini-2.5-pro", "gpt-4.1"],
   anthropic: ["claude-sonnet-4-20250514", "claude-haiku-4-20250506"],
-  "github-models": ["gpt-4o", "gpt-4o-mini", "Mistral-large"],
   "openai-compat": ["gpt-4o", "gpt-4o-mini", "custom"],
 };
 
 // CLI providers don't need API keys
-const CLI_PROVIDERS = new Set(["claude-cli", "codex-cli", "gemini-cli"]);
+const CLI_PROVIDERS = new Set(["claude-cli", "codex-cli", "gemini-cli", "github-copilot"]);
 
 const AI_FEATURES = [
   { key: "prSummary", label: "PR Summary Generation" },
@@ -285,6 +285,11 @@ const CLI_MAP: Record<string, { key: string; name: string; description: string }
     key: "gemini",
     name: "Gemini CLI",
     description: "Uses OAuth credentials from ~/.gemini/oauth_creds.json.",
+  },
+  "github-copilot": {
+    key: "github",
+    name: "GitHub Copilot",
+    description: "Uses GitHub CLI (gh) authentication. Requires gh CLI installed and logged in.",
   },
 };
 

@@ -44,19 +44,41 @@ async function checkGemini(): Promise<{ available: boolean; authenticated: boole
   }
 }
 
+async function checkGitHub(): Promise<{ available: boolean; authenticated: boolean; error?: string }> {
+  try {
+    const { stdout } = await execFileAsync("gh", ["auth", "status"], {
+      timeout: 5000,
+      encoding: "utf-8",
+    });
+    const isLoggedIn = stdout.includes("Logged in");
+    return { available: true, authenticated: isLoggedIn };
+  } catch (error) {
+    // gh auth status outputs to stderr on some versions
+    const errMsg = error instanceof Error ? (error as { stderr?: string }).stderr || error.message : "";
+    if (typeof errMsg === "string" && errMsg.includes("Logged in")) {
+      return { available: true, authenticated: true };
+    }
+    if (typeof errMsg === "string" && errMsg.includes("not logged")) {
+      return { available: true, authenticated: false };
+    }
+    return { available: false, authenticated: false, error: "GitHub CLI (gh) not found" };
+  }
+}
+
 export async function GET() {
   const session = (await auth()) as SessionWithToken | null;
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [claude, codex, gemini] = await Promise.all([
+  const [claude, codex, gemini, github] = await Promise.all([
     checkClaude(),
     checkCodex(),
     checkGemini(),
+    checkGitHub(),
   ]);
 
-  return NextResponse.json({ claude, codex, gemini });
+  return NextResponse.json({ claude, codex, gemini, github });
 }
 
 export async function POST(request: NextRequest) {
@@ -71,6 +93,7 @@ export async function POST(request: NextRequest) {
     claude: { cmd: "claude", args: ["login"] },
     codex: { cmd: "codex", args: ["login"] },
     gemini: { cmd: "gemini", args: ["login"] },
+    github: { cmd: "gh", args: ["auth", "login", "--web"] },
   };
 
   const config = loginCommands[cli];

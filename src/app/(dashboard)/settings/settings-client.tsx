@@ -92,7 +92,7 @@ export function SettingsClient() {
     "codex-cli": "Codex CLI (OpenAI)",
     "gemini-cli": "Gemini CLI",
     anthropic: "Claude (API Key)",
-    "github-models": "GitHub Models",
+    "github-copilot": "GitHub Copilot",
     "openai-compat": "OpenAI-compatible",
   };
 

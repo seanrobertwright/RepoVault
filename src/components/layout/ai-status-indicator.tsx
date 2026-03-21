@@ -44,7 +44,7 @@ export function AIStatusIndicator() {
     "codex-cli": "Codex",
     "gemini-cli": "Gemini",
     anthropic: "Claude",
-    "github-models": "GitHub",
+    "github-copilot": "Copilot",
     "openai-compat": "OpenAI",
   };
 

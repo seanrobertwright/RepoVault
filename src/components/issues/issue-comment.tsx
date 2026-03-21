@@ -2,7 +2,14 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { GitHubComment, GitHubReactions } from "@/hooks/use-issues";
+interface GitHubComment {
+  id: number;
+  body: string;
+  user: { login: string; avatar_url: string };
+  author_association?: string;
+  created_at: string;
+  reactions?: Record<string, number>;
+}
 
 interface IssueCommentProps {
   comment: GitHubComment;
@@ -70,7 +77,7 @@ export function IssueComment({ comment }: IssueCommentProps) {
         </div>
 
         {/* Body */}
-        <div className="prose prose-sm prose-invert max-w-none text-[#e0e0ff]/90 [&_a]:text-[#00f0ff] [&_a:hover]:text-[#00f0ff]/80 [&_code]:bg-[#16162a] [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-[#ff2d95] [&_pre]:bg-[#16162a] [&_pre]:border [&_pre]:border-[#2a2a3a] [&_pre]:rounded-lg [&_blockquote]:border-l-[#2a2a3a] [&_hr]:border-[#2a2a3a] [&_table]:border-collapse [&_th]:border [&_th]:border-[#2a2a3a] [&_th]:px-3 [&_th]:py-1 [&_td]:border [&_td]:border-[#2a2a3a] [&_td]:px-3 [&_td]:py-1 [&_img]:max-w-full [&_img]:rounded">
+        <div className="prose prose-sm prose-invert max-w-none overflow-x-auto break-words text-[#e0e0ff]/90 [&_a]:text-[#00f0ff] [&_a:hover]:text-[#00f0ff]/80 [&_code]:bg-[#16162a] [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-[#ff2d95] [&_code]:break-all [&_pre]:bg-[#16162a] [&_pre]:border [&_pre]:border-[#2a2a3a] [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_blockquote]:border-l-[#2a2a3a] [&_hr]:border-[#2a2a3a] [&_table]:border-collapse [&_th]:border [&_th]:border-[#2a2a3a] [&_th]:px-3 [&_th]:py-1 [&_td]:border [&_td]:border-[#2a2a3a] [&_td]:px-3 [&_td]:py-1 [&_img]:max-w-full [&_img]:rounded">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
             {comment.body}
           </ReactMarkdown>
