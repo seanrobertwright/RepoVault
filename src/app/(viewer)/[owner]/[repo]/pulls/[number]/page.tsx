@@ -15,6 +15,7 @@ import { PRChecks } from "@/components/pulls/pr-checks";
 import { PRMergeBox } from "@/components/pulls/pr-merge-box";
 import { PRFileList } from "@/components/pulls/pr-file-list";
 import { PRDiffViewer } from "@/components/pulls/pr-diff-viewer";
+import { AISummaryButton } from "@/components/ai/ai-summary-button";
 import {
   ArrowLeft,
   GitBranch,
@@ -123,7 +124,7 @@ export default function PRDetailPage({
   if (prError || !pr) {
     return (
       <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
-        {prError || "Pull request not found"}
+        {prError instanceof Error ? prError.message : prError || "Pull request not found"}
       </div>
     );
   }
@@ -222,7 +223,7 @@ export default function PRDetailPage({
           {/* PR body */}
           {pr.body && (
             <div className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-5">
-              <div className="prose prose-invert prose-sm max-w-none prose-headings:text-[#e0e0ff] prose-a:text-[#00f0ff] prose-code:text-[#ff6e27] prose-code:bg-[#12121f] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-pre:bg-[#12121f] prose-pre:border prose-pre:border-[#2a2a3a]">
+              <div className="prose prose-invert prose-sm max-w-none overflow-x-auto break-words prose-headings:text-[#e0e0ff] prose-a:text-[#00f0ff] prose-code:text-[#ff6e27] prose-code:bg-[#12121f] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:break-all prose-pre:bg-[#12121f] prose-pre:border prose-pre:border-[#2a2a3a] prose-pre:overflow-x-auto">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {pr.body}
                 </ReactMarkdown>
@@ -230,13 +231,22 @@ export default function PRDetailPage({
             </div>
           )}
 
+          {/* AI Summary */}
+          <AISummaryButton
+            feature="prSummary"
+            content={`PR Title: ${pr.title}\n\nDescription:\n${pr.body || "No description"}\n\nFiles changed: ${files?.length || 0}\n\nDiff summary:\n${files?.map((f: { filename: string; additions: number; deletions: number }) => `${f.filename} (+${f.additions} -${f.deletions})`).join("\n") || "N/A"}`}
+            systemPrompt="You are a PR reviewer. Summarize this pull request concisely: what it changes, why, and any notable design decisions. Use markdown formatting."
+            label="Generate PR Summary"
+          />
+
           {/* Reviews */}
           {reviews.length > 0 && (
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-[#8888aa] uppercase tracking-wider">
                 Reviews
               </h3>
-              {reviews.map((review) => (
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              {reviews.map((review: any) => (
                 <div
                   key={review.id}
                   className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4"
@@ -258,7 +268,7 @@ export default function PRDetailPage({
                     </span>
                   </div>
                   {review.body && (
-                    <div className="prose prose-invert prose-sm max-w-none prose-a:text-[#00f0ff]">
+                    <div className="prose prose-invert prose-sm max-w-none overflow-x-auto break-words prose-a:text-[#00f0ff] prose-pre:overflow-x-auto">
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>
                         {review.body}
                       </ReactMarkdown>
@@ -275,7 +285,8 @@ export default function PRDetailPage({
               <h3 className="text-sm font-medium text-[#8888aa] uppercase tracking-wider">
                 Comments
               </h3>
-              {comments.map((comment) => (
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              {comments.map((comment: any) => (
                 <div
                   key={comment.id}
                   className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4"
@@ -296,7 +307,7 @@ export default function PRDetailPage({
                     </span>
                   </div>
                   {comment.body && (
-                    <div className="prose prose-invert prose-sm max-w-none prose-a:text-[#00f0ff]">
+                    <div className="prose prose-invert prose-sm max-w-none overflow-x-auto break-words prose-a:text-[#00f0ff] prose-pre:overflow-x-auto">
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>
                         {comment.body}
                       </ReactMarkdown>
