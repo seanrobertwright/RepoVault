@@ -1,4 +1,4 @@
-import type TreeSitter from "web-tree-sitter";
+import type { Tree, Node as SyntaxNode } from "web-tree-sitter";
 
 export interface CodeSymbol {
   name: string;
@@ -19,7 +19,7 @@ const SYMBOL_QUERIES: Record<string, string[]> = {
   c: ["function_definition", "struct_specifier", "enum_specifier"],
 };
 
-function getSymbolName(node: TreeSitter.SyntaxNode): string | null {
+function getSymbolName(node: SyntaxNode): string | null {
   // Try common child field names for the symbol's name
   for (const fieldName of ["name", "declarator"]) {
     const nameNode = node.childForFieldName(fieldName);
@@ -45,11 +45,11 @@ function getSymbolKind(nodeType: string): CodeSymbol["kind"] {
   return "variable";
 }
 
-export function extractSymbols(tree: TreeSitter.Tree, language: string): CodeSymbol[] {
+export function extractSymbols(tree: Tree, language: string): CodeSymbol[] {
   const symbolTypes = SYMBOL_QUERIES[language] || [];
   const symbols: CodeSymbol[] = [];
 
-  function walk(node: TreeSitter.SyntaxNode) {
+  function walk(node: SyntaxNode) {
     if (symbolTypes.includes(node.type)) {
       const name = getSymbolName(node);
       if (name) {
