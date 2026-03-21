@@ -170,3 +170,20 @@ export function useAIFailureAnalysis() {
     },
   });
 }
+
+export function useSemanticSearch() {
+  return useMutation({
+    mutationFn: async (params: { query: string; repoFullName?: string; contentType?: string }) => {
+      const res = await fetch("/api/ai/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Search failed");
+      }
+      return res.json();
+    },
+  });
+}
