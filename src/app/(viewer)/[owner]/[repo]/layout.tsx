@@ -8,14 +8,19 @@ import {
   Code,
   CircleDot,
   GitPullRequest,
+  Play,
   ArrowLeft,
+  Star,
+  GitFork,
 } from "lucide-react";
 
 interface RepoData {
-  full_name: string;
+  fullName: string;
   description: string | null;
-  open_issues_count: number;
-  html_url: string;
+  openIssuesCount: number;
+  url: string;
+  stargazersCount?: number;
+  forksCount?: number;
 }
 
 function formatCount(n: number): string {
@@ -68,12 +73,18 @@ export default function ViewerLayout({
       href: `/${owner}/${repo}/issues`,
       label: "Issues",
       icon: <CircleDot className="w-4 h-4" />,
-      count: repoData?.open_issues_count,
+      count: repoData?.openIssuesCount,
     },
     {
       href: `/${owner}/${repo}/pulls`,
       label: "Pull Requests",
       icon: <GitPullRequest className="w-4 h-4" />,
+    },
+    {
+      href: `/${owner}/${repo}/actions`,
+      label: "Actions",
+      icon: <Play className="w-4 h-4" />,
+      match: "actions",
     },
   ];
 
@@ -105,6 +116,22 @@ export default function ViewerLayout({
                 {repo}
               </Link>
             </div>
+            {repoData && (
+              <div className="flex items-center gap-4 ml-auto text-xs text-[#8888aa]">
+                {repoData.stargazersCount != null && (
+                  <span className="flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 text-[#ff6e27]" />
+                    <span className="text-[#e0e0ff]">{formatCount(repoData.stargazersCount)}</span>
+                  </span>
+                )}
+                {repoData.forksCount != null && (
+                  <span className="flex items-center gap-1">
+                    <GitFork className="w-3.5 h-3.5 text-[#00f0ff]" />
+                    <span className="text-[#e0e0ff]">{formatCount(repoData.forksCount)}</span>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Tabs */}
