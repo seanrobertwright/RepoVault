@@ -53,6 +53,7 @@ const navItemsAfter = [
   { href: "/compare", label: "Compare", icon: GitCompareArrows },
   { href: "/repos", label: "All Repos", icon: BookMarked },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/settings/ai", label: "AI Settings", icon: Sparkles },
 ];
 
 interface SidebarProject {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 
 interface SearchBarProps {
@@ -15,10 +16,20 @@ export function SearchBar({
   placeholder = "Search repositories...",
 }: SearchBarProps) {
   const [focused, setFocused] = useState(false);
+  const router = useRouter();
 
   const handleClear = useCallback(() => {
     onChange("");
   }, [onChange]);
+
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter" && value.trim()) {
+        router.push(`/search?q=${encodeURIComponent(value.trim())}`);
+      }
+    },
+    [value, router]
+  );
 
   return (
     <div
@@ -37,6 +48,7 @@ export function SearchBar({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={handleKeyDown}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         placeholder={placeholder}
@@ -50,6 +62,11 @@ export function SearchBar({
         >
           <X className="w-4 h-4" />
         </button>
+      )}
+      {focused && value.trim() && (
+        <kbd className="text-xs text-[#555570] bg-[#0a0a14] px-1.5 py-0.5 rounded border border-[#2a2a3a]">
+          Enter
+        </kbd>
       )}
     </div>
   );
