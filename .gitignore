@@ -51,3 +51,9 @@ prisma/dev.db-journal
 
 # Claude Code worktrees
 .claude/worktrees/
+.superpowers/
+
+# Playwright artifacts
+test-results/
+playwright-report/
+blob-report/
