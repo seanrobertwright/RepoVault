@@ -4,16 +4,23 @@ import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
 
 const PROVIDERS = [
   { value: "none", label: "Disabled" },
-  { value: "anthropic", label: "Claude (Anthropic)" },
-  { value: "github-models", label: "GitHub Models" },
-  { value: "openai-compat", label: "OpenAI / OpenRouter / Ollama / Custom" },
+  { value: "codex-cli", label: "OpenAI / Codex CLI (auto-detected)" },
+  { value: "gemini-cli", label: "Gemini CLI (auto-detected)" },
+  { value: "anthropic", label: "Claude (API Key)" },
+  { value: "github-models", label: "GitHub Models (API Key)" },
+  { value: "openai-compat", label: "OpenAI-compatible (API Key)" },
 ] as const;
 
 const PROVIDER_MODELS: Record<string, string[]> = {
+  "codex-cli": ["gpt-4o", "gpt-4o-mini", "o3-mini"],
+  "gemini-cli": ["gemini-2.0-flash", "gemini-2.5-pro-preview-06-05", "gemini-2.5-flash-preview-05-20"],
   anthropic: ["claude-sonnet-4-20250514", "claude-haiku-4-20250506"],
   "github-models": ["gpt-4o", "gpt-4o-mini", "Mistral-large"],
   "openai-compat": ["gpt-4o", "gpt-4o-mini", "custom"],
 };
+
+// CLI providers don't need API keys
+const CLI_PROVIDERS = new Set(["codex-cli", "gemini-cli"]);
 
 const AI_FEATURES = [
   { key: "prSummary", label: "PR Summary Generation" },
@@ -58,19 +65,7 @@ export function AISettingsPage() {
     return <div className="p-6 text-gray-400">Loading AI settings...</div>;
   }
 
-  if (!settings?.encryptionConfigured) {
-    return (
-      <div className="p-6">
-        <h2 className="text-xl font-semibold text-white mb-4">AI Settings</h2>
-        <div className="bg-yellow-900/30 border border-yellow-700 rounded-lg p-4">
-          <p className="text-yellow-300">
-            Set the <code className="bg-gray-800 px-1 rounded">AI_ENCRYPTION_KEY</code> environment
-            variable to enable AI features. This key is used to encrypt your API keys at rest.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const isCLIProvider = CLI_PROVIDERS.has(provider);
 
   return (
     <div className="p-6 max-w-2xl">
@@ -99,19 +94,41 @@ export function AISettingsPage() {
 
       {provider !== "none" && (
         <>
-          {/* API Key */}
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              API Key {settings.hasApiKey && <span className="text-green-400">(saved)</span>}
-            </label>
-            <input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder={settings.hasApiKey ? "Enter new key to update" : "Enter API key"}
-              className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
-            />
-          </div>
+          {/* CLI Provider Info */}
+          {isCLIProvider && (
+            <div className="mb-6 p-3 bg-green-900/20 border border-green-700/30 rounded-lg">
+              <p className="text-sm text-green-300">
+                {provider === "codex-cli"
+                  ? "Using credentials from Codex CLI (~/.codex/auth.json). No API key needed."
+                  : "Using credentials from Gemini CLI (~/.gemini/oauth_creds.json). No API key needed."}
+              </p>
+            </div>
+          )}
+
+          {/* API Key (only for non-CLI providers) */}
+          {!isCLIProvider && (
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                API Key {settings.hasApiKey && <span className="text-green-400">(saved)</span>}
+              </label>
+              {!settings?.encryptionConfigured ? (
+                <div className="p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg">
+                  <p className="text-sm text-yellow-300">
+                    Set <code className="bg-gray-800 px-1 rounded">AI_ENCRYPTION_KEY</code> env var to save API keys.
+                    Or use a CLI provider above (no key needed).
+                  </p>
+                </div>
+              ) : (
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder={settings.hasApiKey ? "Enter new key to update" : "Enter API key"}
+                  className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
+                />
+              )}
+            </div>
+          )}
 
           {/* Model */}
           <div className="mb-6">

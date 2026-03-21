@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `Feature "${feature}" is disabled` }, { status: 400 });
   }
 
-  const provider = createAIProvider(settings);
+  const provider = await createAIProvider(settings);
   if (!provider) {
     return NextResponse.json({ error: "Failed to initialize AI provider" }, { status: 500 });
   }

@@ -36,7 +36,10 @@ export async function getAISettings(): Promise<AISettingsConfig> {
     model: settings.model,
     endpointUrl: settings.endpointUrl,
     features: JSON.parse(settings.features),
-    isConfigured: decryptedKey !== "" && settings.provider !== "none",
+    isConfigured:
+      settings.provider === "codex-cli" ||
+      settings.provider === "gemini-cli" ||
+      (decryptedKey !== "" && settings.provider !== "none"),
   };
 }
 
