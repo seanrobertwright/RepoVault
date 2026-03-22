@@ -47,6 +47,7 @@ export function RepoSuggestionCard({
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [starred, setStarred] = useState(false);
+  const [starCount, setStarCount] = useState(repo.stargazersCount);
   const [showCollections, setShowCollections] = useState(false);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loadingCollections, setLoadingCollections] = useState(false);
@@ -90,19 +91,23 @@ export function RepoSuggestionCard({
   }
 
   async function handleStar() {
-    const newState = !starred;
-    setStarred(newState); // Optimistic
+    const wasStarred = starred;
+    const prevCount = starCount;
+    setStarred(!wasStarred);
+    setStarCount(wasStarred ? prevCount - 1 : prevCount + 1);
     try {
       const res = await fetch(`/api/github/star`, {
-        method: newState ? "PUT" : "DELETE",
+        method: wasStarred ? "DELETE" : "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fullName: repo.fullName }),
       });
       if (!res.ok) {
-        setStarred(!newState); // Revert
+        setStarred(wasStarred);
+        setStarCount(prevCount);
       }
     } catch {
-      setStarred(!newState); // Revert
+      setStarred(wasStarred);
+      setStarCount(prevCount);
     }
   }
 
@@ -207,7 +212,7 @@ export function RepoSuggestionCard({
               )}
               <span className="flex items-center gap-1">
                 <Star className="w-3 h-3 text-yellow-500" />
-                {repo.stargazersCount.toLocaleString()}
+                {starCount.toLocaleString()}
               </span>
               <span className="flex items-center gap-1">
                 <GitFork className="w-3 h-3" />
@@ -234,9 +239,9 @@ export function RepoSuggestionCard({
         {/* Star Button */}
         <button
           onClick={(e) => { e.stopPropagation(); handleStar(); }}
-          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#f0c000]/10 text-[#f0c000] border border-[#f0c000]/20 hover:bg-[#f0c000]/20 transition-colors"
+          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${starred ? "bg-[#f0c000]/20 text-[#f0c000] border-[#f0c000]/40 shadow-[0_0_8px_rgba(240,192,0,0.3)]" : "bg-[#f0c000]/10 text-[#f0c000] border-[#f0c000]/20 hover:bg-[#f0c000]/20"}`}
         >
-          <Star className="w-3.5 h-3.5" />
+          <Star className="w-3.5 h-3.5" fill={starred ? "currentColor" : "none"} />
           {starred ? "Starred" : "Star"}
         </button>
 
