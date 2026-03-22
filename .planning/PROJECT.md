@@ -8,38 +8,23 @@ A personal dashboard application for managing and organizing GitHub repositories
 
 Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves — no more losing track of repos in a sea of GitHub stars.
 
-## Current Milestone: v1.0 Polishing — COMPLETE
+## Current State
 
-**Status:** All 6 phases complete (22/22 plans executed). Completed 2026-03-17.
+**Shipped:** v1.0 Polishing (2026-03-22) — 6 phases, 22 plans, 49 UAT tests passed
+**Codebase:** ~70,400 LOC TypeScript/TSX, Next.js App Router, SQLite + Prisma
 
-**Delivered features:**
-- Dashboard filters (starred, forked, language) with URL persistence
-- Trending repo fork/star action buttons with optimistic updates
-- Comparison feature freshness timestamp
-- Web terminal removed (dead code cleanup)
-- Embedded GitHub views (code browsing, issues/PRs, commits, repo management) with ETag caching
-- GitHubViewerPane wired to All Repos, Collections, and Trending pages
-- Enhanced trending discovery with time windows, language filters, personalized sections, feedback
-- AI Scout with full user context, collection badges, and inline actions
-- Project-based knowledgebase system with curated repos, status tracking, notes, tech stack summaries, split view, DnD reordering, and export
+### v1.0 Delivered
+- Dashboard with filterable repo cards, URL-persistent filters, stats bar toggles
+- Trending discovery with AI-personalized recommendations, feedback, dismiss, time/language filters
+- Embedded GitHub viewer (7 tabs: README, Code, Issues, PRs, Commits, Management, About)
+- AI Scout chat with collection badges, star/compare actions
+- Project knowledgebases with status tracking, notes, split view, DnD, export
+- Comparison tools with data freshness, add-from-trending flow
 
-## Post-v1.0: AI Provider Integration
-
-**Status:** In progress (done outside planning system, 2026-03-21).
-
-**Delivered:**
-- 6 AI provider backends: Claude CLI, Codex CLI, Gemini CLI, GitHub Copilot (gh CLI), Anthropic (API key), OpenAI-compatible (API key)
-- 5 AI features: PR Summary, AI Code Review, Issue Triage, CI Failure Analysis, Semantic Search
-- AI settings page with CLI status checking, login buttons, model selection, feature toggles
-- Persistent AI status indicator in header bar
-- Usage tracking with cost estimation
-- Embeddings-based semantic search
-
-**Not yet implemented (feature toggles exist but no UI/logic):**
-- AI Commit Messages
-- Enhanced Scout (AI-driven)
-- Activity Patterns
-- Dependency Analysis
+### Post-v1.0 (outside planning system)
+- AI Provider Integration: 6 backends, 5 features, settings page, usage tracking
+- GitHub Frontend Proxy: PR workflow, notifications, code editing (Phases 1-3b)
+- Phase 4 design spec ready (User/Social and Security features)
 
 ## Requirements
 
@@ -121,4 +106,4 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 | Claude Code as subprocess only | Anthropic ToS prohibits reusing Claude Code OAuth tokens; use claude -p pipe mode | ✓ Done |
 
 ---
-*Last updated: 2026-03-21 after AI provider integration*
+*Last updated: 2026-03-22 after v1.0 milestone completion*
