@@ -1,8 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Pencil, X, GitCompare } from "lucide-react";
+import { Pencil, X, GitCompare, Trash2 } from "lucide-react";
 import { CodeEditor, CodeDiffEditor } from "@/components/editor/code-editor";
 import { CommitDialog } from "@/components/editor/commit-dialog";
+import { DeleteFileDialog } from "@/components/editor/delete-file-dialog";
 import { BranchSelector } from "@/components/editor/branch-selector";
 import { FileHeader } from "@/components/viewer/file-header";
 import { CodeView } from "@/components/viewer/code-view";
@@ -31,6 +32,7 @@ export function BlobContent({
   const [editorValue, setEditorValue] = useState(content);
   const [showCommitDialog, setShowCommitDialog] = useState(false);
   const [showDiff, setShowDiff] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const dirty = editorValue !== content;
 
@@ -118,14 +120,23 @@ export function BlobContent({
             </button>
           </div>
         ) : (
-          <button
-            onClick={() => setEditing(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#8888aa] border border-[#2a2a3a] rounded-md hover:text-[#e0e0ff] hover:border-[#00f0ff]/30"
-            title="Edit this file"
-          >
-            <Pencil className="w-3 h-3" />
-            Edit
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setEditing(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#8888aa] border border-[#2a2a3a] rounded-md hover:text-[#e0e0ff] hover:border-[#00f0ff]/30"
+              title="Edit this file"
+            >
+              <Pencil className="w-3 h-3" />
+              Edit
+            </button>
+            <button
+              onClick={() => setShowDeleteDialog(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#8888aa] border border-[#2a2a3a] rounded-md hover:text-[#ff2d95] hover:border-[#ff2d95]/30"
+              title="Delete this file"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          </div>
         )}
       </div>
 
@@ -178,6 +189,19 @@ export function BlobContent({
             setShowCommitDialog(false);
             setEditing(false);
           }}
+        />
+      )}
+
+      {/* Delete dialog */}
+      {showDeleteDialog && (
+        <DeleteFileDialog
+          owner={owner}
+          repo={repo}
+          branch={branch}
+          filePath={filePath}
+          fileName={fileName}
+          sha={sha}
+          onClose={() => setShowDeleteDialog(false)}
         />
       )}
     </div>
