@@ -186,7 +186,7 @@ export function TrendingActionButtons({
 
   return (
     <>
-      <div className="flex items-center gap-2 px-5 py-3 border-t border-gray-700/30">
+      <div className="flex items-center gap-2">
         {/* Star button */}
         <button
           onClick={handleStarToggle}
