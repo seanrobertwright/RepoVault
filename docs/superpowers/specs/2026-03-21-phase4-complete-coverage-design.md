@@ -19,7 +19,7 @@ Phase 4 completes the GitHub frontend proxy by implementing Sub-project 7 (User 
 User and org profile display with contribution graphs and activity feeds.
 
 ### Phase 4B: Social Features + Gists
-Followers/following, starring/watching, gist CRUD with Monaco editor and discovery.
+Followers/following, starring, gist CRUD with Monaco editor and discovery. Watching/unwatching repos is out of scope for Phase 4.
 
 ### Phase 4C: Security Alerts + Overview
 Dependabot, code scanning, and secret scanning alert management per-repo. Security overview dashboard tab. Security advisories.
@@ -87,9 +87,9 @@ Branch protection rules and rulesets CRUD, CODEOWNERS viewer, SSH/GPG key manage
 
 ## API Layer
 
-All routes use the existing `withGitHubSession` pattern with Octokit.
+All routes use the existing `withGitHubSession` pattern with Octokit. Repo-scoped routes accept `owner` and `repo` as query parameters, matching the existing convention used by issues, pulls, branches, checks, etc.
 
-### User & Social API Routes (14 routes)
+### User & Social API Routes (17 routes)
 
 | Route | Methods | Purpose |
 |-------|---------|---------|
@@ -103,7 +103,10 @@ All routes use the existing `withGitHubSession` pattern with Octokit.
 | `/api/github/gists/[id]` | GET, PATCH, DELETE | Gist CRUD |
 | `/api/github/gists/[id]/star` | PUT, DELETE | Star/unstar gist |
 | `/api/github/gists/[id]/forks` | GET, POST | List/create gist forks |
-| `/api/github/orgs/[org]` | GET | Org profile, members, teams |
+| `/api/github/orgs/[org]` | GET | Org profile data (bio, meta, counts) |
+| `/api/github/orgs/[org]/members` | GET | Org member list with roles, paginated |
+| `/api/github/orgs/[org]/teams` | GET | Team list with member counts, paginated |
+| `/api/github/orgs/[org]/teams/[slug]` | GET | Team detail (members, repos) |
 | `/api/github/user/keys` | GET, POST, DELETE | SSH keys |
 | `/api/github/user/gpg-keys` | GET, POST, DELETE | GPG keys |
 | `/api/github/user/emails` | GET, POST, DELETE | Email management |
@@ -120,16 +123,22 @@ All routes use the existing `withGitHubSession` pattern with Octokit.
 | `/api/github/security/secret-scanning/[number]` | GET, PATCH | Alert detail + resolve |
 | `/api/github/security/advisories` | GET, POST | List/draft advisories |
 | `/api/github/security/advisories/[ghsa]` | GET, PATCH | Advisory detail + publish |
-| `/api/github/repos/branches/protection` | GET, PUT, DELETE | Branch protection rules |
+| `/api/github/repos/branch-protection` | GET, PUT, DELETE | Branch protection rules (separate from existing `/api/github/repos/branches` which handles branch creation) |
 | `/api/github/repos/rulesets` | GET, POST, PATCH, DELETE | Rulesets CRUD |
 
-### Notification API Routes (rebuilt)
+### Notification API Routes (rebuilt, 5 routes)
 
-The existing notification routes (`/api/github/notifications/*`) will be replaced with enhanced versions supporting:
-- Filtering by repo, type, read/unread/archived state
-- Muting threads
-- Archive/unarchive
-- Bulk operations (mark all read per repo)
+The existing notification routes are replaced with enhanced versions:
+
+| Route | Methods | Purpose |
+|-------|---------|---------|
+| `/api/github/notifications` | GET | List notifications with filters: `?state=unread\|read\|archived`, `?repo=owner/repo`, `?type=PullRequest\|Issue\|Discussion` |
+| `/api/github/notifications/unread-count` | GET | Badge count (kept from existing) |
+| `/api/github/notifications/[threadId]/read` | PATCH | Mark single thread as read |
+| `/api/github/notifications/[threadId]/mute` | PUT, DELETE | Mute/unmute a thread (uses GitHub's subscription API to ignore) |
+| `/api/github/notifications/read-all` | PUT | Bulk mark all as read, optional `?repo=owner/repo` scoping |
+
+Archive state is managed client-side via localStorage (GitHub's API has no archive concept — only read/unread and subscription muting).
 
 ---
 
@@ -191,7 +200,7 @@ The existing notification routes (`/api/github/notifications/*`) will be replace
 ### Security Advisories (~3 components)
 - `AdvisoryList` — Published and draft advisories list
 - `AdvisoryDetail` — Advisory view with CVSS, affected products, credits, references
-- `AdvisoryForm` — Create/edit advisory form with affected product selector
+- `AdvisoryForm` — Create/edit advisory form with affected product selector (used on `/advisories/new` for drafting, and inline on `/advisories/[ghsa]` detail page for editing existing drafts)
 
 ### Branch Protection (~4 components)
 - `BranchRuleList` — List of branch protection rules with enabled protections as badges
@@ -220,19 +229,26 @@ The following features require GraphQL (no REST fallback):
 - **Contribution graph**: `user.contributionsCollection` query
 - **Pinned repos**: `user.pinnedItems` query
 
+These are the first uses of `octokit.graphql()` in the codebase. The `/api/github/users/[username]` and `/api/github/users/[username]/repos` routes will call `octokit.graphql()` rather than `octokit.rest.*`. The token must have `read:user` scope.
+
 All other features use REST via Octokit.
+
+### File System Notes
+
+- `/orgs/[org]/teams` and `/orgs/[org]/members` routes live at `(viewer)/orgs/[org]/teams/page.tsx` etc. Next.js correctly prefers the literal `orgs` segment over the `[owner]` dynamic segment.
 
 ### Existing Code Changes
 
 - **Security API route** (`/api/github/security/route.ts`): Will be replaced by the new split routes (dependabot, code-scanning, secret-scanning). The existing route fetches both in one call — the new architecture separates them for independent loading and pagination.
-- **Notification components** (`/components/notifications/*`): Will be rebuilt. The existing bell icon (`NotificationBell`) can remain as-is for the dropdown; the full inbox page gets a complete rewrite.
-- **Notification hooks** (`use-notifications.ts`): Will be rebuilt to support filtering, archiving, muting.
+- **Notification components** (`/components/notifications/*`): Will be rebuilt. The existing `NotificationBell` dropdown remains as-is, consuming only the `unread-count` route. The full inbox page (`/notifications`) gets a complete rewrite.
+- **Notification hooks** (`use-notifications.ts`): Will be rebuilt to support filtering, archiving, muting. The `NotificationBell` component continues using the `useUnreadCount` hook (which calls `unread-count` route only).
 - **Repo layout** (`/[owner]/[repo]/layout.tsx`): Add Security and Settings tabs.
 - **Sidebar** (`layout.tsx` in dashboard): Add Gists, Profile entries.
 
 ### Error Handling
 
 - Security features (GHAS) may not be available on all repos — components gracefully hide when APIs return 404
+- Branch protection returns 404 when no rule exists for a branch and 403 when the caller lacks admin access — handle both gracefully
 - GraphQL contribution data may be restricted for some users — show empty state
 - Gist operations require appropriate token scopes — show clear error if scope is missing
 
