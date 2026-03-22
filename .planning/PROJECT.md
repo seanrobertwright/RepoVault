@@ -8,6 +8,16 @@ A personal dashboard application for managing and organizing GitHub repositories
 
 Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves — no more losing track of repos in a sea of GitHub stars.
 
+## Current Milestone: v1.1 UI Consistency
+
+**Goal:** Unify the repo viewing experience across all pages, add an in-app syntax-highlighted file viewer, fix pre-existing build errors, and standardize card styling.
+
+**Target features:**
+- Consistent slide-in panel viewer on all pages (no full-page views, no implicit GitHub opens)
+- In-app file viewer with cyberpunk-themed syntax highlighting (replaces opening GitHub on file click)
+- Unified repo card styling across dashboard, trending, projects, and scout
+- Fix pre-existing build errors (StatsBarProps type mismatch, prisma/adapter-libsql)
+
 ## Current State
 
 **Shipped:** v1.0 Polishing (2026-03-22) — 6 phases, 22 plans, 49 UAT tests passed
@@ -106,4 +116,4 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 | Claude Code as subprocess only | Anthropic ToS prohibits reusing Claude Code OAuth tokens; use claude -p pipe mode | ✓ Done |
 
 ---
-*Last updated: 2026-03-22 after v1.0 milestone completion*
+*Last updated: 2026-03-22 after v1.1 milestone start*
