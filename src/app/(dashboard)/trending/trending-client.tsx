@@ -343,18 +343,9 @@ function TrendingClientInner() {
                     {/* Repo Info */}
                     <div className="p-5 flex flex-col gap-4">
                       <div className="flex-1">
-                        <a
-                          href={repo.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group/link flex items-center gap-2"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <h3 className="text-xl font-bold text-[#e0e0ff] group-hover/link:text-[#00f0ff] transition-colors">
-                            {repo.fullName}
-                          </h3>
-                          <ExternalLink className="w-4 h-4 text-[#8888aa] group-hover/link:text-[#00f0ff] opacity-0 group-hover/link:opacity-100 transition-all" />
-                        </a>
+                        <h3 className="text-xl font-bold text-[#e0e0ff]">
+                          {repo.fullName}
+                        </h3>
 
                         {repo.description && (
                           <p className="text-[#8888aa] text-sm mt-2 line-clamp-2">
@@ -391,6 +382,15 @@ function TrendingClientInner() {
                           repoFullName={repo.fullName}
                           variant="icon"
                         />
+                        <a
+                          href={repo.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-md hover:bg-[#22223a] text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+                          title="Open on GitHub"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
                       </div>
                       <FeedbackButtons repoFullName={repo.fullName} />
                     </div>
@@ -429,18 +429,9 @@ function TrendingClientInner() {
                     {/* Repo Info */}
                     <div className="p-5 flex flex-col gap-4">
                       <div className="flex-1">
-                        <a
-                          href={repo.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group/link flex items-center gap-2"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <h3 className="text-xl font-bold text-[#e0e0ff] group-hover/link:text-[#00f0ff] transition-colors">
-                            {repo.fullName}
-                          </h3>
-                          <ExternalLink className="w-4 h-4 text-[#8888aa] group-hover/link:text-[#00f0ff] opacity-0 group-hover/link:opacity-100 transition-all" />
-                        </a>
+                        <h3 className="text-xl font-bold text-[#e0e0ff]">
+                          {repo.fullName}
+                        </h3>
 
                         {repo.description && (
                           <p className="text-[#8888aa] text-sm mt-2 line-clamp-2">
@@ -476,6 +467,15 @@ function TrendingClientInner() {
                         repoFullName={repo.fullName}
                         variant="icon"
                       />
+                      <a
+                        href={repo.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1.5 rounded-md hover:bg-[#22223a] text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+                        title="Open on GitHub"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
                     </div>
                   </div>
                 </div>
