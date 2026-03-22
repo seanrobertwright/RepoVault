@@ -499,6 +499,21 @@ function ProjectDetailClientInner({
                   <Download className="w-3.5 h-3.5" />
                   Export
                 </button>
+                <button
+                  onClick={async () => {
+                    setMenuOpen(false);
+                    await fetch(`/api/projects/${project.id}`, {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ isArchived: !isArchived }),
+                    });
+                    window.location.reload();
+                  }}
+                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+                >
+                  <Archive className="w-3.5 h-3.5" />
+                  {isArchived ? "Unarchive" : "Archive"}
+                </button>
               </div>
             )}
           </div>
