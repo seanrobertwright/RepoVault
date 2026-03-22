@@ -87,7 +87,10 @@ export function CompareClient({
         return res.json();
       })
       .then((repo: CompareRepoData) => {
-        setAllRepos((prev) => [...prev, repo]);
+        setAllRepos((prev) => {
+          if (prev.some((r) => r.id === repo.id)) return prev;
+          return [...prev, repo];
+        });
         setSelectedRepoIds((prev) => {
           if (prev.includes(repo.id)) return prev;
           if (prev.length >= 4) return prev;
