@@ -2,25 +2,84 @@
 
 ## Milestones
 
-- ✅ **v1.0 Polishing** — Phases 1-6 (shipped 2026-03-22)
+- v1.0 Polishing -- Phases 1-6 (shipped 2026-03-22)
+- v1.1 UI Consistency -- Phases 7-9 (in progress)
 
 ## Phases
 
 <details>
-<summary>✅ v1.0 Polishing (Phases 1-6) — SHIPPED 2026-03-22</summary>
+<summary>v1.0 Polishing (Phases 1-6) -- SHIPPED 2026-03-22</summary>
 
-- [x] Phase 1: Cleanup and Quick Wins (3/3 plans) — completed 2026-03-16
-- [x] Phase 2: Trending Inline Actions (3/3 plans) — completed 2026-03-16
-- [x] Phase 3: Embedded GitHub Views (3/3 plans) — completed 2026-03-16
-- [x] Phase 4: Polish and Viewer Completion (3/3 plans) — completed 2026-03-16
-- [x] Phase 5: Update Trending Repos and AI Scout (4/4 plans) — completed 2026-03-16
-- [x] Phase 6: Repo Shopping Cart (6/6 plans) — completed 2026-03-17
+- [x] Phase 1: Cleanup and Quick Wins (3/3 plans) -- completed 2026-03-16
+- [x] Phase 2: Trending Inline Actions (3/3 plans) -- completed 2026-03-16
+- [x] Phase 3: Embedded GitHub Views (3/3 plans) -- completed 2026-03-16
+- [x] Phase 4: Polish and Viewer Completion (3/3 plans) -- completed 2026-03-16
+- [x] Phase 5: Update Trending Repos and AI Scout (4/4 plans) -- completed 2026-03-16
+- [x] Phase 6: Repo Shopping Cart (6/6 plans) -- completed 2026-03-17
 
 Full details: `.planning/milestones/v1.0-ROADMAP.md`
 
 </details>
 
+### v1.1 UI Consistency (In Progress)
+
+**Milestone Goal:** Unify the repo viewing experience across all pages, add an in-app syntax-highlighted file viewer, fix pre-existing build errors, and standardize card styling.
+
+- [ ] **Phase 7: Infrastructure Fixes** - Resolve build errors, harden Shiki singleton, propagate defaultBranch, apply synthwave-84 theme
+- [ ] **Phase 8: In-Pane File Viewer** - Replace window.open() with in-pane syntax-highlighted file content display
+- [ ] **Phase 9: Viewer Consistency and Card Styling** - Ensure slide-in pane everywhere, remove dead code, unify card tokens
+
+## Phase Details
+
+### Phase 7: Infrastructure Fixes
+**Goal**: Build errors are resolved, Shiki singleton survives hot reloads, and default branch is correctly propagated to the file tree
+**Depends on**: Phase 6 (v1.0 complete)
+**Requirements**: INFRA-01, INFRA-02, INFRA-03, INFRA-04
+**Success Criteria** (what must be TRUE):
+  1. `npm run build` completes with zero type errors (StatsBarProps mismatch and prisma/adapter-libsql resolved)
+  2. Shiki highlighter uses `globalThis` pattern and does not accumulate instances across hot reloads in dev mode
+  3. FileTreeBrowser receives `defaultBranch` from its parent pane -- repos with `master` or `develop` as default branch render correctly in the code tab
+  4. Synthwave-84 theme with cyberpunk background color replacement is configured in `shiki.ts`
+**Plans**: TBD
+
+Plans:
+- [ ] 07-01: TBD
+- [ ] 07-02: TBD
+
+### Phase 8: In-Pane File Viewer
+**Goal**: Clicking a file in the code browser displays syntax-highlighted content inside the pane instead of opening GitHub
+**Depends on**: Phase 7 (Shiki singleton, defaultBranch, theme ready)
+**Requirements**: FILE-01, FILE-02, FILE-03, FILE-04, FILE-05, VIEW-11
+**Success Criteria** (what must be TRUE):
+  1. Clicking a file in FileTreeBrowser on any page renders syntax-highlighted content with line numbers inside the pane -- no browser navigation occurs
+  2. File viewer uses synthwave-84 theme with cyberpunk background colors matching the app palette
+  3. A breadcrumb bar above the file content shows the file path and allows navigating back to the directory tree
+  4. Binary files show a type indicator and download link; image files render an inline preview
+  5. Files exceeding 2000 lines display a truncation notice with a "View on GitHub" link
+**Plans**: TBD
+
+Plans:
+- [ ] 08-01: TBD
+- [ ] 08-02: TBD
+- [ ] 08-03: TBD
+
+### Phase 9: Viewer Consistency and Card Styling
+**Goal**: Every repo card on every page opens the slide-in viewer pane, dead viewer code is removed, and card styling uses shared visual tokens
+**Depends on**: Phase 8 (file viewer functional)
+**Requirements**: VIEW-10, VIEW-12, CARD-01
+**Success Criteria** (what must be TRUE):
+  1. Clicking any repo card on dashboard, trending, projects, scout, and all-repos pages opens the slide-in GitHubViewerPane -- no full-page viewer routes used for card clicks
+  2. RepoViewerPane component is deleted from the codebase with zero remaining imports
+  3. Repo cards across dashboard, trending, projects, and scout share consistent color tokens, spacing, and border styling
+**Plans**: TBD
+
+Plans:
+- [ ] 09-01: TBD
+- [ ] 09-02: TBD
+
 ## Progress
+
+**Execution Order:** 7 -> 8 -> 9
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -30,18 +89,6 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`
 | 4. Polish and Viewer Completion | v1.0 | 3/3 | Complete | 2026-03-16 |
 | 5. Update Trending Repos and AI Scout | v1.0 | 4/4 | Complete | 2026-03-16 |
 | 6. Repo Shopping Cart | v1.0 | 6/6 | Complete | 2026-03-17 |
-| **Total** | | **22/22** | **COMPLETE** | |
-
-## Post-v1.0 Work (Outside Planning System)
-
-### AI Provider Integration (2026-03-21)
-- 6 provider backends: Claude CLI, Codex CLI, Gemini CLI, GitHub Copilot, Anthropic API, OpenAI-compatible
-- 5 AI features: PR Summary, Code Review, Issue Triage, CI Failure Analysis, Semantic Search
-- AI settings page, usage tracking, embeddings-based semantic search
-
-### GitHub Frontend Proxy (2026-03-21, Superpowers)
-- Phase 1: PR workflow components (timeline, review display)
-- Phase 2: Notification system (bell, dropdown, priority classification)
-- Phase 3a: Code editing (Monaco editor, branch selector, commit dialog)
-- Phase 3b: Code editing completion (file create/delete, diff view, Ctrl+S, unsaved warning)
-- Phase 4: User/Social and Security features (design spec ready, not yet implemented)
+| 7. Infrastructure Fixes | v1.1 | 0/TBD | Not started | - |
+| 8. In-Pane File Viewer | v1.1 | 0/TBD | Not started | - |
+| 9. Viewer Consistency and Card Styling | v1.1 | 0/TBD | Not started | - |

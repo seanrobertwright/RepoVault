@@ -51,10 +51,10 @@ Deferred to future release. Tracked but not in current roadmap.
 
 | Feature | Reason |
 |---------|--------|
-| Monaco editor in file viewer | Read-only view only — Monaco adds 2MB bundle to all pages |
+| Monaco editor in file viewer | Read-only view only -- Monaco adds 2MB bundle to all pages |
 | Full-page repo viewer route | Slide-in pane is the unified pattern per user decision |
 | In-pane file editing | Editing stays on the /blob/ route with Monaco; pane is read-only |
-| Card component merge | Cards have different contexts (drag handles in projects, action buttons in trending) — share tokens, not components |
+| Card component merge | Cards have different contexts (drag handles in projects, action buttons in trending) -- share tokens, not components |
 
 ## Traceability
 
@@ -62,25 +62,25 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| VIEW-10 | — | Pending |
-| VIEW-11 | — | Pending |
-| VIEW-12 | — | Pending |
-| FILE-01 | — | Pending |
-| FILE-02 | — | Pending |
-| FILE-03 | — | Pending |
-| FILE-04 | — | Pending |
-| FILE-05 | — | Pending |
-| INFRA-01 | — | Pending |
-| INFRA-02 | — | Pending |
-| INFRA-03 | — | Pending |
-| INFRA-04 | — | Pending |
-| CARD-01 | — | Pending |
+| VIEW-10 | Phase 9 | Pending |
+| VIEW-11 | Phase 8 | Pending |
+| VIEW-12 | Phase 9 | Pending |
+| FILE-01 | Phase 8 | Pending |
+| FILE-02 | Phase 8 | Pending |
+| FILE-03 | Phase 8 | Pending |
+| FILE-04 | Phase 8 | Pending |
+| FILE-05 | Phase 8 | Pending |
+| INFRA-01 | Phase 7 | Pending |
+| INFRA-02 | Phase 7 | Pending |
+| INFRA-03 | Phase 7 | Pending |
+| INFRA-04 | Phase 7 | Pending |
+| CARD-01 | Phase 9 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 13 total
-- Mapped to phases: 0
-- Unmapped: 13
+- Mapped to phases: 13
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-22*
-*Last updated: 2026-03-22 after initial definition*
+*Last updated: 2026-03-22 after roadmap creation*
