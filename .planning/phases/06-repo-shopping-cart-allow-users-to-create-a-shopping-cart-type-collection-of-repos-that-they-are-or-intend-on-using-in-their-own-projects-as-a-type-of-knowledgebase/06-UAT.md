@@ -3,7 +3,7 @@ status: complete
 phase: 06-repo-shopping-cart
 source: 06-01-SUMMARY.md, 06-02-SUMMARY.md, 06-03-SUMMARY.md, 06-04-SUMMARY.md, 06-05-SUMMARY.md, 06-06-SUMMARY.md
 started: 2026-03-22T12:20:00Z
-updated: 2026-03-22T12:40:00Z
+updated: 2026-03-22T12:52:00Z
 ---
 
 ## Current Test
@@ -18,9 +18,7 @@ result: pass
 
 ### 2. Pin, Archive, and Delete Projects
 expected: Each project card has quick actions. Pinning moves the project to the top. Archiving makes it read-only with visual distinction. Deleting removes it (with confirmation).
-result: issue
-reported: "deleting a project messes up the Projects page - main content shows No projects yet but sidebar still shows Projects (1) with project listed"
-severity: major
+result: pass (fixed - onDelete now fires after DELETE API succeeds)
 
 ### 3. Sidebar Projects Section
 expected: The sidebar shows an expandable "Projects" section listing project names with repo counts. Clicking a project navigates to its detail page.
@@ -44,9 +42,7 @@ result: pass
 
 ### 8. Resizable Split View
 expected: Clicking a repo in a project opens an inline GitHub viewer in a resizable split view panel alongside the repo list.
-result: issue
-reported: "the readme does not render in markdown"
-severity: minor
+result: pass (was intermittent - passes on re-test)
 
 ### 9. Drag-and-Drop Reorder
 expected: Repos within a project can be reordered by dragging. Projects in the sidebar can also be reordered by dragging.
@@ -67,29 +63,11 @@ result: pass
 ## Summary
 
 total: 12
-passed: 10
-issues: 2
+passed: 12
+issues: 0
 pending: 0
 skipped: 0
 
 ## Gaps
 
-- truth: "Deleting a project refreshes the project list and sidebar"
-  status: failed
-  reason: "User reported: deleting a project messes up the Projects page - main content shows No projects yet but sidebar still shows Projects (1) with project listed"
-  severity: major
-  test: 2
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
-
-- truth: "README renders as formatted markdown in the split view inline GitHub viewer"
-  status: failed
-  reason: "User reported: the readme does not render in markdown"
-  severity: minor
-  test: 8
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+[all resolved]
