@@ -14,9 +14,11 @@ import {
   ArrowLeft,
   Loader2,
   ExternalLink,
+  FilePlus,
 } from "lucide-react";
 
 import { BranchSelector } from "@/components/editor/branch-selector";
+import { CreateFileDialog } from "@/components/editor/create-file-dialog";
 
 interface FileItem {
   name: string;
@@ -87,6 +89,7 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
   // Track expanded directories for inline expansion
   const [expandedDirs, setExpandedDirs] = useState<Record<string, FileItem[]>>({});
   const [loadingDirs, setLoadingDirs] = useState<Set<string>>(new Set());
+  const [showCreateFile, setShowCreateFile] = useState(false);
 
   const fetchContents = useCallback(
     async (path: string) => {
@@ -188,13 +191,15 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
 
   return (
     <div className="p-6">
-      <div className="px-4 py-2 border-b border-[#2a2a3a]">
-        <BranchSelector
-          owner={owner}
-          repo={name}
-          currentBranch="main"
-          viewType="tree"
-        />
+      <div className="px-4 py-2 border-b border-[#2a2a3a] flex items-center justify-between">
+        <BranchSelector owner={owner} repo={name} currentBranch="main" viewType="tree" />
+        <button
+          onClick={() => setShowCreateFile(true)}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-[#39ff14] border border-[#39ff14]/30 rounded-md hover:bg-[#39ff14]/10"
+        >
+          <FilePlus className="w-3 h-3" />
+          New file
+        </button>
       </div>
       <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
         {/* Breadcrumb header */}
@@ -277,6 +282,15 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
           </div>
         )}
       </div>
+      {showCreateFile && (
+        <CreateFileDialog
+          owner={owner}
+          repo={name}
+          branch="main"
+          currentPath={currentPath}
+          onClose={() => setShowCreateFile(false)}
+        />
+      )}
     </div>
   );
 }
