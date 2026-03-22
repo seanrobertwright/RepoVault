@@ -85,6 +85,11 @@ export function TrendingActionButtons({
             ? "Failed to unstar repository. Please try again."
             : "Failed to star repository. Please try again.",
         });
+      } else {
+        showToast({
+          type: "success",
+          message: wasStarred ? "Repository unstarred." : "Repository starred.",
+        });
       }
     } catch {
       // Revert on network error
