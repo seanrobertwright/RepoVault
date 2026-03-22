@@ -89,8 +89,10 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
     e.stopPropagation();
     setMenuOpen(false);
     if (!confirm(`Delete project "${project.name}"? This cannot be undone.`)) return;
-    onDelete(project.id);
-    await fetch(`/api/projects/${project.id}`, { method: "DELETE" });
+    const res = await fetch(`/api/projects/${project.id}`, { method: "DELETE" });
+    if (res.ok) {
+      onDelete(project.id);
+    }
   };
 
   const previewText =
