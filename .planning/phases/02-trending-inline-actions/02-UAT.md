@@ -3,7 +3,7 @@ status: complete
 phase: 02-trending-inline-actions
 source: 02-01-SUMMARY.md, 02-02-SUMMARY.md, 02-03-SUMMARY.md
 started: 2026-03-22T11:45:00Z
-updated: 2026-03-22T11:52:00Z
+updated: 2026-03-22T11:58:00Z
 ---
 
 ## Current Test
@@ -30,42 +30,20 @@ result: pass
 
 ### 5. Add to Compare from Trending
 expected: Clicking a "Compare" button on a trending card navigates to the comparison page with the repo pre-added, even if it's not in your vault. The repo appears in the comparison alongside your saved repos.
-result: issue
-reported: "pass but with console error: duplicate key github:lcoutodemos/clui-cc in repo-selector.tsx - repo appears twice in selector list"
-severity: minor
+result: pass (fixed - guarded setAllRepos against duplicate insertion)
 
 ### 6. Toast Notifications
 expected: Toast notifications appear for actions like starring, forking, and errors. They auto-dismiss after a few seconds and stack when multiple appear.
-result: issue
-reported: "no toast when starring a trending repo"
-severity: minor
+result: pass (fixed - added success toast for star/unstar actions)
 
 ## Summary
 
 total: 6
-passed: 4
-issues: 2
+passed: 6
+issues: 0
 pending: 0
 skipped: 0
 
 ## Gaps
 
-- truth: "Compare page repo selector has unique keys for all repos"
-  status: failed
-  reason: "User reported: duplicate key github:lcoutodemos/clui-cc in repo-selector.tsx - repo appears twice in selector list"
-  severity: minor
-  test: 5
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
-
-- truth: "Toast notification appears when starring a trending repo"
-  status: failed
-  reason: "User reported: no toast when starring a trending repo"
-  severity: minor
-  test: 6
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+[all resolved]
