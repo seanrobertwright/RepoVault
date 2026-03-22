@@ -38,3 +38,34 @@ export const PUT = withGitHubSession(async (req, octokit) => {
     },
   });
 });
+
+export const DELETE = withGitHubSession(async (req, octokit) => {
+  const { owner, repo, path, sha, message, branch } = await req.json();
+
+  if (!owner || !repo || !path || !sha || !message) {
+    return NextResponse.json(
+      { error: "owner, repo, path, sha, and message are required" },
+      { status: 400 }
+    );
+  }
+
+  const params: {
+    owner: string;
+    repo: string;
+    path: string;
+    message: string;
+    sha: string;
+    branch?: string;
+  } = { owner, repo, path, message, sha };
+
+  if (branch) params.branch = branch;
+
+  const { data } = await octokit.rest.repos.deleteFile(params);
+
+  return NextResponse.json({
+    commit: {
+      sha: data.commit.sha,
+      message: data.commit.message,
+    },
+  });
+});
