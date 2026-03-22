@@ -1,397 +1,522 @@
 # Architecture Research
 
-**Domain:** GitHub repository dashboard — embedded GitHub browsing, dashboard filters, trending actions
-**Researched:** 2026-03-15
-**Confidence:** HIGH (based on direct codebase inspection)
+**Domain:** In-app file viewer unified across viewer pane contexts
+**Researched:** 2026-03-22
+**Confidence:** HIGH — based on direct codebase inspection
+
+---
+
+## Current State Audit
+
+Before recommending changes, it is essential to understand what already exists, because this codebase has two partially overlapping viewer systems.
+
+### Two Viewer Systems Today
+
+**System A: (viewer) route group** — Full-page viewer at `/(viewer)/[owner]/[repo]/...`
+
+Lives in `src/app/(viewer)/`. Has its own layout with tab nav (Overview, Code, Issues, PRs, Actions). Uses:
+- `src/components/viewer/file-tree.tsx` — virtualised flat tree, navigates via `<Link>` to in-app blob routes
+- `src/components/viewer/file-tree-item.tsx` — each item is a `<Link href="/{owner}/{repo}/blob/{branch}/{path}">`
+- `src/app/(viewer)/[owner]/[repo]/blob/[[...path]]/page.tsx` — SSR page: fetches file content, runs Shiki, renders `BlobContent`
+- `src/components/viewer/blob-content.tsx` — full edit/diff/commit UI backed by Monaco + Shiki
+- `src/components/viewer/file-header.tsx`, `breadcrumbs.tsx`, `code-view.tsx` — supporting atoms
+
+This system already has in-app file viewing that works correctly. File clicks navigate to in-app routes, not GitHub.
+
+**System B: GitHubViewerPane overlay** — Slide-in pane used on dashboard pages
+
+Lives in `src/components/github-viewer/`. Used by dashboard, all-repos, collections, trending pages. Contains:
+- `GitHubViewerPane.tsx` — 7-tab slide-in overlay (README, Code, Issues, PRs, Commits, Management, About)
+- `FileTreeBrowser.tsx` — tree browser used inside the pane; **file clicks currently open GitHub** (`window.open`)
+- `ReadmeViewer.tsx`, `IssuesTab.tsx`, `PullRequestsTab.tsx`, `CommitsTab.tsx`, `ManagementTab.tsx`
+
+**System C: InlineGitHubViewer** — Split-panel viewer for Projects page
+
+Lives in `src/components/projects/inline-github-viewer.tsx`. Uses the same tab set as `GitHubViewerPane` (6 tabs, no About). Uses `FileTreeBrowser` for the Code tab — same GitHub-open problem.
+
+**System D: RepoViewerPane** — Legacy slide-in pane
+
+Lives in `src/components/repos/repo-viewer-pane.tsx`. Only 2 tabs (Code, README). Uses a simpler `src/components/repos/file-tree.tsx` (not the github-viewer one). This appears to be the older version that `GitHubViewerPane` replaced. No dashboard page currently imports it — likely dead code.
+
+### The Core Problem
+
+`FileTreeBrowser.tsx`, `FileRow.handleClick` (line ~326):
+```typescript
+const handleClick = () => {
+  if (isDir) {
+    onToggleDir(item.path);
+  } else {
+    // Open file on GitHub
+    window.open(
+      `https://github.com/${owner}/${repoName}/blob/HEAD/${item.path}`,
+      "_blank"
+    );
+  }
+};
+```
+
+This is the only place that needs to change for file viewing in Systems B and C. Everything else — the API routes, the Shiki utility, the CodeView component — already exists.
+
+### API Landscape
+
+| Endpoint | Method | Shape | Current usage |
+|----------|--------|-------|---------------|
+| `/api/repos/[id]/contents?path=` | GET | `{ type: "directory", items }` or raw GitHub file obj | FileTreeBrowser directory listing |
+| `/api/github/blob?owner=&repo=&path=&ref=` | GET | `{ type, name, path, size, sha, content (utf-8), downloadUrl, htmlUrl }` | Not yet used in pane context |
+| `/api/github/content?owner=&repo=&path=&ref=` | GET | Raw GitHub API response (base64) | Tree page README loader |
+| `/api/github/repos/contents` | PUT/DELETE | Commit result | BlobContent editor write operations |
+
+The blob viewer page (`/blob/[[...path]]`) does its own SSR fetch via Octokit directly (not through an API route), and runs Shiki server-side. This SSR path is not reusable inside a client-side pane — it requires a page navigation.
+
+---
 
 ## Standard Architecture
 
 ### System Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                        Browser (Client Layer)                           │
-├───────────────┬──────────────────┬──────────────────┬───────────────────┤
-│  Dashboard    │  GitHubViewer    │  Trending        │  Compare          │
-│  Client       │  Pane (slide-in  │  Client          │  Client           │
-│  (filter +    │  panel, tabs:    │  (AI recs +      │  (side-by-side    │
-│  repo grid)   │  readme/code/    │  star/fork       │  metrics, charts) │
-│               │  about/issues/   │  actions)        │                   │
-│               │  PRs/commits)    │                  │                   │
-└───────┬───────┴────────┬─────────┴────────┬─────────┴──────────┬────────┘
-        │                │                  │                    │
-        ▼                ▼                  ▼                    ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    Next.js API Routes  (src/app/api/)                   │
-├──────────────────┬────────────────────────────────────────────────────  │
-│  /api/repos/     │  /api/repos/[id]/                                    │
-│  route.ts        │  ├── github-info/route.ts  (repo metadata proxy)     │
-│  (list, create)  │  ├── readme/route.ts       (README proxy)            │
-│                  │  ├── contents/route.ts     (file tree proxy)         │
-│                  │  ├── star/route.ts         (star/unstar action)      │
-│                  │  ├── fork/route.ts         (fork action)             │
-│                  │  ├── notes/route.ts        (local notes CRUD)        │
-│                  │  ├── tags/route.ts         (tag assoc.)              │
-│                  │  ├── releases/route.ts     (release data)            │
-│                  │  │                                                   │
-│                  │  [NEW] issues/route.ts     (issues list proxy)       │
-│                  │  [NEW] issues/[number]/    (issue detail proxy)      │
-│                  │  [NEW] pulls/route.ts      (PRs list proxy)          │
-│                  │  [NEW] pulls/[number]/     (PR detail proxy)         │
-│                  │  [NEW] commits/route.ts    (commit history proxy)    │
-│                  │  [NEW] commits/[sha]/      (commit diff proxy)       │
-│                  │  [NEW] branches/route.ts   (branches list proxy)     │
-├──────────────────┴────────────────────────────────────────────────────  │
-│  /api/trending/route.ts   (AI recs via GitHub trending + Claude)        │
-│  /api/compare/route.ts    (comparison data)                             │
-└─────────────────────┬───────────────────────────────────────────────────┘
-                      │
-                      ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                       Service Layer  (src/lib/)                         │
-├───────────────┬─────────────────┬────────────────────┬──────────────────┤
-│  auth.ts      │  github.ts      │  prisma.ts         │  scout-ai.ts     │
-│  (NextAuth    │  (GitHub API    │  (Prisma client    │  (Claude API     │
-│  session +    │  fetch helpers, │  singleton +       │  for AI Scout    │
-│  token from   │  normalizers,   │  LibSQL adapter)   │  chat)           │
-│  OAuth)       │  rate limit     │                    │                  │
-│               │  handling)      │                    │                  │
-└───────────────┴────────┬────────┴────────────────────┴──────────────────┘
-                         │
-                         ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│                       Data Layer                                         │
-├──────────────────────────────────┬───────────────────────────────────────┤
-│  SQLite (local file)             │  GitHub REST API v3                   │
-│  via Prisma + LibSQL adapter     │  api.github.com                       │
-│  ─ User, Account, Session        │  ─ Authenticated with OAuth token     │
-│  ─ Repo (cached metadata)        │  ─ Rate limit: 5000 req/hr            │
-│  ─ Tag, RepoTag                  │  ─ All GitHub content is live (no     │
-│  ─ Collection, RepoCollection    │    caching in DB, direct proxy)       │
-│  ─ Comparison                    │                                       │
-│  ─ ChatSession, ChatMessage      │                                       │
-└──────────────────────────────────┴───────────────────────────────────────┘
+Dashboard Pages (6 contexts that use GitHubViewerPane or InlineGitHubViewer)
+  ├── Dashboard       (dashboard-client.tsx)
+  ├── All Repos       (all-repos-client.tsx)
+  ├── Collections     (collection-detail-client.tsx)
+  ├── Trending        (trending-client.tsx)
+  ├── Projects detail (project-detail-client.tsx)  [uses InlineGitHubViewer, not pane]
+  └── Search          (search-client.tsx)           [no viewer today]
+         |
+         v
+  GitHubViewerPane  (slide-in overlay, 7 tabs)
+  InlineGitHubViewer (split panel, 6 tabs)
+         |
+         | Code tab
+         v
+  FileTreeBrowser
+         |
+         | file click
+         | [CURRENTLY: window.open to GitHub]
+         | [TARGET: call onFileSelect callback]
+         v
+  FileContentPanel (NEW — rendered inline in Code tab)
+         |
+         v
+  useFileContent hook (NEW)
+         |
+         v
+  /api/github/blob?owner=&repo=&path=&ref=   (already exists)
+         |
+         v
+  getHighlighter() singleton from src/lib/shiki.ts (already exists)
+         |
+         v
+  CodeView component from src/components/viewer/code-view.tsx (already exists)
+
+
+(viewer) Route Group -- separate full-page system, already complete, no change
+  /{owner}/{repo}/tree/{branch}/{path}
+         |
+         | FileTreeItem <Link>
+         v
+  /{owner}/{repo}/blob/{branch}/{path}  (SSR Shiki, BlobContent editor)
 ```
 
 ### Component Responsibilities
 
-| Component | Responsibility | Location |
-|-----------|----------------|----------|
-| `DashboardClient` | Repo grid, search, active filters, opens GitHubViewerPane | `(dashboard)/dashboard-client.tsx` |
-| `FilterChips` | Renders active filter pills with remove buttons | `components/dashboard/filter-chips.tsx` |
-| `FilterBar` (new) | Starred/forked toggles + language dropdown | `components/dashboard/filter-bar.tsx` (new) |
-| `RepoGrid` | Renders repo cards in grid layout | `components/dashboard/repo-grid.tsx` |
-| `GitHubViewerPane` | Slide-in panel with tabs: README, Code, About, Issues, PRs, Commits | `components/github-viewer/GitHubViewerPane.tsx` |
-| `FileTreeBrowser` | Navigate directories, render file tree | `components/github-viewer/FileTreeBrowser.tsx` |
-| `ReadmeViewer` | Fetch and render README markdown | `components/github-viewer/ReadmeViewer.tsx` |
-| `IssuesBrowser` (new) | List issues with filters, open issue detail | `components/github-viewer/IssuesBrowser.tsx` |
-| `PullRequestsBrowser` (new) | List PRs with state filter, open PR detail | `components/github-viewer/PullRequestsBrowser.tsx` |
-| `CommitHistory` (new) | Paginated commit log with SHA, message, author | `components/github-viewer/CommitHistory.tsx` |
-| `CommitDiff` (new) | Show unified diff for a single commit | `components/github-viewer/CommitDiff.tsx` |
-| `TrendingClient` | AI-powered rec list, star/fork action buttons | `(dashboard)/trending/trending-client.tsx` |
-| `Sidebar` | Navigation — remove Terminal entry | `components/layout/sidebar.tsx` |
+| Component | Responsibility | Status |
+|-----------|----------------|--------|
+| `GitHubViewerPane` | Slide-in overlay; owns 7 tabs and selectedFile state | Exists, modify |
+| `InlineGitHubViewer` | Split-panel viewer for Projects; owns 6 tabs and selectedFile state | Exists, modify |
+| `FileTreeBrowser` | Directory tree browser; expands dirs inline; reports file selection | Exists, modify |
+| `FileContentPanel` | Renders file content inside any pane; back nav | New |
+| `useFileContent` | Fetches blob via `/api/github/blob`, decodes base64, runs client Shiki | New |
+| `BlobContent` | Full edit/diff/commit UI (Monaco); owns viewer route blob page | Exists, no change |
+| Blob page SSR | SSR Shiki; serves `/{owner}/{repo}/blob/...` route | Exists, no change |
+| `CodeView` | Renders pre-highlighted HTML with line numbers | Exists, reuse in FileContentPanel |
+| `getHighlighter()` | Shiki singleton from `src/lib/shiki.ts` | Exists, reuse |
+| `/api/github/blob` | GET file content by owner/repo/path/ref | Exists, use |
+
+---
 
 ## Recommended Project Structure
 
-The existing structure is sound. Additions follow the same conventions:
+The change is additive. No restructuring of existing folders is needed.
 
 ```
 src/
-├── app/
-│   ├── (dashboard)/
-│   │   ├── page.tsx                  # Dashboard — server component, passes repos to DashboardClient
-│   │   ├── dashboard-client.tsx      # Client — search, filters, viewer pane state
-│   │   ├── trending/
-│   │   │   ├── page.tsx
-│   │   │   └── trending-client.tsx   # Add star/fork buttons here
-│   │   ├── compare/
-│   │   │   ├── page.tsx
-│   │   │   └── compare-client.tsx
-│   │   ├── terminal/                 # REMOVE entire directory
-│   │   └── ...
-│   └── api/
-│       └── repos/
-│           └── [id]/
-│               ├── github-info/      # existing
-│               ├── readme/           # existing
-│               ├── contents/         # existing
-│               ├── star/             # existing
-│               ├── fork/             # existing
-│               ├── issues/           # NEW — list issues
-│               │   └── route.ts
-│               ├── issues/[number]/  # NEW — issue detail (link-out for comments/creation)
-│               │   └── route.ts
-│               ├── pulls/            # NEW — list pull requests
-│               │   └── route.ts
-│               ├── pulls/[number]/   # NEW — PR detail
-│               │   └── route.ts
-│               ├── commits/          # NEW — commit history (paginated)
-│               │   └── route.ts
-│               ├── commits/[sha]/    # NEW — single commit diff
-│               │   └── route.ts
-│               └── branches/         # NEW — list branches (for CommitHistory branch picker)
-│                   └── route.ts
-└── components/
-    ├── dashboard/
-    │   ├── filter-bar.tsx            # NEW — starred/forked toggles + language picker
-    │   ├── filter-chips.tsx          # existing — active filter pills
-    │   ├── repo-card.tsx             # existing
-    │   └── ...
-    └── github-viewer/
-        ├── GitHubViewerPane.tsx      # existing — add Issues, PRs, Commits tabs
-        ├── FileTreeBrowser.tsx       # existing
-        ├── ReadmeViewer.tsx          # existing
-        ├── IssuesBrowser.tsx         # NEW
-        ├── PullRequestsBrowser.tsx   # NEW
-        ├── CommitHistory.tsx         # NEW
-        └── CommitDiff.tsx            # NEW
+├── components/
+│   ├── github-viewer/
+│   │   ├── GitHubViewerPane.tsx       (modify — add selectedFile state, wire onFileSelect)
+│   │   ├── FileTreeBrowser.tsx        (modify — add onFileSelect prop, remove window.open)
+│   │   ├── FileContentPanel.tsx       (NEW — in-pane file content renderer)
+│   │   ├── ReadmeViewer.tsx           (no change)
+│   │   ├── IssuesTab.tsx              (no change)
+│   │   ├── PullRequestsTab.tsx        (no change)
+│   │   ├── CommitsTab.tsx             (no change)
+│   │   └── ManagementTab.tsx          (no change)
+│   └── projects/
+│       └── inline-github-viewer.tsx   (modify — same selectedFile pattern)
+└── hooks/
+    └── use-file-content.ts            (NEW — fetches and prepares file for display)
 ```
 
 ### Structure Rationale
 
-- **`components/github-viewer/`:** All embedded GitHub viewing lives here. Each tab in `GitHubViewerPane` maps to one component in this directory. Keeps concerns isolated and makes adding/removing tabs trivial.
-- **`app/api/repos/[id]/`:** All GitHub content access is proxied through the local API — never called directly from the browser. This keeps the OAuth token server-side and allows rate limit handling and logging in one place.
-- **Trending star/fork:** The star/fork actions on trending repos do NOT go through `/api/repos/[id]/star` (which requires a Prisma repo record). They need a separate route like `/api/github/star` or a query-param version. This is the one deviation from the existing pattern.
+- **`FileContentPanel` in `github-viewer/`**: Keeps all pane-context viewer components co-located. This panel is distinct from `BlobContent` because it does not own branch-selector navigation or the full commit workflow header — those belong to the full-page context.
+- **`use-file-content` hook**: Abstracts fetch + decode + highlight so both `GitHubViewerPane` and `InlineGitHubViewer` get identical behaviour without duplicating API call logic.
+- **No change to `(viewer)` route group**: The full-page viewer is already correct. The problem is confined to the slide-in and split-panel overlay contexts.
+
+---
 
 ## Architectural Patterns
 
-### Pattern 1: GitHub API Proxy (existing, extend this)
+### Pattern 1: Callback prop threading (onFileSelect)
 
-**What:** Every GitHub API call is mediated by a Next.js API route. The browser never talks to `api.github.com` directly. The server route reads the OAuth token from the session (via NextAuth), makes the upstream call, and returns normalized data.
+**What:** `FileTreeBrowser` receives an `onFileSelect?: (path: string, sha: string) => void` prop. When defined, a file row click calls it instead of `window.open`. When undefined, fall back to the in-app blob route via `useRouter`.
 
-**When to use:** All GitHub content — issues, PRs, commits, branches, diffs. Never bypass this for new features.
+**When to use:** Any time the tree browser is embedded inside a parent that controls the viewport. The parent decides what happens on file selection; the tree only reports it.
 
-**Trade-offs:** Extra network hop, but keeps tokens server-side, centralizes error handling, and allows future caching without client changes.
+**Trade-offs:** Slightly more prop-passing, but maintains single-responsibility. The tree does not know about rendering; the content panel does not know about directory traversal.
 
-**Example pattern (for new issues route):**
+**Example:**
 ```typescript
-// src/app/api/repos/[id]/issues/route.ts
-export async function GET(request: NextRequest, { params }) {
-  const session = await auth() as SessionWithToken;
-  if (!session?.accessToken) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+// FileTreeBrowser.tsx — modified FileRow.handleClick
+const handleClick = () => {
+  if (isDir) {
+    onToggleDir(item.path);
+  } else if (onFileSelect) {
+    onFileSelect(item.path, item.sha ?? "");
+  } else {
+    // Fallback: navigate to (viewer) route group
+    router.push(`/${owner}/${repoName}/blob/HEAD/${item.path}`);
+  }
+};
+```
 
-  const { id } = await params;
-  const repo = await prisma.repo.findUnique({ where: { id } });
+Note: `FileItem` type in `FileTreeBrowser` does not currently include `sha`. The API response from `/api/repos/[id]/contents` does not return `sha` in the directory listing shape either. The simplest fix is to pass only `path` from `onFileSelect` and look up `sha` inside `FileContentPanel` when the blob is fetched (the blob API response includes it). The `sha` is needed for edit operations, not for read-only viewing.
 
-  const state = request.nextUrl.searchParams.get("state") || "open";
-  const page  = request.nextUrl.searchParams.get("page")  || "1";
+### Pattern 2: Panel-level file content state (not global store)
 
-  const res = await fetch(
-    `https://api.github.com/repos/${repo.owner}/${repo.name}/issues?state=${state}&page=${page}&per_page=30`,
-    { headers: { Authorization: `Bearer ${session.accessToken}`, ... } }
-  );
-  const data = await res.json();
-  return NextResponse.json(data);
+**What:** `GitHubViewerPane` and `InlineGitHubViewer` each hold `selectedFile: { path: string } | null` in local `useState`. When non-null, the Code tab renders `FileContentPanel` instead of `FileTreeBrowser`. The back button sets `selectedFile` to null.
+
+**When to use:** File selection is ephemeral — it exists only while a pane is open. There is no reason to persist it across sessions or share it globally.
+
+**Trade-offs:** Each pane independently tracks its own selection. This is correct; they are independent overlay instances. Lifting this to Zustand would cause stale file selections to persist when the pane is closed and reopened for a different repo.
+
+**Example:**
+```typescript
+// Inside GitHubViewerPane.tsx
+const [selectedFile, setSelectedFile] = useState<{ path: string } | null>(null);
+
+// Reset when the repo changes
+useEffect(() => {
+  setSelectedFile(null);
+}, [repo.id]);
+
+// Code tab render:
+activeTab === "code" ? (
+  selectedFile ? (
+    <FileContentPanel
+      owner={repo.owner}
+      name={repo.name}
+      branch={githubInfo?.defaultBranch ?? "main"}
+      filePath={selectedFile.path}
+      onBack={() => setSelectedFile(null)}
+    />
+  ) : (
+    <FileTreeBrowser
+      repoId={repo.id}
+      owner={repo.owner}
+      name={repo.name}
+      onFileSelect={(path) => setSelectedFile({ path })}
+    />
+  )
+) : null
+```
+
+### Pattern 3: Client-side Shiki highlight in FileContentPanel
+
+**What:** `FileContentPanel` fetches file content via `useFileContent` hook, then runs Shiki client-side using the singleton `getHighlighter()` from `src/lib/shiki.ts`. The blob page does this server-side; inside a `"use client"` pane component there is no SSR boundary, so client-side highlight is the correct approach.
+
+**When to use:** Any time syntax highlighting is needed inside a client component without triggering a page navigation.
+
+**Trade-offs:** First highlight in a session incurs a ~200–400ms WASM initialization. Subsequent highlights use the cached singleton and are fast. The pane already has loading states, so this latency is not user-visible as a regression.
+
+An alternative is a server-side route (`/api/github/blob/highlighted`) that runs Shiki and returns pre-rendered HTML — this mirrors exactly what `blob/[[...path]]/page.tsx` does, and the logic could be extracted to a shared utility. This would eliminate client-side WASM load entirely. Either approach works; client-side Shiki is simpler for the first pass.
+
+**Example (`useFileContent` sketch):**
+```typescript
+// src/hooks/use-file-content.ts
+export function useFileContent(owner: string, repo: string, path: string, ref: string) {
+  const [state, setState] = useState<{
+    content: string | null;
+    highlightedHtml: string | null;
+    language: string;
+    size: number;
+    loading: boolean;
+    error: string | null;
+  }>({ content: null, highlightedHtml: null, language: "plaintext", size: 0, loading: true, error: null });
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setState(s => ({ ...s, loading: true, error: null }));
+      try {
+        const res = await fetch(
+          `/api/github/blob?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}&ref=${encodeURIComponent(ref)}`
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.content) {
+          setState(s => ({ ...s, loading: false, content: null, error: "Binary file" }));
+          return;
+        }
+        const language = getLanguageFromPath(path);
+        const highlighter = await getHighlighter();
+        const html = highlighter.codeToHtml(data.content, { lang: language, theme: "github-dark" });
+        if (!cancelled) {
+          setState({ content: data.content, highlightedHtml: html, language, size: data.size, loading: false, error: null });
+        }
+      } catch (err: any) {
+        if (!cancelled) setState(s => ({ ...s, loading: false, error: err.message }));
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [owner, repo, path, ref]);
+
+  return state;
 }
 ```
 
-### Pattern 2: Server Component → Client Component handoff (existing, follow it)
-
-**What:** Page-level components are React Server Components. They fetch from Prisma directly (no API round-trip), then pass serializable data as props to `"use client"` components that own interactivity and state.
-
-**When to use:** Dashboard, repo detail, comparison pages. The server component does the auth check and DB query; the client component handles user interactions.
-
-**Trade-offs:** Optimal for initial load (data arrives with HTML), but client-only data (GitHub live content inside the viewer pane) still fetches from the client using `useEffect` + `/api/*` routes.
-
-**Example (existing pattern in dashboard):**
-```typescript
-// (dashboard)/page.tsx — Server Component
-const repos = await prisma.repo.findMany({ where: { userId } });
-return <DashboardClient initialRepos={repos} />;
-
-// dashboard-client.tsx — Client Component
-"use client";
-export function DashboardClient({ initialRepos }) {
-  const [filters, setFilters] = useState([]);
-  const filteredRepos = useMemo(() => applyFilters(initialRepos, filters), [initialRepos, filters]);
-  // ...
-}
-```
-
-### Pattern 3: Hybrid embedded view — custom UI + link-out (new, apply to viewer)
-
-**What:** Common read operations (list issues, view file, read commits) use the custom cyberpunk-themed UI. Write operations that are complex or rarely needed (create issue, merge PR, manage settings) open a direct `https://github.com/owner/name/...` link in a new tab.
-
-**When to use:** Any GitHub action added to the viewer pane. Default to link-out; only build custom UI when the read-only view provides clear value.
-
-**Trade-offs:** Reduces scope significantly. Users get the aesthetic experience for browsing; GitHub handles the write path with its full feature set.
-
-```typescript
-// IssuesBrowser.tsx — read UI is custom; "New Issue" links out
-<a href={`https://github.com/${owner}/${name}/issues/new`} target="_blank">
-  New Issue
-</a>
-```
-
-### Pattern 4: Client-side filter state (existing, extend for dashboard filters)
-
-**What:** Filter state lives in the client component (`DashboardClient`) as a `FilterChip[]` array. Filtering is applied in a `useMemo` over `initialRepos` (from server). No re-fetching — all filtering is in-memory.
-
-**When to use:** Starred/forked/language filters on the dashboard. Add filter types to the existing `FilterChip["type"]` union and extend the `useMemo` logic.
-
-**Trade-offs:** Works well for the expected scale (50-200 repos). For thousands of repos, would need server-side filtering, but that is out of scope for this local tool.
+---
 
 ## Data Flow
 
-### Embedded Viewer — Issues Tab (new)
+### File Click in GitHubViewerPane (target state)
 
 ```
-User clicks "Issues" tab in GitHubViewerPane
-    ↓
-IssuesBrowser mounts, calls useEffect
-    ↓
-fetch("/api/repos/{id}/issues?state=open&page=1")
-    ↓
-API route: reads session.accessToken from NextAuth
-    ↓
-Proxies → api.github.com/repos/{owner}/{name}/issues
-    ↓
-Returns issue list JSON
-    ↓
-IssuesBrowser renders paginated issue list
-    ↓
-User clicks issue → link-out to github.com/owner/name/issues/{number}
+User clicks file row in FileTreeBrowser
+    |
+    v
+FileTreeBrowser.FileRow.handleClick
+    → calls onFileSelect(item.path)
+    |
+    v
+GitHubViewerPane
+    → setSelectedFile({ path: item.path })
+    → re-render: Code tab now shows FileContentPanel
+    |
+    v
+FileContentPanel mounts, calls useFileContent(owner, name, branch, path)
+    |
+    v
+useFileContent: GET /api/github/blob?owner=&repo=&path=&ref=
+    |
+    v
+/api/github/blob route.ts (withGitHubSession wrapper)
+    → octokit.rest.repos.getContent({ owner, repo, path, ref })
+    → returns { type: "file", content (utf-8 decoded), sha, size, downloadUrl, htmlUrl }
+    |
+    v
+useFileContent: getLanguageFromPath(path) + getHighlighter().codeToHtml(...)
+    |
+    v
+FileContentPanel renders:
+    ← Back button (sets selectedFile to null, returns to tree)
+    ← File path breadcrumb
+    ← CodeView component (pre-highlighted HTML)
+    ← Optional: Edit button (opens Monaco, phase 2)
 ```
 
-### Dashboard Filter Flow (new FilterBar)
+### File Click in (viewer) Route Group (already correct, no change)
 
 ```
-User toggles "Starred" in FilterBar
-    ↓
-FilterBar calls onFilterChange({ type: "source", label: "starred" })
-    ↓
-DashboardClient adds FilterChip to filters[]
-    ↓
-useMemo recomputes filteredRepos (source === "star" check)
-    ↓
-RepoGrid re-renders with filtered list
-    ↓
-FilterChips shows active "source: starred" chip with remove button
+User clicks FileTreeItem
+    |
+    v
+<Link href="/{owner}/{repo}/blob/{branch}/{path}">
+    |
+    v
+blob/[[...path]]/page.tsx (Server Component, SSR)
+    → Direct Octokit call
+    → Shiki server-side
+    → BlobContent component (Monaco editor, diff, commit)
 ```
 
-### Trending Star/Fork Action Flow (new)
+### Key State Boundaries
 
 ```
-User clicks Star on trending repo card
-    ↓
-TrendingClient calls fetch("/api/github/star", { owner, name, starred: true })
-    ↓
-API route proxies PUT → api.github.com/user/starred/{owner}/{name}
-    ↓
-Returns { starred: true }
-    ↓
-TrendingClient updates local state → button shows filled star
+GitHubViewerPane owns:
+  activeTab: Tab                     (local useState)
+  selectedFile: { path } | null      (local useState, NEW)
+  githubInfo: GitHubInfo | null      (local useState)
+  rateLimitRemaining: number         (local useState)
+
+FileTreeBrowser owns:
+  currentPath: string                (local useState)
+  expandedDirs: Record               (local useState)
+  [no file content responsibility]
+
+FileContentPanel + useFileContent own:
+  content: string | null             (from hook)
+  highlightedHtml: string | null     (from hook)
+  loading: boolean                   (from hook)
+  error: string | null               (from hook)
+  editing: boolean                   (local useState, phase 2 only)
+
+viewer-store.ts (Zustand, persisted):
+  sidebarWidth, activeTab, showBlame (existing, do not add selectedFile here)
 ```
 
-Note: Trending repos are NOT in Prisma (they are discovered, not tracked). So the star/fork actions for trending repos need a new `/api/github/star` route that takes `{ owner, name }` in the body rather than a Prisma repo `id`. This is distinct from `/api/repos/[id]/star`.
+---
 
-### Key Data Flows
+## Integration Points by Page Context
 
-1. **GitHub live content (README, code, issues, PRs, commits):** Always fetched live from GitHub API via server-side proxy. Never cached in SQLite. Data is fresh on every panel open.
-2. **Repo metadata (stars count, forks count, language):** Stored in SQLite (`Repo` model), populated at import time. Stale by design — used for the dashboard grid. The viewer pane fetches fresh metadata via `/api/repos/[id]/github-info` when opened.
-3. **Dashboard filter state:** In-memory client state only. No persistence between sessions. Applied as a `useMemo` over the server-loaded repo list.
-4. **Auth token:** Flows from GitHub OAuth → NextAuth `Account.access_token` (SQLite) → server-side session → attached to GitHub API proxy calls. Never exposed to browser.
+### Pages that use GitHubViewerPane (no change to these files)
 
-## Scaling Considerations
+| Page | File | Change needed |
+|------|------|---------------|
+| Dashboard | `dashboard-client.tsx` | None — change propagates through GitHubViewerPane |
+| All Repos | `all-repos-client.tsx` | None |
+| Collection Detail | `collection-detail-client.tsx` | None |
+| Trending | `trending-client.tsx` | None |
 
-This is a local-only, single-user tool. Scaling is not a concern. The only resource constraint that matters is GitHub API rate limits.
+### Pages that use InlineGitHubViewer
 
-| Scale | Architecture Adjustments |
-|-------|--------------------------|
-| 50-200 repos (target) | In-memory filtering works. No changes needed. |
-| GitHub API rate limits | 5000 req/hr authenticated. Each viewer tab open makes 1-3 requests. For issues/PRs with pagination, each page = 1 request. Add `Cache-Control` headers on proxy routes to allow browser caching of GET responses. |
-| File content viewing | GitHub API limits file content to 1 MB via `/repos/{owner}/{name}/contents/{path}`. Binary files return no content. Handle gracefully in FileTreeBrowser. |
+| Page | File | Change needed |
+|------|------|---------------|
+| Projects Detail | `project-detail-client.tsx` | None — change propagates through InlineGitHubViewer |
+
+### Components that need modification
+
+| Component | File | Change |
+|-----------|------|--------|
+| `FileTreeBrowser` | `github-viewer/FileTreeBrowser.tsx` | Add `onFileSelect` prop; replace `window.open`; add router fallback |
+| `GitHubViewerPane` | `github-viewer/GitHubViewerPane.tsx` | Add `selectedFile` state; thread `onFileSelect`; conditional render |
+| `InlineGitHubViewer` | `projects/inline-github-viewer.tsx` | Same `selectedFile` pattern as GitHubViewerPane |
+
+### Components that are new
+
+| Component | File | Depends on |
+|-----------|------|------------|
+| `FileContentPanel` | `github-viewer/FileContentPanel.tsx` | `useFileContent`, `CodeView` |
+| `useFileContent` | `hooks/use-file-content.ts` | `/api/github/blob`, `shiki.ts` |
+
+### Components that do not change
+
+| Component | Reason |
+|-----------|--------|
+| `(viewer)` route group (all files) | Already correct — in-app routing via `<Link>` |
+| `BlobContent` | Belongs to full-page context; not reused inside pane |
+| `CodeView` | Reused by `FileContentPanel` without modification |
+| All github-viewer tab components except FileTreeBrowser | No file-viewer responsibility |
+
+---
+
+## New vs Modified Explicit Summary
+
+| Item | Action | Description |
+|------|--------|-------------|
+| `use-file-content.ts` (new hook) | Create | Fetch blob from `/api/github/blob`, client-side Shiki highlight |
+| `FileContentPanel.tsx` (new component) | Create | Back button + path header + CodeView; lives in `github-viewer/` |
+| `FileTreeBrowser.tsx` | Modify | `onFileSelect` prop added; `window.open` replaced; router fallback for standalone use |
+| `GitHubViewerPane.tsx` | Modify | `selectedFile` state; `onFileSelect` threaded to `FileTreeBrowser`; conditional Code tab render |
+| `InlineGitHubViewer.tsx` | Modify | Same `selectedFile` + `onFileSelect` pattern |
+| `RepoViewerPane.tsx` | Deprecate/remove | Legacy 2-tab pane; no active callers found; safe to remove |
+| All other files | No change | |
+
+---
+
+## Build Order (dependency-aware)
+
+**Step 1 — `use-file-content.ts`**
+No dependencies on new code. Can be developed and unit-tested in isolation. Returns `{ content, highlightedHtml, language, size, loading, error }`.
+
+**Step 2 — `FileContentPanel.tsx`**
+Depends only on `useFileContent` (Step 1) and existing `CodeView`. Can be stubbed with hardcoded props during development.
+
+**Step 3 — Modify `FileTreeBrowser.tsx`**
+Add `onFileSelect` prop. This is backward-compatible — existing callers that do not pass `onFileSelect` fall through to the router fallback. No callers break.
+
+**Step 4 — Modify `GitHubViewerPane.tsx`**
+Depends on `FileContentPanel` (Step 2) and modified `FileTreeBrowser` (Step 3). Add `selectedFile` state, wire `onFileSelect`, conditional render.
+
+**Step 5 — Modify `InlineGitHubViewer.tsx`**
+Identical pattern to Step 4. Can be done in parallel with Step 4.
+
+**Step 6 — Remove `RepoViewerPane.tsx` (optional cleanup)**
+Only if confirmed dead code. Verify no active imports before deleting.
+
+---
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Calling GitHub API from the Browser
+### Anti-Pattern 1: Adding a duplicate file content API route
 
-**What people do:** Use `fetch("https://api.github.com/...")` directly from a `"use client"` component, passing the token via a context or local storage.
+**What people do:** Create `/api/github/file-content` because `/api/github/blob` is not obvious.
 
-**Why it's wrong:** Exposes the OAuth token in browser devtools. Breaks if the token is short-lived or rotated. Bypasses rate limit handling.
+**Why it's wrong:** `/api/github/blob` already exists and returns exactly the shape needed: `{ type, name, path, size, sha, content (utf-8 decoded), downloadUrl, htmlUrl }`. Adding a duplicate wastes maintenance surface and creates divergence risk.
 
-**Do this instead:** Always proxy through `/api/repos/[id]/...` or equivalent API routes that read the token from the server-side session.
+**Do this instead:** Call `/api/github/blob?owner=&repo=&path=&ref=` from `useFileContent`.
 
-### Anti-Pattern 2: Storing GitHub Content in SQLite
+### Anti-Pattern 2: Navigating to the blob page route from inside a pane
 
-**What people do:** Cache issue lists, PR data, or commit history in the local database to avoid re-fetching.
+**What people do:** On file click, call `router.push(`/${owner}/${repo}/blob/...`)` or `window.open(...)`.
 
-**Why it's wrong:** GitHub data changes constantly. A cached issue list becomes stale within minutes. The complexity of cache invalidation outweighs the benefit for a local personal tool.
+**Why it's wrong:** This exits the pane context. The user loses their tab state, the pane close animation never runs, and the UX is jarring. The pane exists so users can browse repo content without leaving the dashboard.
 
-**Do this instead:** Fetch live on each panel open. Use browser-level `Cache-Control` headers on the proxy routes (e.g., `Cache-Control: max-age=60`) for content that changes slowly (file tree, commit history). Issues and PRs should not be cached — they change frequently.
+**Do this instead:** Render `FileContentPanel` inline in the Code tab. The back button restores the tree view.
 
-### Anti-Pattern 3: One Giant GitHubViewerPane Component
+### Anti-Pattern 3: Storing `selectedFile` in Zustand
 
-**What people do:** Add issues, PR, and commit rendering directly into `GitHubViewerPane.tsx` as inline functions or additional state.
+**What people do:** Add `selectedFile` to `viewer-store.ts` to make it accessible globally.
 
-**Why it's wrong:** `GitHubViewerPane.tsx` is already 400+ lines. Adding more makes it unmaintainable. Each tab has distinct data fetching, state, and rendering logic.
+**Why it's wrong:** `selectedFile` is ephemeral pane state. The viewer store persists to `localStorage`. Persisting `selectedFile` would cause the pane to open showing a file from a previous session's repo. The pane mounts/unmounts with `selectedRepo`, making local state already correctly scoped.
 
-**Do this instead:** Each tab maps to its own component file in `components/github-viewer/`. `GitHubViewerPane` only manages tab switching and the slide-in animation; it renders `<IssuesBrowser>`, `<CommitHistory>`, etc. as children.
+**Do this instead:** Keep `selectedFile` in `useState` inside `GitHubViewerPane` and `InlineGitHubViewer`. Reset it in a `useEffect` that watches `repo.id`.
 
-### Anti-Pattern 4: Trending Star/Fork via Existing `/api/repos/[id]/star`
+### Anti-Pattern 4: Duplicating Shiki initialization inside `FileContentPanel`
 
-**What people do:** Try to reuse the existing star route by passing a fake or temporary repo ID.
+**What people do:** Call `createHighlighter(...)` directly inside `FileContentPanel`.
 
-**Why it's wrong:** The existing route does `prisma.repo.findUnique({ where: { id } })` first. Trending repos are not in Prisma. The route will always return 404.
+**Why it's wrong:** `src/lib/shiki.ts` already exports a `getHighlighter()` singleton that memoizes the WASM instance. Calling `createHighlighter` again creates a second instance, doubles memory, and doubles cold-start latency.
 
-**Do this instead:** Create `/api/github/star` and `/api/github/fork` routes that accept `{ owner, name }` in the request body. These are GitHub-direct action routes for repos not tracked locally.
+**Do this instead:** Import `getHighlighter` and `getLanguageFromPath` from `@/lib/shiki`.
 
-## Integration Points
+### Anti-Pattern 5: Embedding Monaco inside the pane without careful lazy-loading
 
-### External Services
+**What people do:** Import `CodeEditor` (Monaco) at the top of `FileContentPanel` so editing is immediately available.
 
-| Service | Integration Pattern | Notes |
-|---------|---------------------|-------|
-| GitHub REST API v3 | Server-side proxy via Next.js API routes. OAuth Bearer token from NextAuth session. | Rate limit: 5000 req/hr. Use `X-GitHub-Api-Version: 2022-11-28` header on all calls. |
-| GitHub OAuth | NextAuth.js with GitHub provider. Token stored in `Account.access_token` in SQLite. | Token retrieved in API routes via `auth()` from `@/lib/auth`. Two retrieval patterns exist — see note below. |
-| Claude API (AI Scout) | Used in `scout-ai.ts` for chat. Trending recommendations use a Python sidecar (`http://agent:8008`) — that sidecar may be absent in local dev. | Trending route should degrade gracefully when Python sidecar is unavailable. |
+**Why it's wrong:** Monaco is ~2 MB. If it is imported eagerly, it is bundled into the pane chunk even when the user only wants to read files. This slows initial load for all dashboard pages that mount the pane.
 
-**Note on token retrieval inconsistency:** Some API routes use `(await auth()) as SessionWithToken` and read `session.accessToken` (cast type). Others query `prisma.account.findFirst` directly. Both work but the cast pattern is simpler. New routes should use the cast pattern consistently.
+**Do this instead:** Make the edit button trigger a dynamic import (`next/dynamic`) of the editor component only when the user clicks Edit. Read-only viewing via `CodeView` requires no Monaco bundle.
 
-### Internal Boundaries
+---
 
-| Boundary | Communication | Notes |
-|----------|---------------|-------|
-| `GitHubViewerPane` ↔ tab components | Props: `repoId`, `owner`, `name`. Tab components are fully self-contained — they fetch their own data. | `GitHubViewerPane` does not pass fetched data down; each tab fetches independently on mount. |
-| `DashboardClient` ↔ `FilterBar` (new) | Props: `onFilterChange(chip: FilterChip)`. FilterBar is stateless — parent owns filter state. | Matches existing pattern used by `FilterChips`. |
-| `TrendingClient` ↔ star/fork API routes | `fetch("/api/github/star", { body: { owner, name, starred } })`. Response updates local component state only — no Prisma involvement. | Keep trending repo state local to `TrendingClient`; do not try to sync with the `Repo` table. |
-| API routes ↔ `github.ts` service | API routes may call helpers from `github.ts` (e.g., `fetchTrendingRepos`) for complex multi-step operations. Simple GitHub proxy routes inline the fetch directly. | New simple proxy routes (issues, commits, PRs) should inline the fetch — no need to add service functions for straightforward pass-through calls. |
+## Scaling Considerations
 
-## Build Order Implications
+| Concern | Current approach | If it becomes a problem |
+|---------|-----------------|------------------------|
+| Shiki WASM cold start (~300ms) | Client-side singleton; user sees loading state in pane | Add `/api/github/blob/highlighted` server route; return pre-rendered HTML (mirrors blob page SSR) |
+| GitHub API rate limits | `/api/github/blob` uses per-user OAuth token; 5000 req/hr | Add `Cache-Control: max-age=300` to blob route response for read-only content |
+| Large files (>1 MB) | GitHub API returns no `content` for files >1 MB | Handle in `FileContentPanel`: show file size + download link, same as blob page |
+| Binary files | `content` field is null for binary | Handle in `FileContentPanel`: show download link, same as blob page |
 
-Features have the following dependency relationships, which should inform phase ordering:
-
-1. **Remove web terminal** (no dependencies, pure deletion — do first to clean the slate)
-   - Delete `(dashboard)/terminal/page.tsx`
-   - Remove Terminal nav item from `sidebar.tsx`
-
-2. **Dashboard filters** (no GitHub API work — pure client-side state extension)
-   - Add `FilterBar` component
-   - Extend `DashboardClient` `useMemo` logic
-   - No new API routes required
-
-3. **Trending star/fork actions** (requires new `/api/github/star` and `/api/github/fork` routes)
-   - New API routes first, then wire up buttons in `TrendingClient`
-
-4. **Embedded GitHub — Issues and PRs** (requires new API proxy routes, then new viewer components)
-   - Add `/api/repos/[id]/issues/route.ts` and `/api/repos/[id]/pulls/route.ts`
-   - Build `IssuesBrowser` and `PullRequestsBrowser` components
-   - Add tabs to `GitHubViewerPane`
-
-5. **Embedded GitHub — Commits** (independent of issues/PRs, can be parallel)
-   - Add `/api/repos/[id]/commits/route.ts` and `/api/repos/[id]/branches/route.ts`
-   - Build `CommitHistory` component
-   - Add tab to `GitHubViewerPane`
-
-6. **Comparison UX improvements** (audit-driven — depends on what audit finds, no new external dependencies)
+---
 
 ## Sources
 
-- Direct codebase inspection of `/c/Projects/tp1/src/` (HIGH confidence — source of truth)
-- GitHub REST API documentation: https://docs.github.com/en/rest (endpoints for issues, PRs, commits, branches)
-- Next.js App Router patterns: https://nextjs.org/docs/app/building-your-application/routing/route-handlers
-- Existing patterns in `src/app/api/repos/[id]/readme/route.ts`, `contents/route.ts`, `star/route.ts` (HIGH confidence — direct inspection)
+- Direct inspection: `src/components/github-viewer/FileTreeBrowser.tsx` — `window.open` call confirmed at FileRow.handleClick
+- Direct inspection: `src/components/github-viewer/GitHubViewerPane.tsx` — 7-tab structure, Code tab renders `FileTreeBrowser`
+- Direct inspection: `src/components/projects/inline-github-viewer.tsx` — 6-tab structure, Code tab renders `FileTreeBrowser`
+- Direct inspection: `src/app/(viewer)/[owner]/[repo]/blob/[[...path]]/page.tsx` — SSR Shiki flow
+- Direct inspection: `src/components/viewer/file-tree-item.tsx` — correct in-app `<Link>` usage
+- Direct inspection: `src/app/api/github/blob/route.ts` — existing blob content API, confirmed response shape
+- Direct inspection: `src/app/api/repos/[id]/contents/route.ts` — directory listing API shape
+- Direct inspection: `src/lib/shiki.ts` — singleton highlighter pattern confirmed
+- Direct inspection: `src/stores/viewer-store.ts` — persisted state scope confirmed
+- Direct inspection: `src/components/viewer/code-view.tsx` — reusable read-only highlight renderer
+- Direct inspection: `src/components/viewer/blob-content.tsx` — Monaco edit workflow, reference for FileContentPanel scope
 
 ---
-*Architecture research for: RepoVault v1.0 Polishing — embedded GitHub views and milestone features*
-*Researched: 2026-03-15*
+
+*Architecture research for: RepoVault unified viewer and in-app file content display*
+*Researched: 2026-03-22*
