@@ -301,21 +301,21 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
           font-size: 12px;
         }
         .cyberpunk-diff .diff {
-          background: #0a0a14;
-          color: #e0e0ff;
+          background: var(--background);
+          color: var(--foreground);
         }
         .cyberpunk-diff .diff-gutter {
-          background: #12121f;
-          color: #8888aa;
-          border-right: 1px solid #2a2a3a;
+          background: var(--secondary);
+          color: var(--muted-foreground);
+          border-right: 1px solid var(--border);
         }
         .cyberpunk-diff .diff-gutter-insert {
           background: oklch(from var(--chart-5) l c h / 0.1);
-          color: #39ff14;
+          color: var(--chart-4);
         }
         .cyberpunk-diff .diff-gutter-delete {
           background: oklch(from var(--destructive) l c h / 0.1);
-          color: #ff2d95;
+          color: var(--destructive);
         }
         .cyberpunk-diff .diff-code-insert {
           background: oklch(from var(--chart-5) l c h / 0.05);

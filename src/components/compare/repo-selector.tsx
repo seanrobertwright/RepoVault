@@ -73,7 +73,7 @@ export function RepoSelector({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{
                       backgroundColor:
-                        languageColors[repo.language] || "#8888aa",
+                        languageColors[repo.language] || "var(--muted-foreground)",
                     }}
                   />
                 )}
@@ -166,7 +166,7 @@ export function RepoSelector({
                                 className="w-2 h-2 rounded-full"
                                 style={{
                                   backgroundColor:
-                                    languageColors[repo.language] || "#8888aa",
+                                    languageColors[repo.language] || "var(--muted-foreground)",
                                 }}
                               />
                               {repo.language}

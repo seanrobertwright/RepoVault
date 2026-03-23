@@ -90,7 +90,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     {
       label: "Stars",
       icon: Star,
-      iconColor: "#ff2d95",
+      iconColor: "var(--destructive)",
       getValue: (r) => formatCount(r.stargazersCount),
       getNumeric: (r) => r.stargazersCount,
       higherIsBetter: true,
@@ -98,7 +98,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     {
       label: "Forks",
       icon: GitFork,
-      iconColor: "#b44dff",
+      iconColor: "var(--ring)",
       getValue: (r) => formatCount(r.forksCount),
       getNumeric: (r) => r.forksCount,
       higherIsBetter: true,
@@ -106,7 +106,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     {
       label: "Open Issues",
       icon: AlertCircle,
-      iconColor: "#ff6e27",
+      iconColor: "var(--chart-1)",
       getValue: (r) => formatCount(r.openIssuesCount),
       getNumeric: (r) => r.openIssuesCount,
       higherIsBetter: false,
@@ -114,10 +114,10 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     {
       label: "Language",
       icon: Code2,
-      iconColor: "#39ff14",
+      iconColor: "var(--chart-4)",
       getValue: (r) => {
         if (!r.language) return "N/A";
-        const color = languageColors[r.language] || "#8888aa";
+        const color = languageColors[r.language] || "var(--muted-foreground)";
         return (
           <span className="flex items-center gap-1.5">
             <span
@@ -132,7 +132,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     {
       label: "Last Activity",
       icon: Clock,
-      iconColor: "#00f0ff",
+      iconColor: "var(--primary)",
       getValue: (r) => timeAgo(r.lastActivityAt),
       getNumeric: (r) =>
         r.lastActivityAt ? new Date(r.lastActivityAt).getTime() : 0,
@@ -141,7 +141,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     {
       label: "Age",
       icon: Calendar,
-      iconColor: "#f0ff00",
+      iconColor: "var(--chart-3)",
       getValue: (r) => repoAge(r.createdAt),
       getNumeric: (r) => new Date(r.createdAt).getTime(),
       higherIsBetter: false, // older = higher timestamp value, but we want oldest
@@ -149,13 +149,13 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     {
       label: "Latest Release",
       icon: Package,
-      iconColor: "#39ff14",
+      iconColor: "var(--chart-4)",
       getValue: (r) => r.latestRelease || "N/A",
     },
     {
       label: "Archived",
       icon: Archive,
-      iconColor: "#8888aa",
+      iconColor: "var(--muted-foreground)",
       getValue: (r) => (r.isArchived ? "Yes" : "No"),
     },
   ];

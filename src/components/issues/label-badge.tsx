@@ -10,7 +10,7 @@ function getContrastText(hexColor: string): string {
   const g = parseInt(hexColor.substring(2, 4), 16);
   const b = parseInt(hexColor.substring(4, 6), 16);
   const luminance = (r * 299 + g * 587 + b * 114) / 1000;
-  return luminance > 128 ? "#0a0a14" : "#e0e0ff";
+  return luminance > 128 ? "var(--background)" : "var(--foreground)";
 }
 
 export function LabelBadge({ name, color }: LabelBadgeProps) {

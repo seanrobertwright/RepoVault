@@ -67,12 +67,12 @@ export function ProjectNotesEditor({
         onChange={(e) => setDraft(e.target.value)}
         placeholder={placeholder}
         rows={4}
-        className="w-full rounded-lg bg-[#0d0d1a] border border-border text-sm text-foreground placeholder-muted-foreground p-3 resize-y focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring/30 transition-colors"
+        className="w-full rounded-lg bg-background border border-border text-sm text-foreground placeholder-muted-foreground p-3 resize-y focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring/30 transition-colors"
       />
 
       {/* Markdown preview */}
       {draft.trim() && (
-        <div className="rounded-lg bg-[#0d0d1a]/50 border border-border/50 p-3 text-xs text-[#aaaacc] prose prose-invert prose-xs max-w-none">
+        <div className="rounded-lg bg-background/50 border border-border/50 p-3 text-xs text-muted-foreground prose prose-invert prose-xs max-w-none">
           <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
             {draft}
           </ReactMarkdown>

@@ -529,10 +529,10 @@ function ScoutSuggestionWrapper({
   // Score color
   const scoreColor =
     relevanceScore >= 8
-      ? "#39ff14"
+      ? "var(--chart-4)"
       : relevanceScore >= 5
-      ? "#00f0ff"
-      : "#ff6e27";
+      ? "var(--primary)"
+      : "var(--chart-1)";
 
   async function fetchCollections() {
     if (collections.length > 0) return;
