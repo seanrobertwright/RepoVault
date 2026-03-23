@@ -23,10 +23,10 @@ Requirements for v1.1 UI Consistency milestone. Each maps to roadmap phases.
 
 ### Infrastructure
 
-- [ ] **INFRA-01**: Shiki singleton uses globalThis pattern to prevent hot-reload memory leaks
-- [ ] **INFRA-02**: defaultBranch is passed from viewer pane to FileTreeBrowser (no hardcoded "main")
-- [ ] **INFRA-03**: StatsBarProps type mismatch in dashboard-client.tsx is resolved
-- [ ] **INFRA-04**: @prisma/adapter-libsql build failure is resolved or removed
+- [x] **INFRA-01**: Shiki singleton uses globalThis pattern to prevent hot-reload memory leaks
+- [x] **INFRA-02**: defaultBranch is passed from viewer pane to FileTreeBrowser (no hardcoded "main")
+- [x] **INFRA-03**: StatsBarProps type mismatch in dashboard-client.tsx is resolved
+- [x] **INFRA-04**: @prisma/adapter-libsql build failure is resolved or removed
 
 ### Card Styling
 
@@ -70,10 +70,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FILE-03 | Phase 8 | Pending |
 | FILE-04 | Phase 8 | Pending |
 | FILE-05 | Phase 8 | Pending |
-| INFRA-01 | Phase 7 | Pending |
-| INFRA-02 | Phase 7 | Pending |
-| INFRA-03 | Phase 7 | Pending |
-| INFRA-04 | Phase 7 | Pending |
+| INFRA-01 | Phase 7 | Done |
+| INFRA-02 | Phase 7 | Done |
+| INFRA-03 | Phase 7 | Done |
+| INFRA-04 | Phase 7 | Done |
 | CARD-01 | Phase 9 | Pending |
 
 **Coverage:**

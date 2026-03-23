@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 7 - Infrastructure Fixes
+**Current focus:** Phase 8 - In-Pane File Viewer
 
 ## Current Position
 
-Phase: 7 of 9 (Infrastructure Fixes)
-Plan: 2 of 2 in current phase
-Status: Phase 7 complete
-Last activity: 2026-03-23 -- Completed 07-02 default branch propagation
+Phase: 8 of 9 (In-Pane File Viewer)
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-03-22 -- Phase 7 verified and complete
 
-Progress: [██████████] 100% (phase 7)
+Progress: [███░░░░░░░] 33% (v1.1 milestone)
 
 ## Performance Metrics
 
