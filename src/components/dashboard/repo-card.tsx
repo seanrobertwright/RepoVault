@@ -33,9 +33,14 @@ export interface RepoCardData {
 interface RepoCardProps {
   repo: RepoCardData;
   onViewerOpen: (repo: RepoCardData) => void;
+  /** Override outer wrapper classes (e.g. to suppress border in compound layouts) */
+  className?: string;
 }
 
-export function RepoCard({ repo, onViewerOpen }: RepoCardProps) {
+const defaultCardClasses =
+  "block group relative overflow-hidden rounded-xl h-full border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300 cursor-pointer";
+
+export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   const langColor = repo.language
@@ -58,7 +63,7 @@ export function RepoCard({ repo, onViewerOpen }: RepoCardProps) {
     <div
       role="button"
       tabIndex={0}
-      className="block group relative overflow-hidden rounded-xl h-full neon-card cursor-pointer"
+      className={className ?? defaultCardClasses}
       onClick={handleClick}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleClick(); }}
       onMouseEnter={() => setIsHovered(true)}

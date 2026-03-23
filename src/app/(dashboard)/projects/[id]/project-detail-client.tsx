@@ -413,9 +413,9 @@ function ProjectDetailClientInner({
 
             return (
               <SortableRepoCard key={pr.id} id={pr.id}>
-                <div className="flex flex-col gap-0">
+                <div className={`flex flex-col gap-0 rounded-xl border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300 ${selectedRepo?.id === cardData.id ? "ring-2 ring-[#b44dff]" : ""}`}>
                   {/* Project-specific metadata row above the card */}
-                  <div className="flex items-center gap-2 px-3 py-2 bg-[#12121f] border border-b-0 border-[#00f0ff]/10 rounded-t-xl">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-[#12121f] rounded-t-xl">
                     {/* Status badge with dropdown */}
                     <ProjectStatusDropdown
                       status={status}
@@ -446,13 +446,11 @@ function ProjectDetailClientInner({
                   </div>
 
                   {/* Unified RepoCard */}
-                  <div className={`${selectedRepo?.id === cardData.id ? "ring-2 ring-[#b44dff] rounded-b-xl" : ""}`}>
-                    <RepoCard repo={cardData} onViewerOpen={handleRepoClick} />
-                  </div>
+                  <RepoCard repo={cardData} onViewerOpen={handleRepoClick} className="block group relative overflow-hidden h-full cursor-pointer" />
 
                   {/* Notes editor below the card */}
                   {!isArchived && (
-                    <div className="px-3 py-2 bg-[#12121f] border border-t-0 border-[#00f0ff]/10 rounded-b-xl">
+                    <div className="px-3 py-2 bg-[#12121f] border-t border-[#00f0ff]/10 rounded-b-xl">
                       <ProjectNotesEditor
                         notes={pr.notes}
                         onSave={async (notes) => {
@@ -467,7 +465,7 @@ function ProjectDetailClientInner({
                     </div>
                   )}
                   {isArchived && pr.notes && (
-                    <div className="px-3 py-2 bg-[#12121f] border border-t-0 border-[#00f0ff]/10 rounded-b-xl">
+                    <div className="px-3 py-2 bg-[#12121f] border-t border-[#00f0ff]/10 rounded-b-xl">
                       <p className="text-xs text-[#8888aa] italic whitespace-pre-wrap">{pr.notes}</p>
                     </div>
                   )}
