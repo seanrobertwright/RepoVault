@@ -67,6 +67,17 @@ body {
   box-shadow: var(--glow-cyan);
 }
 
+/* Neon card styling for unified repo cards */
+.neon-card {
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  border-radius: 0.75rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.neon-card:hover {
+  border-color: rgba(0, 240, 255, 0.5);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.15), 0 0 30px rgba(0, 240, 255, 0.05);
+}
+
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;

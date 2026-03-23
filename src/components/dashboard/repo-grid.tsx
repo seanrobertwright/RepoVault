@@ -4,7 +4,7 @@ import { RepoCard, type RepoCardData } from "./repo-card";
 
 interface RepoGridProps {
   repos: RepoCardData[];
-  onViewerOpen?: (repo: RepoCardData) => void;
+  onViewerOpen: (repo: RepoCardData) => void;
 }
 
 export function RepoGrid({ repos, onViewerOpen }: RepoGridProps) {

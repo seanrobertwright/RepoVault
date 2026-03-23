@@ -1,35 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Star, GitFork, Clock, Tag, Package } from "lucide-react";
 import { RepoThumbnail } from "@/components/repos/repo-thumbnail";
-
-/** Language color mapping for common languages */
-const languageColors: Record<string, string> = {
-  TypeScript: "#3178c6",
-  JavaScript: "#f1e05a",
-  Python: "#3572A5",
-  Rust: "#dea584",
-  Go: "#00ADD8",
-  Java: "#b07219",
-  "C++": "#f34b7d",
-  C: "#555555",
-  Ruby: "#701516",
-  Swift: "#F05138",
-  Kotlin: "#A97BFF",
-  PHP: "#4F5D95",
-  Shell: "#89e051",
-  Dart: "#00B4AB",
-  Lua: "#000080",
-  Zig: "#ec915c",
-  Elixir: "#6e4a7e",
-  Haskell: "#5e5086",
-  Scala: "#c22d40",
-  Vue: "#41b883",
-  CSS: "#563d7c",
-  HTML: "#e34c26",
-};
+import { languageColors } from "@/lib/language-colors";
 
 /** Source indicator icons */
 const sourceConfig = {
@@ -37,6 +11,7 @@ const sourceConfig = {
   fork: { icon: GitFork, label: "Forked", color: "#b44dff", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
   manual: { icon: Tag, label: "Manual", color: "#00f0ff", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
   both: { icon: Star, label: "Starred & Forked", color: "#ff2d95", secondaryIcon: GitFork, secondaryColor: "#b44dff" },
+  trending: { icon: Star, label: "Trending", color: "#ff8c00", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
 };
 
 export interface RepoCardData {
@@ -57,7 +32,7 @@ export interface RepoCardData {
 
 interface RepoCardProps {
   repo: RepoCardData;
-  onViewerOpen?: (repo: RepoCardData) => void;
+  onViewerOpen: (repo: RepoCardData) => void;
 }
 
 export function RepoCard({ repo, onViewerOpen }: RepoCardProps) {
@@ -75,25 +50,24 @@ export function RepoCard({ repo, onViewerOpen }: RepoCardProps) {
     ? formatTimeAgo(new Date(repo.lastActivityAt))
     : null;
 
-  const handleClick = (e: React.MouseEvent) => {
-    if (onViewerOpen) {
-      e.preventDefault();
-      onViewerOpen(repo);
-    }
+  const handleClick = () => {
+    onViewerOpen(repo);
   };
 
   return (
-    <Link
-      href={`/repos/${repo.id}`}
-      className="block group relative overflow-hidden rounded-xl h-full"
+    <div
+      role="button"
+      tabIndex={0}
+      className="block group relative overflow-hidden rounded-xl h-full neon-card cursor-pointer"
       onClick={handleClick}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleClick(); }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* Dynamic README Thumbnail Background */}
       <RepoThumbnail repoId={repo.id} isHovered={isHovered} />
 
-      <div className="relative z-10 h-full bg-[#16162a]/90 backdrop-blur-sm border border-[#ff2d95]/20 rounded-xl p-5 transition-all duration-300 group-hover:border-[#00f0ff]/50 group-hover:shadow-[0_0_20px_rgba(0,240,255,0.2)] flex flex-col gap-3 group-hover:bg-transparent">
+      <div className="relative z-10 h-full bg-[#16162a]/90 backdrop-blur-sm rounded-xl p-5 flex flex-col gap-3">
         {/* Header: name + source */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -148,7 +122,7 @@ export function RepoCard({ repo, onViewerOpen }: RepoCardProps) {
         )}
 
         {/* Footer: stats */}
-        <div className="flex items-center gap-4 pt-2 border-t border-[#ff2d95]/10 group-hover:border-[#00f0ff]/30 text-xs text-[#8888aa] group-hover:text-[#e0e0ff]/80 transition-colors font-medium">
+        <div className="flex items-center gap-4 pt-2 border-t border-[#00f0ff]/10 group-hover:border-[#00f0ff]/30 text-xs text-[#8888aa] group-hover:text-[#e0e0ff]/80 transition-colors font-medium">
           {/* Language */}
           {repo.language && (
             <div className="flex items-center gap-1.5">
@@ -189,7 +163,7 @@ export function RepoCard({ repo, onViewerOpen }: RepoCardProps) {
           )}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
 
