@@ -183,7 +183,7 @@ export function StatsBar({
           className="w-full bg-card border rounded-xl px-3 py-2 text-sm appearance-none cursor-pointer pr-8 h-full min-h-[72px] transition-all duration-300"
           style={{
             borderColor: activeFilters.language ? "oklch(from var(--chart-5) l c h / 0.8)" : "oklch(from var(--chart-5) l c h / 0.3)",
-            color: activeFilters.language ? "#e0e0ff" : "#8888aa",
+            color: activeFilters.language ? "var(--foreground)" : "var(--muted-foreground)",
             boxShadow: activeFilters.language ? "0 0 10px oklch(from var(--chart-5) l c h / 0.2)" : undefined,
           }}
           aria-label="Filter by programming language"
