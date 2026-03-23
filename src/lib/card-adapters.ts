@@ -1,5 +1,25 @@
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 
+/** Full shape of a project repo from the project detail API */
+export interface ProjectRepoData {
+  id: string;
+  repoId: string;
+  status: string;
+  notes: string | null;
+  sortOrder: number;
+  repo: {
+    id: string;
+    fullName: string;
+    name: string;
+    owner: string;
+    description: string | null;
+    language: string | null;
+    stargazersCount: number;
+    url: string;
+    topics: string | null;
+  };
+}
+
 /** Shape of a project repo from the project detail API */
 interface ProjectRepoShape {
   repo: {
