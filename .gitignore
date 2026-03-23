@@ -57,3 +57,7 @@ prisma/dev.db-journal
 test-results/
 playwright-report/
 blob-report/
+
+# Database
+dev.db
+
