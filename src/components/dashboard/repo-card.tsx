@@ -38,7 +38,7 @@ interface RepoCardProps {
 }
 
 const defaultCardClasses =
-  "block group relative overflow-hidden rounded-xl h-full border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300 cursor-pointer";
+  "block group relative overflow-hidden rounded-xl h-full border border-primary/30 shadow-[var(--glow-muted)] hover:border-primary/60 hover:shadow-[var(--glow)] transition-[border-color,box-shadow] duration-300 cursor-pointer";
 
 export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
   const [isHovered, setIsHovered] = useState(false);
