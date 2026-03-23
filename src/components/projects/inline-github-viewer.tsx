@@ -37,6 +37,7 @@ export function InlineGitHubViewer({
   const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
   const [rateLimitReset, setRateLimitReset] = useState(0);
   const [defaultBranch, setDefaultBranch] = useState<string | undefined>();
+  const [defaultBranchError, setDefaultBranchError] = useState<string | undefined>();
   const [isOwner, setIsOwner] = useState(false);
 
   const handleRateLimitUpdate = (remaining: number, reset: number) => {
@@ -61,9 +62,25 @@ export function InlineGitHubViewer({
           const data = await res.json();
           setDefaultBranch(data.defaultBranch);
           setIsOwner(data.permissions?.admin === true);
+        } else {
+          const text = await res.text();
+          const isRateLimit = res.status === 403 || text.toLowerCase().includes("rate limit");
+          if (isRateLimit) {
+            setDefaultBranchError("Rate limit exceeded");
+          } else if (res.status === 404) {
+            setDefaultBranchError("Repository not found");
+          } else {
+            setDefaultBranchError(`Error ${res.status}`);
+          }
+          console.error("[InlineGitHubViewer] Failed to fetch default branch:", res.status, text);
         }
-      } catch {
-        // silent
+      } catch (err: any) {
+        if (err instanceof TypeError || err.message?.includes("fetch")) {
+          setDefaultBranchError("Network error");
+        } else {
+          setDefaultBranchError(err.message || "Unknown error");
+        }
+        console.error("[InlineGitHubViewer] Failed to fetch default branch:", err);
       }
     }
     fetchInfo();
@@ -125,7 +142,7 @@ export function InlineGitHubViewer({
         {activeTab === "readme" ? (
           <ReadmeViewer repoId={repoId} owner={owner} name={name} />
         ) : activeTab === "code" ? (
-          <FileTreeBrowser repoId={repoId} owner={owner} name={name} />
+          <FileTreeBrowser repoId={repoId} owner={owner} name={name} defaultBranch={defaultBranch} defaultBranchError={defaultBranchError} />
         ) : activeTab === "issues" ? (
           <IssuesTab
             owner={owner}

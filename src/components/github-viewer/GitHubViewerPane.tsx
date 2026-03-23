@@ -85,6 +85,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   const [githubInfo, setGithubInfo] = useState<GitHubInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [defaultBranchError, setDefaultBranchError] = useState<string | undefined>();
   const [isVisible, setIsVisible] = useState(false);
   const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
   const [rateLimitReset, setRateLimitReset] = useState(0);
@@ -132,7 +133,16 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
       try {
         const res = await fetch(`/api/repos/${encodeURIComponent(repo.id)}/github-info`);
         if (!res.ok) {
+          // Classify the error for defaultBranchError
           const text = await res.text();
+          const isRateLimit = res.status === 403 || text.toLowerCase().includes("rate limit");
+          if (isRateLimit) {
+            setDefaultBranchError("Rate limit exceeded");
+          } else if (res.status === 404) {
+            setDefaultBranchError("Repository not found");
+          } else {
+            setDefaultBranchError(`Error ${res.status}`);
+          }
           try {
             const data = JSON.parse(text);
             throw new Error(data.error || `Error ${res.status}`);
@@ -143,6 +153,15 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         const data = await res.json();
         setGithubInfo(data);
       } catch (err: any) {
+        console.error("[GitHubViewerPane] Failed to fetch default branch:", err);
+        if (!defaultBranchError) {
+          // Classify network/fetch errors
+          if (err instanceof TypeError || err.message?.includes("fetch")) {
+            setDefaultBranchError("Network error");
+          } else if (!err.message?.startsWith("Error ")) {
+            setDefaultBranchError(err.message || "Unknown error");
+          }
+        }
         setError(err.message || "Failed to load repository info");
       } finally {
         setLoading(false);
@@ -333,7 +352,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
           ) : activeTab === "readme" ? (
             <ReadmeViewer repoId={repo.id} owner={repo.owner} name={repo.name} />
           ) : activeTab === "code" ? (
-            <FileTreeBrowser repoId={repo.id} owner={repo.owner} name={repo.name} />
+            <FileTreeBrowser repoId={repo.id} owner={repo.owner} name={repo.name} defaultBranch={githubInfo?.defaultBranch} defaultBranchError={defaultBranchError} />
           ) : activeTab === "issues" ? (
             <IssuesTab
               owner={repo.owner}
