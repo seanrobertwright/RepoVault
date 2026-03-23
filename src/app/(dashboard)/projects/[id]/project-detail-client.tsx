@@ -17,9 +17,7 @@ import {
   rectSortingStrategy,
 } from "@dnd-kit/sortable";
 import { TechStackBar } from "@/components/projects/tech-stack-bar";
-import {
-  type ProjectRepoData,
-} from "@/components/projects/project-repo-card";
+import { type ProjectRepoData } from "@/lib/card-adapters";
 import {
   ProjectStatusBadge,
   STATUS_CONFIG,

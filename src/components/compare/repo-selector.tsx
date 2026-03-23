@@ -3,22 +3,7 @@
 import { useState, useMemo } from "react";
 import { Search, X, Star, GitFork, Check } from "lucide-react";
 import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
-
-const languageColors: Record<string, string> = {
-  TypeScript: "#3178c6",
-  JavaScript: "#f1e05a",
-  Python: "#3572A5",
-  Rust: "#dea584",
-  Go: "#00ADD8",
-  Java: "#b07219",
-  "C++": "#f34b7d",
-  C: "#555555",
-  Ruby: "#701516",
-  Swift: "#F05138",
-  Kotlin: "#A97BFF",
-  PHP: "#4F5D95",
-  Shell: "#89e051",
-};
+import { languageColors } from "@/lib/language-colors";
 
 interface RepoSelectorProps {
   allRepos: CompareRepoData[];
