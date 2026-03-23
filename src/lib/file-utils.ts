@@ -22,10 +22,10 @@ const fileIconMap: Record<string, { icon: typeof File; color: string }> = {
   go: { icon: FileCode, color: "#00ADD8" },
   java: { icon: FileCode, color: "#b07219" },
   rb: { icon: FileCode, color: "#701516" },
-  json: { icon: FileJson, color: "#8888aa" },
-  md: { icon: FileText, color: "#00f0ff" },
-  mdx: { icon: FileText, color: "#00f0ff" },
-  txt: { icon: FileText, color: "#8888aa" },
+  json: { icon: FileJson, color: "var(--muted-foreground)" },
+  md: { icon: FileText, color: "var(--primary)" },
+  mdx: { icon: FileText, color: "var(--primary)" },
+  txt: { icon: FileText, color: "var(--muted-foreground)" },
   yml: { icon: FileCode, color: "#cb171e" },
   yaml: { icon: FileCode, color: "#cb171e" },
   toml: { icon: FileCode, color: "#9c4221" },
@@ -33,15 +33,15 @@ const fileIconMap: Record<string, { icon: typeof File; color: string }> = {
   scss: { icon: FileCode, color: "#c6538c" },
   html: { icon: FileCode, color: "#e34c26" },
   svg: { icon: FileImage, color: "#ff9900" },
-  png: { icon: FileImage, color: "#8888aa" },
-  jpg: { icon: FileImage, color: "#8888aa" },
-  jpeg: { icon: FileImage, color: "#8888aa" },
-  gif: { icon: FileImage, color: "#8888aa" },
-  webp: { icon: FileImage, color: "#8888aa" },
+  png: { icon: FileImage, color: "var(--muted-foreground)" },
+  jpg: { icon: FileImage, color: "var(--muted-foreground)" },
+  jpeg: { icon: FileImage, color: "var(--muted-foreground)" },
+  gif: { icon: FileImage, color: "var(--muted-foreground)" },
+  webp: { icon: FileImage, color: "var(--muted-foreground)" },
   sh: { icon: FileCode, color: "#89e051" },
   bash: { icon: FileCode, color: "#89e051" },
   dockerfile: { icon: FileCode, color: "#384d54" },
-  lock: { icon: File, color: "#8888aa" },
+  lock: { icon: File, color: "var(--muted-foreground)" },
 };
 
 export function getFileIcon(filename: string): { icon: typeof File; color: string } {
@@ -49,7 +49,7 @@ export function getFileIcon(filename: string): { icon: typeof File; color: strin
   if (lower === "dockerfile") return fileIconMap.dockerfile;
 
   const ext = lower.split(".").pop() || "";
-  return fileIconMap[ext] || { icon: File, color: "#8888aa" };
+  return fileIconMap[ext] || { icon: File, color: "var(--muted-foreground)" };
 }
 
 export function formatFileSize(bytes: number): string {

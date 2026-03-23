@@ -7,11 +7,11 @@ import { languageColors } from "@/lib/language-colors";
 
 /** Source indicator icons */
 const sourceConfig = {
-  star: { icon: Star, label: "Starred", color: "#ff2d95", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
-  fork: { icon: GitFork, label: "Forked", color: "#b44dff", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
-  manual: { icon: Tag, label: "Manual", color: "#00f0ff", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
-  both: { icon: Star, label: "Starred & Forked", color: "#ff2d95", secondaryIcon: GitFork, secondaryColor: "#b44dff" },
-  trending: { icon: Star, label: "Trending", color: "#ff8c00", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  star: { icon: Star, label: "Starred", color: "var(--destructive)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  fork: { icon: GitFork, label: "Forked", color: "var(--ring)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  manual: { icon: Tag, label: "Manual", color: "var(--primary)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  both: { icon: Star, label: "Starred & Forked", color: "var(--destructive)", secondaryIcon: GitFork, secondaryColor: "#b44dff" },
+  trending: { icon: Star, label: "Trending", color: "var(--chart-1)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
 };
 
 export interface RepoCardData {
@@ -38,7 +38,7 @@ interface RepoCardProps {
 }
 
 const defaultCardClasses =
-  "block group relative overflow-hidden rounded-xl h-full border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300 cursor-pointer";
+  "block group relative overflow-hidden rounded-xl h-full border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300 cursor-pointer";
 
 export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -72,14 +72,14 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
       {/* Dynamic README Thumbnail Background */}
       <RepoThumbnail repoId={repo.id} isHovered={isHovered} />
 
-      <div className={`relative z-10 bg-[#16162a]/90 backdrop-blur-sm p-5 flex flex-col gap-3 ${className ? "" : "h-full rounded-xl"}`}>
+      <div className={`relative z-10 bg-card/90 backdrop-blur-sm p-5 flex flex-col gap-3 ${className ? "" : "h-full rounded-xl"}`}>
         {/* Header: name + source */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-[#e0e0ff] font-semibold text-base truncate group-hover:text-[#00f0ff] transition-colors drop-shadow-md">
+            <h3 className="text-foreground font-semibold text-base truncate group-hover:text-primary transition-colors drop-shadow-md">
               {repo.name}
             </h3>
-            <p className="text-xs text-[#8888aa] truncate group-hover:text-[#e0e0ff]/80 font-medium">{repo.owner}</p>
+            <p className="text-xs text-muted-foreground truncate group-hover:text-foreground/80 font-medium">{repo.owner}</p>
           </div>
           <div
             className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md text-xs backdrop-blur-md"
@@ -98,7 +98,7 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
         </div>
 
         {/* Description */}
-        <p className="text-sm text-[#8888aa] group-hover:text-[#e0e0ff]/90 line-clamp-2 flex-1 drop-shadow-sm transition-colors">
+        <p className="text-sm text-muted-foreground group-hover:text-foreground/90 line-clamp-2 flex-1 drop-shadow-sm transition-colors">
           {repo.description || "No description"}
         </p>
 
@@ -119,7 +119,7 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
               </span>
             ))}
             {repo.tags.length > 3 && (
-              <span className="text-xs text-[#8888aa] px-1 group-hover:text-[#e0e0ff]/70 font-medium">
+              <span className="text-xs text-muted-foreground px-1 group-hover:text-foreground/70 font-medium">
                 +{repo.tags.length - 3}
               </span>
             )}
@@ -127,7 +127,7 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
         )}
 
         {/* Footer: stats */}
-        <div className="flex items-center gap-4 pt-2 border-t border-[#00f0ff]/10 group-hover:border-[#00f0ff]/30 text-xs text-[#8888aa] group-hover:text-[#e0e0ff]/80 transition-colors font-medium">
+        <div className="flex items-center gap-4 pt-2 border-t border-primary/10 group-hover:border-primary/30 text-xs text-muted-foreground group-hover:text-foreground/80 transition-colors font-medium">
           {/* Language */}
           {repo.language && (
             <div className="flex items-center gap-1.5">
@@ -141,21 +141,21 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
 
           {/* Stars */}
           <div className="flex items-center gap-1">
-            <Star className="w-3.5 h-3.5 text-[#ff2d95]" />
+            <Star className="w-3.5 h-3.5 text-destructive" />
             <span className="drop-shadow-sm">{formatCount(repo.stargazersCount)}</span>
           </div>
 
           {/* Forks */}
           <div className="flex items-center gap-1">
-            <GitFork className="w-3.5 h-3.5 text-[#b44dff]" />
+            <GitFork className="w-3.5 h-3.5 text-ring" />
             <span className="drop-shadow-sm">{formatCount(repo.forksCount)}</span>
           </div>
 
           {/* Latest release */}
           {repo.latestRelease && (
             <div className="flex items-center gap-1 ml-auto">
-              <Package className="w-3.5 h-3.5 text-[#39ff14]" />
-              <span className="text-[#39ff14] drop-shadow-sm">{repo.latestRelease}</span>
+              <Package className="w-3.5 h-3.5 text-chart-5" />
+              <span className="text-chart-5 drop-shadow-sm">{repo.latestRelease}</span>
             </div>
           )}
 

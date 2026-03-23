@@ -40,13 +40,13 @@ function timeAgo(date: string): string {
 function prDotColor(mergedState: string): string {
   switch (mergedState) {
     case "open":
-      return "bg-[#39ff14]";
+      return "bg-chart-5";
     case "merged":
-      return "bg-[#b44dff]";
+      return "bg-ring";
     case "closed":
-      return "bg-[#ff2d95]";
+      return "bg-destructive";
     default:
-      return "bg-[#8888aa]";
+      return "bg-muted-foreground";
   }
 }
 
@@ -123,7 +123,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
         {widths.map((w, i) => (
           <div
             key={i}
-            className="h-10 bg-[#16162a] rounded animate-pulse"
+            className="h-10 bg-card rounded animate-pulse"
             style={{ width: w, animationDelay: `${i * 0.05}s` }}
           />
         ))}
@@ -135,13 +135,13 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
   if (error) {
     return (
       <div className="mx-4 my-4">
-        <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           <p>Couldn&apos;t load data</p>
           <a
             href={`https://github.com/${owner}/${name}/pulls`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#00f0ff] hover:text-[#00f0ff]/80 underline underline-offset-2 transition-colors mt-1 inline-block"
+            className="text-primary hover:text-primary/80 underline underline-offset-2 transition-colors mt-1 inline-block"
           >
             View on GitHub
           </a>
@@ -156,7 +156,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
       <div className="flex items-center justify-end px-4 py-3">
         <Link
           href={`/${owner}/${name}/pulls/new`}
-          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/20 transition-all"
+          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all"
         >
           + New PR
         </Link>
@@ -165,8 +165,8 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
       {/* Empty state */}
       {prs.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12">
-          <GitPullRequest className="w-8 h-8 text-[#8888aa]/40 mb-3" />
-          <p className="text-sm text-[#8888aa]">No pull requests</p>
+          <GitPullRequest className="w-8 h-8 text-muted-foreground/40 mb-3" />
+          <p className="text-sm text-muted-foreground">No pull requests</p>
         </div>
       ) : (
         <>
@@ -176,7 +176,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
               <Link
                 key={pr.number}
                 href={`/${owner}/${name}/pulls/${pr.number}`}
-                className="flex items-center gap-2 px-4 py-3 border-b border-[#ff2d95]/8 hover:bg-[#00f0ff]/5 cursor-pointer transition-colors"
+                className="flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary//5 cursor-pointer transition-colors"
               >
                 {/* State dot */}
                 <span
@@ -184,16 +184,16 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
                 />
 
                 {/* Title */}
-                <span className="text-sm text-[#e0e0ff] truncate flex-1">
+                <span className="text-sm text-foreground truncate flex-1">
                   {pr.title}
                 </span>
 
                 {/* Right group: branch + date */}
                 <span className="flex-shrink-0 flex items-center gap-2">
-                  <span className="text-xs text-[#00f0ff] font-mono whitespace-nowrap">
+                  <span className="text-xs text-primary font-mono whitespace-nowrap">
                     {pr.head?.ref}
                   </span>
-                  <span className="text-xs text-[#8888aa] whitespace-nowrap">
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {timeAgo(pr.created_at)}
                   </span>
                 </span>
@@ -207,7 +207,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
               <button
                 onClick={handleLoadMore}
                 disabled={loadingMore}
-                className={`w-full py-2 text-xs font-medium text-[#00f0ff] bg-[#00f0ff]/5 border border-[#00f0ff]/20 rounded-lg hover:bg-[#00f0ff]/10 transition-all ${
+                className={`w-full py-2 text-xs font-medium text-primary bg-primary//5 border border-primary/20 rounded-lg hover:bg-primary//10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
                 }`}
               >

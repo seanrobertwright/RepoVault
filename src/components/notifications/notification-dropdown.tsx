@@ -28,23 +28,23 @@ export function NotificationDropdown({
   }
 
   return (
-    <div className="absolute right-0 top-full mt-2 w-[400px] bg-[#12121f] border border-[#2a2a3a] rounded-xl shadow-lg shadow-black/50 overflow-hidden z-50">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#2a2a3a]">
-        <span className="text-sm font-semibold text-[#e0e0ff]">
+    <div className="absolute right-0 top-full mt-2 w-[400px] bg-secondary border border-border rounded-xl shadow-lg shadow-black/50 overflow-hidden z-50">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <span className="text-sm font-semibold text-foreground">
           Notifications
         </span>
         <div className="flex items-center gap-2">
           <button
             onClick={() => markAllRead.mutate(undefined)}
             disabled={markAllRead.isPending || items.length === 0}
-            className="text-[11px] text-[#8888aa] hover:text-[#e0e0ff] disabled:opacity-50"
+            className="text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-50"
           >
             Mark all read
           </button>
           <button
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="text-[#00f0ff] hover:text-[#00f0ff]/80 disabled:opacity-50"
+            className="text-primary hover:text-primary/80 disabled:opacity-50"
           >
             {isRefreshing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -58,17 +58,17 @@ export function NotificationDropdown({
       <div className="max-h-[400px] overflow-y-auto">
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="w-5 h-5 text-[#00f0ff] animate-spin" />
+            <Loader2 className="w-5 h-5 text-primary animate-spin" />
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10">
-            <Bell className="w-6 h-6 text-[#8888aa]/30 mb-2" />
-            <p className="text-sm text-[#8888aa]">All caught up</p>
+            <Bell className="w-6 h-6 text-muted-foreground/30 mb-2" />
+            <p className="text-sm text-muted-foreground">All caught up</p>
           </div>
         ) : (
           Object.entries(grouped).map(([repo, repoItems]) => (
             <div key={repo}>
-              <div className="px-4 py-1.5 text-[11px] text-[#8888aa] uppercase tracking-wider bg-[#16162a]/50">
+              <div className="px-4 py-1.5 text-[11px] text-muted-foreground uppercase tracking-wider bg-card/50">
                 {repo}
               </div>
               {repoItems.map((item: any) => (
@@ -84,10 +84,10 @@ export function NotificationDropdown({
         )}
       </div>
 
-      <div className="px-4 py-2.5 border-t border-[#2a2a3a] text-center">
+      <div className="px-4 py-2.5 border-t border-border text-center">
         <Link
           href="/notifications"
-          className="text-xs text-[#00f0ff] hover:text-[#00f0ff]/80"
+          className="text-xs text-primary hover:text-primary/80"
         >
           View all notifications
         </Link>

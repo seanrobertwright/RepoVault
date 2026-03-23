@@ -50,8 +50,8 @@ export default function TreePage({
       <div className="p-6 space-y-4">
         <Breadcrumbs owner={owner} repo={repo} branch={branch} path={filePath} type="tree" />
         <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-6 h-6 text-[#00f0ff] animate-spin" />
-          <span className="ml-3 text-[#8888aa]">Loading repository tree...</span>
+          <Loader2 className="w-6 h-6 text-primary animate-spin" />
+          <span className="ml-3 text-muted-foreground">Loading repository tree...</span>
         </div>
       </div>
     );
@@ -63,9 +63,9 @@ export default function TreePage({
         <Breadcrumbs owner={owner} repo={repo} branch={branch} path={filePath} type="tree" />
         <div className="flex items-center justify-center py-16">
           <div className="text-center">
-            <AlertTriangle className="w-8 h-8 text-[#ff2d95] mx-auto mb-3" />
-            <h2 className="text-lg font-semibold text-[#ff2d95] mb-1">Failed to load</h2>
-            <p className="text-[#8888aa] text-sm">{error?.message || "Unknown error"}</p>
+            <AlertTriangle className="w-8 h-8 text-destructive mx-auto mb-3" />
+            <h2 className="text-lg font-semibold text-destructive mb-1">Failed to load</h2>
+            <p className="text-muted-foreground text-sm">{error?.message || "Unknown error"}</p>
           </div>
         </div>
       </div>
@@ -77,13 +77,13 @@ export default function TreePage({
       <Breadcrumbs owner={owner} repo={repo} branch={branch} path={filePath} type="tree" />
 
       {data.truncated && (
-        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#12121f] border border-[#ff6e27]/30 text-sm text-[#ff6e27]">
+        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary border border-destructive//30 text-sm text-destructive">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           This tree is truncated. The repository may contain more files than shown.
         </div>
       )}
 
-      <div className="border border-[#2a2a3a] rounded-lg bg-[#12121f] overflow-auto max-h-[calc(100vh-250px)]">
+      <div className="border border-border rounded-lg bg-secondary overflow-auto max-h-[calc(100vh-250px)]">
         <FileTree
           entries={data.tree}
           owner={owner}
@@ -95,17 +95,17 @@ export default function TreePage({
 
       {/* README below file tree (like GitHub) */}
       {showReadme && (
-        <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#2a2a3a] bg-[#16162a]">
-            <h2 className="text-sm font-semibold text-[#e0e0ff]">README.md</h2>
+        <div className="border border-border rounded-xl bg-secondary overflow-hidden">
+          <div className="px-4 py-3 border-b border-border bg-card">
+            <h2 className="text-sm font-semibold text-foreground">README.md</h2>
           </div>
           <div className="p-6 prose prose-invert prose-sm max-w-none overflow-x-auto break-words
-            prose-headings:text-[#e0e0ff] prose-headings:border-b prose-headings:border-[#2a2a3a] prose-headings:pb-2
-            prose-p:text-[#c0c0d0] prose-a:text-[#00f0ff] prose-strong:text-[#e0e0ff]
-            prose-code:text-[#ff2d95] prose-code:bg-[#1a1a3a] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:break-all
-            prose-pre:bg-[#0a0a14] prose-pre:border prose-pre:border-[#2a2a3a] prose-pre:overflow-x-auto
-            prose-li:text-[#c0c0d0] prose-blockquote:border-[#2a2a3a] prose-blockquote:text-[#8888aa]
-            prose-hr:border-[#2a2a3a] prose-img:rounded-lg prose-img:max-w-full">
+            prose-headings:text-foreground prose-headings:border-b prose-headings:border-border prose-headings:pb-2
+            prose-p:text-muted-foreground prose-a:text-primary prose-strong:text-foreground
+            prose-code:text-destructive prose-code:bg-accent prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:break-all
+            prose-pre:bg-background prose-pre:border prose-pre:border-border prose-pre:overflow-x-auto
+            prose-li:text-muted-foreground prose-blockquote:border-border prose-blockquote:text-muted-foreground
+            prose-hr:border-border prose-img:rounded-lg prose-img:max-w-full">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {readmeContent}
             </ReactMarkdown>

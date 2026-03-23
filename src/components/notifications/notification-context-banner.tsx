@@ -10,31 +10,31 @@ interface NotificationContextBannerProps {
 
 const REASON_BANNER_COLORS: Record<string, { bg: string; border: string; text: string }> = {
   review_requested: {
-    bg: "bg-[#ff2d95]/5",
-    border: "border-[#ff2d95]/20",
-    text: "text-[#ff2d95]",
+    bg: "bg-destructive//5",
+    border: "border-destructive/20",
+    text: "text-destructive",
   },
   mention: {
-    bg: "bg-[#ff6e27]/5",
-    border: "border-[#ff6e27]/20",
-    text: "text-[#ff6e27]",
+    bg: "bg-destructive//5",
+    border: "border-destructive//20",
+    text: "text-destructive",
   },
   assign: {
-    bg: "bg-[#ff6e27]/5",
-    border: "border-[#ff6e27]/20",
-    text: "text-[#ff6e27]",
+    bg: "bg-destructive//5",
+    border: "border-destructive//20",
+    text: "text-destructive",
   },
   author: {
-    bg: "bg-[#b44dff]/5",
-    border: "border-[#b44dff]/20",
-    text: "text-[#b44dff]",
+    bg: "bg-ring//5",
+    border: "border-ring/20",
+    text: "text-ring",
   },
 };
 
 const DEFAULT_COLORS = {
-  bg: "bg-[#00f0ff]/5",
-  border: "border-[#00f0ff]/20",
-  text: "text-[#00f0ff]",
+  bg: "bg-primary//5",
+  border: "border-primary/20",
+  text: "text-primary",
 };
 
 export function NotificationContextBanner({

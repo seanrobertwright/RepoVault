@@ -11,8 +11,6 @@ import {
   FolderKanban,
   Tags,
   BookMarked,
-  PanelLeftClose,
-  PanelLeftOpen,
   LogOut,
   LogIn,
   Sparkles,
@@ -22,6 +20,7 @@ import {
   ChevronDown,
   ChevronRight,
   GripVertical,
+  ChevronsUpDown,
 } from "lucide-react";
 import {
   DndContext,
@@ -38,6 +37,31 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+
+import {
+  Sidebar as SidebarRoot,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
+  SidebarRail,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 
 // Nav items before the Projects section
 const navItemsBefore = [
@@ -60,45 +84,6 @@ interface SidebarProject {
   name: string;
   repoCount: number;
   sortOrder?: number;
-}
-
-function NavLink({
-  item,
-  pathname,
-  collapsed,
-}: {
-  item: { href: string; label: string; icon: any };
-  pathname: string;
-  collapsed: boolean;
-}) {
-  const Icon = item.icon;
-  const isActive =
-    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-
-  return (
-    <Link
-      href={item.href}
-      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group ${
-        isActive
-          ? "bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] shadow-[0_0_12px_rgba(0,240,255,0.15)]"
-          : "border border-transparent text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/5 hover:border-[#e0e0ff]/10"
-      }`}
-      title={collapsed ? item.label : undefined}
-    >
-      <Icon
-        className={`w-5 h-5 shrink-0 ${
-          isActive
-            ? "text-[#00f0ff] drop-shadow-[0_0_6px_rgba(0,240,255,0.5)]"
-            : "text-[#8888aa] group-hover:text-[#e0e0ff]"
-        }`}
-      />
-      {!collapsed && (
-        <span className="text-sm font-medium whitespace-nowrap">
-          {item.label}
-        </span>
-      )}
-    </Link>
-  );
 }
 
 function SortableProjectItem({
@@ -127,39 +112,36 @@ function SortableProjectItem({
   const isProjectActive = pathname === `/projects/${project.id}`;
 
   return (
-    <div ref={setNodeRef} style={style} className="group flex items-center">
-      {/* Drag handle */}
-      <button
-        {...attributes}
-        {...listeners}
-        className="p-0.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing shrink-0"
-        title="Drag to reorder"
-      >
-        <GripVertical className="w-3 h-3 text-[#8888aa]/60" />
-      </button>
-      <Link
-        href={`/projects/${project.id}`}
-        className={`flex-1 flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-all duration-200 min-w-0 ${
-          isProjectActive
-            ? "text-[#00f0ff] bg-[#00f0ff]/10"
-            : "text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/5"
-        }`}
-      >
-        <span className="truncate flex-1">{project.name}</span>
-        <span className="text-[#8888aa]/60 shrink-0">
-          ({project.repoCount})
-        </span>
-      </Link>
-    </div>
+    <SidebarMenuSubItem ref={setNodeRef} style={style}>
+      <div className="group/project flex items-center">
+        <button
+          {...attributes}
+          {...listeners}
+          className="p-0.5 opacity-0 group-hover/project:opacity-100 transition-opacity cursor-grab active:cursor-grabbing shrink-0"
+          title="Drag to reorder"
+        >
+          <GripVertical className="size-3 text-muted-foreground/60" />
+        </button>
+        <SidebarMenuSubButton asChild isActive={isProjectActive} size="sm">
+          <Link href={`/projects/${project.id}`}>
+            <span className="truncate flex-1">{project.name}</span>
+            <span className="text-muted-foreground/60 text-xs shrink-0">
+              ({project.repoCount})
+            </span>
+          </Link>
+        </SidebarMenuSubButton>
+      </div>
+    </SidebarMenuSubItem>
   );
 }
 
 export function Sidebar() {
-  const [collapsed, setCollapsed] = useState(false);
   const [projectsExpanded, setProjectsExpanded] = useState(false);
   const [projects, setProjects] = useState<SidebarProject[]>([]);
   const pathname = usePathname();
   const { data: session } = useSession();
+  const { state } = useSidebar();
+  const isCollapsed = state === "collapsed";
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -244,208 +226,222 @@ export function Sidebar() {
   const isProjectsActive = pathname.startsWith("/projects");
 
   return (
-    <aside
-      className={`flex flex-col h-screen sticky top-0 bg-[#12121f] border-r border-[#ff2d95]/20 transition-all duration-300 ${
-        collapsed ? "w-16" : "w-60"
-      }`}
-    >
-      {/* Logo / Title */}
-      <div className="flex items-center gap-3 px-4 py-5 border-b border-[#ff2d95]/20">
-        <div className="relative flex items-center justify-center w-8 h-8 rounded-lg overflow-hidden border border-[#ff2d95]/30 shrink-0 shadow-[0_0_8px_rgba(255,45,149,0.3)] bg-[#12121f]">
-          <Image
-            src="/logo.svg"
-            alt="RepoVault Logo"
-            fill
-            className="object-cover opacity-90"
-            sizes="32px"
-            priority
-          />
-        </div>
-        {!collapsed && (
-          <h1
-            className="text-lg font-bold tracking-wider text-[#ff2d95] whitespace-nowrap"
-            style={{ textShadow: "0 0 12px rgba(255, 45, 149, 0.6)" }}
-          >
-            RepoVault
-          </h1>
-        )}
-      </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 flex flex-col gap-1 px-2 py-4 overflow-y-auto">
-        {/* Items before Projects */}
-        {navItemsBefore.map((item) => (
-          <NavLink
-            key={item.href}
-            item={item}
-            pathname={pathname}
-            collapsed={collapsed}
-          />
-        ))}
-
-        {/* Projects section */}
-        <div>
-          {/* Projects nav link */}
-          <div className="flex items-center">
-            <Link
-              href="/projects"
-              className={`flex-1 flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group ${
-                isProjectsActive
-                  ? "bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] shadow-[0_0_12px_rgba(0,240,255,0.15)]"
-                  : "border border-transparent text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/5 hover:border-[#e0e0ff]/10"
-              }`}
-              title={collapsed ? "Projects" : undefined}
-            >
-              <FolderKanban
-                className={`w-5 h-5 shrink-0 ${
-                  isProjectsActive
-                    ? "text-[#00f0ff] drop-shadow-[0_0_6px_rgba(0,240,255,0.5)]"
-                    : "text-[#8888aa] group-hover:text-[#e0e0ff]"
-                }`}
-              />
-              {!collapsed && (
-                <>
-                  <span className="text-sm font-medium whitespace-nowrap flex-1">
-                    Projects{projects.length > 0 && ` (${projects.length})`}
-                  </span>
-                  {projects.length > 0 && (
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setProjectsExpanded(!projectsExpanded);
-                      }}
-                      className="p-0.5 rounded hover:bg-[#e0e0ff]/10 transition-colors"
-                    >
-                      {projectsExpanded ? (
-                        <ChevronDown className="w-4 h-4" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4" />
-                      )}
-                    </button>
-                  )}
-                </>
-              )}
-            </Link>
-          </div>
-
-          {/* Expandable project list with drag-and-drop */}
-          {!collapsed && projectsExpanded && projects.length > 0 && (
-            <div className="ml-2 mt-0.5 flex flex-col gap-0.5">
-              <DndContext
-                id="sidebar-projects-dnd"
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={handleProjectDragEnd}
-              >
-                <SortableContext
-                  items={projects.slice(0, 10).map((p) => p.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  {projects.slice(0, 10).map((project) => (
-                    <SortableProjectItem
-                      key={project.id}
-                      project={project}
-                      pathname={pathname}
-                    />
-                  ))}
-                </SortableContext>
-              </DndContext>
-              {projects.length > 10 && (
-                <Link
-                  href="/projects"
-                  className="px-3 py-1.5 text-xs text-[#b44dff] hover:text-[#b44dff]/80 transition-colors"
-                >
-                  View all
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Items after Projects */}
-        {navItemsAfter.map((item) => (
-          <NavLink
-            key={item.href}
-            item={item}
-            pathname={pathname}
-            collapsed={collapsed}
-          />
-        ))}
-      </nav>
-
-      {/* User Session / Login Button */}
-      <div className="px-2 py-3 border-t border-[#ff2d95]/20">
-        {session?.user ? (
-          <div
-            className={`flex items-center ${
-              collapsed ? "justify-center" : "gap-3 px-3"
-            } py-2`}
-          >
-            {session.user.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={session.user.image}
-                alt={session.user.name || "User"}
-                className="w-8 h-8 rounded-full border border-[#00f0ff]/30 shrink-0"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-[#00f0ff]/20 border border-[#00f0ff]/30 shrink-0 flex items-center justify-center text-[#00f0ff] font-bold text-xs">
-                {session.user.name?.charAt(0) || "U"}
-              </div>
-            )}
-
-            {!collapsed && (
-              <div className="flex-1 min-w-0 flex items-center justify-between">
-                <div className="flex flex-col truncate">
-                  <span className="text-sm font-medium text-[#e0e0ff] truncate">
-                    {session.user.name}
-                  </span>
-                  <span className="text-xs text-[#8888aa] truncate">
-                    GitHub
-                  </span>
+    <SidebarRoot collapsible="icon">
+      {/* Header: Logo */}
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" asChild tooltip="RepoVault">
+              <Link href="/">
+                <div className="relative flex items-center justify-center size-8 rounded-lg overflow-hidden border border-primary/30 shrink-0 shadow-[var(--glow-muted)] bg-background">
+                  <Image
+                    src="/logo.svg"
+                    alt="RepoVault Logo"
+                    fill
+                    className="object-cover opacity-90"
+                    sizes="32px"
+                    priority
+                  />
                 </div>
-                <button
-                  onClick={() => signOut()}
-                  className="p-1.5 text-[#8888aa] hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 rounded-md transition-colors"
-                  title="Sign out"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <button
-            onClick={() => signIn("github")}
-            className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/10 hover:border-[#00f0ff]/40 transition-all duration-200 ${
-              collapsed ? "justify-center" : ""
-            }`}
-            title="Sign in with GitHub"
-          >
-            <LogIn className="w-5 h-5 shrink-0" />
-            {!collapsed && (
-              <span className="text-sm font-medium">Login</span>
-            )}
-          </button>
-        )}
-      </div>
+                <span className="text-lg font-bold tracking-wider text-primary">
+                  RepoVault
+                </span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
 
-      {/* Collapse Toggle */}
-      <button
-        onClick={() => setCollapsed(!collapsed)}
-        className="flex items-center justify-center gap-2 px-3 py-3 mx-2 mb-4 mt-2 rounded-lg border border-[#ff2d95]/20 text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/5 hover:border-[#ff2d95]/40 transition-all duration-200"
-        title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-      >
-        {collapsed ? (
-          <PanelLeftOpen className="w-5 h-5 shrink-0" />
-        ) : (
-          <>
-            <PanelLeftClose className="w-5 h-5 shrink-0" />
-            <span className="text-xs font-medium">Collapse</span>
-          </>
+      {/* Main Navigation */}
+      <SidebarContent>
+        {/* Primary nav group */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {navItemsBefore.map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(item.href);
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      tooltip={item.label}
+                    >
+                      <Link href={item.href}>
+                        <Icon />
+                        <span>{item.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+
+              {/* Projects with expandable sub-items */}
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isProjectsActive}
+                  tooltip="Projects"
+                >
+                  <Link href="/projects">
+                    <FolderKanban />
+                    <span className="flex-1">
+                      Projects
+                      {projects.length > 0 && ` (${projects.length})`}
+                    </span>
+                  </Link>
+                </SidebarMenuButton>
+                {!isCollapsed && projects.length > 0 && (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setProjectsExpanded(!projectsExpanded);
+                    }}
+                    className="absolute right-1 top-1.5 flex size-5 items-center justify-center rounded-md p-0 text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+                  >
+                    {projectsExpanded ? (
+                      <ChevronDown className="size-4" />
+                    ) : (
+                      <ChevronRight className="size-4" />
+                    )}
+                  </button>
+                )}
+                {/* Expandable project list with drag-and-drop */}
+                {!isCollapsed && projectsExpanded && projects.length > 0 && (
+                  <SidebarMenuSub>
+                    <DndContext
+                      id="sidebar-projects-dnd"
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={handleProjectDragEnd}
+                    >
+                      <SortableContext
+                        items={projects.slice(0, 10).map((p) => p.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        {projects.slice(0, 10).map((project) => (
+                          <SortableProjectItem
+                            key={project.id}
+                            project={project}
+                            pathname={pathname}
+                          />
+                        ))}
+                      </SortableContext>
+                    </DndContext>
+                    {projects.length > 10 && (
+                      <SidebarMenuSubItem>
+                        <SidebarMenuSubButton asChild size="sm">
+                          <Link
+                            href="/projects"
+                            className="text-primary hover:text-primary/80"
+                          >
+                            View all
+                          </Link>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    )}
+                  </SidebarMenuSub>
+                )}
+              </SidebarMenuItem>
+
+              {navItemsAfter.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname.startsWith(item.href);
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      tooltip={item.label}
+                    >
+                      <Link href={item.href}>
+                        <Icon />
+                        <span>{item.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      {/* Footer: Theme switcher + User session */}
+      <SidebarFooter>
+        {/* Theme switcher dots */}
+        {!isCollapsed && (
+          <div className="px-2 pb-1">
+            <ThemeSwitcher />
+          </div>
         )}
-      </button>
-    </aside>
+
+        {/* User session */}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            {session?.user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton
+                    size="lg"
+                    tooltip={session.user.name || "Account"}
+                  >
+                    {session.user.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={session.user.image}
+                        alt={session.user.name || "User"}
+                        className="size-8 rounded-full border border-primary/30 shrink-0"
+                      />
+                    ) : (
+                      <div className="size-8 rounded-full bg-primary/20 border border-primary/30 shrink-0 flex items-center justify-center text-primary font-bold text-xs">
+                        {session.user.name?.charAt(0) || "U"}
+                      </div>
+                    )}
+                    <div className="flex flex-col truncate text-left">
+                      <span className="text-sm font-medium text-foreground truncate">
+                        {session.user.name}
+                      </span>
+                      <span className="text-xs text-muted-foreground truncate">
+                        GitHub
+                      </span>
+                    </div>
+                    <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  side="top"
+                  align="start"
+                  className="w-[--radix-dropdown-menu-trigger-width] min-w-48"
+                >
+                  <DropdownMenuItem onClick={() => signOut()}>
+                    <LogOut className="mr-2 size-4" />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <SidebarMenuButton
+                size="lg"
+                tooltip="Sign in"
+                onClick={() => signIn("github")}
+              >
+                <LogIn className="size-5" />
+                <span className="text-sm font-medium">Login</span>
+              </SidebarMenuButton>
+            )}
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
+      {/* Rail for click-to-collapse */}
+      <SidebarRail />
+    </SidebarRoot>
   );
 }

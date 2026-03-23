@@ -51,16 +51,16 @@ export default function PRListPage({
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1
-          className="text-xl font-bold text-[#e0e0ff] flex items-center gap-2"
-          style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.2)" }}
+          className="text-xl font-bold text-foreground flex items-center gap-2"
+          style={{ textShadow: "var(--glow-muted)" }}
         >
-          <GitPullRequest className="w-5 h-5 text-[#00f0ff]" />
+          <GitPullRequest className="w-5 h-5 text-primary" />
           Pull Requests
         </h1>
       </div>
 
       {/* State filter tabs */}
-      <div className="flex items-center gap-1 mb-6 bg-[#16162a] border border-[#2a2a3a] rounded-xl p-1 w-fit">
+      <div className="flex items-center gap-1 mb-6 bg-card border border-border rounded-xl p-1 w-fit">
         <button
           onClick={() => {
             setStateFilter("open");
@@ -68,8 +68,8 @@ export default function PRListPage({
           }}
           className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             stateFilter === "open"
-              ? "bg-[#39ff14]/15 text-[#39ff14] border border-[#39ff14]/30"
-              : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+              ? "bg-chart-5//15 text-chart-5 border border-chart-5/30"
+              : "text-muted-foreground hover:text-foreground border border-transparent"
           }`}
         >
           Open
@@ -81,8 +81,8 @@ export default function PRListPage({
           }}
           className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             stateFilter === "closed"
-              ? "bg-[#ff2d95]/15 text-[#ff2d95] border border-[#ff2d95]/30"
-              : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+              ? "bg-destructive//15 text-destructive border border-destructive/30"
+              : "text-muted-foreground hover:text-foreground border border-transparent"
           }`}
         >
           Closed
@@ -95,13 +95,13 @@ export default function PRListPage({
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4 animate-pulse"
+              className="bg-card border border-border rounded-xl p-4 animate-pulse"
             >
-              <div className="h-5 bg-[#12121f] rounded w-3/4 mb-3" />
+              <div className="h-5 bg-secondary rounded w-3/4 mb-3" />
               <div className="flex gap-3">
-                <div className="h-4 bg-[#12121f] rounded w-16" />
-                <div className="h-4 bg-[#12121f] rounded w-24" />
-                <div className="h-4 bg-[#12121f] rounded w-20" />
+                <div className="h-4 bg-secondary rounded w-16" />
+                <div className="h-4 bg-secondary rounded w-24" />
+                <div className="h-4 bg-secondary rounded w-20" />
               </div>
             </div>
           ))}
@@ -110,7 +110,7 @@ export default function PRListPage({
 
       {/* Error */}
       {error && (
-        <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           {error instanceof Error ? error.message : String(error)}
         </div>
       )}
@@ -118,8 +118,8 @@ export default function PRListPage({
       {/* Empty state */}
       {!loading && !error && prs.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16">
-          <GitPullRequest className="w-12 h-12 text-[#8888aa]/30 mb-4" />
-          <p className="text-sm text-[#8888aa]">
+          <GitPullRequest className="w-12 h-12 text-muted-foreground/30 mb-4" />
+          <p className="text-sm text-muted-foreground">
             No {stateFilter} pull requests
           </p>
         </div>
@@ -133,16 +133,16 @@ export default function PRListPage({
             <Link
               key={pr.number}
               href={`/${owner}/${repo}/pulls/${pr.number}`}
-              className="block bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4 hover:border-[#00f0ff]/30 hover:bg-[#16162a]/80 transition-all group"
+              className="block bg-card border border-border rounded-xl p-4 hover:border-primary/30 hover:bg-card/80 transition-all group"
             >
               <div className="flex items-start gap-3">
                 {/* PR info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-xs text-[#8888aa] font-mono">
+                    <span className="text-xs text-muted-foreground font-mono">
                       #{pr.number}
                     </span>
-                    <h3 className="text-sm font-medium text-[#e0e0ff] group-hover:text-[#00f0ff] transition-colors truncate">
+                    <h3 className="text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate">
                       {pr.title}
                     </h3>
                   </div>
@@ -163,13 +163,13 @@ export default function PRListPage({
                           className="w-4 h-4 rounded-full"
                         />
                       )}
-                      <span className="text-xs text-[#8888aa]">
+                      <span className="text-xs text-muted-foreground">
                         {pr.user?.login}
                       </span>
                     </div>
 
                     {/* Timestamp */}
-                    <span className="text-xs text-[#8888aa]">
+                    <span className="text-xs text-muted-foreground">
                       {timeAgo(pr.created_at)}
                     </span>
 
@@ -190,7 +190,7 @@ export default function PRListPage({
 
                     {/* Comment count */}
                     {pr.comments > 0 && (
-                      <span className="flex items-center gap-1 text-xs text-[#8888aa]">
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <MessageSquare className="w-3 h-3" />
                         {pr.comments}
                       </span>
@@ -211,21 +211,21 @@ export default function PRListPage({
             disabled={page <= 1}
             className={`flex items-center gap-1 px-4 py-2 text-sm rounded-lg border transition-all ${
               page <= 1
-                ? "border-[#2a2a3a] text-[#8888aa]/50 cursor-not-allowed"
-                : "border-[#2a2a3a] text-[#e0e0ff] hover:border-[#00f0ff]/30 hover:text-[#00f0ff]"
+                ? "border-border text-muted-foreground/50 cursor-not-allowed"
+                : "border-border text-foreground hover:border-primary/30 hover:text-primary"
             }`}
           >
             <ChevronLeft className="w-4 h-4" />
             Previous
           </button>
-          <span className="text-sm text-[#8888aa]">Page {page}</span>
+          <span className="text-sm text-muted-foreground">Page {page}</span>
           <button
             onClick={() => setPage((p) => p + 1)}
             disabled={!hasMore}
             className={`flex items-center gap-1 px-4 py-2 text-sm rounded-lg border transition-all ${
               !hasMore
-                ? "border-[#2a2a3a] text-[#8888aa]/50 cursor-not-allowed"
-                : "border-[#2a2a3a] text-[#e0e0ff] hover:border-[#00f0ff]/30 hover:text-[#00f0ff]"
+                ? "border-border text-muted-foreground/50 cursor-not-allowed"
+                : "border-border text-foreground hover:border-primary/30 hover:text-primary"
             }`}
           >
             Next

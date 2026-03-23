@@ -10,11 +10,11 @@ import rehypeSanitize from "rehype-sanitize";
 // GitHub-style alert types
 // ---------------------------------------------------------------------------
 const ALERT_STYLES: Record<string, { color: string; label: string }> = {
-  NOTE: { color: "#00f0ff", label: "Note" },
-  TIP: { color: "#39ff14", label: "Tip" },
-  IMPORTANT: { color: "#b44dff", label: "Important" },
-  WARNING: { color: "#ff6e27", label: "Warning" },
-  CAUTION: { color: "#ff2d95", label: "Caution" },
+  NOTE: { color: "var(--primary)", label: "Note" },
+  TIP: { color: "var(--chart-5)", label: "Tip" },
+  IMPORTANT: { color: "var(--ring)", label: "Important" },
+  WARNING: { color: "var(--destructive)", label: "Warning" },
+  CAUTION: { color: "var(--destructive)", label: "Caution" },
 };
 
 // ---------------------------------------------------------------------------
@@ -218,7 +218,7 @@ export function EnhancedMarkdown({ content, className }: EnhancedMarkdownProps) 
         if (!lang) {
           return (
             <code
-              className="px-1.5 py-0.5 bg-[#1a1a3a] rounded text-[#ff2d95]"
+              className="px-1.5 py-0.5 bg-accent rounded text-destructive"
               {...rest}
             >
               {children}
@@ -252,7 +252,7 @@ export function EnhancedMarkdown({ content, className }: EnhancedMarkdownProps) 
               >
                 {style.label}
               </p>
-              <div className="text-sm text-[#c0c0d0]">{children}</div>
+              <div className="text-sm text-muted-foreground">{children}</div>
             </div>
           );
         }

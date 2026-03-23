@@ -7,8 +7,8 @@ export default async function SettingsPage() {
   if (!session?.user?.id) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-        <h1 className="text-2xl font-bold text-[#e0e0ff]">Login Required</h1>
-        <p className="text-[#8888aa]">You must be logged in to access settings.</p>
+        <h1 className="text-2xl font-bold text-foreground">Login Required</h1>
+        <p className="text-muted-foreground">You must be logged in to access settings.</p>
       </div>
     );
   }
@@ -16,10 +16,10 @@ export default async function SettingsPage() {
   return (
     <div className="flex flex-col gap-6 max-w-3xl mx-auto">
       <div>
-        <h1 className="text-3xl font-bold text-[#b44dff] tracking-tight" style={{ textShadow: "0 0 20px rgba(180, 77, 255, 0.3)" }}>
+        <h1 className="text-3xl font-bold text-ring tracking-tight" style={{ textShadow: "var(--glow-muted)" }}>
           Settings
         </h1>
-        <p className="text-sm text-[#8888aa] mt-2">
+        <p className="text-sm text-muted-foreground mt-2">
           Configure your RepoVault experience and AI integrations.
         </p>
       </div>

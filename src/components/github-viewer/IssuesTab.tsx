@@ -114,7 +114,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
         {widths.map((w, i) => (
           <div
             key={i}
-            className="h-10 bg-[#16162a] rounded animate-pulse"
+            className="h-10 bg-card rounded animate-pulse"
             style={{ width: w, animationDelay: `${i * 0.05}s` }}
           />
         ))}
@@ -126,13 +126,13 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
   if (error) {
     return (
       <div className="mx-4 my-4">
-        <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           <p>Couldn&apos;t load data</p>
           <a
             href={`https://github.com/${owner}/${name}/issues`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#00f0ff] hover:text-[#00f0ff]/80 underline underline-offset-2 transition-colors mt-1 inline-block"
+            className="text-primary hover:text-primary/80 underline underline-offset-2 transition-colors mt-1 inline-block"
           >
             View on GitHub
           </a>
@@ -150,8 +150,8 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
             onClick={() => setFilter("open")}
             className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
               filter === "open"
-                ? "bg-[#39ff14]/10 border-[#39ff14]/30 text-[#39ff14]"
-                : "bg-transparent border-[#ff2d95]/15 text-[#8888aa]"
+                ? "bg-chart-5//10 border-chart-5/30 text-chart-5"
+                : "bg-transparent border-destructive/15 text-muted-foreground"
             }`}
           >
             Open{!hasMore && filter === "open" && issues.length > 0 ? ` (${issues.length})` : hasMore && filter === "open" ? ` (${issues.length}+)` : ""}
@@ -160,8 +160,8 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
             onClick={() => setFilter("closed")}
             className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
               filter === "closed"
-                ? "bg-[#b44dff]/10 border-[#b44dff]/30 text-[#b44dff]"
-                : "bg-transparent border-[#ff2d95]/15 text-[#8888aa]"
+                ? "bg-ring//10 border-ring/30 text-ring"
+                : "bg-transparent border-destructive/15 text-muted-foreground"
             }`}
           >
             Closed{!hasMore && filter === "closed" && issues.length > 0 ? ` (${issues.length})` : hasMore && filter === "closed" ? ` (${issues.length}+)` : ""}
@@ -172,7 +172,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
           href={`https://github.com/${owner}/${name}/issues/new`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/20 transition-all"
+          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all"
         >
           + New Issue
         </a>
@@ -181,8 +181,8 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
       {/* Empty state */}
       {issues.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12">
-          <AlertCircle className="w-8 h-8 text-[#8888aa]/40 mb-3" />
-          <p className="text-sm text-[#8888aa]">
+          <AlertCircle className="w-8 h-8 text-muted-foreground/40 mb-3" />
+          <p className="text-sm text-muted-foreground">
             {filter === "open" ? "No open issues" : "No closed issues"}
           </p>
         </div>
@@ -194,17 +194,17 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
               <Link
                 key={issue.number}
                 href={`/${owner}/${name}/issues/${issue.number}`}
-                className="flex items-center gap-2 px-4 py-3 border-b border-[#ff2d95]/8 hover:bg-[#00f0ff]/5 cursor-pointer transition-colors"
+                className="flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary//5 cursor-pointer transition-colors"
               >
                 {/* State dot */}
                 <span
                   className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                    issue.state === "open" ? "bg-[#39ff14]" : "bg-[#b44dff]"
+                    issue.state === "open" ? "bg-chart-5" : "bg-ring"
                   }`}
                 />
 
                 {/* Title */}
-                <span className="text-sm text-[#e0e0ff] truncate flex-1">
+                <span className="text-sm text-foreground truncate flex-1">
                   {issue.title}
                 </span>
 
@@ -223,7 +223,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
                       {label.name}
                     </span>
                   ))}
-                  <span className="text-xs text-[#8888aa] whitespace-nowrap">
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {timeAgo(issue.created_at)}
                   </span>
                 </span>
@@ -237,7 +237,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
               <button
                 onClick={handleLoadMore}
                 disabled={loadingMore}
-                className={`w-full py-2 text-xs font-medium text-[#00f0ff] bg-[#00f0ff]/5 border border-[#00f0ff]/20 rounded-lg hover:bg-[#00f0ff]/10 transition-all ${
+                className={`w-full py-2 text-xs font-medium text-primary bg-primary//5 border border-primary/20 rounded-lg hover:bg-primary//10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
                 }`}
               >

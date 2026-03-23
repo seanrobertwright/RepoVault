@@ -93,12 +93,12 @@ function InlineEdit({
               setEditing(false);
             }
           }}
-          className={`bg-transparent border-b border-[#b44dff] outline-none text-[#e0e0ff] ${className ?? ""}`}
+          className={`bg-transparent border-b border-ring outline-none text-foreground ${className ?? ""}`}
         />
         <button
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleSave}
-          className="p-0.5 text-[#39ff14] hover:text-[#39ff14]/80"
+          className="p-0.5 text-chart-5 hover:text-chart-5/80"
         >
           <Check className="w-3.5 h-3.5" />
         </button>
@@ -108,7 +108,7 @@ function InlineEdit({
             setDraft(value);
             setEditing(false);
           }}
-          className="p-0.5 text-[#8888aa] hover:text-[#ff2d95]"
+          className="p-0.5 text-muted-foreground hover:text-destructive"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -119,7 +119,7 @@ function InlineEdit({
   return (
     <Tag
       onClick={() => setEditing(true)}
-      className={`cursor-pointer hover:text-[#b44dff] transition-colors ${className ?? ""}`}
+      className={`cursor-pointer hover:text-ring transition-colors ${className ?? ""}`}
       title="Click to edit"
     >
       {value}
@@ -413,9 +413,9 @@ function ProjectDetailClientInner({
 
             return (
               <SortableRepoCard key={pr.id} id={pr.id}>
-                <div className={`flex flex-col gap-0 rounded-xl border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300 ${selectedRepo?.id === cardData.id ? "ring-2 ring-[#b44dff]" : ""}`}>
+                <div className={`flex flex-col gap-0 rounded-xl border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300 ${selectedRepo?.id === cardData.id ? "ring-2 ring-ring" : ""}`}>
                   {/* Project-specific metadata row above the card */}
-                  <div className="flex items-center gap-2 px-3 py-2 bg-[#12121f] rounded-t-xl">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-secondary rounded-t-xl">
                     {/* Status badge with dropdown */}
                     <ProjectStatusDropdown
                       status={status}
@@ -426,7 +426,7 @@ function ProjectDetailClientInner({
                     {/* Multi-project badge */}
                     {projectCount > 0 && (
                       <span
-                        className="px-2 py-0.5 rounded-full text-xs bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 cursor-help"
+                        className="px-2 py-0.5 rounded-full text-xs bg-ring//10 text-ring border border-ring/20 cursor-help"
                         title={`This repo is in ${projectCount} other project${projectCount > 1 ? "s" : ""}`}
                       >
                         In {projectCount + 1} projects
@@ -437,7 +437,7 @@ function ProjectDetailClientInner({
                     {!isArchived && (
                       <button
                         onClick={() => handleRemove(pr.repo.id, pr.status)}
-                        className="ml-auto p-1 rounded-md text-[#8888aa]/50 hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-colors"
+                        className="ml-auto p-1 rounded-md text-muted-foreground/50 hover:text-destructive hover:bg-destructive//10 transition-colors"
                         title="Remove from project"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -450,7 +450,7 @@ function ProjectDetailClientInner({
 
                   {/* Notes editor below the card */}
                   {!isArchived && (
-                    <div className="px-3 py-2 bg-[#12121f] border-t border-[#00f0ff]/10 rounded-b-xl">
+                    <div className="px-3 py-2 bg-secondary border-t border-primary/10 rounded-b-xl">
                       <ProjectNotesEditor
                         notes={pr.notes}
                         onSave={async (notes) => {
@@ -465,8 +465,8 @@ function ProjectDetailClientInner({
                     </div>
                   )}
                   {isArchived && pr.notes && (
-                    <div className="px-3 py-2 bg-[#12121f] border-t border-[#00f0ff]/10 rounded-b-xl">
-                      <p className="text-xs text-[#8888aa] italic whitespace-pre-wrap">{pr.notes}</p>
+                    <div className="px-3 py-2 bg-secondary border-t border-primary/10 rounded-b-xl">
+                      <p className="text-xs text-muted-foreground italic whitespace-pre-wrap">{pr.notes}</p>
                     </div>
                   )}
                 </div>
@@ -482,7 +482,7 @@ function ProjectDetailClientInner({
     <div className="flex flex-col gap-6">
       {/* Archive banner */}
       {isArchived && (
-        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#f0c000]/10 border border-[#f0c000]/20 text-sm text-[#f0c000]">
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-chart-4//10 border border-chart-4//20 text-sm text-chart-4">
           <Archive className="w-4 h-4 shrink-0" />
           This project is archived. It is read-only for reference.
         </div>
@@ -491,7 +491,7 @@ function ProjectDetailClientInner({
       {/* Back link */}
       <Link
         href="/projects"
-        className="inline-flex items-center gap-1.5 text-sm text-[#8888aa] hover:text-[#b44dff] transition-colors w-fit"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-ring transition-colors w-fit"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Projects
@@ -501,17 +501,17 @@ function ProjectDetailClientInner({
       <div className="space-y-2">
         <div className="flex items-center gap-3">
           {isArchived ? (
-            <h1 className="text-3xl font-bold text-[#e0e0ff] tracking-tight">{name}</h1>
+            <h1 className="text-3xl font-bold text-foreground tracking-tight">{name}</h1>
           ) : (
             <InlineEdit
               value={name}
               onSave={handleNameSave}
               tag="h1"
-              className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
+              className="text-3xl font-bold text-foreground tracking-tight"
             />
           )}
           {isArchived && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#f0c000]/10 text-[#f0c000] border border-[#f0c000]/20">
+            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-chart-4//10 text-chart-4 border border-chart-4//20">
               Archived
             </span>
           )}
@@ -520,18 +520,18 @@ function ProjectDetailClientInner({
           <div className="relative ml-auto" ref={menuRef}>
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              className="p-1.5 rounded-lg text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground//10 transition-colors"
             >
               <MoreHorizontal className="w-5 h-5" />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-full mt-1 bg-[#16162a] border border-[#2a2a3e] rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.5)] py-1 min-w-[160px] z-50">
+              <div className="absolute right-0 top-full mt-1 bg-card border border-border rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.5)] py-1 min-w-[160px] z-50">
                 <button
                   onClick={() => {
                     setMenuOpen(false);
                     setShowExport(true);
                   }}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-foreground hover:bg-foreground//10 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export
@@ -546,7 +546,7 @@ function ProjectDetailClientInner({
                     });
                     window.location.reload();
                   }}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-foreground hover:bg-foreground//10 transition-colors"
                 >
                   <Archive className="w-3.5 h-3.5" />
                   {isArchived ? "Unarchive" : "Archive"}
@@ -556,7 +556,7 @@ function ProjectDetailClientInner({
           </div>
         </div>
         {isArchived ? (
-          <p className={`text-sm ${description ? "text-[#8888aa]" : "text-[#666680] italic"}`}>
+          <p className={`text-sm ${description ? "text-muted-foreground" : "text-muted-foreground italic"}`}>
             {description || "No description"}
           </p>
         ) : (
@@ -564,10 +564,10 @@ function ProjectDetailClientInner({
             value={description || "Add a description..."}
             onSave={handleDescriptionSave}
             tag="p"
-            className={`text-sm ${description ? "text-[#8888aa]" : "text-[#666680] italic"}`}
+            className={`text-sm ${description ? "text-muted-foreground" : "text-muted-foreground italic"}`}
           />
         )}
-        <div className="flex items-center gap-4 text-xs text-[#8888aa]">
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span>
             {repos.length} {repos.length === 1 ? "repo" : "repos"}
           </span>
@@ -590,7 +590,7 @@ function ProjectDetailClientInner({
       {/* Add repos picker */}
       {!isArchived && <div className="relative" ref={addReposRef}>
         <button
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 hover:bg-[#b44dff]/20 transition-colors text-sm font-medium"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring//10 text-ring border border-ring/20 hover:bg-ring//20 transition-colors text-sm font-medium"
           onClick={openAddRepos}
         >
           <Plus className="w-4 h-4" />
@@ -598,16 +598,16 @@ function ProjectDetailClientInner({
         </button>
 
         {showAddRepos && (
-          <div className="absolute z-50 mt-2 left-0 w-80 bg-[#16162a] border border-[#b44dff]/30 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] overflow-hidden">
-            <div className="px-3 py-2 border-b border-[#b44dff]/10">
+          <div className="absolute z-50 mt-2 left-0 w-80 bg-card border border-ring/30 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] overflow-hidden">
+            <div className="px-3 py-2 border-b border-ring/10">
               <div className="relative">
-                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8888aa]" />
+                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                 <input
                   type="text"
                   value={vaultSearch}
                   onChange={(e) => setVaultSearch(e.target.value)}
                   placeholder="Search your vault..."
-                  className="w-full bg-[#0a0a14] border border-[#b44dff]/20 rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#e0e0ff] placeholder-[#8888aa]/50 outline-none focus:border-[#b44dff]/50 transition-all"
+                  className="w-full bg-background border border-ring/20 rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-muted-foreground/50 outline-none focus:border-ring/50 transition-all"
                   autoFocus
                 />
               </div>
@@ -615,12 +615,12 @@ function ProjectDetailClientInner({
 
             {vaultLoading ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-4 h-4 text-[#b44dff] animate-spin" />
+                <Loader2 className="w-4 h-4 text-ring animate-spin" />
               </div>
             ) : (
               <div className="max-h-64 overflow-y-auto">
                 {filteredVaultRepos.length === 0 ? (
-                  <div className="px-3 py-6 text-xs text-[#8888aa] text-center">
+                  <div className="px-3 py-6 text-xs text-muted-foreground text-center">
                     {vaultSearch ? "No repos match your search" : "No repos in vault"}
                   </div>
                 ) : (
@@ -630,8 +630,8 @@ function ProjectDetailClientInner({
 
                     if (isPickingStatus) {
                       return (
-                        <div key={r.id} className="px-3 py-2 border-b border-[#b44dff]/5">
-                          <p className="text-[10px] text-[#8888aa] uppercase tracking-wider mb-1.5">
+                        <div key={r.id} className="px-3 py-2 border-b border-ring/5">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1.5">
                             Set status for {r.name}
                           </p>
                           <div className="flex flex-wrap gap-1.5">
@@ -662,20 +662,20 @@ function ProjectDetailClientInner({
                         key={r.id}
                         disabled={isAlready}
                         onClick={() => setAddingRepoId(r.id)}
-                        className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between transition-colors border-b border-[#b44dff]/5 ${
+                        className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between transition-colors border-b border-ring/5 ${
                           isAlready
-                            ? "text-[#8888aa]/50 cursor-not-allowed"
-                            : "text-[#e0e0ff] hover:bg-[#b44dff]/10 cursor-pointer"
+                            ? "text-muted-foreground/50 cursor-not-allowed"
+                            : "text-foreground hover:bg-ring//10 cursor-pointer"
                         }`}
                       >
                         <div className="flex flex-col min-w-0">
                           <span className="truncate text-xs font-medium">{r.fullName}</span>
                           {r.language && (
-                            <span className="text-[10px] text-[#8888aa]">{r.language}</span>
+                            <span className="text-[10px] text-muted-foreground">{r.language}</span>
                           )}
                         </div>
                         {isAlready && (
-                          <span className="text-[10px] text-[#8888aa]/60 shrink-0 ml-2">
+                          <span className="text-[10px] text-muted-foreground/60 shrink-0 ml-2">
                             Already added
                           </span>
                         )}
@@ -695,17 +695,17 @@ function ProjectDetailClientInner({
         repoGrid
       ) : (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <Package className="w-12 h-12 text-[#8888aa]/40 mb-4" />
-          <h3 className="text-lg font-semibold text-[#e0e0ff] mb-2">
+          <Package className="w-12 h-12 text-muted-foreground/40 mb-4" />
+          <h3 className="text-lg font-semibold text-foreground mb-2">
             No repos yet
           </h3>
-          <p className="text-sm text-[#8888aa] max-w-md mb-4">
+          <p className="text-sm text-muted-foreground max-w-md mb-4">
             Add repos from your vault to start building this project&apos;s
             knowledgebase
           </p>
           {!isArchived && (
             <button
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 hover:bg-[#b44dff]/20 transition-colors text-sm font-medium"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring//10 text-ring border border-ring/20 hover:bg-ring//20 transition-colors text-sm font-medium"
               onClick={openAddRepos}
             >
               <Plus className="w-4 h-4" />
@@ -754,7 +754,7 @@ function ProjectStatusDropdown({
         <ProjectStatusBadge status={status} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 bg-[#16162a] border border-[#2a2a3e] rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.5)] py-1 min-w-[140px] z-50">
+        <div className="absolute left-0 top-full mt-1 bg-card border border-border rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.5)] py-1 min-w-[140px] z-50">
           {(Object.keys(STATUS_CONFIG) as RepoStatus[]).map((s) => (
             <button
               key={s}
@@ -762,8 +762,8 @@ function ProjectStatusDropdown({
                 onChange(s);
                 setOpen(false);
               }}
-              className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs hover:bg-[#e0e0ff]/10 transition-colors ${
-                s === status ? "text-[#e0e0ff]" : "text-[#8888aa]"
+              className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs hover:bg-foreground//10 transition-colors ${
+                s === status ? "text-foreground" : "text-muted-foreground"
               }`}
             >
               <span>{STATUS_CONFIG[s].emoji}</span>

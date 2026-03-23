@@ -37,12 +37,12 @@ export function PRReviewPanel({
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-4 py-2 bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] rounded-md hover:bg-[#39ff14]/20 text-sm"
+        className="flex items-center gap-2 px-4 py-2 bg-chart-5//10 border border-chart-5/30 text-chart-5 rounded-md hover:bg-chart-5//20 text-sm"
       >
         <MessageSquare className="w-4 h-4" />
         Review
         {pendingComments > 0 && (
-          <span className="px-1.5 py-0.5 bg-[#00f0ff]/20 text-[#00f0ff] text-xs rounded-full">
+          <span className="px-1.5 py-0.5 bg-primary//20 text-primary text-xs rounded-full">
             {pendingComments}
           </span>
         )}
@@ -51,64 +51,64 @@ export function PRReviewPanel({
   }
 
   return (
-    <div className="border border-[#2a2a3a] rounded-xl bg-[#12121f] p-4 space-y-4">
-      <h3 className="text-sm font-medium text-[#e0e0ff]">Submit Review</h3>
+    <div className="border border-border rounded-xl bg-secondary p-4 space-y-4">
+      <h3 className="text-sm font-medium text-foreground">Submit Review</h3>
 
       <textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder="Leave a review summary (optional for approvals)..."
         rows={4}
-        className="w-full px-3 py-2 bg-[#16162a] border border-[#2a2a3a] rounded-md text-[#e0e0ff] text-sm placeholder-[#8888aa]/50 focus:border-[#00f0ff]/50 focus:outline-none resize-y"
+        className="w-full px-3 py-2 bg-card border border-border rounded-md text-foreground text-sm placeholder-muted-foreground/50 focus:border-primary/50 focus:outline-none resize-y"
       />
 
       <div className="space-y-2">
-        <label className="flex items-center gap-3 p-2 rounded cursor-pointer hover:bg-[#16162a]">
+        <label className="flex items-center gap-3 p-2 rounded cursor-pointer hover:bg-card">
           <input
             type="radio"
             name="review-event"
             checked={event === "COMMENT"}
             onChange={() => setEvent("COMMENT")}
-            className="text-[#00f0ff]"
+            className="text-primary"
           />
-          <MessageSquare className="w-4 h-4 text-[#8888aa]" />
+          <MessageSquare className="w-4 h-4 text-muted-foreground" />
           <div>
-            <div className="text-sm text-[#e0e0ff]">Comment</div>
-            <div className="text-xs text-[#8888aa]">
+            <div className="text-sm text-foreground">Comment</div>
+            <div className="text-xs text-muted-foreground">
               General feedback without explicit approval
             </div>
           </div>
         </label>
 
-        <label className="flex items-center gap-3 p-2 rounded cursor-pointer hover:bg-[#16162a]">
+        <label className="flex items-center gap-3 p-2 rounded cursor-pointer hover:bg-card">
           <input
             type="radio"
             name="review-event"
             checked={event === "APPROVE"}
             onChange={() => setEvent("APPROVE")}
-            className="text-[#39ff14]"
+            className="text-chart-5"
           />
-          <CheckCircle2 className="w-4 h-4 text-[#39ff14]" />
+          <CheckCircle2 className="w-4 h-4 text-chart-5" />
           <div>
-            <div className="text-sm text-[#e0e0ff]">Approve</div>
-            <div className="text-xs text-[#8888aa]">
+            <div className="text-sm text-foreground">Approve</div>
+            <div className="text-xs text-muted-foreground">
               Approve these changes for merging
             </div>
           </div>
         </label>
 
-        <label className="flex items-center gap-3 p-2 rounded cursor-pointer hover:bg-[#16162a]">
+        <label className="flex items-center gap-3 p-2 rounded cursor-pointer hover:bg-card">
           <input
             type="radio"
             name="review-event"
             checked={event === "REQUEST_CHANGES"}
             onChange={() => setEvent("REQUEST_CHANGES")}
-            className="text-[#ff2d95]"
+            className="text-destructive"
           />
-          <XCircle className="w-4 h-4 text-[#ff2d95]" />
+          <XCircle className="w-4 h-4 text-destructive" />
           <div>
-            <div className="text-sm text-[#e0e0ff]">Request changes</div>
-            <div className="text-xs text-[#8888aa]">
+            <div className="text-sm text-foreground">Request changes</div>
+            <div className="text-xs text-muted-foreground">
               Changes must be addressed before merging
             </div>
           </div>
@@ -121,10 +121,10 @@ export function PRReviewPanel({
           disabled={submitReview.isPending}
           className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium ${
             event === "APPROVE"
-              ? "bg-[#39ff14]/20 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/30"
+              ? "bg-chart-5//20 border border-chart-5/30 text-chart-5 hover:bg-chart-5//30"
               : event === "REQUEST_CHANGES"
-                ? "bg-[#ff2d95]/20 border border-[#ff2d95]/30 text-[#ff2d95] hover:bg-[#ff2d95]/30"
-                : "bg-[#00f0ff]/20 border border-[#00f0ff]/30 text-[#00f0ff] hover:bg-[#00f0ff]/30"
+                ? "bg-destructive//20 border border-destructive/30 text-destructive hover:bg-destructive//30"
+                : "bg-primary//20 border border-primary/30 text-primary hover:bg-primary//30"
           } disabled:opacity-50`}
         >
           {submitReview.isPending ? (
@@ -136,12 +136,12 @@ export function PRReviewPanel({
         </button>
         <button
           onClick={() => setOpen(false)}
-          className="px-4 py-2 text-sm text-[#8888aa] hover:text-[#e0e0ff]"
+          className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
         >
           Cancel
         </button>
         {submitReview.isError && (
-          <p className="text-[#ff2d95] text-sm">{submitReview.error.message}</p>
+          <p className="text-destructive text-sm">{submitReview.error.message}</p>
         )}
       </div>
     </div>

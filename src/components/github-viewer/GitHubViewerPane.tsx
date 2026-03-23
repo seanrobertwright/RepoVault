@@ -198,12 +198,12 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
 
       {/* Panel */}
       <div
-        className={`fixed top-0 right-0 z-50 h-full w-full md:w-[680px] lg:w-[780px] xl:w-[860px] bg-[#0a0a14] border-l border-[#ff2d95]/20 shadow-[−4px_0_40px_rgba(255,45,149,0.15)] flex flex-col transition-transform duration-300 ease-out ${
+        className={`fixed top-0 right-0 z-50 h-full w-full md:w-[680px] lg:w-[780px] xl:w-[860px] bg-background border-l border-destructive/20 shadow-[−4px_0_40px_rgba(255,45,149,0.15)] flex flex-col transition-transform duration-300 ease-out ${
           isVisible ? "translate-x-0" : "translate-x-full"
         }`}
       >
         {/* Header */}
-        <div className="shrink-0 border-b border-[#ff2d95]/20 px-5 py-4">
+        <div className="shrink-0 border-b border-destructive/20 px-5 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1">
@@ -211,27 +211,27 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                   <img
                     src={githubInfo.owner.avatarUrl}
                     alt={repo.owner}
-                    className="w-6 h-6 rounded-full border border-[#ff2d95]/30"
+                    className="w-6 h-6 rounded-full border border-destructive/30"
                   />
                 )}
                 <a
                   href={`https://github.com/${repo.owner}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
                 >
                   {repo.owner}
                 </a>
-                <span className="text-[#8888aa]/50">/</span>
+                <span className="text-muted-foreground/50">/</span>
                 <h2
-                  className="text-lg font-bold text-[#e0e0ff] truncate"
-                  style={{ textShadow: "0 0 15px rgba(0, 240, 255, 0.3)" }}
+                  className="text-lg font-bold text-foreground truncate"
+                  style={{ textShadow: "var(--glow-muted)" }}
                 >
                   {repo.name}
                 </h2>
               </div>
               {repo.description && (
-                <p className="text-sm text-[#8888aa] line-clamp-2 mt-1">
+                <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                   {repo.description}
                 </p>
               )}
@@ -259,13 +259,13 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                   />
                 )}
                 {(githubInfo?.language || repo.language) && (
-                  <span className="inline-flex items-center gap-1.5 text-[#e0e0ff]/80">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#00f0ff]" />
+                  <span className="inline-flex items-center gap-1.5 text-foreground/80">
+                    <span className="w-2.5 h-2.5 rounded-full bg-primary" />
                     {githubInfo?.language || repo.language}
                   </span>
                 )}
                 {githubInfo?.license && (
-                  <span className="inline-flex items-center gap-1 text-[#8888aa]">
+                  <span className="inline-flex items-center gap-1 text-muted-foreground">
                     <Scale className="w-3.5 h-3.5" />
                     {githubInfo.license.spdxId || githubInfo.license.name}
                   </span>
@@ -278,7 +278,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                   {githubInfo.topics.map((topic) => (
                     <span
                       key={topic}
-                      className="text-xs px-2 py-0.5 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff]"
+                      className="text-xs px-2 py-0.5 rounded-full bg-primary//10 border border-primary/20 text-primary"
                     >
                       {topic}
                     </span>
@@ -293,14 +293,14 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                 href={`https://github.com/${repo.owner}/${repo.name}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors flex items-center gap-1.5"
+                className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open on GitHub
               </a>
               <button
                 onClick={handleClose}
-                className="p-2 rounded-lg bg-[#16162a] border border-[#ff2d95]/20 text-[#8888aa] hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 hover:border-[#ff2d95]/40 transition-all"
+                className="p-2 rounded-lg bg-card border border-destructive/20 text-muted-foreground hover:text-destructive hover:bg-destructive//10 hover:border-destructive/40 transition-all"
                 title="Close panel"
               >
                 <X className="w-4 h-4" />
@@ -328,8 +328,8 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all ${
                   activeTab === tab.id
-                    ? "text-[#00f0ff] border-[#00f0ff] bg-[#16162a]/50"
-                    : "text-[#8888aa] border-transparent hover:text-[#e0e0ff] hover:bg-[#16162a]/30"
+                    ? "text-primary border-primary bg-card/50"
+                    : "text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
                 }`}
               >
                 {tab.icon}
@@ -341,7 +341,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
 
         {/* Rate limit warning banner */}
         {rateLimitLow && (
-          <div className="bg-[#ff6e27]/10 border border-[#ff6e27]/30 rounded-lg px-4 py-2 text-xs text-[#ff6e27] flex items-center gap-2 mx-4 mt-2">
+          <div className="bg-destructive//10 border border-destructive//30 rounded-lg px-4 py-2 text-xs text-destructive flex items-center gap-2 mx-4 mt-2">
             <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
             Rate limit low — data may be stale. Resets in {resetMinutes} min.
           </div>
@@ -351,7 +351,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         <div className="flex-1 overflow-y-auto">
           {error ? (
             <div className="p-6">
-              <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+              <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
                 {error}
               </div>
             </div>
@@ -455,7 +455,7 @@ function CloneOptions({
       <div className="flex gap-2">
         <button
           onClick={() => setOpen(!open)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/20 transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all"
         >
           <Terminal className="w-3.5 h-3.5" />
           Clone
@@ -465,7 +465,7 @@ function CloneOptions({
           href={`${htmlUrl}/fork`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#b44dff]/10 border border-[#b44dff]/30 text-[#b44dff] hover:bg-[#b44dff]/20 transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ring//10 border border-ring/30 text-ring hover:bg-ring//20 transition-all"
         >
           <GitFork className="w-3.5 h-3.5" />
           Fork
@@ -473,7 +473,7 @@ function CloneOptions({
       </div>
 
       {open && (
-        <div className="absolute top-full left-0 mt-2 w-80 bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-3 shadow-[0_0_30px_rgba(0,0,0,0.5)] z-10">
+        <div className="absolute top-full left-0 mt-2 w-80 bg-card border border-destructive/20 rounded-xl p-3 shadow-[0_0_30px_rgba(0,0,0,0.5)] z-10">
           <CloneRow label="HTTPS" value={httpsUrl} copied={copied} onCopy={handleCopy} />
           <CloneRow label="SSH" value={ssh} copied={copied} onCopy={handleCopy} />
           <CloneRow label="GitHub CLI" value={ghCli} copied={copied} onCopy={handleCopy} />
@@ -496,23 +496,23 @@ function CloneRow({
 }) {
   return (
     <div className="mb-2 last:mb-0">
-      <label className="text-[10px] uppercase tracking-wider text-[#8888aa] mb-1 block">
+      <label className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block">
         {label}
       </label>
       <div className="flex items-center gap-1">
         <input
           readOnly
           value={value}
-          className="flex-1 bg-[#0a0a14] border border-[#ff2d95]/15 rounded-lg px-3 py-1.5 text-xs text-[#e0e0ff] font-mono outline-none focus:border-[#00f0ff]/40"
+          className="flex-1 bg-background border border-destructive/15 rounded-lg px-3 py-1.5 text-xs text-foreground font-mono outline-none focus:border-primary/40"
           onClick={(e) => (e.target as HTMLInputElement).select()}
         />
         <button
           onClick={() => onCopy(value, label)}
-          className="p-1.5 rounded-lg border border-[#ff2d95]/15 text-[#8888aa] hover:text-[#00f0ff] hover:border-[#00f0ff]/30 transition-all"
+          className="p-1.5 rounded-lg border border-destructive/15 text-muted-foreground hover:text-primary hover:border-primary/30 transition-all"
           title={`Copy ${label}`}
         >
           {copied === label ? (
-            <Check className="w-3.5 h-3.5 text-[#39ff14]" />
+            <Check className="w-3.5 h-3.5 text-chart-5" />
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )}
@@ -537,7 +537,7 @@ function AboutTab({
     return (
       <div className="p-6 flex flex-col gap-4">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="h-5 bg-[#16162a] rounded animate-pulse" style={{ width: `${60 + Math.random() * 30}%` }} />
+          <div key={i} className="h-5 bg-card rounded animate-pulse" style={{ width: `${60 + Math.random() * 30}%` }} />
         ))}
       </div>
     );
@@ -545,7 +545,7 @@ function AboutTab({
 
   if (!info) {
     return (
-      <div className="p-6 text-[#8888aa] text-sm">
+      <div className="p-6 text-muted-foreground text-sm">
         Could not load repository details.
       </div>
     );
@@ -556,8 +556,8 @@ function AboutTab({
       {/* Description */}
       {info.description && (
         <div>
-          <h3 className="text-xs uppercase tracking-wider text-[#8888aa] mb-2">About</h3>
-          <p className="text-sm text-[#e0e0ff]/90 leading-relaxed">{info.description}</p>
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-2">About</h3>
+          <p className="text-sm text-foreground/90 leading-relaxed">{info.description}</p>
         </div>
       )}
 
@@ -568,7 +568,7 @@ function AboutTab({
             href={info.homepage}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm text-[#00f0ff] hover:text-[#00f0ff]/80 transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
           >
             <Globe className="w-4 h-4" />
             {info.homepage}
@@ -578,7 +578,7 @@ function AboutTab({
           href={info.htmlUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 text-sm text-[#00f0ff] hover:text-[#00f0ff]/80 transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
         >
           <ExternalLink className="w-4 h-4" />
           View on GitHub
@@ -612,7 +612,7 @@ function AboutTab({
       {/* Topics */}
       {info.topics.length > 0 && (
         <div>
-          <h3 className="text-xs uppercase tracking-wider text-[#8888aa] mb-2 flex items-center gap-1.5">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
             <Tag className="w-3.5 h-3.5" />
             Topics
           </h3>
@@ -623,7 +623,7 @@ function AboutTab({
                 href={`https://github.com/topics/${topic}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs px-2.5 py-1 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all"
+                className="text-xs px-2.5 py-1 rounded-full bg-primary//10 border border-primary/20 text-primary hover:bg-primary//20 transition-all"
               >
                 {topic}
               </a>
@@ -635,27 +635,27 @@ function AboutTab({
       {/* Flags */}
       <div className="flex flex-wrap gap-2">
         {info.isArchived && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#ff6e27]/10 border border-[#ff6e27]/20 text-[#ff6e27]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-destructive//10 border border-destructive//20 text-destructive">
             Archived
           </span>
         )}
         {info.isFork && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#b44dff]/10 border border-[#b44dff]/20 text-[#b44dff]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-ring//10 border border-ring/20 text-ring">
             Fork
           </span>
         )}
         {info.isTemplate && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#39ff14]/10 border border-[#39ff14]/20 text-[#39ff14]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-chart-5//10 border border-chart-5/20 text-chart-5">
             Template
           </span>
         )}
         {info.hasWiki && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#8888aa]/10 border border-[#8888aa]/20 text-[#8888aa]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-muted-foreground//10 border border-muted-foreground//20 text-muted-foreground">
             Wiki
           </span>
         )}
         {info.hasPages && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#8888aa]/10 border border-[#8888aa]/20 text-[#8888aa]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-muted-foreground//10 border border-muted-foreground//20 text-muted-foreground">
             Pages
           </span>
         )}
@@ -677,14 +677,14 @@ function MetaCard({
 }) {
   return (
     <div
-      className="bg-[#16162a] border rounded-xl p-3 transition-all"
+      className="bg-card border rounded-xl p-3 transition-all"
       style={{ borderColor: `${color}20` }}
     >
       <div className="flex items-center gap-2 mb-1" style={{ color }}>
         {icon}
-        <span className="text-[10px] uppercase tracking-wider text-[#8888aa]">{label}</span>
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
       </div>
-      <p className="text-sm font-semibold text-[#e0e0ff] truncate">{value}</p>
+      <p className="text-sm font-semibold text-foreground truncate">{value}</p>
     </div>
   );
 }

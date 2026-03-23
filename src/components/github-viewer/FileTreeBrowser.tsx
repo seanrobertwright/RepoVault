@@ -140,15 +140,15 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
   if (loading) {
     return (
       <div className="p-6">
-        <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#ff2d95]/15 bg-[#16162a]">
-            <div className="h-4 w-48 bg-[#0a0a14] rounded animate-pulse" />
+        <div className="bg-card border border-destructive/20 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-destructive/15 bg-card">
+            <div className="h-4 w-48 bg-background rounded animate-pulse" />
           </div>
           {[...Array(10)].map((_, i) => (
-            <div key={i} className="flex items-center gap-3 px-4 py-2.5 border-b border-[#ff2d95]/8">
-              <div className="w-4 h-4 bg-[#0a0a14] rounded animate-pulse" />
+            <div key={i} className="flex items-center gap-3 px-4 py-2.5 border-b border-destructive/8">
+              <div className="w-4 h-4 bg-background rounded animate-pulse" />
               <div
-                className="h-4 bg-[#0a0a14] rounded animate-pulse"
+                className="h-4 bg-background rounded animate-pulse"
                 style={{ width: `${80 + Math.random() * 120}px`, animationDelay: `${i * 0.04}s` }}
               />
             </div>
@@ -161,7 +161,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
   if (error) {
     return (
       <div className="p-6">
-        <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           {error}
         </div>
       </div>
@@ -170,11 +170,11 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
 
   return (
     <div className="p-6">
-      <div className="px-4 py-2 border-b border-[#2a2a3a] flex items-center justify-between">
+      <div className="px-4 py-2 border-b border-border flex items-center justify-between">
         <BranchSelector owner={owner} repo={name} currentBranch={effectiveBranch} viewType="tree" />
         <button
           onClick={() => setShowCreateFile(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-[#39ff14] border border-[#39ff14]/30 rounded-md hover:bg-[#39ff14]/10"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-chart-5 border border-chart-5/30 rounded-md hover:bg-chart-5//10"
         >
           <FilePlus className="w-3 h-3" />
           New file
@@ -186,15 +186,15 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
           {branchWarning}
         </div>
       )}
-      <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
+      <div className="bg-card border border-destructive/20 rounded-xl overflow-hidden">
         {/* Breadcrumb header */}
-        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[#ff2d95]/15 bg-[#16162a] text-sm overflow-x-auto">
+        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-destructive/15 bg-card text-sm overflow-x-auto">
           <button
             onClick={() => handleNavigate("")}
             className={`shrink-0 font-medium transition-colors ${
               currentPath === ""
-                ? "text-[#e0e0ff]"
-                : "text-[#00f0ff] hover:text-[#00f0ff]/80"
+                ? "text-foreground"
+                : "text-primary hover:text-primary/80"
             }`}
           >
             {name}
@@ -204,13 +204,13 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
             const isLast = i === breadcrumbs.length - 1;
             return (
               <span key={fullPath} className="flex items-center gap-1.5">
-                <span className="text-[#8888aa]/50">/</span>
+                <span className="text-muted-foreground/50">/</span>
                 <button
                   onClick={() => !isLast && handleNavigate(fullPath)}
                   className={`shrink-0 transition-colors ${
                     isLast
-                      ? "text-[#e0e0ff] font-medium"
-                      : "text-[#00f0ff] hover:text-[#00f0ff]/80"
+                      ? "text-foreground font-medium"
+                      : "text-primary hover:text-primary/80"
                   }`}
                 >
                   {segment}
@@ -222,7 +222,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
             href={`https://github.dev/${owner}/${name}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all ml-auto shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all ml-auto shrink-0"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             Open in github.dev
@@ -237,7 +237,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
               parts.pop();
               handleNavigate(parts.join("/"));
             }}
-            className="flex items-center gap-2 w-full px-4 py-2 border-b border-[#ff2d95]/8 text-sm text-[#00f0ff] hover:bg-[#00f0ff]/5 transition-colors"
+            className="flex items-center gap-2 w-full px-4 py-2 border-b border-destructive/8 text-sm text-primary hover:bg-primary//5 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             ..
@@ -246,7 +246,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
 
         {/* File list */}
         {items.length === 0 ? (
-          <div className="px-4 py-8 text-center text-sm text-[#8888aa]">
+          <div className="px-4 py-8 text-center text-sm text-muted-foreground">
             This directory is empty.
           </div>
         ) : (
@@ -328,16 +328,16 @@ function FileRow({
     <>
       <button
         onClick={handleClick}
-        className="flex items-center gap-2 w-full px-4 py-2 border-b border-[#ff2d95]/8 text-sm hover:bg-[#00f0ff]/5 transition-colors group text-left"
+        className="flex items-center gap-2 w-full px-4 py-2 border-b border-destructive/8 text-sm hover:bg-primary//5 transition-colors group text-left"
         style={{ paddingLeft: `${16 + depth * 20}px` }}
       >
         {/* Expand/collapse indicator for dirs */}
         {isDir ? (
           isLoading ? (
-            <Loader2 className="w-3.5 h-3.5 text-[#8888aa] animate-spin shrink-0" />
+            <Loader2 className="w-3.5 h-3.5 text-muted-foreground animate-spin shrink-0" />
           ) : (
             <ChevronRight
-              className={`w-3.5 h-3.5 text-[#8888aa] shrink-0 transition-transform ${
+              className={`w-3.5 h-3.5 text-muted-foreground shrink-0 transition-transform ${
                 isExpanded ? "rotate-90" : ""
               }`}
             />
@@ -348,12 +348,12 @@ function FileRow({
 
         <FileIcon className="w-4 h-4 shrink-0" style={{ color: iconColor }} />
 
-        <span className={`truncate ${isDir ? "text-[#e0e0ff] font-medium" : "text-[#e0e0ff]/80"} group-hover:text-[#00f0ff] transition-colors`}>
+        <span className={`truncate ${isDir ? "text-foreground font-medium" : "text-foreground/80"} group-hover:text-primary transition-colors`}>
           {item.name}
         </span>
 
         {!isDir && item.size > 0 && (
-          <span className="ml-auto text-xs text-[#8888aa]/60 shrink-0">
+          <span className="ml-auto text-xs text-muted-foreground/60 shrink-0">
             {formatFileSize(item.size)}
           </span>
         )}

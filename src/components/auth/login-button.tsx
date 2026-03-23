@@ -6,7 +6,7 @@ export function LoginButton() {
   return (
     <button
       onClick={() => signIn("github")}
-      className="group relative inline-flex items-center gap-3 rounded-lg border border-[#ff2d95]/50 bg-[#16162a] px-6 py-3 font-mono text-sm font-semibold text-[#ff2d95] transition-all duration-300 hover:border-[#ff2d95] hover:bg-[#ff2d95]/10 hover:text-[#ff2d95] hover:shadow-[0_0_20px_rgba(255,45,149,0.4)]"
+      className="group relative inline-flex items-center gap-3 rounded-lg border border-destructive/50 bg-card px-6 py-3 font-mono text-sm font-semibold text-destructive transition-all duration-300 hover:border-destructive hover:bg-destructive//10 hover:text-destructive hover:shadow-[var(--glow)]"
     >
       <svg
         className="h-5 w-5"
@@ -21,7 +21,7 @@ export function LoginButton() {
         />
       </svg>
       <span>Sign in with GitHub</span>
-      <span className="absolute inset-0 rounded-lg opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ boxShadow: "inset 0 0 20px rgba(255, 45, 149, 0.1)" }} />
+      <span className="absolute inset-0 rounded-lg opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ boxShadow: "inset var(--glow-muted)" }} />
     </button>
   );
 }

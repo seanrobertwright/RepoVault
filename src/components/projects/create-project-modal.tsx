@@ -74,19 +74,19 @@ export function CreateProjectModal({
       />
 
       {/* Modal */}
-      <div className="relative bg-[#16162a] border border-[#ff2d95]/30 rounded-2xl p-6 w-full max-w-md mx-4 shadow-[0_0_40px_rgba(255,45,149,0.15)]">
+      <div className="relative bg-card border border-destructive/30 rounded-2xl p-6 w-full max-w-md mx-4 shadow-[var(--glow-muted)]">
         {/* Close button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+          className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
         </button>
 
         <h2
-          className="text-xl font-bold text-[#e0e0ff] mb-5"
-          style={{ textShadow: "0 0 10px rgba(0, 240, 255, 0.3)" }}
+          className="text-xl font-bold text-foreground mb-5"
+          style={{ textShadow: "var(--glow-muted)" }}
         >
           New Project
         </h2>
@@ -94,8 +94,8 @@ export function CreateProjectModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Name */}
           <div>
-            <label className="block text-xs text-[#8888aa] mb-1.5">
-              Name <span className="text-[#ff2d95]">*</span>
+            <label className="block text-xs text-muted-foreground mb-1.5">
+              Name <span className="text-destructive">*</span>
             </label>
             <input
               type="text"
@@ -104,15 +104,15 @@ export function CreateProjectModal({
               placeholder="My Project"
               required
               autoFocus
-              className="w-full bg-[#0a0a14] border border-[#ff2d95]/20 rounded-lg px-3 py-2 text-sm text-[#e0e0ff] placeholder-[#8888aa]/50 outline-none focus:border-[#00f0ff]/50 focus:shadow-[0_0_12px_rgba(0,240,255,0.15)] transition-all"
+              className="w-full bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:shadow-[var(--glow-muted)] transition-all"
             />
           </div>
 
           {/* Description (hidden in quickCreate mode) */}
           {!quickCreate && (
             <div>
-              <label className="block text-xs text-[#8888aa] mb-1.5">
-                Description <span className="text-[#ff2d95]">*</span>
+              <label className="block text-xs text-muted-foreground mb-1.5">
+                Description <span className="text-destructive">*</span>
               </label>
               <textarea
                 value={description}
@@ -120,21 +120,21 @@ export function CreateProjectModal({
                 placeholder="What is this project about?"
                 rows={3}
                 required
-                className="w-full bg-[#0a0a14] border border-[#ff2d95]/20 rounded-lg px-3 py-2 text-sm text-[#e0e0ff] placeholder-[#8888aa]/50 outline-none focus:border-[#00f0ff]/50 focus:shadow-[0_0_12px_rgba(0,240,255,0.15)] transition-all resize-none"
+                className="w-full bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:shadow-[var(--glow-muted)] transition-all resize-none"
               />
             </div>
           )}
 
           {/* Error */}
           {error && (
-            <p className="text-xs text-[#ff2d95]">{error}</p>
+            <p className="text-xs text-destructive">{error}</p>
           )}
 
           {/* Submit */}
           <button
             type="submit"
             disabled={submitting || !name.trim()}
-            className="mt-1 w-full py-2.5 rounded-lg bg-[#ff2d95]/15 border border-[#ff2d95]/40 text-[#ff2d95] font-semibold text-sm hover:bg-[#ff2d95]/25 hover:shadow-[0_0_20px_rgba(255,45,149,0.3)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="mt-1 w-full py-2.5 rounded-lg bg-destructive//15 border border-destructive/40 text-destructive font-semibold text-sm hover:bg-destructive//25 hover:shadow-[var(--glow)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting ? "Creating..." : "Create Project"}
           </button>

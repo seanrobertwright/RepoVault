@@ -53,7 +53,7 @@ export function PRTimeline({ reviews }: PRTimelineProps) {
 
   if (events.length === 0) {
     return (
-      <div className="text-sm text-[#8888aa] py-4 text-center">
+      <div className="text-sm text-muted-foreground py-4 text-center">
         No review activity yet
       </div>
     );
@@ -62,13 +62,13 @@ export function PRTimeline({ reviews }: PRTimelineProps) {
   const reviewIcon = (state: string) => {
     switch (state) {
       case "APPROVED":
-        return <CheckCircle2 className="w-4 h-4 text-[#39ff14]" />;
+        return <CheckCircle2 className="w-4 h-4 text-chart-5" />;
       case "CHANGES_REQUESTED":
-        return <XCircle className="w-4 h-4 text-[#ff2d95]" />;
+        return <XCircle className="w-4 h-4 text-destructive" />;
       case "COMMENTED":
-        return <MessageSquare className="w-4 h-4 text-[#00f0ff]" />;
+        return <MessageSquare className="w-4 h-4 text-primary" />;
       default:
-        return <Eye className="w-4 h-4 text-[#8888aa]" />;
+        return <Eye className="w-4 h-4 text-muted-foreground" />;
     }
   };
 
@@ -92,16 +92,16 @@ export function PRTimeline({ reviews }: PRTimelineProps) {
       {events.map((event) => (
         <div key={`${event.type}-${event.id}`} className="flex gap-3">
           <div className="flex flex-col items-center">
-            <div className="p-1.5 bg-[#16162a] rounded-full border border-[#2a2a3a]">
+            <div className="p-1.5 bg-card rounded-full border border-border">
               {event.type === "review" && reviewIcon(event.state || "")}
               {event.type === "commit" && (
-                <GitCommit className="w-4 h-4 text-[#b44dff]" />
+                <GitCommit className="w-4 h-4 text-ring" />
               )}
               {event.type === "comment" && (
-                <MessageSquare className="w-4 h-4 text-[#00f0ff]" />
+                <MessageSquare className="w-4 h-4 text-primary" />
               )}
             </div>
-            <div className="flex-1 w-px bg-[#2a2a3a] mt-1" />
+            <div className="flex-1 w-px bg-muted mt-1" />
           </div>
 
           <div className="flex-1 pb-4">
@@ -113,23 +113,23 @@ export function PRTimeline({ reviews }: PRTimelineProps) {
                     alt={event.user.login}
                     className="w-5 h-5 rounded-full"
                   />
-                  <span className="font-medium text-[#e0e0ff]">
+                  <span className="font-medium text-foreground">
                     {event.user.login}
                   </span>
                 </>
               )}
               {event.type === "review" && (
-                <span className="text-[#8888aa]">
+                <span className="text-muted-foreground">
                   {reviewLabel(event.state || "")}
                 </span>
               )}
-              <span className="text-xs text-[#8888aa] ml-auto">
+              <span className="text-xs text-muted-foreground ml-auto">
                 {new Date(event.timestamp).toLocaleDateString()}
               </span>
             </div>
 
             {event.body && (
-              <div className="mt-2 p-3 bg-[#16162a]/50 border border-[#2a2a3a] rounded-md prose prose-invert prose-sm max-w-none">
+              <div className="mt-2 p-3 bg-card/50 border border-border rounded-md prose prose-invert prose-sm max-w-none">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {event.body}
                 </ReactMarkdown>

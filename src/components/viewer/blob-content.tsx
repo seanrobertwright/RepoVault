@@ -86,8 +86,8 @@ export function BlobContent({
         {editing ? (
           <div className="flex items-center gap-2">
             {dirty && (
-              <span className="flex items-center gap-1.5 text-xs text-[#ff6e27]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#ff6e27]" />
+              <span className="flex items-center gap-1.5 text-xs text-destructive">
+                <span className="w-1.5 h-1.5 rounded-full bg-destructive" />
                 Modified
               </span>
             )}
@@ -96,8 +96,8 @@ export function BlobContent({
                 onClick={() => setShowDiff(!showDiff)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border ${
                   showDiff
-                    ? "bg-[#b44dff]/15 border-[#b44dff]/30 text-[#b44dff]"
-                    : "border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff] hover:border-[#b44dff]/30"
+                    ? "bg-ring//15 border-ring/30 text-ring"
+                    : "border-border text-muted-foreground hover:text-foreground hover:border-ring/30"
                 }`}
               >
                 <GitCompare className="w-3 h-3" />
@@ -106,7 +106,7 @@ export function BlobContent({
             )}
             <button
               onClick={handleCancel}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#ff2d95] border border-[#ff2d95]/30 rounded-md hover:bg-[#ff2d95]/10"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-destructive border border-destructive/30 rounded-md hover:bg-destructive//10"
             >
               <X className="w-3 h-3" />
               Cancel
@@ -114,7 +114,7 @@ export function BlobContent({
             <button
               onClick={() => setShowCommitDialog(true)}
               disabled={!dirty}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#39ff14]/15 border border-[#39ff14]/30 text-[#39ff14] rounded-md hover:bg-[#39ff14]/25 disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-chart-5//15 border border-chart-5/30 text-chart-5 rounded-md hover:bg-chart-5//25 disabled:opacity-50"
             >
               Commit changes...
             </button>
@@ -123,7 +123,7 @@ export function BlobContent({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setEditing(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#8888aa] border border-[#2a2a3a] rounded-md hover:text-[#e0e0ff] hover:border-[#00f0ff]/30"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-muted-foreground border border-border rounded-md hover:text-foreground hover:border-primary/30"
               title="Edit this file"
             >
               <Pencil className="w-3 h-3" />
@@ -131,7 +131,7 @@ export function BlobContent({
             </button>
             <button
               onClick={() => setShowDeleteDialog(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#8888aa] border border-[#2a2a3a] rounded-md hover:text-[#ff2d95] hover:border-[#ff2d95]/30"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-muted-foreground border border-border rounded-md hover:text-destructive hover:border-destructive/30"
               title="Delete this file"
             >
               <Trash2 className="w-3 h-3" />

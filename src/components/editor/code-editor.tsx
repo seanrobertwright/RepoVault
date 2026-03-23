@@ -5,8 +5,8 @@ import { Loader2 } from "lucide-react";
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
   loading: () => (
-    <div className="flex items-center justify-center h-[400px] bg-[#0a0a14]">
-      <Loader2 className="w-5 h-5 text-[#00f0ff] animate-spin" />
+    <div className="flex items-center justify-center h-[400px] bg-background">
+      <Loader2 className="w-5 h-5 text-primary animate-spin" />
     </div>
   ),
 });
@@ -16,8 +16,8 @@ const MonacoDiffEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex items-center justify-center h-[400px] bg-[#0a0a14]">
-        <Loader2 className="w-5 h-5 text-[#00f0ff] animate-spin" />
+      <div className="flex items-center justify-center h-[400px] bg-background">
+        <Loader2 className="w-5 h-5 text-primary animate-spin" />
       </div>
     ),
   }
@@ -52,7 +52,7 @@ export function CodeEditor({ value, fileName, onChange, readOnly = false }: Code
   const language = getLanguageFromFileName(fileName);
 
   return (
-    <div className="border border-[#2a2a3a] rounded-b-lg overflow-hidden">
+    <div className="border border-border rounded-b-lg overflow-hidden">
       <MonacoEditor
         height="500px"
         language={language}
@@ -127,7 +127,7 @@ export function CodeDiffEditor({ original, modified, fileName }: CodeDiffEditorP
   const language = getLanguageFromFileName(fileName);
 
   return (
-    <div className="border border-[#2a2a3a] rounded-b-lg overflow-hidden">
+    <div className="border border-border rounded-b-lg overflow-hidden">
       <MonacoDiffEditor
         height="500px"
         language={language}

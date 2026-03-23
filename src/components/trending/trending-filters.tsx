@@ -27,8 +27,8 @@ export function TrendingFilters({ timeWindow, language, languages, onTimeWindowC
             onClick={() => onTimeWindowChange(tw.value)}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               timeWindow === tw.value
-                ? 'bg-[#ff8c00]/20 text-[#ff8c00] border-[#ff8c00]/40'
-                : 'bg-[#22223a] text-[#8888aa] hover:text-[#e0e0ff]'
+                ? 'bg-chart-1//20 text-chart-1 border-chart-1/40'
+                : 'bg-accent text-muted-foreground hover:text-foreground'
             }`}
           >
             {tw.label}
@@ -40,7 +40,7 @@ export function TrendingFilters({ timeWindow, language, languages, onTimeWindowC
       <select
         value={language || ''}
         onChange={(e) => onLanguageChange(e.target.value || null)}
-        className="bg-[#22223a] text-[#e0e0ff] border border-gray-700/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#ff8c00]/50"
+        className="bg-accent text-foreground border border-gray-700/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-chart-1//50"
       >
         <option value="">All Languages</option>
         {languages.map(lang => (

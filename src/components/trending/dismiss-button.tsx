@@ -28,7 +28,7 @@ export function DismissButton({ repoFullName, onDismiss }: DismissButtonProps) {
     <button
       onClick={handleDismiss}
       aria-label="Dismiss this repo"
-      className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 text-[#8888aa] hover:text-[#ff2d95] bg-[#0a0a14]/80 rounded-full p-1 transition-all z-10"
+      className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive bg-background/80 rounded-full p-1 transition-all z-10"
     >
       <X className="w-3.5 h-3.5" />
     </button>

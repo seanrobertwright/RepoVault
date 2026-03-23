@@ -11,13 +11,13 @@ interface PRChecksProps {
 
 function conclusionIcon(status: string, conclusion: string | null) {
   if (conclusion === "success") {
-    return <CheckCircle className="w-4 h-4 text-[#39ff14]" />;
+    return <CheckCircle className="w-4 h-4 text-chart-5" />;
   }
   if (conclusion === "failure" || conclusion === "cancelled" || conclusion === "timed_out") {
-    return <XCircle className="w-4 h-4 text-[#ff2d95]" />;
+    return <XCircle className="w-4 h-4 text-destructive" />;
   }
   // pending / in_progress / queued / null
-  return <Clock className="w-4 h-4 text-[#ff6e27]" />;
+  return <Clock className="w-4 h-4 text-destructive" />;
 }
 
 export function PRChecks({ owner, repo, sha }: PRChecksProps) {
@@ -26,11 +26,11 @@ export function PRChecks({ owner, repo, sha }: PRChecksProps) {
 
   if (loading) {
     return (
-      <div className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4">
-        <div className="h-4 w-40 bg-[#12121f] rounded animate-pulse mb-3" />
+      <div className="bg-card border border-border rounded-xl p-4">
+        <div className="h-4 w-40 bg-secondary rounded animate-pulse mb-3" />
         <div className="space-y-2">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-6 bg-[#12121f] rounded animate-pulse" />
+            <div key={i} className="h-6 bg-secondary rounded animate-pulse" />
           ))}
         </div>
       </div>
@@ -39,7 +39,7 @@ export function PRChecks({ owner, repo, sha }: PRChecksProps) {
 
   if (error) {
     return (
-      <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+      <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
         Failed to load checks: {error?.message || "Unknown error"}
       </div>
     );
@@ -53,14 +53,14 @@ export function PRChecks({ owner, repo, sha }: PRChecksProps) {
   const total = checks.length;
 
   return (
-    <div className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4">
+    <div className="bg-card border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
         {passed === total ? (
-          <CheckCircle className="w-4 h-4 text-[#39ff14]" />
+          <CheckCircle className="w-4 h-4 text-chart-5" />
         ) : (
-          <Clock className="w-4 h-4 text-[#ff6e27]" />
+          <Clock className="w-4 h-4 text-destructive" />
         )}
-        <span className="text-sm font-medium text-[#e0e0ff]">
+        <span className="text-sm font-medium text-foreground">
           {passed}/{total} checks passed
         </span>
       </div>
@@ -69,10 +69,10 @@ export function PRChecks({ owner, repo, sha }: PRChecksProps) {
         {checks.map((check) => (
           <div
             key={check.name}
-            className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-[#12121f] transition-colors"
+            className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-secondary transition-colors"
           >
             {conclusionIcon(check.status, check.conclusion)}
-            <span className="text-sm text-[#e0e0ff] flex-1 truncate">
+            <span className="text-sm text-foreground flex-1 truncate">
               {check.name}
             </span>
             {check.details_url && (
@@ -80,7 +80,7 @@ export function PRChecks({ owner, repo, sha }: PRChecksProps) {
                 href={check.details_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#00f0ff] hover:text-[#00f0ff]/80 transition-colors"
+                className="text-primary hover:text-primary/80 transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>

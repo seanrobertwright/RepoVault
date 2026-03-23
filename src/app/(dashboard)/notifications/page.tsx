@@ -47,19 +47,19 @@ export default function NotificationsPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-[#e0e0ff]">Notifications</h1>
+        <h1 className="text-xl font-bold text-foreground">Notifications</h1>
         <div className="flex items-center gap-3">
           <button
             onClick={() => markAllRead.mutate(undefined)}
             disabled={markAllRead.isPending || items.length === 0}
-            className="text-xs px-3 py-1.5 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff] disabled:opacity-50 transition-colors"
+            className="text-xs px-3 py-1.5 rounded-lg bg-card border border-border text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
           >
             Mark all read
           </button>
           <button
             onClick={handleRefresh}
             disabled={isFetching}
-            className="text-xs px-2.5 py-1.5 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#00f0ff] hover:bg-[#00f0ff]/10 disabled:opacity-50 transition-colors"
+            className="text-xs px-2.5 py-1.5 rounded-lg bg-card border border-border text-primary hover:bg-primary//10 disabled:opacity-50 transition-colors"
           >
             {isFetching ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -72,7 +72,7 @@ export default function NotificationsPage() {
 
       {/* Filters */}
       <div className="flex items-center gap-2 mb-4">
-        <div className="flex items-center bg-[#16162a] border border-[#2a2a3a] rounded-lg p-0.5">
+        <div className="flex items-center bg-card border border-border rounded-lg p-0.5">
           <button
             onClick={() => {
               setShowAll(false);
@@ -80,8 +80,8 @@ export default function NotificationsPage() {
             }}
             className={`px-3 py-1 text-xs rounded-md transition-all ${
               !showAll
-                ? "bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30"
-                : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+                ? "bg-primary//15 text-primary border border-primary/30"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
             Unread
@@ -93,8 +93,8 @@ export default function NotificationsPage() {
             }}
             className={`px-3 py-1 text-xs rounded-md transition-all ${
               showAll
-                ? "bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30"
-                : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+                ? "bg-primary//15 text-primary border border-primary/30"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
             All
@@ -116,8 +116,8 @@ export default function NotificationsPage() {
               onClick={() => setPriorityFilter(key)}
               className={`px-2.5 py-1 text-xs rounded-md transition-all ${
                 priorityFilter === key
-                  ? "bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30"
-                  : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+                  ? "bg-primary//15 text-primary border border-primary/30"
+                  : "text-muted-foreground hover:text-foreground border border-transparent"
               }`}
             >
               {label}
@@ -127,15 +127,15 @@ export default function NotificationsPage() {
       </div>
 
       {/* Notification list */}
-      <div className="bg-[#16162a] border border-[#2a2a3a] rounded-xl overflow-hidden">
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-5 h-5 text-[#00f0ff] animate-spin" />
+            <Loader2 className="w-5 h-5 text-primary animate-spin" />
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12">
-            <Bell className="w-8 h-8 text-[#8888aa]/30 mb-3" />
-            <p className="text-sm text-[#8888aa]">
+            <Bell className="w-8 h-8 text-muted-foreground/30 mb-3" />
+            <p className="text-sm text-muted-foreground">
               {showAll ? "No notifications" : "All caught up"}
             </p>
           </div>
@@ -159,7 +159,7 @@ export default function NotificationsPage() {
               }) => (
                 <div
                   key={item.id}
-                  className="border-b border-[#2a2a3a] last:border-b-0"
+                  className="border-b border-border last:border-b-0"
                 >
                   <NotificationItem
                     {...item}
@@ -177,7 +177,7 @@ export default function NotificationsPage() {
           <button
             onClick={() => setPage((p) => p + 1)}
             disabled={isFetching}
-            className="w-full py-2 text-xs font-medium text-[#00f0ff] bg-[#00f0ff]/5 border border-[#00f0ff]/20 rounded-lg hover:bg-[#00f0ff]/10 transition-all disabled:opacity-50"
+            className="w-full py-2 text-xs font-medium text-primary bg-primary//5 border border-primary/20 rounded-lg hover:bg-primary//10 transition-all disabled:opacity-50"
           >
             {isFetching ? "Loading..." : "Load more"}
           </button>

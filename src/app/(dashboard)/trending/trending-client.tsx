@@ -247,11 +247,11 @@ function TrendingClientInner() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-6 bg-[#16162a] rounded-xl border border-[#ff8c00]/20 shadow-[0_0_30px_rgba(255,140,0,0.05)]">
-        <RefreshCw className="w-12 h-12 text-[#ff8c00] animate-spin" style={{ filter: "drop-shadow(0 0 10px rgba(255,140,0,0.5))" }} />
+      <div className="flex flex-col items-center justify-center py-32 gap-6 bg-card rounded-xl border border-chart-1/20 shadow-[var(--glow-muted)]">
+        <RefreshCw className="w-12 h-12 text-chart-1 animate-spin" style={{ filter: "drop-shadow(0 0 10px rgba(255,140,0,0.5))" }} />
         <div className="text-center">
-          <h3 className="text-lg font-medium text-[#e0e0ff] mb-2">Analyzing your interests...</h3>
-          <p className="text-sm text-[#8888aa] max-w-sm">
+          <h3 className="text-lg font-medium text-foreground mb-2">Analyzing your interests...</h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
             Claude is reviewing your existing repositories and matching them against the top trending projects on GitHub right now. This usually takes 10-15 seconds.
           </p>
         </div>
@@ -261,7 +261,7 @@ function TrendingClientInner() {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-4 bg-[#16162a] rounded-xl border border-red-500/30">
+      <div className="flex flex-col items-center justify-center py-20 gap-4 bg-card rounded-xl border border-red-500/30">
         <AlertCircle className="w-10 h-10 text-red-400" />
         <p className="text-red-400 font-medium">{error}</p>
         <button
@@ -288,13 +288,13 @@ function TrendingClientInner() {
           />
           <div className="flex items-center gap-3">
             {meta?.cachedAt && (
-              <span className="text-[10px] text-[#8888aa]">
+              <span className="text-[10px] text-muted-foreground">
                 Updated {timeAgo(meta.cachedAt)}
               </span>
             )}
             <button
               onClick={() => fetchTrending(timeWindow, language)}
-              className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-[#ff8c00]/10 text-[#ff8c00] hover:bg-[#ff8c00]/20 rounded-lg transition-colors border border-[#ff8c00]/20"
+              className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-chart-1//10 text-chart-1 hover:bg-chart-1//20 rounded-lg transition-colors border border-chart-1/20"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Refresh Matches
@@ -304,45 +304,45 @@ function TrendingClientInner() {
 
         {/* Source Badge */}
         {meta && (
-          <span className="text-[10px] text-[#8888aa]">
+          <span className="text-[10px] text-muted-foreground">
             {meta.source === 'ai-agent' ? 'Ranked by Claude' : 'Ranked by relevance'}
           </span>
         )}
 
         {/* "Recommended for You" Section */}
         <section>
-          <h2 className="text-sm text-[#8888aa] flex items-center gap-2 mb-4">
-            <Sparkles className="w-4 h-4 text-[#ff8c00]" />
+          <h2 className="text-sm text-muted-foreground flex items-center gap-2 mb-4">
+            <Sparkles className="w-4 h-4 text-chart-1" />
             Recommended for You
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#ff8c00]/10 text-[#ff8c00] border border-[#ff8c00]/20">{forYou.length}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-chart-1//10 text-chart-1 border border-chart-1/20">{forYou.length}</span>
           </h2>
           {forYou.length === 0 ? (
-            <div className="bg-[#16162a] rounded-xl border border-[#ff8c00]/20 py-16 text-center">
-              <Sparkles className="w-10 h-10 text-[#ff8c00] mx-auto mb-4" style={{ filter: "drop-shadow(0 0 15px rgba(255,140,0,0.4))" }} />
-              <h3 className="text-[#e0e0ff] font-medium mb-2">No personalized recommendations yet</h3>
-              <p className="text-sm text-[#8888aa] max-w-sm mx-auto">Star and fork some repos to help Claude learn your interests. Check out what&apos;s trending below.</p>
+            <div className="bg-card rounded-xl border border-chart-1/20 py-16 text-center">
+              <Sparkles className="w-10 h-10 text-chart-1 mx-auto mb-4" style={{ filter: "drop-shadow(0 0 15px rgba(255,140,0,0.4))" }} />
+              <h3 className="text-foreground font-medium mb-2">No personalized recommendations yet</h3>
+              <p className="text-sm text-muted-foreground max-w-sm mx-auto">Star and fork some repos to help Claude learn your interests. Check out what&apos;s trending below.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
               {forYou.map(repo => {
                 const cardData = recommendationToRepoCardData(repo);
                 return (
-                  <div key={repo.githubId} className="relative group rounded-xl border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300">
+                  <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
                     {/* AI Explanation Header */}
-                    <div className="bg-[#ff8c00]/5 px-5 py-4 rounded-t-xl flex gap-4">
-                      <Sparkles className="w-6 h-6 text-[#ff8c00] shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
+                    <div className="bg-chart-1//5 px-5 py-4 rounded-t-xl flex gap-4">
+                      <Sparkles className="w-6 h-6 text-chart-1 shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
                       <div>
-                        <h4 className="text-xs font-bold text-[#ff8c00] uppercase tracking-wider mb-1">Why Claude Recommends This</h4>
-                        <p className="text-[#e0e0ff] text-sm leading-relaxed">{repo.reason}</p>
+                        <h4 className="text-xs font-bold text-chart-1 uppercase tracking-wider mb-1">Why Claude Recommends This</h4>
+                        <p className="text-foreground text-sm leading-relaxed">{repo.reason}</p>
                       </div>
                     </div>
 
                     <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden cursor-pointer" />
 
                     {/* Action Buttons + Feedback */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-[#00f0ff]/10 rounded-b-xl bg-[#16162a]">
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-primary/10 rounded-b-xl bg-card">
                       <div className="flex items-center gap-2">
                         <TrendingActionButtons
                           fullName={repo.fullName}
@@ -363,7 +363,7 @@ function TrendingClientInner() {
                           href={repo.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="p-1.5 rounded-md hover:bg-[#22223a] text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+                          className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-primary transition-colors"
                           title="Open on GitHub"
                         >
                           <ExternalLink className="w-4 h-4" />
@@ -383,29 +383,29 @@ function TrendingClientInner() {
 
         {/* "Trending on GitHub" Section */}
         <section>
-          <h2 className="text-sm text-[#8888aa] flex items-center gap-2 mb-4">
-            <TrendingUp className="w-4 h-4 text-[#00f0ff]" />
+          <h2 className="text-sm text-muted-foreground flex items-center gap-2 mb-4">
+            <TrendingUp className="w-4 h-4 text-primary" />
             Trending on GitHub
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/20">{explore.length}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary//10 text-primary border border-primary/20">{explore.length}</span>
           </h2>
           {explore.length === 0 ? (
-            <div className="bg-[#16162a] rounded-xl border border-gray-700/50 py-16 text-center">
-              <AlertCircle className="w-10 h-10 text-[#8888aa] mx-auto mb-4" />
-              <h3 className="text-[#e0e0ff] font-medium mb-2">No trending repos found</h3>
-              <p className="text-sm text-[#8888aa] max-w-sm mx-auto">GitHub&apos;s trending data is temporarily unavailable. Try refreshing in a few minutes.</p>
+            <div className="bg-card rounded-xl border border-gray-700/50 py-16 text-center">
+              <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-foreground font-medium mb-2">No trending repos found</h3>
+              <p className="text-sm text-muted-foreground max-w-sm mx-auto">GitHub&apos;s trending data is temporarily unavailable. Try refreshing in a few minutes.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
               {explore.map(repo => {
                 const cardData = recommendationToRepoCardData(repo);
                 return (
-                  <div key={repo.githubId} className="relative group rounded-xl border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300">
+                  <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
                     <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden rounded-t-xl h-full cursor-pointer" />
 
                     {/* Action Buttons */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border-t border-[#00f0ff]/10 rounded-b-xl bg-[#16162a]">
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border-t border-primary/10 rounded-b-xl bg-card">
                       <TrendingActionButtons
                         fullName={repo.fullName}
                         initialStarCount={repo.stargazersCount}
@@ -425,7 +425,7 @@ function TrendingClientInner() {
                         href={repo.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 rounded-md hover:bg-[#22223a] text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+                        className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-primary transition-colors"
                         title="Open on GitHub"
                       >
                         <ExternalLink className="w-4 h-4" />

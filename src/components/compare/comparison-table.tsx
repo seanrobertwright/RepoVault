@@ -174,16 +174,16 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     <>
     {dataAsOf && (
       <div className="flex justify-end mb-2">
-        <span className="text-xs text-[#8888aa]">
+        <span className="text-xs text-muted-foreground">
           Data as of: {formatFreshness(dataAsOf)}
         </span>
       </div>
     )}
-    <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-[#ff2d95]/20">
+    <div className="bg-card border border-destructive/20 rounded-xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-destructive/20">
         <h2
-          className="text-lg font-bold text-[#e0e0ff] flex items-center gap-2"
-          style={{ textShadow: "0 0 10px rgba(0, 240, 255, 0.2)" }}
+          className="text-lg font-bold text-foreground flex items-center gap-2"
+          style={{ textShadow: "var(--glow-muted)" }}
         >
           Side-by-Side Comparison
         </h2>
@@ -193,8 +193,8 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
         <table className="w-full">
           {/* Header: repo names */}
           <thead>
-            <tr className="border-b border-[#ff2d95]/10">
-              <th className="text-left px-5 py-3 text-sm text-[#8888aa] font-medium w-36">
+            <tr className="border-b border-destructive/10">
+              <th className="text-left px-5 py-3 text-sm text-muted-foreground font-medium w-36">
                 Metric
               </th>
               {repos.map((repo, idx) => (
@@ -218,7 +218,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
                       <ExternalLink className="w-3 h-3 opacity-50" />
                     </a>
                   </div>
-                  <p className="text-xs text-[#8888aa] mt-0.5 pl-[18px]">
+                  <p className="text-xs text-muted-foreground mt-0.5 pl-[18px]">
                     {repo.owner}
                   </p>
                 </th>
@@ -233,10 +233,10 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
               return (
                 <tr
                   key={metric.label}
-                  className="border-b border-[#ff2d95]/5 hover:bg-[#e0e0ff]/3 transition-colors"
+                  className="border-b border-destructive/5 hover:bg-foreground//3 transition-colors"
                 >
                   <td className="px-5 py-3">
-                    <div className="flex items-center gap-2 text-sm text-[#8888aa]">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Icon
                         className="w-4 h-4 shrink-0"
                         style={{ color: metric.iconColor }}
@@ -250,7 +250,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
                       <td key={repo.id} className="px-5 py-3">
                         <div
                           className={`flex items-center gap-2 text-sm font-medium ${
-                            isWinner ? "" : "text-[#e0e0ff]"
+                            isWinner ? "" : "text-foreground"
                           }`}
                           style={
                             isWinner

@@ -98,7 +98,7 @@ export default async function RepoDetailPage({
       {/* Back link */}
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors w-fit"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors w-fit"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Dashboard

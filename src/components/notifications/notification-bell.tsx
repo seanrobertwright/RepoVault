@@ -38,14 +38,14 @@ export function NotificationBell() {
         onClick={() => setOpen(!open)}
         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-colors ${
           count > 0
-            ? "bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/20"
-            : "bg-gray-800/50 border border-gray-700/50 text-[#8888aa] hover:text-[#e0e0ff]"
+            ? "bg-primary//10 border border-primary/20 text-primary hover:bg-primary//20"
+            : "bg-gray-800/50 border border-gray-700/50 text-muted-foreground hover:text-foreground"
         }`}
         title={count > 0 ? `${count} unread notifications` : "No unread notifications"}
       >
         <Bell className="w-3.5 h-3.5" />
         {count > 0 && (
-          <span className="px-1.5 py-0.5 bg-[#ff2d95] text-white text-[10px] font-bold rounded-full min-w-[18px] text-center">
+          <span className="px-1.5 py-0.5 bg-destructive text-white text-[10px] font-bold rounded-full min-w-[18px] text-center">
             {count > 99 ? "99+" : count}
           </span>
         )}

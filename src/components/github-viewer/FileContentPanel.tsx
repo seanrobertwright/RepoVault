@@ -41,10 +41,10 @@ export function FileContentPanel({
 
   // -- Breadcrumb bar --
   const breadcrumbBar = (
-    <div className="sticky top-0 z-10 flex items-center gap-1 px-3 py-2 bg-[#0d0d1a] border-b border-[#2a2a3a] text-sm overflow-x-auto">
+    <div className="sticky top-0 z-10 flex items-center gap-1 px-3 py-2 bg-[#0d0d1a] border-b border-border text-sm overflow-x-auto">
       <button
         onClick={onBack}
-        className="flex-shrink-0 p-1 rounded hover:bg-[#1a1a2e] text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+        className="flex-shrink-0 p-1 rounded hover:bg-card text-muted-foreground hover:text-foreground transition-colors"
         aria-label="Back to file tree"
       >
         <ArrowLeft className="w-4 h-4" />
@@ -56,11 +56,11 @@ export function FileContentPanel({
           <span key={pathUpTo} className="flex items-center gap-1 whitespace-nowrap">
             <span className="text-[#555577]">/</span>
             {isLast ? (
-              <span className="text-[#e0e0ff] font-medium">{segment}</span>
+              <span className="text-foreground font-medium">{segment}</span>
             ) : (
               <button
                 onClick={() => onNavigateToDir?.(pathUpTo)}
-                className="text-[#8888aa] hover:text-[#00f0ff] hover:underline transition-colors"
+                className="text-muted-foreground hover:text-primary hover:underline transition-colors"
               >
                 {segment}
               </button>
@@ -79,9 +79,9 @@ export function FileContentPanel({
         <div className="flex-1 p-4 space-y-2">
           {Array.from({ length: 18 }, (_, i) => (
             <div key={i} className="flex gap-3">
-              <div className="w-8 h-4 rounded animate-pulse bg-[#1a1a2e]" />
+              <div className="w-8 h-4 rounded animate-pulse bg-card" />
               <div
-                className="h-4 rounded animate-pulse bg-[#1a1a2e]"
+                className="h-4 rounded animate-pulse bg-card"
                 style={{ width: `${40 + Math.random() * 50}%` }}
               />
             </div>
@@ -98,12 +98,12 @@ export function FileContentPanel({
         {breadcrumbBar}
         <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8">
           <FileQuestion className="w-10 h-10 text-[#555577]" />
-          <p className="text-[#ff2d95] text-sm">Failed to load file content</p>
+          <p className="text-destructive text-sm">Failed to load file content</p>
           <a
             href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-sm text-[#00f0ff] hover:underline"
+            className="flex items-center gap-1.5 text-sm text-primary hover:underline"
           >
             View on GitHub <ExternalLink className="w-3.5 h-3.5" />
           </a>
@@ -117,12 +117,12 @@ export function FileContentPanel({
   const language = data.type === "text" ? getLanguageFromPath(filePath) : null;
 
   const headerBar = (
-    <div className="flex items-center justify-between px-3 py-2 bg-[#12122a] border-b border-[#2a2a3a] text-sm">
+    <div className="flex items-center justify-between px-3 py-2 bg-[#12122a] border-b border-border text-sm">
       <div className="flex items-center gap-2 min-w-0">
         <FileIcon className="w-4 h-4 flex-shrink-0" style={{ color: iconColor }} />
-        <span className="font-semibold text-[#e0e0ff] truncate">{data.name}</span>
+        <span className="font-semibold text-foreground truncate">{data.name}</span>
         {language && language !== "plaintext" && (
-          <span className="flex-shrink-0 px-1.5 py-0.5 text-xs rounded bg-[#1a1a2e] text-[#8888aa] border border-[#2a2a3a]">
+          <span className="flex-shrink-0 px-1.5 py-0.5 text-xs rounded bg-card text-muted-foreground border border-border">
             {language}
           </span>
         )}
@@ -132,7 +132,7 @@ export function FileContentPanel({
         {data.content != null && (
           <button
             onClick={handleCopy}
-            className="p-1.5 rounded hover:bg-[#1a1a2e] text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+            className="p-1.5 rounded hover:bg-card text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Copy file content"
           >
             {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
@@ -143,7 +143,7 @@ export function FileContentPanel({
             href={data.htmlUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="p-1.5 rounded hover:bg-[#1a1a2e] text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+            className="p-1.5 rounded hover:bg-card text-muted-foreground hover:text-foreground transition-colors"
             aria-label="View on GitHub"
           >
             <ExternalLink className="w-4 h-4" />
@@ -161,7 +161,7 @@ export function FileContentPanel({
       <>
         <CodeView html={data.highlightedHtml} lineCount={data.lineCount} />
         {data.truncated && (
-          <div className="flex items-center justify-center gap-2 px-4 py-3 bg-[#1a1a2e] border-t border-[#2a2a3a] text-sm text-[#8888aa]">
+          <div className="flex items-center justify-center gap-2 px-4 py-3 bg-card border-t border-border text-sm text-muted-foreground">
             <span>
               Showing 2,000 of {data.totalLineCount.toLocaleString()} lines
             </span>
@@ -169,7 +169,7 @@ export function FileContentPanel({
               href={data.htmlUrl ?? githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-[#00f0ff] hover:underline"
+              className="flex items-center gap-1 text-primary hover:underline"
             >
               View full file on GitHub <ExternalLink className="w-3.5 h-3.5" />
             </a>
@@ -191,7 +191,7 @@ export function FileContentPanel({
           }}
         />
         {imgDimensions && (
-          <span className="text-xs text-[#8888aa]">
+          <span className="text-xs text-muted-foreground">
             {imgDimensions.width} &times; {imgDimensions.height}
           </span>
         )}
@@ -201,14 +201,14 @@ export function FileContentPanel({
     contentView = (
       <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8">
         <FileIcon className="w-16 h-16" style={{ color: iconColor }} />
-        <span className="font-semibold text-[#e0e0ff]">{data.name}</span>
-        <span className="text-sm text-[#8888aa]">{formatFileSize(data.size)}</span>
-        <p className="text-sm text-[#8888aa]">Binary file &mdash; cannot be displayed as text.</p>
+        <span className="font-semibold text-foreground">{data.name}</span>
+        <span className="text-sm text-muted-foreground">{formatFileSize(data.size)}</span>
+        <p className="text-sm text-muted-foreground">Binary file &mdash; cannot be displayed as text.</p>
         <a
           href={data.downloadUrl ?? data.htmlUrl ?? githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-sm text-[#00f0ff] hover:underline"
+          className="flex items-center gap-1.5 text-sm text-primary hover:underline"
         >
           <Download className="w-3.5 h-3.5" /> Download file
         </a>

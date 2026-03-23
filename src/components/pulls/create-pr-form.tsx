@@ -60,7 +60,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
             defaultBranch={defaultBranch}
           />
         </div>
-        <div className="pb-2 text-[#8888aa]">←</div>
+        <div className="pb-2 text-muted-foreground">←</div>
         <div className="flex-1">
           <BranchPicker
             branches={branches.filter(
@@ -81,7 +81,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Pull request title"
-          className="w-full px-4 py-3 bg-[#16162a] border border-[#2a2a3a] rounded-md text-[#e0e0ff] text-lg placeholder-[#8888aa]/50 focus:border-[#00f0ff]/50 focus:outline-none"
+          className="w-full px-4 py-3 bg-card border border-border rounded-md text-foreground text-lg placeholder-muted-foreground/50 focus:border-primary/50 focus:outline-none"
           required
         />
       </div>
@@ -94,8 +94,8 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
             onClick={() => setPreview(false)}
             className={`px-3 py-1 text-sm rounded ${
               !preview
-                ? "bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30"
-                : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+                ? "bg-primary//15 text-primary border border-primary/30"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
             Write
@@ -105,8 +105,8 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
             onClick={() => setPreview(true)}
             className={`px-3 py-1 text-sm rounded ${
               preview
-                ? "bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30"
-                : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+                ? "bg-primary//15 text-primary border border-primary/30"
+                : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
             Preview
@@ -114,11 +114,11 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
         </div>
 
         {preview ? (
-          <div className="min-h-[200px] p-4 bg-[#16162a] border border-[#2a2a3a] rounded-md prose prose-invert prose-sm max-w-none">
+          <div className="min-h-[200px] p-4 bg-card border border-border rounded-md prose prose-invert prose-sm max-w-none">
             {body ? (
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{body}</ReactMarkdown>
             ) : (
-              <p className="text-[#8888aa] italic">Nothing to preview</p>
+              <p className="text-muted-foreground italic">Nothing to preview</p>
             )}
           </div>
         ) : (
@@ -127,19 +127,19 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
             onChange={(e) => setBody(e.target.value)}
             placeholder="Describe your changes..."
             rows={10}
-            className="w-full px-4 py-3 bg-[#16162a] border border-[#2a2a3a] rounded-md text-[#e0e0ff] text-sm placeholder-[#8888aa]/50 focus:border-[#00f0ff]/50 focus:outline-none resize-y"
+            className="w-full px-4 py-3 bg-card border border-border rounded-md text-foreground text-sm placeholder-muted-foreground/50 focus:border-primary/50 focus:outline-none resize-y"
           />
         )}
       </div>
 
       {/* Options */}
       <div className="flex items-center gap-4">
-        <label className="flex items-center gap-2 text-sm text-[#e0e0ff] cursor-pointer">
+        <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
           <input
             type="checkbox"
             checked={draft}
             onChange={(e) => setDraft(e.target.checked)}
-            className="rounded bg-[#16162a] border-[#2a2a3a]"
+            className="rounded bg-card border-border"
           />
           Create as draft
         </label>
@@ -150,7 +150,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
         <button
           type="submit"
           disabled={!title || !head || !base || createPR.isPending}
-          className="flex items-center gap-2 px-6 py-2 bg-[#39ff14]/20 border border-[#39ff14]/30 hover:bg-[#39ff14]/30 disabled:opacity-50 disabled:cursor-not-allowed text-[#39ff14] rounded-md font-medium"
+          className="flex items-center gap-2 px-6 py-2 bg-chart-5//20 border border-chart-5/30 hover:bg-chart-5//30 disabled:opacity-50 disabled:cursor-not-allowed text-chart-5 rounded-md font-medium"
         >
           {createPR.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -161,7 +161,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
         </button>
 
         {createPR.isError && (
-          <p className="text-[#ff2d95] text-sm">{createPR.error.message}</p>
+          <p className="text-destructive text-sm">{createPR.error.message}</p>
         )}
       </div>
     </form>

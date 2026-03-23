@@ -106,31 +106,31 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
       className="block group relative"
     >
       <div
-        className={`h-full bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.4)] hover:border-[#00f0ff]/30 flex flex-col gap-3 ${
+        className={`h-full bg-card border border-destructive/20 rounded-xl p-5 transition-all duration-300 hover:shadow-[var(--glow-muted)] hover:border-primary/30 flex flex-col gap-3 ${
           project.isArchived ? "opacity-60" : ""
         }`}
       >
         {/* Header: icon + name + pin indicator */}
         <div className="flex items-start gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-[#b44dff]/10 shrink-0">
+          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-ring//10 shrink-0">
             <FolderKanban
-              className="w-5 h-5 text-[#b44dff]"
+              className="w-5 h-5 text-ring"
               style={{ filter: "drop-shadow(0 0 4px rgba(180,77,255,0.5))" }}
             />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h3 className="text-[#e0e0ff] font-semibold text-base truncate group-hover:text-[#00f0ff] transition-colors">
+              <h3 className="text-foreground font-semibold text-base truncate group-hover:text-primary transition-colors">
                 {project.name}
               </h3>
               {project.isPinned && (
-                <Pin className="w-3.5 h-3.5 text-[#ff2d95] shrink-0 fill-[#ff2d95]" />
+                <Pin className="w-3.5 h-3.5 text-destructive shrink-0 fill-destructive" />
               )}
               {project.isArchived && (
-                <span className="text-xs text-[#8888aa] shrink-0">[Archived]</span>
+                <span className="text-xs text-muted-foreground shrink-0">[Archived]</span>
               )}
             </div>
-            <p className="text-xs text-[#8888aa]">
+            <p className="text-xs text-muted-foreground">
               {project.repoCount} {project.repoCount === 1 ? "repo" : "repos"}
             </p>
           </div>
@@ -138,21 +138,21 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
 
         {/* Description */}
         {project.description && (
-          <p className="text-sm text-[#8888aa] line-clamp-2">
+          <p className="text-sm text-muted-foreground line-clamp-2">
             {project.description}
           </p>
         )}
 
         {/* Preview repos */}
         {previewText && (
-          <p className="text-xs text-[#8888aa]/70 truncate">
+          <p className="text-xs text-muted-foreground/70 truncate">
             {previewText}
           </p>
         )}
 
         {/* Footer: updated time + actions */}
         <div className="mt-auto flex items-center justify-between pt-1">
-          <span className="text-xs text-[#8888aa]/60">
+          <span className="text-xs text-muted-foreground/60">
             Updated {timeAgo(project.updatedAt)}
           </span>
 
@@ -162,8 +162,8 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
               onClick={handlePin}
               className={`p-1.5 rounded-md transition-colors ${
                 project.isPinned
-                  ? "text-[#ff2d95] hover:bg-[#ff2d95]/10"
-                  : "text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/10"
+                  ? "text-destructive hover:bg-destructive//10"
+                  : "text-muted-foreground hover:text-foreground hover:bg-foreground//10"
               }`}
               title={project.isPinned ? "Unpin" : "Pin"}
             >
@@ -172,7 +172,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
 
             <button
               onClick={handleArchive}
-              className="p-1.5 rounded-md text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground//10 transition-colors"
               title="Archive"
             >
               <Archive className="w-3.5 h-3.5" />
@@ -186,14 +186,14 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
                   e.stopPropagation();
                   setMenuOpen(!menuOpen);
                 }}
-                className="p-1.5 rounded-md text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground//10 transition-colors"
                 title="More actions"
               >
                 <MoreHorizontal className="w-3.5 h-3.5" />
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 bottom-full mb-1 bg-[#16162a] border border-[#ff2d95]/30 rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.5)] py-1 min-w-[120px] z-50">
+                <div className="absolute right-0 bottom-full mb-1 bg-card border border-destructive/30 rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.5)] py-1 min-w-[120px] z-50">
                   <button
                     onClick={(e) => {
                       e.preventDefault();
@@ -201,14 +201,14 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
                       setMenuOpen(false);
                       router.push(`/projects/${project.id}`);
                     }}
-                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-[#e0e0ff] hover:bg-[#e0e0ff]/10 transition-colors"
+                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-foreground//10 transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     Edit
                   </button>
                   <button
                     onClick={handleDelete}
-                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-colors"
+                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-destructive hover:bg-destructive//10 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Delete
