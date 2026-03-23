@@ -10,7 +10,7 @@ const sourceConfig = {
   star: { icon: Star, label: "Starred", color: "var(--destructive)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
   fork: { icon: GitFork, label: "Forked", color: "var(--ring)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
   manual: { icon: Tag, label: "Manual", color: "var(--primary)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
-  both: { icon: Star, label: "Starred & Forked", color: "var(--destructive)", secondaryIcon: GitFork, secondaryColor: "#b44dff" },
+  both: { icon: Star, label: "Starred & Forked", color: "var(--destructive)", secondaryIcon: GitFork, secondaryColor: "var(--ring)" },
   trending: { icon: Star, label: "Trending", color: "var(--chart-1)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
 };
 
@@ -44,7 +44,7 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   const langColor = repo.language
-    ? languageColors[repo.language] || "#8888aa"
+    ? languageColors[repo.language] || "var(--muted-foreground)"
     : null;
 
   const sourceInfo =
@@ -133,7 +133,7 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
             <div className="flex items-center gap-1.5">
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
-                style={{ backgroundColor: langColor || "#8888aa" }}
+                style={{ backgroundColor: langColor || "var(--muted-foreground)" }}
               />
               <span className="drop-shadow-sm">{repo.language}</span>
             </div>

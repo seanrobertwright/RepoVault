@@ -19,7 +19,7 @@ import { ComparisonCharts } from "@/components/compare/comparison-charts";
 import { ActivityTimeline } from "@/components/compare/activity-timeline";
 
 // Color assignment for compared repos
-const REPO_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#39ff14"];
+const REPO_COLORS = ["var(--primary)", "var(--destructive)", "var(--ring)", "var(--chart-4)"];
 
 export function CompareClient({
   allRepos: initialRepos,

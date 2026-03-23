@@ -15,10 +15,10 @@ interface FilterChipsProps {
 }
 
 const typeColors: Record<FilterChip["type"], string> = {
-  language: "#39ff14",
-  source: "#ff2d95",
-  tag: "#b44dff",
-  collection: "#00f0ff",
+  language: "var(--chart-4)",
+  source: "var(--destructive)",
+  tag: "var(--ring)",
+  collection: "var(--primary)",
 };
 
 export function FilterChips({ filters, onRemove, onClearAll }: FilterChipsProps) {
