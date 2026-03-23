@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 9 - Viewer Consistency and Card Styling
+**Current focus:** Phase 10 - TheGridCN UI Refactor and Theming
 
 ## Current Position
 
-Phase: 9 of 9 (Viewer Consistency and Card Styling)
-Plan: 2 of 2 in current phase
-Status: Complete -- Phase 9 verified and approved
-Last activity: 2026-03-23 -- Phase 9 complete, v1.1 milestone complete
+Phase: 10 (TheGridCN UI Refactor and Theming)
+Plan: 1 of 6 in current phase
+Status: Plan 10-01 complete
+Last activity: 2026-03-23 -- Plan 10-01 bootstrap and theme system complete
 
-Progress: [██████████] 100% (v1.1 milestone)
+Progress: [█---------] 1/6 plans (Phase 10)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7 (v1.1)
-- Average duration: 4.3min
-- Total execution time: 0.55 hours
+- Total plans completed: 8
+- Average duration: 5.6min
+- Total execution time: 0.80 hours
 
 **By Phase:**
 
@@ -30,9 +30,10 @@ Progress: [██████████] 100% (v1.1 milestone)
 | 07-infrastructure-fixes | 2 | 7min | 3.5min |
 | 08-in-pane-file-viewer | 3 | 15min | 5.0min |
 | 09-viewer-consistency-and-card-styling | 2 | 11min | 5.5min |
+| 10-thegridcn-ui-refactor-and-theming | 1 | 15min | 15min |
 
 **Recent Trend:**
-- Last 5 plans: 08-01 (3min), 08-02 (2min), 08-03 (10min), 09-01 (8min), 09-02 (3min)
+- Last 5 plans: 08-03 (10min), 09-01 (8min), 09-02 (3min), 10-01 (15min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -65,6 +66,11 @@ Recent decisions affecting current work:
 - [09-01]: RepoCard accepts className prop for compound layouts (trending/scout/projects) where wrapper owns border
 - [09-02]: ProjectRepoData type moved to card-adapters.ts (source file deleted)
 - [09-02]: All languageColors imports use shared src/lib/language-colors.ts (no inline duplicates)
+- [10-01]: TheGridCN components in src/components/ui/ (moved from default src/components/ install path)
+- [10-01]: Theme persistence via localStorage key 'thegridcn-theme'
+- [10-01]: All 6 themes use oklch() color space for perceptual uniformity
+- [10-01]: Kept Geist fonts (overriding TheGridCN's Orbitron/Rajdhani)
+- [10-01]: neon-card uses relative color syntax from --primary variable for theme-aware glow
 
 ### Pending Todos
 
@@ -82,5 +88,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: v1.1 milestone complete -- all 3 phases (7, 8, 9) shipped
+Stopped at: Completed 10-01-PLAN.md
 Resume file: None
