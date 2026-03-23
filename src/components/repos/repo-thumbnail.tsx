@@ -12,8 +12,10 @@ export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
   const [hasFetched, setHasFetched] = useState(false);
 
   useEffect(() => {
+    // Skip fetch for non-database IDs (e.g. "github:owner/repo" from trending/scout)
     if (isHovered && !hasFetched) {
       setHasFetched(true);
+      if (repoId.includes(":") || repoId.includes("/")) return;
       fetch(`/api/repos/${repoId}/thumbnail`)
         .then((res) => {
           if (!res.ok) throw new Error("Failed to fetch thumbnail");
