@@ -308,7 +308,7 @@ function FileRow({
 
   const fileInfo = getFileIcon(item.name);
   const FileIcon = isDir ? (isExpanded ? FolderOpen : Folder) : fileInfo.icon;
-  const iconColor = isDir ? "#00f0ff" : fileInfo.color;
+  const iconColor = isDir ? "var(--primary)" : fileInfo.color;
 
   const handleClick = () => {
     if (isDir) {

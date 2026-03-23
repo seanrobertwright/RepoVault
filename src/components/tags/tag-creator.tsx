@@ -176,7 +176,7 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
               {sortedTags.map((tag) => (
                 <tr
                   key={tag.id}
-                  className="border-b border-destructive/5 hover:bg-[#e0e0ff]/[0.02] transition-colors"
+                  className="border-b border-destructive/5 hover:bg-foreground/[0.02] transition-colors"
                 >
                   <td className="px-5 py-3">
                     <TagBadge name={tag.name} color={tag.color} />

@@ -68,7 +68,7 @@ function BarChart({
             <span
               className="text-xs font-bold w-16 text-right tabular-nums"
               style={{
-                color: isWinner ? repoColors[idx] : "#e0e0ff",
+                color: isWinner ? repoColors[idx] : "var(--foreground)",
                 textShadow: isWinner
                   ? `0 0 6px ${repoColors[idx]}60`
                   : undefined,
@@ -187,7 +187,7 @@ function RadarChart({
             key={i}
             points={points}
             fill="none"
-            stroke="#8888aa"
+            stroke="var(--muted-foreground)"
             strokeWidth="0.5"
             opacity={0.2}
           />
@@ -201,7 +201,7 @@ function RadarChart({
             y1={line.y1}
             x2={line.x2}
             y2={line.y2}
-            stroke="#8888aa"
+            stroke="var(--muted-foreground)"
             strokeWidth="0.5"
             opacity={0.3}
           />
@@ -250,7 +250,7 @@ function RadarChart({
             y={label.y}
             textAnchor="middle"
             dominantBaseline="middle"
-            fill="#8888aa"
+            fill="var(--muted-foreground)"
             fontSize="10"
             fontFamily="inherit"
           >

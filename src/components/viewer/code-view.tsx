@@ -64,7 +64,7 @@ export function CodeView({ html, lineCount }: CodeViewProps) {
 
   return (
     <div ref={containerRef}
-      className="overflow-auto max-h-[calc(100vh-200px)] border border-t-0 border-[#2a2a3a] rounded-b-lg bg-[#0d0d1a]">
+      className="overflow-auto max-h-[calc(100vh-200px)] border border-t-0 border-border rounded-b-lg bg-background">
       <table className="w-full border-collapse font-mono text-sm leading-6" style={{ minWidth: "100%" }}>
         <tbody>
           {lines.length > 0 ? (
@@ -76,10 +76,10 @@ export function CodeView({ html, lineCount }: CodeViewProps) {
                 <tr
                   key={num}
                   data-line-num={num}
-                  className={`hover:bg-[#12122a] ${isHighlighted ? "bg-[#1a1a3a]" : ""}`}
+                  className={`hover:bg-secondary ${isHighlighted ? "bg-accent" : ""}`}
                 >
                   <td
-                    className="select-none text-right pr-4 pl-4 text-[#555577] w-[1%] whitespace-nowrap cursor-pointer hover:text-[#00f0ff] align-top"
+                    className="select-none text-right pr-4 pl-4 text-muted-foreground w-[1%] whitespace-nowrap cursor-pointer hover:text-primary align-top"
                     onClick={(e) => handleLineClick(num, e)}
                   >
                     {num}
@@ -94,9 +94,9 @@ export function CodeView({ html, lineCount }: CodeViewProps) {
           ) : (
             // Fallback: render the raw HTML if line parsing failed
             Array.from({ length: totalLines }, (_, i) => (
-              <tr key={i + 1} data-line-num={i + 1} className="hover:bg-[#12122a]">
+              <tr key={i + 1} data-line-num={i + 1} className="hover:bg-secondary">
                 <td
-                  className="select-none text-right pr-4 pl-4 text-[#555577] w-[1%] whitespace-nowrap cursor-pointer hover:text-[#00f0ff]"
+                  className="select-none text-right pr-4 pl-4 text-muted-foreground w-[1%] whitespace-nowrap cursor-pointer hover:text-primary"
                   onClick={(e) => handleLineClick(i + 1, e)}
                 >
                   {i + 1}

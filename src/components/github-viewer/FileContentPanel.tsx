@@ -41,7 +41,7 @@ export function FileContentPanel({
 
   // -- Breadcrumb bar --
   const breadcrumbBar = (
-    <div className="sticky top-0 z-10 flex items-center gap-1 px-3 py-2 bg-[#0d0d1a] border-b border-border text-sm overflow-x-auto">
+    <div className="sticky top-0 z-10 flex items-center gap-1 px-3 py-2 bg-background border-b border-border text-sm overflow-x-auto">
       <button
         onClick={onBack}
         className="flex-shrink-0 p-1 rounded hover:bg-card text-muted-foreground hover:text-foreground transition-colors"
@@ -54,7 +54,7 @@ export function FileContentPanel({
         const pathUpTo = segments.slice(0, i + 1).join("/");
         return (
           <span key={pathUpTo} className="flex items-center gap-1 whitespace-nowrap">
-            <span className="text-[#555577]">/</span>
+            <span className="text-muted-foreground">/</span>
             {isLast ? (
               <span className="text-foreground font-medium">{segment}</span>
             ) : (
@@ -97,7 +97,7 @@ export function FileContentPanel({
       <div className="flex flex-col h-full">
         {breadcrumbBar}
         <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8">
-          <FileQuestion className="w-10 h-10 text-[#555577]" />
+          <FileQuestion className="w-10 h-10 text-muted-foreground" />
           <p className="text-destructive text-sm">Failed to load file content</p>
           <a
             href={githubUrl}
@@ -117,7 +117,7 @@ export function FileContentPanel({
   const language = data.type === "text" ? getLanguageFromPath(filePath) : null;
 
   const headerBar = (
-    <div className="flex items-center justify-between px-3 py-2 bg-[#12122a] border-b border-border text-sm">
+    <div className="flex items-center justify-between px-3 py-2 bg-secondary border-b border-border text-sm">
       <div className="flex items-center gap-2 min-w-0">
         <FileIcon className="w-4 h-4 flex-shrink-0" style={{ color: iconColor }} />
         <span className="font-semibold text-foreground truncate">{data.name}</span>
@@ -126,7 +126,7 @@ export function FileContentPanel({
             {language}
           </span>
         )}
-        <span className="flex-shrink-0 text-xs text-[#555577]">{formatFileSize(data.size)}</span>
+        <span className="flex-shrink-0 text-xs text-muted-foreground">{formatFileSize(data.size)}</span>
       </div>
       <div className="flex items-center gap-1.5 flex-shrink-0">
         {data.content != null && (
@@ -179,7 +179,7 @@ export function FileContentPanel({
     );
   } else if (data.type === "image") {
     contentView = (
-      <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8 bg-[#0d0d1a]">
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8 bg-background">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={data.downloadUrl ?? ""}

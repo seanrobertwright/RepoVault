@@ -33,10 +33,10 @@ function MermaidBlock({ code }: { code: string }) {
           startOnLoad: false,
           theme: "dark",
           themeVariables: {
-            primaryColor: "#16162a",
-            primaryTextColor: "#e0e0ff",
-            primaryBorderColor: "#00f0ff",
-            lineColor: "#8888aa",
+            primaryColor: "var(--card)",
+            primaryTextColor: "var(--foreground)",
+            primaryBorderColor: "var(--primary)",
+            lineColor: "var(--muted-foreground)",
           },
         });
 

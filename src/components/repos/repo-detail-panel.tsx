@@ -288,19 +288,19 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
           icon={<Star className="w-4 h-4" />}
           label="Stars"
           value={repo.stargazersCount.toLocaleString()}
-          color="#ff2d95"
+          color="var(--destructive)"
         />
         <StatCard
           icon={<GitFork className="w-4 h-4" />}
           label="Forks"
           value={repo.forksCount.toLocaleString()}
-          color="#b44dff"
+          color="var(--ring)"
         />
         <StatCard
           icon={<AlertCircle className="w-4 h-4" />}
           label="Issues"
           value={repo.openIssuesCount.toLocaleString()}
-          color="#ff6e27"
+          color="var(--chart-1)"
         />
         <StatCard
           icon={<Clock className="w-4 h-4" />}
@@ -310,7 +310,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
               ? new Date(repo.lastActivityAt).toLocaleDateString()
               : "N/A"
           }
-          color="#00f0ff"
+          color="var(--primary)"
         />
       </div>
 
