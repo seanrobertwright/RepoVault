@@ -10,27 +10,28 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 8 of 9 (In-Pane File Viewer)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-03-22 -- Phase 7 verified and complete
+Plan: 1 of 3 in current phase
+Status: Executing
+Last activity: 2026-03-23 -- Completed 08-01-PLAN.md
 
-Progress: [███░░░░░░░] 33% (v1.1 milestone)
+Progress: [████░░░░░░] 44% (v1.1 milestone)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2 (v1.1)
-- Average duration: 3.5min
-- Total execution time: 0.12 hours
+- Total plans completed: 3 (v1.1)
+- Average duration: 3.3min
+- Total execution time: 0.17 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 07-infrastructure-fixes | 2 | 7min | 3.5min |
+| 08-in-pane-file-viewer | 1 | 3min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 07-01 (4min), 07-02 (3min)
+- Last 5 plans: 07-01 (4min), 07-02 (3min), 08-01 (3min)
 - Trend: -
 
 *Updated after each plan completion*
@@ -49,6 +50,9 @@ Recent decisions affecting current work:
 - [07-01]: Exported SHIKI_THEME and SHIKI_COLOR_REPLACEMENTS constants for all callers
 - [07-02]: Warning banner is informational only (no retry button) per user decision
 - [07-02]: Error classification pattern: rate limit, repo not found, network error, generic fallback
+- [08-01]: queryKey changed from 'blob' to 'file-content' to avoid cache collisions
+- [08-01]: 2000-line truncation before Shiki highlighting for performance
+- [08-01]: Shiki fallback chain: language -> plaintext -> escaped HTML
 
 ### Pending Todos
 
@@ -62,5 +66,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: Completed 07-01-PLAN.md (phase 7 fully complete)
+Stopped at: Completed 08-01-PLAN.md
 Resume file: None
