@@ -32,7 +32,8 @@ export async function GET(
     }
 
     const path = request.nextUrl.searchParams.get("path") || "";
-    const url = `https://api.github.com/repos/${owner}/${name}/contents/${path}`;
+    const ref = request.nextUrl.searchParams.get("ref");
+    const url = `https://api.github.com/repos/${owner}/${name}/contents/${path}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`;
 
     const response = await fetch(url, {
       headers: {
