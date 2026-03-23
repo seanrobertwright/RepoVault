@@ -97,12 +97,11 @@ export function StatsBar({
         const filterHandler = getFilterHandler(stat.key);
 
         const cardStyle: React.CSSProperties = {
-          borderColor: isActive ? `${stat.color}80` : `${stat.color}33`,
+          borderColor: stat.color,
+          borderWidth: "1px",
           boxShadow: isActive
-            ? `0 0 15px ${stat.color}40, inset 0 0 15px ${stat.color}10`
-            : stat.href
-              ? `0 0 10px ${stat.color}20`
-              : undefined,
+            ? `0 0 15px oklch(from ${stat.color} l c h / 0.4), inset 0 0 15px oklch(from ${stat.color} l c h / 0.1)`
+            : `0 0 8px oklch(from ${stat.color} l c h / 0.15)`,
           borderBottomWidth: isActive ? "2px" : undefined,
           borderBottomColor: isActive ? stat.color : undefined,
         };
@@ -111,13 +110,13 @@ export function StatsBar({
           <div className="flex items-center gap-3">
             <div
               className="flex items-center justify-center w-10 h-10 rounded-lg"
-              style={{ backgroundColor: `${stat.color}15` }}
+              style={{ backgroundColor: `oklch(from ${stat.color} l c h / 0.1)` }}
             >
               <Icon
                 className="w-5 h-5"
                 style={{
                   color: stat.color,
-                  filter: `drop-shadow(0 0 4px ${stat.color}80)`,
+                  filter: `drop-shadow(0 0 4px oklch(from ${stat.color} l c h / 0.5))`,
                 }}
               />
             </div>

@@ -390,7 +390,6 @@ export function Sidebar() {
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton
                     size="lg"
-                    tooltip={session.user.name || "Account"}
                   >
                     {session.user.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -429,7 +428,6 @@ export function Sidebar() {
             ) : (
               <SidebarMenuButton
                 size="lg"
-                tooltip="Sign in"
                 onClick={() => signIn("github")}
               >
                 <LogIn className="size-5" />

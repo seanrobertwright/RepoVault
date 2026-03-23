@@ -36,7 +36,7 @@ export function SearchBar({
       className={`relative flex items-center gap-2 bg-card border rounded-xl px-4 py-2.5 transition-all duration-300 ${
         focused
           ? "border-primary/50 shadow-[var(--glow-muted)]"
-          : "border-destructive/20 hover:border-destructive/40"
+          : "border-primary/20 hover:border-primary/40"
       }`}
     >
       <Search
