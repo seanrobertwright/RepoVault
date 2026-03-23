@@ -327,11 +327,11 @@ function TrendingClientInner() {
               {forYou.map(repo => {
                 const cardData = recommendationToRepoCardData(repo);
                 return (
-                  <div key={repo.githubId} className="relative group">
+                  <div key={repo.githubId} className="relative group rounded-xl border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300">
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
                     {/* AI Explanation Header */}
-                    <div className="bg-[#ff8c00]/5 px-5 py-4 border border-[#ff8c00]/10 rounded-t-xl flex gap-4 mb-[-1px] relative z-[1]">
+                    <div className="bg-[#ff8c00]/5 px-5 py-4 rounded-t-xl flex gap-4">
                       <Sparkles className="w-6 h-6 text-[#ff8c00] shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
                       <div>
                         <h4 className="text-xs font-bold text-[#ff8c00] uppercase tracking-wider mb-1">Why Claude Recommends This</h4>
@@ -339,10 +339,10 @@ function TrendingClientInner() {
                       </div>
                     </div>
 
-                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} />
+                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden h-full cursor-pointer" />
 
                     {/* Action Buttons + Feedback */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border border-t-0 border-[#00f0ff]/20 rounded-b-xl bg-[#16162a]">
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-[#00f0ff]/10 rounded-b-xl bg-[#16162a]">
                       <div className="flex items-center gap-2">
                         <TrendingActionButtons
                           fullName={repo.fullName}
@@ -399,13 +399,13 @@ function TrendingClientInner() {
               {explore.map(repo => {
                 const cardData = recommendationToRepoCardData(repo);
                 return (
-                  <div key={repo.githubId} className="relative group">
+                  <div key={repo.githubId} className="relative group rounded-xl border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300">
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
-                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} />
+                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden rounded-t-xl h-full cursor-pointer" />
 
                     {/* Action Buttons */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border border-t-0 border-[#00f0ff]/20 rounded-b-xl bg-[#16162a]">
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border-t border-[#00f0ff]/10 rounded-b-xl bg-[#16162a]">
                       <TrendingActionButtons
                         fullName={repo.fullName}
                         initialStarCount={repo.stargazersCount}

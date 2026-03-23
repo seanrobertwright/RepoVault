@@ -594,9 +594,9 @@ function ScoutSuggestionWrapper({
   }
 
   return (
-    <div className="rounded-xl overflow-hidden">
+    <div className="rounded-xl overflow-hidden border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300">
       {/* Why This Repo header */}
-      <div className="bg-[#39ff14]/5 px-4 py-3 border border-[#39ff14]/10 rounded-t-xl flex gap-3 mb-[-1px] relative z-[1]">
+      <div className="bg-[#39ff14]/5 px-4 py-3 rounded-t-xl flex gap-3">
         <Sparkles
           className="w-4 h-4 text-[#39ff14] shrink-0 mt-0.5"
           style={{ filter: "drop-shadow(0 0 6px rgba(57,255,20,0.6))" }}
@@ -643,10 +643,10 @@ function ScoutSuggestionWrapper({
       </div>
 
       {/* Unified RepoCard */}
-      <RepoCard repo={cardData} onViewerOpen={onViewerOpen} />
+      <RepoCard repo={cardData} onViewerOpen={onViewerOpen} className="block group relative overflow-hidden h-full cursor-pointer" />
 
       {/* Action Buttons */}
-      <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border border-t-0 border-[#00f0ff]/20 rounded-b-xl bg-[#16162a] flex items-center gap-2">
+      <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-[#00f0ff]/10 rounded-b-xl bg-[#16162a] flex items-center gap-2">
         {/* Star Button */}
         <button
           onClick={(e) => { e.stopPropagation(); handleStar(); }}
