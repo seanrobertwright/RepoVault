@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { X } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface CreateProjectModalProps {
   open: boolean;
@@ -63,33 +70,12 @@ export function CreateProjectModal({
     [name, description, quickCreate, onCreated, onClose]
   );
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      {/* Modal */}
-      <div className="relative bg-card border border-destructive/30 rounded-2xl p-6 w-full max-w-md mx-4 shadow-[var(--glow-muted)]">
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Close modal"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <h2
-          className="text-xl font-bold text-foreground mb-5"
-          style={{ textShadow: "var(--glow-muted)" }}
-        >
-          New Project
-        </h2>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+      <DialogContent showCloseButton>
+        <DialogHeader>
+          <DialogTitle>New Project</DialogTitle>
+        </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Name */}
@@ -104,7 +90,7 @@ export function CreateProjectModal({
               placeholder="My Project"
               required
               autoFocus
-              className="w-full bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:shadow-[var(--glow-muted)] transition-all"
+              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
             />
           </div>
 
@@ -120,7 +106,7 @@ export function CreateProjectModal({
                 placeholder="What is this project about?"
                 rows={3}
                 required
-                className="w-full bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:shadow-[var(--glow-muted)] transition-all resize-none"
+                className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all resize-none"
               />
             </div>
           )}
@@ -130,16 +116,23 @@ export function CreateProjectModal({
             <p className="text-xs text-destructive">{error}</p>
           )}
 
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={submitting || !name.trim()}
-            className="mt-1 w-full py-2.5 rounded-lg bg-destructive//15 border border-destructive/40 text-destructive font-semibold text-sm hover:bg-destructive//25 hover:shadow-[var(--glow)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {submitting ? "Creating..." : "Create Project"}
-          </button>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={submitting || !name.trim()}
+            >
+              {submitting ? "Creating..." : "Create Project"}
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
