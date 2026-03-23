@@ -27,7 +27,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`
 
 - [x] **Phase 7: Infrastructure Fixes** - Resolve build errors, harden Shiki singleton, propagate defaultBranch, apply synthwave-84 theme
 - [x] **Phase 8: In-Pane File Viewer** - Replace window.open() with in-pane syntax-highlighted file content display
-- [ ] **Phase 9: Viewer Consistency and Card Styling** - Ensure slide-in pane everywhere, remove dead code, unify card tokens
+- [x] **Phase 9: Viewer Consistency and Card Styling** - Ensure slide-in pane everywhere, remove dead code, unify card tokens
 
 ## Phase Details
 
@@ -74,8 +74,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 09-01-PLAN.md — Unified RepoCard with neon-cyan styling + wire all pages to GitHubViewerPane
-- [ ] 09-02-PLAN.md — Dead code removal and visual verification
+- [x] 09-01-PLAN.md — Unified RepoCard with neon-cyan styling + wire all pages to GitHubViewerPane
+- [x] 09-02-PLAN.md — Dead code removal and visual verification
 
 ## Progress
 
@@ -91,4 +91,4 @@ Plans:
 | 6. Repo Shopping Cart | v1.0 | 6/6 | Complete | 2026-03-17 |
 | 7. Infrastructure Fixes | v1.1 | 2/2 | Complete | 2026-03-22 |
 | 8. In-Pane File Viewer | v1.1 | 3/3 | Complete | 2026-03-22 |
-| 9. Viewer Consistency and Card Styling | v1.1 | 0/2 | Planned | - |
+| 9. Viewer Consistency and Card Styling | v1.1 | 2/2 | Complete | 2026-03-23 |

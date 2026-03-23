@@ -11,10 +11,10 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 
 Phase: 9 of 9 (Viewer Consistency and Card Styling)
 Plan: 2 of 2 in current phase
-Status: Checkpoint -- awaiting human verification
-Last activity: 2026-03-23 -- Plan 09-02 Task 1 complete, awaiting visual verification
+Status: Complete -- Phase 9 verified and approved
+Last activity: 2026-03-23 -- Phase 9 complete, v1.1 milestone complete
 
-Progress: [█████████░] 90% (v1.1 milestone)
+Progress: [██████████] 100% (v1.1 milestone)
 
 ## Performance Metrics
 
@@ -61,7 +61,8 @@ Recent decisions affecting current work:
 - [08-03]: Back navigation computes parent dir from file path for treeInitialPath restoration
 - [09-01]: RepoCard uses div+onClick instead of Link wrapper -- onViewerOpen is the sole click handler
 - [09-01]: Page-specific metadata rendered as wrappers outside unified card, not as card props
-- [09-01]: neon-card CSS class uses rgba(0,240,255) cyan for consistent border/glow accent
+- [09-01]: neon-card styling uses Tailwind utility classes (not custom CSS class) for border/glow -- .neon-card CSS class didn't render in Tailwind v4
+- [09-01]: RepoCard accepts className prop for compound layouts (trending/scout/projects) where wrapper owns border
 - [09-02]: ProjectRepoData type moved to card-adapters.ts (source file deleted)
 - [09-02]: All languageColors imports use shared src/lib/language-colors.ts (no inline duplicates)
 
@@ -77,5 +78,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: 09-02-PLAN.md Task 2 checkpoint -- awaiting human visual verification
+Stopped at: v1.1 milestone complete -- all 3 phases (7, 8, 9) shipped
 Resume file: None
