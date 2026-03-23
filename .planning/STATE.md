@@ -10,29 +10,29 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 8 of 9 (In-Pane File Viewer)
-Plan: 2 of 3 in current phase
-Status: Executing
-Last activity: 2026-03-23 -- Completed 08-02-PLAN.md
+Plan: 3 of 3 in current phase (COMPLETE)
+Status: Phase Complete
+Last activity: 2026-03-23 -- Completed 08-03-PLAN.md
 
-Progress: [█████░░░░░] 56% (v1.1 milestone)
+Progress: [██████░░░░] 67% (v1.1 milestone)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4 (v1.1)
-- Average duration: 2.9min
-- Total execution time: 0.19 hours
+- Total plans completed: 5 (v1.1)
+- Average duration: 4.0min
+- Total execution time: 0.36 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 07-infrastructure-fixes | 2 | 7min | 3.5min |
-| 08-in-pane-file-viewer | 2 | 5min | 2.5min |
+| 08-in-pane-file-viewer | 3 | 15min | 5.0min |
 
 **Recent Trend:**
-- Last 5 plans: 07-01 (4min), 07-02 (3min), 08-01 (3min), 08-02 (2min)
-- Trend: improving
+- Last 5 plans: 07-01 (4min), 07-02 (3min), 08-01 (3min), 08-02 (2min), 08-03 (10min)
+- Trend: stable
 
 *Updated after each plan completion*
 
@@ -55,6 +55,9 @@ Recent decisions affecting current work:
 - [08-01]: Shiki fallback chain: language -> plaintext -> escaped HTML
 - [08-02]: Reuse CodeView as-is for text rendering (no modifications needed)
 - [08-02]: Self-contained fadeIn keyframes via inline style tag (no global CSS changes)
+- [08-03]: initialPath resets expandedDirs rather than merging booleans into FileItem[] state
+- [08-03]: onFileSelect optional with window.open fallback for backward compatibility
+- [08-03]: Back navigation computes parent dir from file path for treeInitialPath restoration
 
 ### Pending Todos
 
@@ -68,5 +71,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: Completed 08-02-PLAN.md
+Stopped at: Completed 08-03-PLAN.md -- Phase 8 complete
 Resume file: None
