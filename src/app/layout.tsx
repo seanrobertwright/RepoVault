@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthSessionProvider } from "@/components/providers/session-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import { PaletteProvider } from "@/components/command-palette/palette-provider";
 import { KeyboardShortcutsModal } from "@/components/layout/keyboard-shortcuts-modal";
 import "./globals.css";
@@ -27,18 +28,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{document.documentElement.dataset.theme=localStorage.getItem('thegridcn-theme')||'tron'}catch(e){}`,
+          }}
+        />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}
       >
-        <AuthSessionProvider>
-          <QueryProvider>
-            <PaletteProvider>
-              {children}
-              <KeyboardShortcutsModal />
-            </PaletteProvider>
-          </QueryProvider>
-        </AuthSessionProvider>
+        <ThemeProvider>
+          <AuthSessionProvider>
+            <QueryProvider>
+              <PaletteProvider>
+                {children}
+                <KeyboardShortcutsModal />
+              </PaletteProvider>
+            </QueryProvider>
+          </AuthSessionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
