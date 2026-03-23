@@ -40,11 +40,11 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`
   2. Shiki highlighter uses `globalThis` pattern and does not accumulate instances across hot reloads in dev mode
   3. FileTreeBrowser receives `defaultBranch` from its parent pane -- repos with `master` or `develop` as default branch render correctly in the code tab
   4. Synthwave-84 theme with cyberpunk background color replacement is configured in `shiki.ts`
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 07-01: TBD
-- [ ] 07-02: TBD
+- [ ] 07-01-PLAN.md — Shiki globalThis singleton + synthwave-84 theme + build verification
+- [ ] 07-02-PLAN.md — defaultBranch propagation to FileTreeBrowser
 
 ### Phase 8: In-Pane File Viewer
 **Goal**: Clicking a file in the code browser displays syntax-highlighted content inside the pane instead of opening GitHub
@@ -56,7 +56,7 @@ Plans:
   3. A breadcrumb bar above the file content shows the file path and allows navigating back to the directory tree
   4. Binary files show a type indicator and download link; image files render an inline preview
   5. Files exceeding 2000 lines display a truncation notice with a "View on GitHub" link
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
 - [ ] 08-01: TBD
@@ -71,7 +71,7 @@ Plans:
   1. Clicking any repo card on dashboard, trending, projects, scout, and all-repos pages opens the slide-in GitHubViewerPane -- no full-page viewer routes used for card clicks
   2. RepoViewerPane component is deleted from the codebase with zero remaining imports
   3. Repo cards across dashboard, trending, projects, and scout share consistent color tokens, spacing, and border styling
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
 - [ ] 09-01: TBD
@@ -89,6 +89,6 @@ Plans:
 | 4. Polish and Viewer Completion | v1.0 | 3/3 | Complete | 2026-03-16 |
 | 5. Update Trending Repos and AI Scout | v1.0 | 4/4 | Complete | 2026-03-16 |
 | 6. Repo Shopping Cart | v1.0 | 6/6 | Complete | 2026-03-17 |
-| 7. Infrastructure Fixes | v1.1 | 0/TBD | Not started | - |
+| 7. Infrastructure Fixes | v1.1 | 0/2 | Not started | - |
 | 8. In-Pane File Viewer | v1.1 | 0/TBD | Not started | - |
 | 9. Viewer Consistency and Card Styling | v1.1 | 0/TBD | Not started | - |
