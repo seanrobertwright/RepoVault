@@ -15,6 +15,7 @@ import {
   Loader2,
   ExternalLink,
   FilePlus,
+  AlertTriangle,
 } from "lucide-react";
 
 import { BranchSelector } from "@/components/editor/branch-selector";
@@ -31,6 +32,8 @@ interface FileTreeBrowserProps {
   repoId: string;
   owner: string;
   name: string;
+  defaultBranch?: string;
+  defaultBranchError?: string;
 }
 
 // File extension to icon/color mapping
@@ -81,7 +84,7 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
+export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBranchError }: FileTreeBrowserProps) {
   const [currentPath, setCurrentPath] = useState("");
   const [items, setItems] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,12 +94,26 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
   const [loadingDirs, setLoadingDirs] = useState<Set<string>>(new Set());
   const [showCreateFile, setShowCreateFile] = useState(false);
 
+  const effectiveBranch = defaultBranch ?? "main";
+  const branchWarning = !defaultBranch
+    ? (defaultBranchError
+      ? `Could not determine default branch: ${defaultBranchError}. Showing files from 'main'.`
+      : "Could not determine default branch. Showing files from 'main'.")
+    : null;
+
+  if (!defaultBranch) {
+    console.warn(`[FileTreeBrowser] defaultBranch not provided for ${owner}/${name}, falling back to 'main'`, defaultBranchError ?? "");
+  }
+
   const fetchContents = useCallback(
     async (path: string) => {
       setLoading(true);
       setError(null);
       try {
-        const query = path ? `?path=${encodeURIComponent(path)}` : "";
+        const params = new URLSearchParams();
+        if (path) params.set("path", path);
+        params.set("ref", effectiveBranch);
+        const query = `?${params.toString()}`;
         const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/contents${query}`);
         if (!res.ok) {
           const data = await res.json();
@@ -112,7 +129,7 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
         setLoading(false);
       }
     },
-    [repoId]
+    [repoId, effectiveBranch]
   );
 
   useEffect(() => {
@@ -138,7 +155,10 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
     // Expand: fetch contents
     setLoadingDirs((prev) => new Set(prev).add(dirPath));
     try {
-      const query = `?path=${encodeURIComponent(dirPath)}`;
+      const params = new URLSearchParams();
+      params.set("path", dirPath);
+      params.set("ref", effectiveBranch);
+      const query = `?${params.toString()}`;
       const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/contents${query}`);
       if (!res.ok) throw new Error("Failed to load");
       const data = await res.json();
@@ -192,7 +212,7 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
   return (
     <div className="p-6">
       <div className="px-4 py-2 border-b border-[#2a2a3a] flex items-center justify-between">
-        <BranchSelector owner={owner} repo={name} currentBranch="main" viewType="tree" />
+        <BranchSelector owner={owner} repo={name} currentBranch={effectiveBranch} viewType="tree" />
         <button
           onClick={() => setShowCreateFile(true)}
           className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-[#39ff14] border border-[#39ff14]/30 rounded-md hover:bg-[#39ff14]/10"
@@ -201,6 +221,12 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
           New file
         </button>
       </div>
+      {branchWarning && !loading && (
+        <div className="bg-amber-900/30 border border-amber-700/50 text-amber-200 text-xs px-3 py-2 rounded flex items-center gap-2 mb-2">
+          <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+          {branchWarning}
+        </div>
+      )}
       <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
         {/* Breadcrumb header */}
         <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[#ff2d95]/15 bg-[#16162a] text-sm overflow-x-auto">
@@ -286,7 +312,7 @@ export function FileTreeBrowser({ repoId, owner, name }: FileTreeBrowserProps) {
         <CreateFileDialog
           owner={owner}
           repo={name}
-          branch="main"
+          branch={effectiveBranch}
           currentPath={currentPath}
           onClose={() => setShowCreateFile(false)}
         />
