@@ -40,7 +40,7 @@ export function FileTree({ entries, owner, repo, branch, currentPath }: FileTree
   });
 
   return (
-    <div ref={containerRef} className="overflow-auto h-full border-r border-[#2a2a3a]">
+    <div ref={containerRef} className="overflow-auto h-full border-r border-border">
       <div style={{ height: `${virtualizer.getTotalSize()}px`, width: "100%", position: "relative" }}>
         {virtualizer.getVirtualItems().map((virtualRow) => {
           const node = nodes[virtualRow.index];

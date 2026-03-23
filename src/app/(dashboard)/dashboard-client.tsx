@@ -266,12 +266,12 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       <div className="flex items-start justify-between">
         <div>
           <h1
-            className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-            style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+            className="text-3xl font-bold text-foreground tracking-tight"
+            style={{ textShadow: "var(--glow-muted)" }}
           >
             Dashboard
           </h1>
-          <p className="text-sm text-[#8888aa] mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Your repository vault at a glance
           </p>
         </div>
@@ -301,8 +301,8 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       {/* Repo Grid or Empty State */}
       {filteredRepos.length === 0 && (filters.length > 0 || search) ? (
         <div className="text-center py-12">
-          <p className="text-lg font-bold text-[#e0e0ff]">No repos match these filters</p>
-          <p className="text-sm text-[#8888aa] mt-2">Try removing a filter to see more results.</p>
+          <p className="text-lg font-bold text-foreground">No repos match these filters</p>
+          <p className="text-sm text-muted-foreground mt-2">Try removing a filter to see more results.</p>
         </div>
       ) : (
         <div className="relative">
@@ -316,7 +316,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
                     checked={checkedRepoIds.has(repo.id)}
                     onChange={() => toggleRepoCheck(repo.id)}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-4 h-4 rounded border-[#b44dff]/40 bg-[#0a0a14] text-[#b44dff] focus:ring-[#b44dff]/30 cursor-pointer opacity-0 group-hover/card:opacity-100 transition-opacity"
+                    className="w-4 h-4 rounded border-ring/40 bg-background text-ring focus:ring-ring/30 cursor-pointer opacity-0 group-hover/card:opacity-100 transition-opacity"
                     style={checkedRepoIds.has(repo.id) ? { opacity: 1 } : undefined}
                   />
                 </div>
@@ -336,8 +336,8 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
           {/* Bulk action bar */}
           {checkedRepoIds.size > 0 && (
-            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 px-5 py-3 bg-[#16162a]/95 backdrop-blur-sm border border-[#b44dff]/40 rounded-xl shadow-[0_0_30px_rgba(180,77,255,0.2)]">
-              <span className="text-sm text-[#e0e0ff] font-medium">
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 px-5 py-3 bg-card/95 backdrop-blur-sm border border-ring/40 rounded-xl shadow-[var(--glow)]">
+              <span className="text-sm text-foreground font-medium">
                 {checkedRepoIds.size} selected
               </span>
               <AddToProjectButton
@@ -348,7 +348,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
               />
               <button
                 onClick={() => setCheckedRepoIds(new Set())}
-                className="text-xs text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 Clear
               </button>

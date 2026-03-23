@@ -40,24 +40,24 @@ export function BranchSelector({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-3 py-1.5 bg-[#16162a] border border-[#2a2a3a] rounded-md text-sm hover:border-[#00f0ff]/30 transition-colors"
+        className="flex items-center gap-2 px-3 py-1.5 bg-card border border-border rounded-md text-sm hover:border-primary/30 transition-colors"
       >
-        <GitBranch className="w-3.5 h-3.5 text-[#00f0ff]" />
-        <span className="text-[#00f0ff] font-mono text-xs">{currentBranch}</span>
-        <ChevronDown className="w-3 h-3 text-[#8888aa]" />
+        <GitBranch className="w-3.5 h-3.5 text-primary" />
+        <span className="text-primary font-mono text-xs">{currentBranch}</span>
+        <ChevronDown className="w-3 h-3 text-muted-foreground" />
       </button>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-64 bg-[#16162a] border border-[#2a2a3a] rounded-md shadow-lg shadow-black/50 overflow-hidden">
-          <div className="p-2 border-b border-[#2a2a3a]">
-            <div className="flex items-center gap-2 px-2 py-1 bg-[#0a0a14] rounded">
-              <Search className="w-3 h-3 text-[#8888aa]" />
+        <div className="absolute z-50 mt-1 w-64 bg-card border border-border rounded-md shadow-lg shadow-black/50 overflow-hidden">
+          <div className="p-2 border-b border-border">
+            <div className="flex items-center gap-2 px-2 py-1 bg-background rounded">
+              <Search className="w-3 h-3 text-muted-foreground" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter branches..."
-                className="flex-1 bg-transparent text-sm text-[#e0e0ff] outline-none placeholder-[#8888aa]/50"
+                className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder-muted-foreground/50"
                 autoFocus
               />
             </div>
@@ -68,10 +68,10 @@ export function BranchSelector({
                 key={branch.name}
                 type="button"
                 onClick={() => handleSelect(branch.name)}
-                className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-[#00f0ff]/5 ${
+                className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-primary//5 ${
                   branch.name === currentBranch
-                    ? "bg-[#00f0ff]/10 text-[#00f0ff]"
-                    : "text-[#e0e0ff]"
+                    ? "bg-primary//10 text-primary"
+                    : "text-foreground"
                 }`}
               >
                 <GitBranch className="w-3 h-3" />
@@ -79,7 +79,7 @@ export function BranchSelector({
               </button>
             ))}
             {filtered.length === 0 && (
-              <div className="px-3 py-4 text-sm text-[#8888aa] text-center">
+              <div className="px-3 py-4 text-sm text-muted-foreground text-center">
                 No branches match
               </div>
             )}

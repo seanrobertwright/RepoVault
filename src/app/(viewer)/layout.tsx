@@ -4,7 +4,7 @@ export default function ViewerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-[#e0e0ff]">
+    <div className="min-h-screen bg-background text-foreground">
       {children}
     </div>
   );

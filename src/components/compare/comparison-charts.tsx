@@ -30,7 +30,7 @@ function BarChart({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs text-[#8888aa] font-medium uppercase tracking-wider">
+      <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
         {label}
       </span>
       {repos.map((repo, idx) => {
@@ -44,7 +44,7 @@ function BarChart({
             >
               {repo.name}
             </span>
-            <div className="flex-1 h-6 bg-[#0a0a14] rounded-md overflow-hidden relative">
+            <div className="flex-1 h-6 bg-background rounded-md overflow-hidden relative">
               <div
                 className="h-full rounded-md transition-all duration-700 ease-out relative"
                 style={{
@@ -177,7 +177,7 @@ function RadarChart({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <span className="text-xs text-[#8888aa] font-medium uppercase tracking-wider">
+      <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
         Radar Comparison
       </span>
       <svg viewBox="0 0 300 300" className="w-full max-w-[320px]">
@@ -270,7 +270,7 @@ function RadarChart({
                 boxShadow: `0 0 4px ${repoColors[idx]}60`,
               }}
             />
-            <span className="text-xs text-[#e0e0ff]">{repo.name}</span>
+            <span className="text-xs text-foreground">{repo.name}</span>
           </div>
         ))}
       </div>
@@ -280,11 +280,11 @@ function RadarChart({
 
 export function ComparisonCharts({ repos, repoColors }: ComparisonChartsProps) {
   return (
-    <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-[#ff2d95]/20">
+    <div className="bg-card border border-destructive/20 rounded-xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-destructive/20">
         <h2
-          className="text-lg font-bold text-[#e0e0ff]"
-          style={{ textShadow: "0 0 10px rgba(0, 240, 255, 0.2)" }}
+          className="text-lg font-bold text-foreground"
+          style={{ textShadow: "var(--glow-muted)" }}
         >
           Visual Charts
         </h2>

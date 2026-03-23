@@ -73,7 +73,7 @@ export function ManagementTab({
         {widths.map((w, i) => (
           <div
             key={i}
-            className="h-10 bg-[#16162a] rounded-lg animate-pulse"
+            className="h-10 bg-card rounded-lg animate-pulse"
             style={{ width: w, animationDelay: `${i * 0.05}s` }}
           />
         ))}
@@ -85,7 +85,7 @@ export function ManagementTab({
   if (error) {
     return (
       <div className="mx-4 my-4">
-        <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           <p>Failed to load branches. Check your connection and try again.</p>
         </div>
       </div>
@@ -96,9 +96,9 @@ export function ManagementTab({
   if (branches.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 px-4">
-        <GitBranch className="w-8 h-8 text-[#8888aa]/40 mb-3" />
-        <p className="text-[#e0e0ff] text-sm font-bold">No branches found</p>
-        <p className="text-xs text-[#8888aa] mt-1">
+        <GitBranch className="w-8 h-8 text-muted-foreground/40 mb-3" />
+        <p className="text-foreground text-sm font-bold">No branches found</p>
+        <p className="text-xs text-muted-foreground mt-1">
           Visit GitHub to manage branches for this repository.
         </p>
       </div>
@@ -135,24 +135,24 @@ export function ManagementTab({
   return (
     <div className="px-4 py-4">
       {/* Branch list */}
-      <h3 className="text-sm font-bold text-[#e0e0ff] mb-3">Branches</h3>
+      <h3 className="text-sm font-bold text-foreground mb-3">Branches</h3>
       <div className="flex flex-col gap-2">
         {branches.map((branch) => (
           <div
             key={branch.name}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#16162a]/50 border border-[#ff2d95]/10"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card/50 border border-destructive/10"
           >
-            <GitBranch className="w-3.5 h-3.5 text-[#8888aa]" />
-            <span className="text-sm text-[#e0e0ff] flex-1 truncate">
+            <GitBranch className="w-3.5 h-3.5 text-muted-foreground" />
+            <span className="text-sm text-foreground flex-1 truncate">
               {branch.name}
             </span>
             {branch.name === defaultBranch && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff]">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-primary//10 border border-primary/20 text-primary">
                 default
               </span>
             )}
             {branch.protected && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[#ff6e27]/10 border border-[#ff6e27]/20 text-[#ff6e27]">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-destructive//10 border border-destructive//20 text-destructive">
                 protected
               </span>
             )}
@@ -163,7 +163,7 @@ export function ManagementTab({
       {/* Settings deep-links (only for repo owners) */}
       {isOwner && (
         <>
-          <h3 className="text-sm font-bold text-[#e0e0ff] mt-6 mb-3">
+          <h3 className="text-sm font-bold text-foreground mt-6 mb-3">
             Repository Settings
           </h3>
           <div className="grid grid-cols-2 gap-2">
@@ -175,16 +175,16 @@ export function ManagementTab({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 px-4 py-3 rounded-lg bg-[#16162a]/30 border border-[#ff2d95]/10 hover:bg-[#16162a]/60 hover:border-[#00f0ff]/30 transition-all"
+                  className="group flex items-center gap-2 px-4 py-3 rounded-lg bg-card/30 border border-destructive/10 hover:bg-card/60 hover:border-primary/30 transition-all"
                 >
                   <Icon
                     className={`w-4 h-4 ${
                       link.danger
-                        ? "text-[#ff2d95]"
-                        : "text-[#8888aa] group-hover:text-[#00f0ff] transition-colors"
+                        ? "text-destructive"
+                        : "text-muted-foreground group-hover:text-primary transition-colors"
                     }`}
                   />
-                  <span className="text-sm text-[#e0e0ff]">{link.label}</span>
+                  <span className="text-sm text-foreground">{link.label}</span>
                 </a>
               );
             })}

@@ -12,10 +12,10 @@ export default async function DashboardPage() {
   if (!session?.user?.id) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
-        <h1 className="text-3xl font-bold text-[#e0e0ff] tracking-tight" style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}>
+        <h1 className="text-3xl font-bold text-foreground tracking-tight" style={{ textShadow: "var(--glow-muted)" }}>
           Welcome to RepoVault
         </h1>
-        <p className="text-[#8888aa] max-w-md">
+        <p className="text-muted-foreground max-w-md">
           Please login with your GitHub account using the button in the bottom left sidebar to get started.
         </p>
       </div>
@@ -58,10 +58,10 @@ export default async function DashboardPage() {
   if (transformedRepos.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-6 text-center mt-20">
-        <h1 className="text-3xl font-bold text-[#e0e0ff] tracking-tight" style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}>
+        <h1 className="text-3xl font-bold text-foreground tracking-tight" style={{ textShadow: "var(--glow-muted)" }}>
           No Repositories Found
         </h1>
-        <p className="text-[#8888aa] max-w-md">
+        <p className="text-muted-foreground max-w-md">
           Click the sync button below to import your starred and forked repositories from GitHub.
         </p>
         <ImportButton />
@@ -70,7 +70,7 @@ export default async function DashboardPage() {
   }
 
   return (
-    <Suspense fallback={<div className="text-[#8888aa] text-center mt-20">Loading dashboard...</div>}>
+    <Suspense fallback={<div className="text-muted-foreground text-center mt-20">Loading dashboard...</div>}>
       <DashboardClient initialRepos={transformedRepos} />
     </Suspense>
   );

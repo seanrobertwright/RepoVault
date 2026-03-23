@@ -46,16 +46,16 @@ export default function IssueListPage({
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex gap-2">
-            <div className="h-8 w-20 bg-[#16162a] rounded-lg animate-pulse" />
-            <div className="h-8 w-20 bg-[#16162a] rounded-lg animate-pulse" />
+            <div className="h-8 w-20 bg-card rounded-lg animate-pulse" />
+            <div className="h-8 w-20 bg-card rounded-lg animate-pulse" />
           </div>
-          <div className="h-8 w-28 bg-[#16162a] rounded-lg animate-pulse" />
+          <div className="h-8 w-28 bg-card rounded-lg animate-pulse" />
         </div>
-        <div className="border border-[#2a2a3a] rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-16 bg-[#12121f] border-b border-[#2a2a3a] last:border-b-0 animate-pulse"
+              className="h-16 bg-secondary border-b border-border last:border-b-0 animate-pulse"
               style={{ animationDelay: `${i * 0.05}s` }}
             />
           ))}
@@ -66,7 +66,7 @@ export default function IssueListPage({
 
   if (error) {
     return (
-      <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-6 text-sm text-[#ff2d95]">
+      <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-6 text-sm text-destructive">
         {error.message || "Failed to load issues"}
       </div>
     );
@@ -81,8 +81,8 @@ export default function IssueListPage({
             onClick={() => handleStateChange("open")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
               state === "open"
-                ? "bg-[#39ff14]/10 border-[#39ff14]/30 text-[#39ff14]"
-                : "bg-transparent border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff]"
+                ? "bg-chart-5//10 border-chart-5/30 text-chart-5"
+                : "bg-transparent border-border text-muted-foreground hover:text-foreground"
             }`}
           >
             <CircleDot className="w-3.5 h-3.5" />
@@ -92,8 +92,8 @@ export default function IssueListPage({
             onClick={() => handleStateChange("closed")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
               state === "closed"
-                ? "bg-[#b44dff]/10 border-[#b44dff]/30 text-[#b44dff]"
-                : "bg-transparent border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff]"
+                ? "bg-ring//10 border-ring/30 text-ring"
+                : "bg-transparent border-border text-muted-foreground hover:text-foreground"
             }`}
           >
             <CheckCircle className="w-3.5 h-3.5" />
@@ -103,7 +103,7 @@ export default function IssueListPage({
 
         <Link
           href={`/${owner}/${repo}/issues/new`}
-          className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all"
+          className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all"
         >
           <Plus className="w-4 h-4" />
           New Issue
@@ -112,32 +112,32 @@ export default function IssueListPage({
 
       {/* Issue list */}
       {issues.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 border border-[#2a2a3a] rounded-xl bg-[#12121f]">
-          <CircleDot className="w-10 h-10 text-[#8888aa]/30 mb-3" />
-          <p className="text-sm text-[#8888aa]">
+        <div className="flex flex-col items-center justify-center py-16 border border-border rounded-xl bg-secondary">
+          <CircleDot className="w-10 h-10 text-muted-foreground/30 mb-3" />
+          <p className="text-sm text-muted-foreground">
             {state === "open" ? "No open issues" : "No closed issues"}
           </p>
         </div>
       ) : (
-        <div className="border border-[#2a2a3a] rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden">
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {issues.map((issue: any) => (
             <Link
               key={issue.number}
               href={`/${owner}/${repo}/issues/${issue.number}`}
-              className="flex items-start gap-3 px-4 py-3 bg-[#12121f] border-b border-[#2a2a3a] last:border-b-0 hover:bg-[#16162a] transition-colors"
+              className="flex items-start gap-3 px-4 py-3 bg-secondary border-b border-border last:border-b-0 hover:bg-card transition-colors"
             >
               {/* Status icon */}
               {issue.state === "open" ? (
-                <CircleDot className="w-4 h-4 text-[#39ff14] mt-0.5 flex-shrink-0" />
+                <CircleDot className="w-4 h-4 text-chart-5 mt-0.5 flex-shrink-0" />
               ) : (
-                <CheckCircle className="w-4 h-4 text-[#b44dff] mt-0.5 flex-shrink-0" />
+                <CheckCircle className="w-4 h-4 text-ring mt-0.5 flex-shrink-0" />
               )}
 
               {/* Title + meta */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium text-[#e0e0ff] hover:text-[#00f0ff]">
+                  <span className="text-sm font-medium text-foreground hover:text-primary">
                     {issue.title}
                   </span>
                   {issue.labels.map((label: { name: string; color: string }) => (
@@ -148,7 +148,7 @@ export default function IssueListPage({
                     />
                   ))}
                 </div>
-                <div className="flex items-center gap-2 mt-1 text-xs text-[#8888aa]">
+                <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                   <span>#{issue.number}</span>
                   <span>opened {timeAgo(issue.created_at)}</span>
                   <span>by {issue.user?.login}</span>
@@ -157,7 +157,7 @@ export default function IssueListPage({
 
               {/* Comment count */}
               {issue.comments > 0 && (
-                <span className="flex items-center gap-1 text-xs text-[#8888aa] flex-shrink-0">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground flex-shrink-0">
                   <MessageSquare className="w-3.5 h-3.5" />
                   {issue.comments}
                 </span>
@@ -173,15 +173,15 @@ export default function IssueListPage({
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="px-4 py-2 text-sm rounded-lg border border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff] hover:border-[#00f0ff]/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-sm rounded-lg border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
           >
             Previous
           </button>
-          <span className="text-sm text-[#8888aa]">Page {page}</span>
+          <span className="text-sm text-muted-foreground">Page {page}</span>
           <button
             onClick={() => setPage((p) => p + 1)}
             disabled={!hasMore}
-            className="px-4 py-2 text-sm rounded-lg border border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff] hover:border-[#00f0ff]/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-sm rounded-lg border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
           >
             Next
           </button>

@@ -52,7 +52,7 @@ function SearchContent() {
     <div className="min-h-screen p-6 md:p-8">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
-        <h1 className="text-2xl font-bold text-[#e0e0ff] mb-6">
+        <h1 className="text-2xl font-bold text-foreground mb-6">
           Search
         </h1>
 
@@ -64,11 +64,11 @@ function SearchContent() {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder="Search repositories, issues, pull requests, users..."
-              className="flex-1 px-4 py-3 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#e0e0ff] placeholder-[#8888aa] focus:outline-none focus:border-[#00f0ff] focus:ring-1 focus:ring-[#00f0ff] transition-colors"
+              className="flex-1 px-4 py-3 rounded-lg bg-card border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
             />
             <button
               type="submit"
-              className="px-6 py-3 rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] font-medium hover:bg-[#00f0ff]/20 transition-colors"
+              className="px-6 py-3 rounded-lg bg-primary//10 border border-primary/30 text-primary font-medium hover:bg-primary//20 transition-colors"
             >
               Search
             </button>
@@ -76,15 +76,15 @@ function SearchContent() {
         </form>
 
         {/* Tab Bar */}
-        <div className="flex gap-1 mb-6 border-b border-[#2a2a3a]">
+        <div className="flex gap-1 mb-6 border-b border-border">
           {TABS.map((tab) => (
             <button
               key={tab.key}
               onClick={() => handleTabChange(tab.key)}
               className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
                 activeTab === tab.key
-                  ? "text-[#00f0ff] border-[#00f0ff]"
-                  : "text-[#8888aa] border-transparent hover:text-[#e0e0ff] hover:border-[#8888aa]/30"
+                  ? "text-primary border-primary"
+                  : "text-muted-foreground border-transparent hover:text-foreground hover:border-muted-foreground//30"
               }`}
             >
               {tab.label}
@@ -101,7 +101,7 @@ function SearchContent() {
             onPageChange={setPage}
           />
         ) : (
-          <div className="text-center py-20 text-[#8888aa]">
+          <div className="text-center py-20 text-muted-foreground">
             <p className="text-lg">Enter a search query to get started</p>
           </div>
         )}
@@ -116,7 +116,7 @@ export function SearchClient() {
       fallback={
         <div className="min-h-screen p-6 md:p-8">
           <div className="max-w-5xl mx-auto">
-            <h1 className="text-2xl font-bold text-[#e0e0ff] mb-6">
+            <h1 className="text-2xl font-bold text-foreground mb-6">
               Search
             </h1>
             <SkeletonList />
@@ -174,7 +174,7 @@ function SearchResults({
     return (
       <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-6 text-center">
         <p className="text-red-400 font-medium">Search failed</p>
-        <p className="text-[#8888aa] text-sm mt-1">
+        <p className="text-muted-foreground text-sm mt-1">
           {(results.error as Error)?.message || "An unexpected error occurred"}
         </p>
       </div>
@@ -191,13 +191,13 @@ function SearchResults({
   return (
     <div>
       {/* Result count */}
-      <p className="text-sm text-[#8888aa] mb-4">
+      <p className="text-sm text-muted-foreground mb-4">
         {totalCount.toLocaleString()} result{totalCount !== 1 ? "s" : ""} found
       </p>
 
       {/* 1000 limit warning */}
       {totalCount > 1000 && (
-        <div className="rounded-lg border border-[#ff2d95]/30 bg-[#ff2d95]/5 px-4 py-3 mb-4 text-sm text-[#ff2d95]">
+        <div className="rounded-lg border border-destructive/30 bg-destructive//5 px-4 py-3 mb-4 text-sm text-destructive">
           GitHub limits search results to the first 1,000 items. Try refining
           your query for more precise results.
         </div>
@@ -205,7 +205,7 @@ function SearchResults({
 
       {/* Items */}
       {items.length === 0 ? (
-        <div className="text-center py-12 text-[#8888aa]">
+        <div className="text-center py-12 text-muted-foreground">
           No results found for this tab.
         </div>
       ) : (
@@ -227,17 +227,17 @@ function SearchResults({
           <button
             onClick={() => onPageChange(page - 1)}
             disabled={page <= 1}
-            className="px-4 py-2 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#e0e0ff] text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00f0ff]/30 transition-colors"
+            className="px-4 py-2 rounded-lg bg-card border border-border text-foreground text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-primary/30 transition-colors"
           >
             Previous
           </button>
-          <span className="text-sm text-[#8888aa]">
+          <span className="text-sm text-muted-foreground">
             Page {page} of {totalPages}
           </span>
           <button
             onClick={() => onPageChange(page + 1)}
             disabled={page >= totalPages}
-            className="px-4 py-2 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#e0e0ff] text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00f0ff]/30 transition-colors"
+            className="px-4 py-2 rounded-lg bg-card border border-border text-foreground text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-primary/30 transition-colors"
           >
             Next
           </button>
@@ -278,11 +278,11 @@ function VaultResults({
   if (items.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-[#8888aa] text-lg mb-2">
+        <p className="text-muted-foreground text-lg mb-2">
           No vault results for &ldquo;{query}&rdquo;
         </p>
-        <p className="text-[#555570] text-sm">
-          Try the <span className="text-[#00f0ff]">Repositories</span> tab to search all of GitHub.
+        <p className="text-muted-foreground/60 text-sm">
+          Try the <span className="text-primary">Repositories</span> tab to search all of GitHub.
         </p>
       </div>
     );
@@ -290,7 +290,7 @@ function VaultResults({
 
   return (
     <div>
-      <p className="text-sm text-[#8888aa] mb-4">
+      <p className="text-sm text-muted-foreground mb-4">
         {total} result{total !== 1 ? "s" : ""} in your vault
       </p>
 
@@ -299,26 +299,26 @@ function VaultResults({
           <Link
             key={String(item.id)}
             href={`/${String(item.fullName || item.full_name || `${item.owner}/${item.name}`)}`}
-            className="block rounded-lg border border-[#2a2a3a] bg-[#12121f] p-4 hover:border-[#00f0ff]/30 transition-colors"
+            className="block rounded-lg border border-border bg-secondary p-4 hover:border-primary/30 transition-colors"
           >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <h3 className="text-[#00f0ff] font-medium truncate">
+                <h3 className="text-primary font-medium truncate">
                   {String(item.fullName || item.full_name || `${item.owner}/${item.name}`)}
                 </h3>
                 {item.description ? (
-                  <p className="text-sm text-[#8888aa] mt-1 line-clamp-2">
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
                     {String(item.description)}
                   </p>
                 ) : null}
-                <div className="flex items-center gap-4 mt-2 text-xs text-[#8888aa]">
+                <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                   {item.language ? <span>{String(item.language)}</span> : null}
                   {(item.stargazersCount || item.stargazers_count) ? (
                     <span>
                       {Number(item.stargazersCount || item.stargazers_count).toLocaleString()} stars
                     </span>
                   ) : null}
-                  <span className="text-[#b44dff]">In your vault</span>
+                  <span className="text-ring">In your vault</span>
                 </div>
               </div>
             </div>
@@ -331,17 +331,17 @@ function VaultResults({
           <button
             onClick={() => onPageChange(page - 1)}
             disabled={page <= 1}
-            className="px-4 py-2 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#e0e0ff] text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00f0ff]/30 transition-colors"
+            className="px-4 py-2 rounded-lg bg-card border border-border text-foreground text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-primary/30 transition-colors"
           >
             Previous
           </button>
-          <span className="text-sm text-[#8888aa]">
+          <span className="text-sm text-muted-foreground">
             Page {page} of {totalPages}
           </span>
           <button
             onClick={() => onPageChange(page + 1)}
             disabled={page >= totalPages}
-            className="px-4 py-2 rounded-lg bg-[#16162a] border border-[#2a2a3a] text-[#e0e0ff] text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00f0ff]/30 transition-colors"
+            className="px-4 py-2 rounded-lg bg-card border border-border text-foreground text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:border-primary/30 transition-colors"
           >
             Next
           </button>
@@ -358,19 +358,19 @@ function RepoCard({ item }: { item: Record<string, unknown> }) {
       href={String(item.html_url)}
       target="_blank"
       rel="noopener noreferrer"
-      className="block rounded-lg border border-[#2a2a3a] bg-[#12121f] p-4 hover:border-[#00f0ff]/30 transition-colors"
+      className="block rounded-lg border border-border bg-secondary p-4 hover:border-primary/30 transition-colors"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <h3 className="text-[#00f0ff] font-medium truncate">
+          <h3 className="text-primary font-medium truncate">
             {String(item.full_name)}
           </h3>
           {item.description ? (
-            <p className="text-sm text-[#8888aa] mt-1 line-clamp-2">
+            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
               {String(item.description)}
             </p>
           ) : null}
-          <div className="flex items-center gap-4 mt-2 text-xs text-[#8888aa]">
+          <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
             {item.language ? <span>{String(item.language)}</span> : null}
             <span>
               {Number(item.stargazers_count).toLocaleString()} stars
@@ -397,7 +397,7 @@ function IssueCard({ item }: { item: Record<string, unknown> }) {
       href={String(item.html_url)}
       target="_blank"
       rel="noopener noreferrer"
-      className="block rounded-lg border border-[#2a2a3a] bg-[#12121f] p-4 hover:border-[#00f0ff]/30 transition-colors"
+      className="block rounded-lg border border-border bg-secondary p-4 hover:border-primary/30 transition-colors"
     >
       <div className="flex items-start gap-3">
         <span
@@ -410,10 +410,10 @@ function IssueCard({ item }: { item: Record<string, unknown> }) {
           {String(item.state)}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[#e0e0ff] font-medium">
+          <h3 className="text-foreground font-medium">
             {String(item.title)}
           </h3>
-          <p className="text-xs text-[#8888aa] mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             {isPR ? "PR" : "Issue"} #{String(item.number)} in{" "}
             {extractRepoName(String(item.html_url))}
           </p>
@@ -429,7 +429,7 @@ function UserCard({ item }: { item: Record<string, unknown> }) {
       href={String(item.html_url)}
       target="_blank"
       rel="noopener noreferrer"
-      className="block rounded-lg border border-[#2a2a3a] bg-[#12121f] p-4 hover:border-[#00f0ff]/30 transition-colors"
+      className="block rounded-lg border border-border bg-secondary p-4 hover:border-primary/30 transition-colors"
     >
       <div className="flex items-center gap-4">
         {item.avatar_url ? (
@@ -440,10 +440,10 @@ function UserCard({ item }: { item: Record<string, unknown> }) {
           />
         ) : null}
         <div>
-          <h3 className="text-[#00f0ff] font-medium">
+          <h3 className="text-primary font-medium">
             {String(item.login)}
           </h3>
-          <p className="text-xs text-[#8888aa]">
+          <p className="text-xs text-muted-foreground">
             {String(item.type)}
           </p>
         </div>
@@ -458,11 +458,11 @@ function SkeletonList() {
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}
-          className="rounded-lg border border-[#2a2a3a] bg-[#12121f] p-4 animate-pulse"
+          className="rounded-lg border border-border bg-secondary p-4 animate-pulse"
         >
-          <div className="h-4 bg-[#2a2a3a] rounded w-1/3 mb-3" />
-          <div className="h-3 bg-[#2a2a3a] rounded w-2/3 mb-2" />
-          <div className="h-3 bg-[#2a2a3a] rounded w-1/4" />
+          <div className="h-4 bg-muted rounded w-1/3 mb-3" />
+          <div className="h-3 bg-muted rounded w-2/3 mb-2" />
+          <div className="h-3 bg-muted rounded w-1/4" />
         </div>
       ))}
     </div>

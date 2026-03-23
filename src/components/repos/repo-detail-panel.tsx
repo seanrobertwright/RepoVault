@@ -249,18 +249,18 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <h1
-            className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-            style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+            className="text-3xl font-bold text-foreground tracking-tight"
+            style={{ textShadow: "var(--glow-muted)" }}
           >
             {repo.name}
           </h1>
-          <p className="text-sm text-[#8888aa] mt-1">{repo.fullName}</p>
+          <p className="text-sm text-muted-foreground mt-1">{repo.fullName}</p>
         </div>
         <a
           href={repo.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] text-sm font-medium hover:bg-[#00f0ff]/20 hover:shadow-[0_0_15px_rgba(0,240,255,0.3)] transition-all shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary//10 border border-primary/30 text-primary text-sm font-medium hover:bg-primary//20 hover:shadow-[var(--glow-muted)] transition-all shrink-0"
         >
           <ExternalLink className="w-4 h-4" />
           View on GitHub
@@ -269,14 +269,14 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
 
       {/* Description */}
       {repo.description && (
-        <p className="text-[#e0e0ff]/80 text-sm leading-relaxed">
+        <p className="text-foreground/80 text-sm leading-relaxed">
           {repo.description}
         </p>
       )}
 
       {/* Archived badge */}
       {repo.isArchived && (
-        <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#ff6e27]/10 border border-[#ff6e27]/30 text-[#ff6e27] text-sm w-fit">
+        <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive//10 border border-destructive//30 text-destructive text-sm w-fit">
           <Archive className="w-4 h-4" />
           This repository is archived
         </div>
@@ -316,18 +316,18 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
 
       {/* Release info */}
       {repo.latestRelease && (
-        <div className="bg-[#16162a] border border-[#39ff14]/20 rounded-xl p-4">
+        <div className="bg-card border border-chart-5/20 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-1">
-            <Package className="w-4 h-4 text-[#39ff14]" />
-            <span className="text-sm font-semibold text-[#39ff14]">
+            <Package className="w-4 h-4 text-chart-5" />
+            <span className="text-sm font-semibold text-chart-5">
               Latest Release
             </span>
           </div>
-          <p className="text-[#e0e0ff] font-mono text-sm">
+          <p className="text-foreground font-mono text-sm">
             {repo.latestRelease}
           </p>
           {repo.latestReleaseAt && (
-            <p className="text-xs text-[#8888aa] mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Released{" "}
               {new Date(repo.latestReleaseAt).toLocaleDateString()}
             </p>
@@ -338,20 +338,20 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       {/* Language + Source */}
       <div className="flex flex-wrap gap-3">
         {repo.language && (
-          <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-[#16162a] border border-[#ff2d95]/20 text-[#e0e0ff]">
-            <span className="w-2 h-2 rounded-full bg-[#00f0ff]" />
+          <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-card border border-destructive/20 text-foreground">
+            <span className="w-2 h-2 rounded-full bg-primary" />
             {repo.language}
           </span>
         )}
-        <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-[#16162a] border border-[#ff2d95]/20 text-[#8888aa]">
-          Source: <span className="text-[#e0e0ff] capitalize">{repo.source}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-card border border-destructive/20 text-muted-foreground">
+          Source: <span className="text-foreground capitalize">{repo.source}</span>
         </span>
         {repo.homepage && (
           <a
             href={repo.homepage}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-[#16162a] border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/10 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-card border border-primary/20 text-primary hover:bg-primary//10 transition-colors"
           >
             <ExternalLink className="w-3 h-3" />
             Homepage
@@ -360,8 +360,8 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       </div>
 
       {/* Tags section */}
-      <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5">
-        <h2 className="text-sm font-semibold text-[#e0e0ff] mb-3">Tags</h2>
+      <div className="bg-card border border-destructive/20 rounded-xl p-5">
+        <h2 className="text-sm font-semibold text-foreground mb-3">Tags</h2>
         <TagManager
           tags={tags}
           availableTags={availableTags}
@@ -372,8 +372,8 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       </div>
 
       {/* Collections section */}
-      <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-[#e0e0ff] mb-3">
+      <div className="bg-card border border-destructive/20 rounded-xl p-5">
+          <h2 className="text-sm font-semibold text-foreground mb-3">
             Collections
           </h2>
           <CollectionManager
@@ -386,13 +386,13 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       </div>
 
       {/* Notes editor */}
-      <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5">
+      <div className="bg-card border border-destructive/20 rounded-xl p-5">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-[#e0e0ff]">Notes</h2>
+          <h2 className="text-sm font-semibold text-foreground">Notes</h2>
           <button
             onClick={handleSaveNotes}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all disabled:opacity-50"
           >
             <Save className="w-3 h-3" />
             {saving ? "Saving..." : "Save"}
@@ -403,7 +403,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Add personal notes about this repository..."
           rows={5}
-          className="w-full bg-[#0a0a14] border border-[#ff2d95]/20 rounded-lg px-4 py-3 text-sm text-[#e0e0ff] placeholder-[#8888aa]/50 outline-none focus:border-[#00f0ff]/50 focus:shadow-[0_0_12px_rgba(0,240,255,0.15)] transition-all resize-none font-mono"
+          className="w-full bg-background border border-destructive/20 rounded-lg px-4 py-3 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:shadow-[var(--glow-muted)] transition-all resize-none font-mono"
         />
       </div>
     </div>
@@ -423,16 +423,16 @@ function StatCard({
 }) {
   return (
     <div
-      className="bg-[#16162a] border rounded-xl p-3 transition-all"
+      className="bg-card border rounded-xl p-3 transition-all"
       style={{ borderColor: `${color}20` }}
     >
       <div className="flex items-center gap-2 mb-1" style={{ color }}>
         {icon}
-        <span className="text-[10px] uppercase tracking-wider text-[#8888aa]">
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
           {label}
         </span>
       </div>
-      <p className="text-lg font-bold text-[#e0e0ff]">{value}</p>
+      <p className="text-lg font-bold text-foreground">{value}</p>
     </div>
   );
 }

@@ -27,7 +27,7 @@ export function InlineCommentForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="border border-[#00f0ff]/20 rounded-md bg-[#12121f] m-2"
+      className="border border-primary/20 rounded-md bg-secondary m-2"
     >
       <textarea
         value={body}
@@ -35,20 +35,20 @@ export function InlineCommentForm({
         placeholder={placeholder}
         rows={3}
         autoFocus
-        className="w-full px-3 py-2 bg-transparent text-[#e0e0ff] text-sm placeholder-[#8888aa]/50 focus:outline-none resize-y rounded-t-md"
+        className="w-full px-3 py-2 bg-transparent text-foreground text-sm placeholder-muted-foreground/50 focus:outline-none resize-y rounded-t-md"
       />
-      <div className="flex items-center justify-end gap-2 px-3 py-2 border-t border-[#2a2a3a]">
+      <div className="flex items-center justify-end gap-2 px-3 py-2 border-t border-border">
         <button
           type="button"
           onClick={onCancel}
-          className="px-3 py-1 text-sm text-[#8888aa] hover:text-[#e0e0ff]"
+          className="px-3 py-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <X className="w-4 h-4" />
         </button>
         <button
           type="submit"
           disabled={!body.trim() || isPending}
-          className="flex items-center gap-1 px-3 py-1 text-sm bg-[#00f0ff]/20 border border-[#00f0ff]/30 hover:bg-[#00f0ff]/30 disabled:opacity-50 text-[#00f0ff] rounded"
+          className="flex items-center gap-1 px-3 py-1 text-sm bg-primary//20 border border-primary/30 hover:bg-primary//30 disabled:opacity-50 text-primary rounded"
         >
           {isPending ? (
             <Loader2 className="w-3 h-3 animate-spin" />

@@ -89,45 +89,45 @@ export default function ViewerLayout({
   ];
 
   return (
-    <div className="min-h-screen bg-[#0a0a14]">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b border-[#2a2a3a] bg-[#12121f]">
+      <div className="border-b border-border bg-secondary">
         <div className="max-w-6xl mx-auto px-6">
           {/* Repo name */}
           <div className="flex items-center gap-3 py-4">
             <Link
               href="/"
-              className="text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+              className="text-muted-foreground hover:text-primary transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div className="flex items-center gap-1.5 text-sm">
               <Link
                 href={`/${owner}`}
-                className="text-[#00f0ff] hover:underline"
+                className="text-primary hover:underline"
               >
                 {owner}
               </Link>
-              <span className="text-[#8888aa]">/</span>
+              <span className="text-muted-foreground">/</span>
               <Link
                 href={`/${owner}/${repo}`}
-                className="text-[#00f0ff] font-semibold hover:underline"
+                className="text-primary font-semibold hover:underline"
               >
                 {repo}
               </Link>
             </div>
             {repoData && (
-              <div className="flex items-center gap-4 ml-auto text-xs text-[#8888aa]">
+              <div className="flex items-center gap-4 ml-auto text-xs text-muted-foreground">
                 {repoData.stargazersCount != null && (
                   <span className="flex items-center gap-1">
-                    <Star className="w-3.5 h-3.5 text-[#ff6e27]" />
-                    <span className="text-[#e0e0ff]">{formatCount(repoData.stargazersCount)}</span>
+                    <Star className="w-3.5 h-3.5 text-destructive" />
+                    <span className="text-foreground">{formatCount(repoData.stargazersCount)}</span>
                   </span>
                 )}
                 {repoData.forksCount != null && (
                   <span className="flex items-center gap-1">
-                    <GitFork className="w-3.5 h-3.5 text-[#00f0ff]" />
-                    <span className="text-[#e0e0ff]">{formatCount(repoData.forksCount)}</span>
+                    <GitFork className="w-3.5 h-3.5 text-primary" />
+                    <span className="text-foreground">{formatCount(repoData.forksCount)}</span>
                   </span>
                 )}
               </div>
@@ -147,14 +147,14 @@ export default function ViewerLayout({
                   href={tab.href}
                   className={`flex items-center gap-2 px-4 py-2 text-sm border-b-2 transition-colors ${
                     isActive
-                      ? "text-[#00f0ff] border-[#00f0ff]"
-                      : "text-[#8888aa] border-transparent hover:text-[#e0e0ff] hover:border-[#2a2a3a]"
+                      ? "text-primary border-primary"
+                      : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
                   }`}
                 >
                   {tab.icon}
                   {tab.label}
                   {tab.count != null && tab.count > 0 && (
-                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-[#2a2a3a] text-[#8888aa]">
+                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
                       {formatCount(tab.count)}
                     </span>
                   )}

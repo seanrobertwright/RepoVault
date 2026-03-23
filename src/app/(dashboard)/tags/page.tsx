@@ -31,12 +31,12 @@ export default async function TagsPage() {
       {/* Header */}
       <div>
         <h1
-          className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-          style={{ textShadow: "0 0 20px rgba(180, 77, 255, 0.3)" }}
+          className="text-3xl font-bold text-foreground tracking-tight"
+          style={{ textShadow: "var(--glow-muted)" }}
         >
           Tags
         </h1>
-        <p className="text-sm text-[#8888aa] mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           All tags across your repositories ({formattedTags.length} total)
         </p>
       </div>

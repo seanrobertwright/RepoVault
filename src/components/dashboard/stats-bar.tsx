@@ -21,7 +21,7 @@ const statItems = [
     key: "trending",
     label: "AI Matches",
     icon: Sparkles,
-    color: "#ff8c00",
+    color: "var(--chart-1)",
     staticValue: "Top 5",
     href: "/trending",
   },
@@ -29,14 +29,14 @@ const statItems = [
     key: "total",
     label: "Total Repos",
     icon: Database,
-    color: "#00f0ff",
+    color: "var(--primary)",
     field: "totalRepos" as const,
   },
   {
     key: "starred",
     label: "Starred",
     icon: Star,
-    color: "#ff2d95",
+    color: "var(--destructive)",
     field: "starredCount" as const,
     filterable: true,
   },
@@ -44,7 +44,7 @@ const statItems = [
     key: "forked",
     label: "Forked",
     icon: GitFork,
-    color: "#b44dff",
+    color: "var(--ring)",
     field: "forkedCount" as const,
     filterable: true,
   },
@@ -52,7 +52,7 @@ const statItems = [
     key: "languages",
     label: "Languages",
     icon: Code2,
-    color: "#39ff14",
+    color: "var(--chart-5)",
     field: "languageCount" as const,
   },
 ];
@@ -128,7 +128,7 @@ export function StatsBar({
               >
                 {displayValue}
               </p>
-              <p className="text-xs text-[#8888aa]">{stat.label}</p>
+              <p className="text-xs text-muted-foreground">{stat.label}</p>
             </div>
           </div>
         );
@@ -139,7 +139,7 @@ export function StatsBar({
             <button
               key={stat.key}
               onClick={filterHandler}
-              className="bg-[#16162a] border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[0_0_20px_rgba(0,240,255,0.15)] cursor-pointer text-left"
+              className="bg-card border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[var(--glow-muted)] cursor-pointer text-left"
               style={cardStyle}
               aria-label={getAriaLabel(stat.key, isActive)}
             >
@@ -153,7 +153,7 @@ export function StatsBar({
           return (
             <Link href={stat.href} key={stat.key} className="block group">
               <div
-                className="bg-[#16162a] border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[0_0_20px_rgba(0,240,255,0.15)] hover:-translate-y-1"
+                className="bg-card border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[var(--glow-muted)] hover:-translate-y-1"
                 style={cardStyle}
               >
                 {cardContent}
@@ -166,7 +166,7 @@ export function StatsBar({
         return (
           <div key={stat.key}>
             <div
-              className="bg-[#16162a] border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[0_0_20px_rgba(0,240,255,0.15)]"
+              className="bg-card border rounded-xl p-4 transition-all duration-300 hover:border-opacity-50 hover:shadow-[var(--glow-muted)]"
               style={cardStyle}
             >
               {cardContent}
@@ -180,11 +180,11 @@ export function StatsBar({
         <select
           value={activeFilters.language || ""}
           onChange={(e) => onLanguageChange(e.target.value || null)}
-          className="w-full bg-[#16162a] border rounded-xl px-3 py-2 text-sm appearance-none cursor-pointer pr-8 h-full min-h-[72px] transition-all duration-300"
+          className="w-full bg-card border rounded-xl px-3 py-2 text-sm appearance-none cursor-pointer pr-8 h-full min-h-[72px] transition-all duration-300"
           style={{
-            borderColor: activeFilters.language ? "rgba(57, 255, 20, 0.8)" : "rgba(57, 255, 20, 0.3)",
+            borderColor: activeFilters.language ? "oklch(from var(--chart-5) l c h / 0.8)" : "oklch(from var(--chart-5) l c h / 0.3)",
             color: activeFilters.language ? "#e0e0ff" : "#8888aa",
-            boxShadow: activeFilters.language ? "0 0 10px rgba(57, 255, 20, 0.2)" : undefined,
+            boxShadow: activeFilters.language ? "0 0 10px oklch(from var(--chart-5) l c h / 0.2)" : undefined,
           }}
           aria-label="Filter by programming language"
         >
@@ -197,7 +197,7 @@ export function StatsBar({
         </select>
         <ChevronDown
           className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-          style={{ color: "#39ff14", filter: "drop-shadow(0 0 4px rgba(57, 255, 20, 0.5))" }}
+          style={{ color: "var(--chart-5)", filter: "drop-shadow(0 0 4px oklch(from var(--chart-5) l c h / 0.5))" }}
         />
       </div>
     </div>

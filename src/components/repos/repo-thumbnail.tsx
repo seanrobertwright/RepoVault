@@ -35,7 +35,7 @@ export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
   if (!imageUrl) return null;
 
   return (
-    <div className="absolute inset-0 z-0 transition-all duration-500 ease-out opacity-0 group-hover:opacity-20 scale-105 group-hover:scale-100 bg-[#0a0a14]">
+    <div className="absolute inset-0 z-0 transition-all duration-500 ease-out opacity-0 group-hover:opacity-20 scale-105 group-hover:scale-100 bg-background">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imageUrl}
@@ -44,7 +44,7 @@ export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
         loading="lazy"
       />
       {/* Dark overlay to ensure text remains readable */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#16162a] via-[#16162a]/80 to-transparent mix-blend-multiply" />
+      <div className="absolute inset-0 bg-gradient-to-t from-card via-card//80 to-transparent mix-blend-multiply" />
     </div>
   );
 }

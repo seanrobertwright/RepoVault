@@ -6,10 +6,10 @@ export const STATUS_CONFIG: Record<
   RepoStatus,
   { emoji: string; label: string; color: string }
 > = {
-  using: { emoji: "\u2705", label: "Using", color: "#39ff14" },
-  evaluating: { emoji: "\ud83d\udd0d", label: "Evaluating", color: "#00f0ff" },
-  planned: { emoji: "\ud83d\udccb", label: "Planned", color: "#b44dff" },
-  deprecated: { emoji: "\u26a0\ufe0f", label: "Deprecated", color: "#ff6e27" },
+  using: { emoji: "\u2705", label: "Using", color: "var(--chart-5)" },
+  evaluating: { emoji: "\ud83d\udd0d", label: "Evaluating", color: "var(--primary)" },
+  planned: { emoji: "\ud83d\udccb", label: "Planned", color: "var(--ring)" },
+  deprecated: { emoji: "\u26a0\ufe0f", label: "Deprecated", color: "var(--destructive)" },
 };
 
 export function ProjectStatusBadge({ status }: { status: RepoStatus }) {

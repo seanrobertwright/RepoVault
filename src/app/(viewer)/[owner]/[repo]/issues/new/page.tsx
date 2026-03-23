@@ -52,7 +52,7 @@ export default function NewIssuePage({
 
   return (
     <div>
-      <h1 className="text-xl font-bold text-[#e0e0ff] mb-6">New Issue</h1>
+      <h1 className="text-xl font-bold text-foreground mb-6">New Issue</h1>
 
       <form onSubmit={handleSubmit}>
         <div className="flex gap-6 flex-col lg:flex-row">
@@ -64,7 +64,7 @@ export default function NewIssuePage({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
-              className="w-full bg-[#16162a] border border-[#2a2a3a] rounded-lg px-4 py-3 text-sm text-[#e0e0ff] placeholder-[#8888aa]/50 outline-none focus:border-[#00f0ff]/40 transition-colors"
+              className="w-full bg-card border border-border rounded-lg px-4 py-3 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/40 transition-colors"
             />
 
             {/* Body */}
@@ -73,11 +73,11 @@ export default function NewIssuePage({
               onChange={(e) => setBody(e.target.value)}
               placeholder="Leave a comment"
               rows={12}
-              className="w-full bg-[#16162a] border border-[#2a2a3a] rounded-lg px-4 py-3 text-sm text-[#e0e0ff] placeholder-[#8888aa]/50 outline-none focus:border-[#00f0ff]/40 resize-y transition-colors font-mono"
+              className="w-full bg-card border border-border rounded-lg px-4 py-3 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/40 resize-y transition-colors font-mono"
             />
 
             {error && (
-              <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-lg p-3 text-sm text-[#ff2d95]">
+              <div className="bg-destructive//10 border border-destructive/30 rounded-lg p-3 text-sm text-destructive">
                 {error?.message || "Failed to create issue"}
               </div>
             )}
@@ -87,7 +87,7 @@ export default function NewIssuePage({
               <button
                 type="submit"
                 disabled={creating || !title.trim()}
-                className="px-6 py-2.5 text-sm font-medium rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2.5 text-sm font-medium rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {creating ? "Creating..." : "Submit new issue"}
               </button>
@@ -99,7 +99,7 @@ export default function NewIssuePage({
             <div className="flex flex-col gap-5">
               {/* Label selector */}
               <div>
-                <h3 className="text-xs uppercase tracking-wider text-[#8888aa] mb-2">
+                <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
                   Labels
                 </h3>
                 <div className="relative">
@@ -109,7 +109,7 @@ export default function NewIssuePage({
                       setShowLabelDropdown(!showLabelDropdown);
                       setShowMilestoneDropdown(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-[#2a2a3a] bg-[#16162a] text-[#8888aa] hover:border-[#00f0ff]/30 transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:border-primary/30 transition-colors"
                   >
                     <span>
                       {selectedLabels.length > 0
@@ -120,15 +120,15 @@ export default function NewIssuePage({
                   </button>
 
                   {showLabelDropdown && (
-                    <div className="absolute top-full mt-1 left-0 right-0 bg-[#16162a] border border-[#2a2a3a] rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto py-1">
+                    <div className="absolute top-full mt-1 left-0 right-0 bg-card border border-border rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto py-1">
                       {availableLabels.map((label) => (
                         <button
                           type="button"
                           key={label.name}
                           onClick={() => toggleLabel(label.name)}
-                          className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-[#2a2a3a] transition-colors ${
+                          className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-muted transition-colors ${
                             selectedLabels.includes(label.name)
-                              ? "bg-[#2a2a3a]/50"
+                              ? "bg-muted/50"
                               : ""
                           }`}
                         >
@@ -136,18 +136,18 @@ export default function NewIssuePage({
                             className="w-3 h-3 rounded-full flex-shrink-0"
                             style={{ backgroundColor: `#${label.color}` }}
                           />
-                          <span className="text-[#e0e0ff] truncate">
+                          <span className="text-foreground truncate">
                             {label.name}
                           </span>
                           {selectedLabels.includes(label.name) && (
-                            <span className="ml-auto text-[#00f0ff]">
+                            <span className="ml-auto text-primary">
                               &#10003;
                             </span>
                           )}
                         </button>
                       ))}
                       {availableLabels.length === 0 && (
-                        <div className="px-3 py-2 text-sm text-[#8888aa]">
+                        <div className="px-3 py-2 text-sm text-muted-foreground">
                           No labels available
                         </div>
                       )}
@@ -176,7 +176,7 @@ export default function NewIssuePage({
 
               {/* Milestone selector */}
               <div>
-                <h3 className="text-xs uppercase tracking-wider text-[#8888aa] mb-2">
+                <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
                   Milestone
                 </h3>
                 <div className="relative">
@@ -186,7 +186,7 @@ export default function NewIssuePage({
                       setShowMilestoneDropdown(!showMilestoneDropdown);
                       setShowLabelDropdown(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-[#2a2a3a] bg-[#16162a] text-[#8888aa] hover:border-[#00f0ff]/30 transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:border-primary/30 transition-colors"
                   >
                     <span>
                       {selectedMilestone
@@ -199,14 +199,14 @@ export default function NewIssuePage({
                   </button>
 
                   {showMilestoneDropdown && (
-                    <div className="absolute top-full mt-1 left-0 right-0 bg-[#16162a] border border-[#2a2a3a] rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto py-1">
+                    <div className="absolute top-full mt-1 left-0 right-0 bg-card border border-border rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto py-1">
                       <button
                         type="button"
                         onClick={() => {
                           setSelectedMilestone(undefined);
                           setShowMilestoneDropdown(false);
                         }}
-                        className="w-full px-3 py-2 text-sm text-left text-[#8888aa] hover:bg-[#2a2a3a] transition-colors"
+                        className="w-full px-3 py-2 text-sm text-left text-muted-foreground hover:bg-muted transition-colors"
                       >
                         No milestone
                       </button>
@@ -218,17 +218,17 @@ export default function NewIssuePage({
                             setSelectedMilestone(milestone.number);
                             setShowMilestoneDropdown(false);
                           }}
-                          className={`w-full px-3 py-2 text-sm text-left hover:bg-[#2a2a3a] transition-colors ${
+                          className={`w-full px-3 py-2 text-sm text-left hover:bg-muted transition-colors ${
                             selectedMilestone === milestone.number
-                              ? "bg-[#2a2a3a]/50 text-[#00f0ff]"
-                              : "text-[#e0e0ff]"
+                              ? "bg-muted/50 text-primary"
+                              : "text-foreground"
                           }`}
                         >
                           {milestone.title}
                         </button>
                       ))}
                       {availableMilestones.length === 0 && (
-                        <div className="px-3 py-2 text-sm text-[#8888aa]">
+                        <div className="px-3 py-2 text-sm text-muted-foreground">
                           No milestones available
                         </div>
                       )}

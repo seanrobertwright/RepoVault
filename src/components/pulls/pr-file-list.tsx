@@ -18,16 +18,16 @@ interface PRFileListProps {
 function statusIcon(status: string) {
   switch (status) {
     case "added":
-      return <FilePlus className="w-4 h-4 text-[#39ff14]" />;
+      return <FilePlus className="w-4 h-4 text-chart-5" />;
     case "modified":
     case "changed":
-      return <FileEdit className="w-4 h-4 text-[#ff6e27]" />;
+      return <FileEdit className="w-4 h-4 text-destructive" />;
     case "removed":
-      return <FileX className="w-4 h-4 text-[#ff2d95]" />;
+      return <FileX className="w-4 h-4 text-destructive" />;
     case "renamed":
-      return <FileSymlink className="w-4 h-4 text-[#00f0ff]" />;
+      return <FileSymlink className="w-4 h-4 text-primary" />;
     default:
-      return <FileEdit className="w-4 h-4 text-[#8888aa]" />;
+      return <FileEdit className="w-4 h-4 text-muted-foreground" />;
   }
 }
 
@@ -43,32 +43,32 @@ export function PRFileList({ files }: PRFileListProps) {
   };
 
   return (
-    <div className="bg-[#16162a] border border-[#2a2a3a] rounded-xl overflow-hidden">
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
       {/* Summary bar */}
-      <div className="px-4 py-3 border-b border-[#2a2a3a] flex items-center gap-3 text-sm">
-        <span className="text-[#e0e0ff] font-medium">
+      <div className="px-4 py-3 border-b border-border flex items-center gap-3 text-sm">
+        <span className="text-foreground font-medium">
           {files.length} file{files.length !== 1 ? "s" : ""} changed
         </span>
-        <span className="text-[#39ff14]">+{totalAdditions}</span>
-        <span className="text-[#ff2d95]">-{totalDeletions}</span>
+        <span className="text-chart-5">+{totalAdditions}</span>
+        <span className="text-destructive">-{totalDeletions}</span>
       </div>
 
       {/* File rows */}
-      <div className="divide-y divide-[#2a2a3a]/50">
+      <div className="divide-y divide-border/50">
         {files.map((file) => (
           <button
             key={file.filename}
             onClick={() => scrollToFile(file.filename)}
-            className="w-full flex items-center gap-2 px-4 py-2 hover:bg-[#12121f] transition-colors text-left"
+            className="w-full flex items-center gap-2 px-4 py-2 hover:bg-secondary transition-colors text-left"
           >
             {statusIcon(file.status)}
-            <span className="text-sm text-[#e0e0ff] font-mono flex-1 truncate">
+            <span className="text-sm text-foreground font-mono flex-1 truncate">
               {file.filename}
             </span>
-            <span className="text-xs text-[#39ff14] tabular-nums">
+            <span className="text-xs text-chart-5 tabular-nums">
               +{file.additions}
             </span>
-            <span className="text-xs text-[#ff2d95] tabular-nums">
+            <span className="text-xs text-destructive tabular-nums">
               -{file.deletions}
             </span>
           </button>

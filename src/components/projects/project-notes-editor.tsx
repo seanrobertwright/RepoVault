@@ -45,7 +45,7 @@ export function ProjectNotesEditor({
     return (
       <button
         onClick={handleExpand}
-        className="inline-flex items-center gap-1.5 text-xs text-[#8888aa] hover:text-[#b44dff] transition-colors group"
+        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-ring transition-colors group"
       >
         <StickyNote className="w-3.5 h-3.5" />
         {notes ? (
@@ -67,12 +67,12 @@ export function ProjectNotesEditor({
         onChange={(e) => setDraft(e.target.value)}
         placeholder={placeholder}
         rows={4}
-        className="w-full rounded-lg bg-[#0d0d1a] border border-[#2a2a3e] text-sm text-[#e0e0ff] placeholder-[#666680] p-3 resize-y focus:outline-none focus:border-[#b44dff] focus:ring-1 focus:ring-[#b44dff]/30 transition-colors"
+        className="w-full rounded-lg bg-[#0d0d1a] border border-border text-sm text-foreground placeholder-muted-foreground p-3 resize-y focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring/30 transition-colors"
       />
 
       {/* Markdown preview */}
       {draft.trim() && (
-        <div className="rounded-lg bg-[#0d0d1a]/50 border border-[#2a2a3e]/50 p-3 text-xs text-[#aaaacc] prose prose-invert prose-xs max-w-none">
+        <div className="rounded-lg bg-[#0d0d1a]/50 border border-border/50 p-3 text-xs text-[#aaaacc] prose prose-invert prose-xs max-w-none">
           <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
             {draft}
           </ReactMarkdown>
@@ -83,14 +83,14 @@ export function ProjectNotesEditor({
         <button
           onClick={handleSave}
           disabled={saving}
-          className="px-3 py-1 rounded-md text-xs font-medium bg-[#b44dff] text-white hover:bg-[#b44dff]/80 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5"
+          className="px-3 py-1 rounded-md text-xs font-medium bg-ring text-white hover:bg-ring//80 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5"
         >
           {saving && <Loader2 className="w-3 h-3 animate-spin" />}
           Save
         </button>
         <button
           onClick={handleCancel}
-          className="px-3 py-1 rounded-md text-xs text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+          className="px-3 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
           Cancel
         </button>

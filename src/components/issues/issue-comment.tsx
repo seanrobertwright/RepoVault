@@ -51,33 +51,33 @@ export function IssueComment({ comment }: IssueCommentProps) {
   );
 
   return (
-    <div className="flex gap-3 py-4 border-b border-[#2a2a3a] last:border-b-0">
+    <div className="flex gap-3 py-4 border-b border-border last:border-b-0">
       {/* Avatar */}
       <img
         src={comment.user.avatar_url}
         alt={comment.user.login}
-        className="w-8 h-8 rounded-full border border-[#2a2a3a] flex-shrink-0"
+        className="w-8 h-8 rounded-full border border-border flex-shrink-0"
       />
 
       <div className="flex-1 min-w-0">
         {/* Header */}
         <div className="flex items-center gap-2 flex-wrap mb-2">
-          <span className="text-sm font-medium text-[#e0e0ff]">
+          <span className="text-sm font-medium text-foreground">
             {comment.user.login}
           </span>
           {comment.author_association &&
             ASSOCIATION_BADGES.includes(comment.author_association) && (
-              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-[#2a2a3a] text-[#8888aa] uppercase tracking-wider">
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-border text-muted-foreground uppercase tracking-wider">
                 {comment.author_association.toLowerCase()}
               </span>
             )}
-          <span className="text-xs text-[#8888aa]">
+          <span className="text-xs text-muted-foreground">
             {timeAgo(comment.created_at)}
           </span>
         </div>
 
         {/* Body */}
-        <div className="prose prose-sm prose-invert max-w-none overflow-x-auto break-words text-[#e0e0ff]/90 [&_a]:text-[#00f0ff] [&_a:hover]:text-[#00f0ff]/80 [&_code]:bg-[#16162a] [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-[#ff2d95] [&_code]:break-all [&_pre]:bg-[#16162a] [&_pre]:border [&_pre]:border-[#2a2a3a] [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_blockquote]:border-l-[#2a2a3a] [&_hr]:border-[#2a2a3a] [&_table]:border-collapse [&_th]:border [&_th]:border-[#2a2a3a] [&_th]:px-3 [&_th]:py-1 [&_td]:border [&_td]:border-[#2a2a3a] [&_td]:px-3 [&_td]:py-1 [&_img]:max-w-full [&_img]:rounded">
+        <div className="prose prose-sm prose-invert max-w-none overflow-x-auto break-words text-foreground/90 [&_a]:text-primary [&_a:hover]:text-primary/80 [&_code]:bg-card [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-destructive [&_code]:break-all [&_pre]:bg-card [&_pre]:border [&_pre]:border-border [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_blockquote]:border-l-[#2a2a3a] [&_hr]:border-border [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:px-3 [&_th]:py-1 [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-1 [&_img]:max-w-full [&_img]:rounded">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
             {comment.body}
           </ReactMarkdown>
@@ -92,7 +92,7 @@ export function IssueComment({ comment }: IssueCommentProps) {
               return (
                 <span
                   key={key}
-                  className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-[#16162a] border border-[#2a2a3a] text-[#8888aa]"
+                  className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-card border border-border text-muted-foreground"
                 >
                   {emoji} {count}
                 </span>

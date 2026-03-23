@@ -12,10 +12,10 @@ export function MilestoneBadge({ title, openIssues, closedIssues }: MilestoneBad
 
   return (
     <div className="inline-flex flex-col gap-1">
-      <span className="text-xs font-medium text-[#e0e0ff]">{title}</span>
-      <div className="w-full h-1.5 rounded-full bg-[#2a2a3a] overflow-hidden">
+      <span className="text-xs font-medium text-foreground">{title}</span>
+      <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
         <div
-          className="h-full rounded-full bg-[#39ff14] transition-all"
+          className="h-full rounded-full bg-chart-5 transition-all"
           style={{ width: `${percentage}%` }}
         />
       </div>

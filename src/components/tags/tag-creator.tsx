@@ -81,8 +81,8 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
   return (
     <div className="flex flex-col gap-6">
       {/* Quick-add bar */}
-      <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-5">
-        <p className="text-xs text-[#8888aa] uppercase tracking-wider mb-3 font-medium">
+      <div className="bg-card border border-destructive/20 rounded-xl p-5">
+        <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3 font-medium">
           Add New Tag
         </p>
         <div className="flex items-center gap-3">
@@ -99,14 +99,14 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
               onChange={(e) => { setName(e.target.value); setError(null); }}
               onKeyDown={handleKeyDown}
               placeholder="Tag name — press Enter to add"
-              className="flex-1 bg-[#0a0a14] border border-[#ff2d95]/20 rounded-lg px-3 py-2 text-sm text-[#e0e0ff] placeholder-[#8888aa]/50 outline-none focus:border-[#b44dff]/50 transition-all"
+              className="flex-1 bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-ring/50 transition-all"
               autoFocus
             />
           </div>
           <button
             onClick={handleCreate}
             disabled={creating || !name.trim()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#b44dff]/10 border border-[#b44dff]/30 text-[#b44dff] text-sm font-medium hover:bg-[#b44dff]/20 transition-all disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring//10 border border-ring/30 text-ring text-sm font-medium hover:bg-ring//20 transition-all disabled:opacity-40"
           >
             <Plus className="w-4 h-4" />
             {creating ? "Adding..." : "Add"}
@@ -115,7 +115,7 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
 
         {/* Color picker row */}
         <div className="flex items-center gap-2 mt-3">
-          <span className="text-[10px] text-[#8888aa] uppercase tracking-wider">Color:</span>
+          <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Color:</span>
           <div className="flex gap-1.5">
             {QUICK_COLORS.map((c) => (
               <button
@@ -132,13 +132,13 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
         </div>
 
         {error && (
-          <p className="text-xs text-[#ff2d95] mt-2">{error}</p>
+          <p className="text-xs text-destructive mt-2">{error}</p>
         )}
       </div>
 
       {/* Tags cloud */}
       {sortedTags.length > 0 && (
-        <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-6">
+        <div className="bg-card border border-destructive/20 rounded-xl p-6">
           <div className="flex flex-wrap gap-3">
             {sortedTags.map((tag) => (
               <TagBadge
@@ -155,20 +155,20 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
 
       {/* Tags table */}
       {sortedTags.length > 0 && (
-        <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
+        <div className="bg-card border border-destructive/20 rounded-xl overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#ff2d95]/10">
-                <th className="text-left px-5 py-3 text-[#8888aa] font-medium text-xs uppercase tracking-wider">
+              <tr className="border-b border-destructive/10">
+                <th className="text-left px-5 py-3 text-muted-foreground font-medium text-xs uppercase tracking-wider">
                   Tag
                 </th>
-                <th className="text-left px-5 py-3 text-[#8888aa] font-medium text-xs uppercase tracking-wider">
+                <th className="text-left px-5 py-3 text-muted-foreground font-medium text-xs uppercase tracking-wider">
                   Color
                 </th>
-                <th className="text-right px-5 py-3 text-[#8888aa] font-medium text-xs uppercase tracking-wider">
+                <th className="text-right px-5 py-3 text-muted-foreground font-medium text-xs uppercase tracking-wider">
                   Repos
                 </th>
-                <th className="text-right px-5 py-3 text-[#8888aa] font-medium text-xs uppercase tracking-wider w-16">
+                <th className="text-right px-5 py-3 text-muted-foreground font-medium text-xs uppercase tracking-wider w-16">
                 </th>
               </tr>
             </thead>
@@ -176,7 +176,7 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
               {sortedTags.map((tag) => (
                 <tr
                   key={tag.id}
-                  className="border-b border-[#ff2d95]/5 hover:bg-[#e0e0ff]/[0.02] transition-colors"
+                  className="border-b border-destructive/5 hover:bg-[#e0e0ff]/[0.02] transition-colors"
                 >
                   <td className="px-5 py-3">
                     <TagBadge name={tag.name} color={tag.color} />
@@ -187,13 +187,13 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
                         className="w-3 h-3 rounded-full"
                         style={{ backgroundColor: tag.color }}
                       />
-                      <span className="font-mono text-xs text-[#8888aa]">
+                      <span className="font-mono text-xs text-muted-foreground">
                         {tag.color}
                       </span>
                     </div>
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <span className="text-[#e0e0ff] font-semibold">
+                    <span className="text-foreground font-semibold">
                       {tag.repoCount}
                     </span>
                   </td>
@@ -201,7 +201,7 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
                     <button
                       onClick={() => handleDelete(tag.id)}
                       disabled={deleting === tag.id}
-                      className="p-1.5 rounded-lg text-[#8888aa] hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-all disabled:opacity-40"
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive//10 transition-all disabled:opacity-40"
                       title={`Delete tag "${tag.name}"`}
                     >
                       {deleting === tag.id ? (
@@ -219,9 +219,9 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
       )}
 
       {sortedTags.length === 0 && (
-        <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-8 text-center">
-          <h3 className="text-xl font-bold text-[#e0e0ff] mb-2">No tags yet</h3>
-          <p className="text-[#8888aa]">Type a name above and press Enter to create your first tag.</p>
+        <div className="bg-card border border-destructive/20 rounded-xl p-8 text-center">
+          <h3 className="text-xl font-bold text-foreground mb-2">No tags yet</h3>
+          <p className="text-muted-foreground">Type a name above and press Enter to create your first tag.</p>
         </div>
       )}
     </div>

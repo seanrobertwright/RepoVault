@@ -58,14 +58,14 @@ export function ImportButton() {
   return (
     <div className="flex items-center gap-4">
       {status && (
-        <span className="text-sm font-medium text-[#00f0ff] animate-pulse">
+        <span className="text-sm font-medium text-primary animate-pulse">
           {status}
         </span>
       )}
       <button
         onClick={handleImport}
         disabled={loading}
-        className="flex items-center gap-2 px-4 py-2 bg-[#ff2d95]/10 hover:bg-[#ff2d95]/20 text-[#ff2d95] border border-[#ff2d95]/30 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_10px_rgba(255,45,149,0.15)] hover:shadow-[0_0_15px_rgba(255,45,149,0.25)]"
+        className="flex items-center gap-2 px-4 py-2 bg-destructive//10 hover:bg-destructive//20 text-destructive border border-destructive/30 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[var(--glow-muted)] hover:shadow-[var(--glow-muted)]"
       >
         {loading ? (
           <Loader2 className="w-4 h-4 animate-spin" />

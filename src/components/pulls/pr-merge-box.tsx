@@ -51,9 +51,9 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
 
   if (success) {
     return (
-      <div className="bg-[#39ff14]/10 border border-[#39ff14]/30 rounded-xl p-4 flex items-center gap-2">
-        <CheckCircle className="w-5 h-5 text-[#39ff14]" />
-        <span className="text-sm font-medium text-[#39ff14]">PR merged!</span>
+      <div className="bg-chart-5//10 border border-chart-5/30 rounded-xl p-4 flex items-center gap-2">
+        <CheckCircle className="w-5 h-5 text-chart-5" />
+        <span className="text-sm font-medium text-chart-5">PR merged!</span>
       </div>
     );
   }
@@ -67,14 +67,14 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
   };
 
   return (
-    <div className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4">
+    <div className="bg-card border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
-        <GitMerge className="w-4 h-4 text-[#b44dff]" />
-        <span className="text-sm font-medium text-[#e0e0ff]">Merge pull request</span>
+        <GitMerge className="w-4 h-4 text-ring" />
+        <span className="text-sm font-medium text-foreground">Merge pull request</span>
       </div>
 
       {blocked && (
-        <div className="flex items-center gap-2 mb-3 text-sm text-[#ff6e27] bg-[#ff6e27]/10 border border-[#ff6e27]/20 rounded-lg px-3 py-2">
+        <div className="flex items-center gap-2 mb-3 text-sm text-destructive bg-destructive//10 border border-destructive//20 rounded-lg px-3 py-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span>
             Merging is blocked
@@ -86,13 +86,13 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
       )}
 
       {pr.mergeable === null && (
-        <div className="flex items-center gap-2 mb-3 text-sm text-[#8888aa]">
+        <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
           <span>Mergeability is being computed...</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 mb-3 text-sm text-[#ff2d95] bg-[#ff2d95]/10 border border-[#ff2d95]/20 rounded-lg px-3 py-2">
+        <div className="flex items-center gap-2 mb-3 text-sm text-destructive bg-destructive//10 border border-destructive/20 rounded-lg px-3 py-2">
           {error.message || "Merge failed"}
         </div>
       )}
@@ -115,7 +115,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
             value={commitMsg}
             onChange={(e) => setCommitMsg(e.target.value)}
             rows={2}
-            className="w-full px-3 py-2 text-sm bg-[#12121f] border border-[#2a2a3a] rounded-lg text-[#e0e0ff] placeholder-[#8888aa] focus:outline-none focus:border-[#00f0ff]/40 resize-y"
+            className="w-full px-3 py-2 text-sm bg-secondary border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:border-primary/40 resize-y"
           />
         )}
       </div>
@@ -125,7 +125,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
         <div className="relative">
           <button
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-[#12121f] border border-[#2a2a3a] text-[#e0e0ff] hover:border-[#00f0ff]/40 transition-colors"
+            className="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-secondary border border-border text-foreground hover:border-primary/40 transition-colors"
           >
             {MERGE_METHODS.find((m) => m.value === method)?.label}
             <ChevronDown
@@ -134,7 +134,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
           </button>
 
           {dropdownOpen && (
-            <div className="absolute bottom-full left-0 mb-1 w-56 bg-[#12121f] border border-[#2a2a3a] rounded-xl shadow-lg z-10">
+            <div className="absolute bottom-full left-0 mb-1 w-56 bg-secondary border border-border rounded-xl shadow-lg z-10">
               {MERGE_METHODS.map((m) => (
                 <button
                   key={m.value}
@@ -142,10 +142,10 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
                     setMethod(m.value);
                     setDropdownOpen(false);
                   }}
-                  className={`w-full text-left px-3 py-2 text-xs hover:bg-[#16162a] transition-colors first:rounded-t-xl last:rounded-b-xl ${
+                  className={`w-full text-left px-3 py-2 text-xs hover:bg-card transition-colors first:rounded-t-xl last:rounded-b-xl ${
                     method === m.value
-                      ? "text-[#00f0ff]"
-                      : "text-[#e0e0ff]"
+                      ? "text-primary"
+                      : "text-foreground"
                   }`}
                 >
                   {m.label}
@@ -161,8 +161,8 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
           disabled={!canMerge || loading}
           className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             canMerge && !loading
-              ? "bg-[#39ff14]/15 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/25"
-              : "bg-[#2a2a3a]/50 border border-[#2a2a3a] text-[#8888aa] cursor-not-allowed opacity-60"
+              ? "bg-chart-5//15 border border-chart-5/30 text-chart-5 hover:bg-chart-5//25"
+              : "bg-muted/50 border border-border text-muted-foreground cursor-not-allowed opacity-60"
           }`}
         >
           <GitMerge className="w-4 h-4" />

@@ -77,9 +77,9 @@ export default function PRDetailPage({
   if (prLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 bg-[#16162a] rounded-xl w-3/4 animate-pulse" />
-        <div className="h-6 bg-[#16162a] rounded-xl w-1/2 animate-pulse" />
-        <div className="h-40 bg-[#16162a] rounded-xl animate-pulse" />
+        <div className="h-8 bg-card rounded-xl w-3/4 animate-pulse" />
+        <div className="h-6 bg-card rounded-xl w-1/2 animate-pulse" />
+        <div className="h-40 bg-card rounded-xl animate-pulse" />
       </div>
     );
   }
@@ -87,7 +87,7 @@ export default function PRDetailPage({
   // Error state
   if (prError || !pr) {
     return (
-      <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+      <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
         {prError instanceof Error ? prError.message : prError || "Pull request not found"}
       </div>
     );
@@ -98,7 +98,7 @@ export default function PRDetailPage({
       {/* Back link */}
       <Link
         href={`/${owner}/${repo}/pulls`}
-        className="inline-flex items-center gap-1.5 text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors mb-4"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors mb-4"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Pull Requests
@@ -110,9 +110,9 @@ export default function PRDetailPage({
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-start gap-3 mb-3">
-          <h1 className="text-xl font-bold text-[#e0e0ff] flex-1">
+          <h1 className="text-xl font-bold text-foreground flex-1">
             {pr.title}{" "}
-            <span className="text-[#8888aa] font-normal">#{pr.number}</span>
+            <span className="text-muted-foreground font-normal">#{pr.number}</span>
           </h1>
           <PRStatusBadge
             state={pr.state}
@@ -132,21 +132,21 @@ export default function PRDetailPage({
                 className="w-5 h-5 rounded-full"
               />
             )}
-            <span className="text-[#e0e0ff]">{pr.user?.login}</span>
+            <span className="text-foreground">{pr.user?.login}</span>
           </div>
 
           {/* Timestamps */}
-          <span className="text-[#8888aa]">
+          <span className="text-muted-foreground">
             opened {timeAgo(pr.created_at)}
           </span>
 
           {/* Branch info */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="px-2 py-0.5 rounded bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff] font-mono">
+            <span className="px-2 py-0.5 rounded bg-primary//10 border border-primary/20 text-primary font-mono">
               {pr.head?.ref}
             </span>
-            <ArrowRight className="w-3 h-3 text-[#8888aa]" />
-            <span className="px-2 py-0.5 rounded bg-[#b44dff]/10 border border-[#b44dff]/20 text-[#b44dff] font-mono">
+            <ArrowRight className="w-3 h-3 text-muted-foreground" />
+            <span className="px-2 py-0.5 rounded bg-ring//10 border border-ring/20 text-ring font-mono">
               {pr.base?.ref}
             </span>
           </div>
@@ -154,13 +154,13 @@ export default function PRDetailPage({
       </div>
 
       {/* Tab switch */}
-      <div className="flex items-center gap-1 mb-6 bg-[#16162a] border border-[#2a2a3a] rounded-xl p-1 w-fit">
+      <div className="flex items-center gap-1 mb-6 bg-card border border-border rounded-xl p-1 w-fit">
         <button
           onClick={() => setActiveTab("conversation")}
           className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             activeTab === "conversation"
-              ? "bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30"
-              : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+              ? "bg-primary//15 text-primary border border-primary/30"
+              : "text-muted-foreground hover:text-foreground border border-transparent"
           }`}
         >
           <MessageSquare className="w-4 h-4" />
@@ -170,14 +170,14 @@ export default function PRDetailPage({
           onClick={() => setActiveTab("files")}
           className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             activeTab === "files"
-              ? "bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30"
-              : "text-[#8888aa] hover:text-[#e0e0ff] border border-transparent"
+              ? "bg-primary//15 text-primary border border-primary/30"
+              : "text-muted-foreground hover:text-foreground border border-transparent"
           }`}
         >
           <GitBranch className="w-4 h-4" />
           Files changed
           {files.length > 0 && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#2a2a3a] text-[#8888aa]">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
               {files.length}
             </span>
           )}
@@ -189,8 +189,8 @@ export default function PRDetailPage({
         <div className="space-y-6">
           {/* PR body */}
           {pr.body && (
-            <div className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-5">
-              <div className="prose prose-invert prose-sm max-w-none overflow-x-auto break-words prose-headings:text-[#e0e0ff] prose-a:text-[#00f0ff] prose-code:text-[#ff6e27] prose-code:bg-[#12121f] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:break-all prose-pre:bg-[#12121f] prose-pre:border prose-pre:border-[#2a2a3a] prose-pre:overflow-x-auto">
+            <div className="bg-card border border-border rounded-xl p-5">
+              <div className="prose prose-invert prose-sm max-w-none overflow-x-auto break-words prose-headings:text-foreground prose-a:text-primary prose-code:text-destructive prose-code:bg-secondary prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:break-all prose-pre:bg-secondary prose-pre:border prose-pre:border-border prose-pre:overflow-x-auto">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {pr.body}
                 </ReactMarkdown>
@@ -209,7 +209,7 @@ export default function PRDetailPage({
           {/* Reviews */}
           {reviews.length > 0 && (
             <div className="space-y-3">
-              <h3 className="text-sm font-medium text-[#8888aa] uppercase tracking-wider">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                 Reviews
               </h3>
               <PRTimeline reviews={reviews} />
@@ -224,14 +224,14 @@ export default function PRDetailPage({
           {/* Comments */}
           {comments.length > 0 && (
             <div className="space-y-3">
-              <h3 className="text-sm font-medium text-[#8888aa] uppercase tracking-wider">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                 Comments
               </h3>
               {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
               {comments.map((comment: any) => (
                 <div
                   key={comment.id}
-                  className="bg-[#16162a] border border-[#2a2a3a] rounded-xl p-4"
+                  className="bg-card border border-border rounded-xl p-4"
                 >
                   <div className="flex items-center gap-2 mb-2">
                     {comment.user?.avatar_url && (
@@ -241,15 +241,15 @@ export default function PRDetailPage({
                         className="w-5 h-5 rounded-full"
                       />
                     )}
-                    <span className="text-sm font-medium text-[#e0e0ff]">
+                    <span className="text-sm font-medium text-foreground">
                       {comment.user?.login}
                     </span>
-                    <span className="text-xs text-[#8888aa] ml-auto">
+                    <span className="text-xs text-muted-foreground ml-auto">
                       {timeAgo(comment.created_at)}
                     </span>
                   </div>
                   {comment.body && (
-                    <div className="prose prose-invert prose-sm max-w-none overflow-x-auto break-words prose-a:text-[#00f0ff] prose-pre:overflow-x-auto">
+                    <div className="prose prose-invert prose-sm max-w-none overflow-x-auto break-words prose-a:text-primary prose-pre:overflow-x-auto">
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>
                         {comment.body}
                       </ReactMarkdown>
@@ -277,8 +277,8 @@ export default function PRDetailPage({
               disabled={updateState.isPending}
               className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm ${
                 pr.state === "open"
-                  ? "border border-[#ff2d95]/30 text-[#ff2d95] hover:bg-[#ff2d95]/10"
-                  : "border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/10"
+                  ? "border border-destructive/30 text-destructive hover:bg-destructive//10"
+                  : "border border-chart-5/30 text-chart-5 hover:bg-chart-5//10"
               } disabled:opacity-50`}
             >
               {pr.state === "open" ? "Close pull request" : "Reopen pull request"}
@@ -292,7 +292,7 @@ export default function PRDetailPage({
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-16 bg-[#16162a] rounded-xl animate-pulse"
+                  className="h-16 bg-card rounded-xl animate-pulse"
                 />
               ))}
             </div>

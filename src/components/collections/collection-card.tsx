@@ -20,7 +20,7 @@ export function CollectionCard({
   return (
     <Link href={`/collections/${collection.id}`} className="block group">
       <div
-        className="h-full bg-[#16162a] border rounded-xl p-5 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.4)] flex flex-col gap-3"
+        className="h-full bg-card border rounded-xl p-5 transition-all duration-300 hover:shadow-[var(--glow-muted)] flex flex-col gap-3"
         style={{
           borderColor: `${collection.color}33`,
         }}
@@ -44,10 +44,10 @@ export function CollectionCard({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[#e0e0ff] font-semibold text-base truncate group-hover:text-[#00f0ff] transition-colors">
+            <h3 className="text-foreground font-semibold text-base truncate group-hover:text-primary transition-colors">
               {collection.name}
             </h3>
-            <p className="text-xs text-[#8888aa]">
+            <p className="text-xs text-muted-foreground">
               {collection.repoCount}{" "}
               {collection.repoCount === 1 ? "repo" : "repos"}
             </p>
@@ -56,7 +56,7 @@ export function CollectionCard({
 
         {/* Description */}
         {collection.description && (
-          <p className="text-sm text-[#8888aa] line-clamp-2">
+          <p className="text-sm text-muted-foreground line-clamp-2">
             {collection.description}
           </p>
         )}

@@ -99,12 +99,12 @@ export function SettingsClient() {
   return (
     <div className="flex flex-col gap-8">
       {/* AI Provider Section */}
-      <section className="bg-[#16162a] border border-gray-800 rounded-2xl p-6 shadow-xl">
+      <section className="bg-card border border-gray-800 rounded-2xl p-6 shadow-xl">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-[#00f0ff]/10 rounded-lg">
-            <Brain className="w-5 h-5 text-[#00f0ff]" />
+          <div className="p-2 bg-primary//10 rounded-lg">
+            <Brain className="w-5 h-5 text-primary" />
           </div>
-          <h2 className="text-xl font-semibold text-[#e0e0ff]">AI Provider</h2>
+          <h2 className="text-xl font-semibold text-foreground">AI Provider</h2>
         </div>
 
         {aiStatus.checking ? (
@@ -154,7 +154,7 @@ export function SettingsClient() {
             <div className="flex items-center gap-3">
               <Link
                 href="/settings/ai"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all"
               >
                 <Brain className="w-4 h-4" />
                 {aiStatus.isConfigured ? "Change Provider" : "Configure Provider"}
@@ -163,7 +163,7 @@ export function SettingsClient() {
                 <button
                   onClick={handleTestConnection}
                   disabled={testing}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium border border-gray-700 text-[#8888aa] hover:text-[#e0e0ff] hover:border-gray-600 transition-all disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium border border-gray-700 text-muted-foreground hover:text-foreground hover:border-gray-600 transition-all disabled:opacity-50"
                 >
                   {testing ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -179,9 +179,9 @@ export function SettingsClient() {
       </section>
 
       {/* Advanced Settings Section */}
-      <section className="bg-[#16162a] border border-gray-800 rounded-2xl p-6 opacity-50 select-none">
-        <h2 className="text-xl font-semibold text-[#e0e0ff] mb-6">Advanced Settings</h2>
-        <p className="text-sm text-[#8888aa]">
+      <section className="bg-card border border-gray-800 rounded-2xl p-6 opacity-50 select-none">
+        <h2 className="text-xl font-semibold text-foreground mb-6">Advanced Settings</h2>
+        <p className="text-sm text-muted-foreground">
           More customization options coming soon, including theme overrides.
         </p>
       </section>

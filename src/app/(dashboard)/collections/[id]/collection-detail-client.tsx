@@ -31,7 +31,7 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
         {/* Back link */}
         <Link
           href="/collections"
-          className="inline-flex items-center gap-1.5 text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors w-fit"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors w-fit"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Collections
@@ -57,15 +57,15 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
           </div>
           <div>
             <h1
-              className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
+              className="text-3xl font-bold text-foreground tracking-tight"
               style={{ textShadow: `0 0 20px ${collection.color}40` }}
             >
               {collection.name}
             </h1>
             {collection.description && (
-              <p className="text-sm text-[#8888aa] mt-1">{collection.description}</p>
+              <p className="text-sm text-muted-foreground mt-1">{collection.description}</p>
             )}
-            <p className="text-xs text-[#8888aa] mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {collection.repoCount} {collection.repoCount === 1 ? "repository" : "repositories"}
             </p>
           </div>
@@ -76,7 +76,7 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
           <RepoGrid repos={repos} onViewerOpen={handleViewerOpen} />
         ) : (
           <div className="text-center py-12">
-            <p className="text-[#8888aa]">No repositories in this collection yet.</p>
+            <p className="text-muted-foreground">No repositories in this collection yet.</p>
           </div>
         )}
       </div>

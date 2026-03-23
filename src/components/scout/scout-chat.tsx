@@ -283,14 +283,14 @@ export function ScoutChat() {
       <div
         className={`${
           sidebarOpen ? "w-72" : "w-0"
-        } transition-all duration-300 overflow-hidden border-r border-[#ff2d95]/20 bg-[#12121f] flex flex-col shrink-0`}
+        } transition-all duration-300 overflow-hidden border-r border-destructive/20 bg-secondary flex flex-col shrink-0`}
       >
-        <div className="p-3 border-b border-[#ff2d95]/20">
+        <div className="p-3 border-b border-destructive/20">
           <button
             onClick={createSession}
-            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg bg-[#ff2d95]/10 hover:bg-[#ff2d95]/20 border border-[#ff2d95]/30 text-[#ff2d95] text-sm font-medium transition-all"
+            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg bg-destructive//10 hover:bg-destructive//20 border border-destructive/30 text-destructive text-sm font-medium transition-all"
             style={{
-              boxShadow: "0 0 15px rgba(255, 45, 149, 0.1)",
+              boxShadow: "0 0 15px oklch(from var(--destructive) l c h / 0.1)",
             }}
           >
             <Plus className="w-4 h-4" />
@@ -300,7 +300,7 @@ export function ScoutChat() {
 
         <div className="flex-1 overflow-y-auto py-2">
           {sessions.length === 0 ? (
-            <div className="px-4 py-8 text-center text-[#8888aa] text-xs">
+            <div className="px-4 py-8 text-center text-muted-foreground text-xs">
               No chat history yet.
               <br />
               Start a new conversation!
@@ -311,8 +311,8 @@ export function ScoutChat() {
                 key={s.id}
                 className={`group flex items-center gap-2 mx-2 mb-1 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-200 ${
                   activeSessionId === s.id
-                    ? "bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff]"
-                    : "border border-transparent text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/5 hover:border-[#e0e0ff]/10"
+                    ? "bg-primary//10 border border-primary/30 text-primary"
+                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground//5 hover:border-foreground//10"
                 }`}
                 onClick={() => loadSession(s.id)}
               >
@@ -323,7 +323,7 @@ export function ScoutChat() {
                     e.stopPropagation();
                     deleteSession(s.id);
                   }}
-                  className="opacity-0 group-hover:opacity-100 p-1 hover:text-[#ff2d95] transition-all"
+                  className="opacity-0 group-hover:opacity-100 p-1 hover:text-destructive transition-all"
                   title="Delete chat"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -337,10 +337,10 @@ export function ScoutChat() {
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-w-0 relative">
         {/* Chat Header */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#ff2d95]/20 bg-[#12121f]/80 backdrop-blur-sm shrink-0">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-destructive/20 bg-secondary/80 backdrop-blur-sm shrink-0">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/10 rounded-md transition-colors"
+            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-foreground//10 rounded-md transition-colors"
             title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
           >
             {sidebarOpen ? (
@@ -351,17 +351,17 @@ export function ScoutChat() {
           </button>
           <div className="flex items-center gap-2">
             <Bot
-              className="w-6 h-6 text-[#00f0ff]"
+              className="w-6 h-6 text-primary"
               style={{ filter: "drop-shadow(0 0 8px rgba(0,240,255,0.5))" }}
             />
             <h1
-              className="text-lg font-bold text-[#00f0ff] tracking-wide"
-              style={{ textShadow: "0 0 12px rgba(0, 240, 255, 0.4)" }}
+              className="text-lg font-bold text-primary tracking-wide"
+              style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
             >
               AI Repo Scout
             </h1>
           </div>
-          <span className="text-xs text-[#8888aa] ml-2">
+          <span className="text-xs text-muted-foreground ml-2">
             Describe what you want to build
           </span>
         </div>
@@ -375,7 +375,7 @@ export function ScoutChat() {
             }} />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader2 className="w-8 h-8 text-[#00f0ff] animate-spin" />
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
             </div>
           ) : (
             <div className="max-w-4xl mx-auto flex flex-col gap-6">
@@ -409,26 +409,26 @@ export function ScoutChat() {
               {isSending && (
                 <div className="flex items-start gap-3 ml-1">
                   <div
-                    className="w-8 h-8 rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 flex items-center justify-center shrink-0"
+                    className="w-8 h-8 rounded-lg bg-primary//10 border border-primary/30 flex items-center justify-center shrink-0"
                   >
-                    <Bot className="w-4 h-4 text-[#00f0ff]" />
+                    <Bot className="w-4 h-4 text-primary" />
                   </div>
-                  <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#16162a] border border-[#00f0ff]/20">
+                  <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-card border border-primary/20">
                     <div className="flex gap-1.5">
                       <span
-                        className="w-2 h-2 rounded-full bg-[#00f0ff] animate-bounce"
+                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
                         style={{ animationDelay: "0ms" }}
                       />
                       <span
-                        className="w-2 h-2 rounded-full bg-[#00f0ff] animate-bounce"
+                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
                         style={{ animationDelay: "150ms" }}
                       />
                       <span
-                        className="w-2 h-2 rounded-full bg-[#00f0ff] animate-bounce"
+                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
                         style={{ animationDelay: "300ms" }}
                       />
                     </div>
-                    <span className="text-sm text-[#8888aa] ml-2">
+                    <span className="text-sm text-muted-foreground ml-2">
                       Searching GitHub and analyzing repos...
                     </span>
                   </div>
@@ -455,7 +455,7 @@ export function ScoutChat() {
         )}
 
         {/* Input Area */}
-        <div className="px-4 pb-4 pt-2 border-t border-[#ff2d95]/10 bg-[#0a0a14] shrink-0">
+        <div className="px-4 pb-4 pt-2 border-t border-destructive/10 bg-background shrink-0">
           <div className="max-w-4xl mx-auto flex gap-3">
             <div className="flex-1 relative">
               <textarea
@@ -465,7 +465,7 @@ export function ScoutChat() {
                 onKeyDown={handleKeyDown}
                 placeholder="Describe what you want to build... (e.g., 'I want to build a real-time dashboard using React and WebSockets')"
                 rows={1}
-                className="w-full resize-none rounded-xl bg-[#16162a] border border-[#b44dff]/30 text-[#e0e0ff] placeholder-[#8888aa]/60 px-4 py-3 pr-12 text-sm focus:outline-none focus:border-[#00f0ff]/60 focus:shadow-[0_0_15px_rgba(0,240,255,0.15)] transition-all"
+                className="w-full resize-none rounded-xl bg-card border border-ring/30 text-foreground placeholder-muted-foreground/60 px-4 py-3 pr-12 text-sm focus:outline-none focus:border-primary/60 focus:shadow-[var(--glow-muted)] transition-all"
                 style={{
                   minHeight: "44px",
                   maxHeight: "120px",
@@ -481,7 +481,7 @@ export function ScoutChat() {
             <button
               onClick={sendMessage}
               disabled={!inputValue.trim() || isSending}
-              className="px-4 py-3 rounded-xl bg-[#00f0ff]/10 hover:bg-[#00f0ff]/20 border border-[#00f0ff]/30 text-[#00f0ff] disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
+              className="px-4 py-3 rounded-xl bg-primary//10 hover:bg-primary//20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
               style={{
                 boxShadow: inputValue.trim()
                   ? "0 0 15px rgba(0,240,255,0.15)"
@@ -594,16 +594,16 @@ function ScoutSuggestionWrapper({
   }
 
   return (
-    <div className="rounded-xl overflow-hidden border border-[#00f0ff]/30 hover:border-[#00f0ff]/60 hover:shadow-[0_0_15px_rgba(0,240,255,0.15),0_0_30px_rgba(0,240,255,0.05)] transition-[border-color,box-shadow] duration-300">
+    <div className="rounded-xl overflow-hidden border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
       {/* Why This Repo header */}
-      <div className="bg-[#39ff14]/5 px-4 py-3 rounded-t-xl flex gap-3">
+      <div className="bg-chart-5//5 px-4 py-3 rounded-t-xl flex gap-3">
         <Sparkles
-          className="w-4 h-4 text-[#39ff14] shrink-0 mt-0.5"
+          className="w-4 h-4 text-chart-5 shrink-0 mt-0.5"
           style={{ filter: "drop-shadow(0 0 6px rgba(57,255,20,0.6))" }}
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-bold text-[#39ff14] uppercase tracking-wider">
+            <span className="text-[10px] font-bold text-chart-5 uppercase tracking-wider">
               Why This Repo
             </span>
             <span
@@ -617,22 +617,22 @@ function ScoutSuggestionWrapper({
               {relevanceScore}/10
             </span>
             {isInCollection ? (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-ring//10 text-ring border border-ring/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
                 In Your Collection
               </span>
             ) : (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary//10 text-primary border border-primary/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
                 Discover on GitHub
               </span>
             )}
           </div>
-          <p className="text-[#e0e0ff] text-xs leading-relaxed">{why}</p>
+          <p className="text-foreground text-xs leading-relaxed">{why}</p>
           {relevantFeatures.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-2">
               {relevantFeatures.map((feature, i) => (
                 <span
                   key={i}
-                  className="text-[10px] px-2 py-0.5 rounded-full bg-[#39ff14]/10 text-[#39ff14]/80 border border-[#39ff14]/15"
+                  className="text-[10px] px-2 py-0.5 rounded-full bg-chart-5//10 text-chart-5/80 border border-chart-5/15"
                 >
                   {feature}
                 </span>
@@ -646,11 +646,11 @@ function ScoutSuggestionWrapper({
       <RepoCard repo={cardData} onViewerOpen={onViewerOpen} className="block group relative overflow-hidden cursor-pointer" />
 
       {/* Action Buttons */}
-      <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-[#00f0ff]/10 rounded-b-xl bg-[#16162a] flex items-center gap-2">
+      <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-primary/10 rounded-b-xl bg-card flex items-center gap-2">
         {/* Star Button */}
         <button
           onClick={(e) => { e.stopPropagation(); handleStar(); }}
-          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${starred ? "bg-[#f0c000]/20 text-[#f0c000] border-[#f0c000]/40 shadow-[0_0_8px_rgba(240,192,0,0.3)]" : "bg-[#f0c000]/10 text-[#f0c000] border-[#f0c000]/20 hover:bg-[#f0c000]/20"}`}
+          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${starred ? "bg-chart-4//20 text-chart-4 border-chart-4//40 shadow-[0_0_8px_rgba(240,192,0,0.3)]" : "bg-chart-4//10 text-chart-4 border-chart-4//20 hover:bg-chart-4//20"}`}
         >
           <Star className="w-3.5 h-3.5" fill={starred ? "currentColor" : "none"} />
           {starred ? "Starred" : "Star"}
@@ -660,7 +660,7 @@ function ScoutSuggestionWrapper({
         <a
           href={`/compare?add=${encodeURIComponent(repo.fullName)}`}
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#8888aa]/10 text-[#8888aa] border border-[#8888aa]/20 hover:bg-[#8888aa]/20 transition-colors"
+          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-muted-foreground//10 text-muted-foreground border border-muted-foreground//20 hover:bg-muted-foreground//20 transition-colors"
         >
           <GitFork className="w-3.5 h-3.5" />
           Compare
@@ -676,7 +676,7 @@ function ScoutSuggestionWrapper({
         {/* Save Button (pushed right) */}
         <div className="relative shrink-0 ml-auto">
           {saved ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] text-xs font-medium">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 text-xs font-medium">
               <Check className="w-3.5 h-3.5" />
               Saved
             </div>
@@ -685,7 +685,7 @@ function ScoutSuggestionWrapper({
               <button
                 onClick={(e) => { e.stopPropagation(); saveRepo(); }}
                 disabled={saving}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-l-lg bg-[#b44dff]/10 hover:bg-[#b44dff]/20 border border-[#b44dff]/30 text-[#b44dff] text-xs font-medium transition-all disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-l-lg bg-ring//10 hover:bg-ring//20 border border-ring/30 text-ring text-xs font-medium transition-all disabled:opacity-50"
               >
                 {saving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -700,7 +700,7 @@ function ScoutSuggestionWrapper({
                   setShowCollections(!showCollections);
                   fetchCollections();
                 }}
-                className="px-1.5 py-1.5 rounded-r-lg bg-[#b44dff]/10 hover:bg-[#b44dff]/20 border border-l-0 border-[#b44dff]/30 text-[#b44dff] transition-all"
+                className="px-1.5 py-1.5 rounded-r-lg bg-ring//10 hover:bg-ring//20 border border-l-0 border-ring/30 text-ring transition-all"
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
@@ -709,25 +709,25 @@ function ScoutSuggestionWrapper({
 
           {/* Collection Dropdown */}
           {showCollections && (
-            <div className="absolute right-0 top-full mt-1 w-48 py-1 rounded-lg bg-[#16162a] border border-[#b44dff]/30 shadow-xl z-10">
+            <div className="absolute right-0 top-full mt-1 w-48 py-1 rounded-lg bg-card border border-ring/30 shadow-xl z-10">
               {loadingCollections ? (
-                <div className="px-3 py-2 text-xs text-[#8888aa] text-center">
+                <div className="px-3 py-2 text-xs text-muted-foreground text-center">
                   Loading...
                 </div>
               ) : collections.length === 0 ? (
-                <div className="px-3 py-2 text-xs text-[#8888aa] text-center">
+                <div className="px-3 py-2 text-xs text-muted-foreground text-center">
                   No collections yet
                 </div>
               ) : (
                 <>
-                  <div className="px-3 py-1.5 text-[10px] text-[#8888aa] uppercase tracking-wider font-bold">
+                  <div className="px-3 py-1.5 text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
                     Save to Collection
                   </div>
                   {collections.map((col) => (
                     <button
                       key={col.id}
                       onClick={() => saveRepo(col.id)}
-                      className="w-full text-left px-3 py-1.5 text-xs text-[#e0e0ff] hover:bg-[#b44dff]/10 transition-colors flex items-center gap-2"
+                      className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-ring//10 transition-colors flex items-center gap-2"
                     >
                       <span
                         className="w-2 h-2 rounded-full"
@@ -769,21 +769,21 @@ function WelcomeScreen({ onExampleClick }: { onExampleClick: (text: string) => v
   return (
     <div className="flex flex-col items-center justify-center h-full max-w-2xl mx-auto text-center px-4">
       <div
-        className="w-16 h-16 rounded-2xl bg-[#00f0ff]/10 border border-[#00f0ff]/30 flex items-center justify-center mb-6"
+        className="w-16 h-16 rounded-2xl bg-primary//10 border border-primary/30 flex items-center justify-center mb-6"
         style={{ boxShadow: "0 0 30px rgba(0,240,255,0.15)" }}
       >
         <Search
-          className="w-8 h-8 text-[#00f0ff]"
+          className="w-8 h-8 text-primary"
           style={{ filter: "drop-shadow(0 0 8px rgba(0,240,255,0.6))" }}
         />
       </div>
       <h2
-        className="text-2xl font-bold text-[#e0e0ff] mb-3"
+        className="text-2xl font-bold text-foreground mb-3"
         style={{ textShadow: "0 0 20px rgba(0,240,255,0.2)" }}
       >
         AI Repo Scout
       </h2>
-      <p className="text-[#8888aa] text-sm mb-8 max-w-md leading-relaxed">
+      <p className="text-muted-foreground text-sm mb-8 max-w-md leading-relaxed">
         Describe what you want to build and I will search GitHub for repositories
         that provide background, examples, or starter code. I will explain
         exactly why each repo is relevant to your project.
@@ -794,10 +794,10 @@ function WelcomeScreen({ onExampleClick }: { onExampleClick: (text: string) => v
           <button
             key={i}
             onClick={() => onExampleClick(ex.text)}
-            className="text-left px-4 py-3 rounded-xl bg-[#16162a] border border-[#b44dff]/20 text-[#e0e0ff] text-sm hover:border-[#00f0ff]/40 hover:bg-[#16162a]/80 hover:shadow-[0_0_15px_rgba(0,240,255,0.08)] transition-all group"
+            className="text-left px-4 py-3 rounded-xl bg-card border border-ring/20 text-foreground text-sm hover:border-primary/40 hover:bg-card/80 hover:shadow-[var(--glow-muted)] transition-all group"
           >
             <span className="mr-2">{ex.icon}</span>
-            <span className="text-[#8888aa] group-hover:text-[#e0e0ff] transition-colors">
+            <span className="text-muted-foreground group-hover:text-foreground transition-colors">
               {ex.text}
             </span>
           </button>

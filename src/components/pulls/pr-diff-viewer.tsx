@@ -81,29 +81,29 @@ function FileDiffSection({
 
   if (!file.patch) {
     return (
-      <div id={`diff-${file.filename}`} className="border border-[#2a2a3a] rounded-xl mb-4 overflow-hidden">
+      <div id={`diff-${file.filename}`} className="border border-border rounded-xl mb-4 overflow-hidden">
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="w-full flex items-center gap-2 px-4 py-3 bg-[#16162a] hover:bg-[#12121f] transition-colors text-left"
+          className="w-full flex items-center gap-2 px-4 py-3 bg-card hover:bg-secondary transition-colors text-left"
         >
           {collapsed ? (
-            <ChevronRight className="w-4 h-4 text-[#8888aa]" />
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-[#8888aa]" />
+            <ChevronDown className="w-4 h-4 text-muted-foreground" />
           )}
-          <FileCode className="w-4 h-4 text-[#00f0ff]" />
-          <span className="text-sm text-[#e0e0ff] font-mono flex-1 truncate">
+          <FileCode className="w-4 h-4 text-primary" />
+          <span className="text-sm text-foreground font-mono flex-1 truncate">
             {file.filename}
           </span>
           {fileComments.length > 0 && (
-            <span className="flex items-center gap-1 text-xs text-[#8888aa]">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <MessageSquare className="w-3 h-3" />
               {fileComments.length}
             </span>
           )}
         </button>
         {!collapsed && (
-          <div className="px-4 py-3 text-sm text-[#8888aa] italic">
+          <div className="px-4 py-3 text-sm text-muted-foreground italic">
             Binary file
           </div>
         )}
@@ -118,7 +118,7 @@ function FileDiffSection({
     parsedFiles = parseDiff(diffText, { nearbySequences: "zip" });
   } catch {
     return (
-      <div id={`diff-${file.filename}`} className="border border-[#2a2a3a] rounded-xl mb-4 p-4 text-sm text-[#8888aa]">
+      <div id={`diff-${file.filename}`} className="border border-border rounded-xl mb-4 p-4 text-sm text-muted-foreground">
         Could not parse diff for {file.filename}
       </div>
     );
@@ -128,24 +128,24 @@ function FileDiffSection({
   if (!parsedFile) return null;
 
   return (
-    <div id={`diff-${file.filename}`} className="border border-[#2a2a3a] rounded-xl mb-4 overflow-hidden">
+    <div id={`diff-${file.filename}`} className="border border-border rounded-xl mb-4 overflow-hidden">
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="w-full flex items-center gap-2 px-4 py-3 bg-[#16162a] hover:bg-[#12121f] transition-colors text-left"
+        className="w-full flex items-center gap-2 px-4 py-3 bg-card hover:bg-secondary transition-colors text-left"
       >
         {collapsed ? (
-          <ChevronRight className="w-4 h-4 text-[#8888aa]" />
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-[#8888aa]" />
+          <ChevronDown className="w-4 h-4 text-muted-foreground" />
         )}
-        <FileCode className="w-4 h-4 text-[#00f0ff]" />
-        <span className="text-sm text-[#e0e0ff] font-mono flex-1 truncate">
+        <FileCode className="w-4 h-4 text-primary" />
+        <span className="text-sm text-foreground font-mono flex-1 truncate">
           {file.filename}
         </span>
-        <span className="text-xs text-[#39ff14]">+{file.additions}</span>
-        <span className="text-xs text-[#ff2d95]">-{file.deletions}</span>
+        <span className="text-xs text-chart-5">+{file.additions}</span>
+        <span className="text-xs text-destructive">-{file.deletions}</span>
         {fileComments.length > 0 && (
-          <span className="flex items-center gap-1 text-xs text-[#8888aa]">
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <MessageSquare className="w-3 h-3" />
             {fileComments.length}
           </span>
@@ -183,14 +183,14 @@ function FileDiffSection({
 
           {/* Existing review comment threads for this file */}
           {threads.length > 0 && (
-            <div className="border-t border-[#2a2a3a] px-4 py-2 space-y-2">
-              <h4 className="text-xs text-[#8888aa] uppercase tracking-wider">
+            <div className="border-t border-border px-4 py-2 space-y-2">
+              <h4 className="text-xs text-muted-foreground uppercase tracking-wider">
                 Review Comments
               </h4>
               {threads.map((thread) => (
                 <div key={thread[0].id}>
                   {thread[0].line !== null && (
-                    <div className="text-xs text-[#8888aa] mb-1 font-mono">
+                    <div className="text-xs text-muted-foreground mb-1 font-mono">
                       Line {thread[0].line}
                     </div>
                   )}
@@ -211,8 +211,8 @@ function FileDiffSection({
 
           {/* New comment form triggered by gutter click */}
           {commentingLine !== null && canComment && (
-            <div className="border-t border-[#00f0ff]/20 px-4 py-2">
-              <div className="text-xs text-[#8888aa] mb-1 font-mono">
+            <div className="border-t border-primary/20 px-4 py-2">
+              <div className="text-xs text-muted-foreground mb-1 font-mono">
                 Comment on line {commentingLine}
               </div>
               <InlineCommentForm
@@ -234,7 +234,7 @@ function FileDiffSection({
           )}
 
           {file.patch && (
-            <div className="px-4 py-2 border-t border-[#2a2a3a]">
+            <div className="px-4 py-2 border-t border-border">
               <AIReviewPanel filename={file.filename} diff={file.patch} />
             </div>
           )}
@@ -249,7 +249,7 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
 
   if (files.length === 0) {
     return (
-      <div className="text-center py-8 text-sm text-[#8888aa]">
+      <div className="text-center py-8 text-sm text-muted-foreground">
         No file changes
       </div>
     );
@@ -263,8 +263,8 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
           onClick={() => setViewType("unified")}
           className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
             viewType === "unified"
-              ? "bg-[#00f0ff]/15 border border-[#00f0ff]/30 text-[#00f0ff]"
-              : "bg-[#16162a] border border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff]"
+              ? "bg-primary//15 border border-primary/30 text-primary"
+              : "bg-card border border-border text-muted-foreground hover:text-foreground"
           }`}
         >
           Unified
@@ -273,8 +273,8 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
           onClick={() => setViewType("split")}
           className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
             viewType === "split"
-              ? "bg-[#00f0ff]/15 border border-[#00f0ff]/30 text-[#00f0ff]"
-              : "bg-[#16162a] border border-[#2a2a3a] text-[#8888aa] hover:text-[#e0e0ff]"
+              ? "bg-primary//15 border border-primary/30 text-primary"
+              : "bg-card border border-border text-muted-foreground hover:text-foreground"
           }`}
         >
           Split
@@ -310,24 +310,24 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
           border-right: 1px solid #2a2a3a;
         }
         .cyberpunk-diff .diff-gutter-insert {
-          background: rgba(57, 255, 20, 0.1);
+          background: oklch(from var(--chart-5) l c h / 0.1);
           color: #39ff14;
         }
         .cyberpunk-diff .diff-gutter-delete {
-          background: rgba(255, 45, 149, 0.1);
+          background: oklch(from var(--destructive) l c h / 0.1);
           color: #ff2d95;
         }
         .cyberpunk-diff .diff-code-insert {
-          background: rgba(57, 255, 20, 0.05);
+          background: oklch(from var(--chart-5) l c h / 0.05);
         }
         .cyberpunk-diff .diff-code-delete {
-          background: rgba(255, 45, 149, 0.05);
+          background: oklch(from var(--destructive) l c h / 0.05);
         }
         .cyberpunk-diff .diff-code-insert .diff-code-edit {
-          background: rgba(57, 255, 20, 0.2);
+          background: oklch(from var(--chart-5) l c h / 0.2);
         }
         .cyberpunk-diff .diff-code-delete .diff-code-edit {
-          background: rgba(255, 45, 149, 0.2);
+          background: oklch(from var(--destructive) l c h / 0.2);
         }
         .cyberpunk-diff table.diff {
           border-collapse: collapse;

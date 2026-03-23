@@ -44,12 +44,12 @@ export default async function ComparePage({
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
         <h1
-          className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-          style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+          className="text-3xl font-bold text-foreground tracking-tight"
+          style={{ textShadow: "var(--glow-muted)" }}
         >
           Repo Comparison
         </h1>
-        <p className="text-[#8888aa] max-w-md">
+        <p className="text-muted-foreground max-w-md">
           Please login with your GitHub account to compare repositories.
         </p>
       </div>
@@ -124,12 +124,12 @@ export default async function ComparePage({
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
         <h1
-          className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-          style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+          className="text-3xl font-bold text-foreground tracking-tight"
+          style={{ textShadow: "var(--glow-muted)" }}
         >
           No Repositories Found
         </h1>
-        <p className="text-[#8888aa] max-w-md">
+        <p className="text-muted-foreground max-w-md">
           Import some repositories first before comparing them.
         </p>
       </div>

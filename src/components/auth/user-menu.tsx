@@ -10,7 +10,7 @@ export function UserMenu() {
 
   if (status === "loading") {
     return (
-      <div className="h-9 w-9 animate-pulse rounded-full border border-[#ff2d95]/30 bg-[#16162a]" />
+      <div className="h-9 w-9 animate-pulse rounded-full border border-destructive/30 bg-card" />
     );
   }
 
@@ -22,7 +22,7 @@ export function UserMenu() {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 rounded-lg border border-[#ff2d95]/30 bg-[#16162a] px-3 py-1.5 transition-all duration-300 hover:border-[#00f0ff]/50 hover:shadow-[0_0_15px_rgba(0,240,255,0.2)]"
+        className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-card px-3 py-1.5 transition-all duration-300 hover:border-primary/50 hover:shadow-[var(--glow-muted)]"
       >
         {session.user.image ? (
           <Image
@@ -30,18 +30,18 @@ export function UserMenu() {
             alt={session.user.name || "User avatar"}
             width={28}
             height={28}
-            className="rounded-full border border-[#00f0ff]/40"
+            className="rounded-full border border-primary/40"
           />
         ) : (
-          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[#00f0ff]/40 bg-[#0a0a14] text-xs font-bold text-[#00f0ff]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-primary/40 bg-background text-xs font-bold text-primary">
             {session.user.name?.charAt(0)?.toUpperCase() || "?"}
           </div>
         )}
-        <span className="max-w-[120px] truncate font-mono text-sm text-[#e0e0ff]">
+        <span className="max-w-[120px] truncate font-mono text-sm text-foreground">
           {session.user.name}
         </span>
         <svg
-          className={`h-4 w-4 text-[#8888aa] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+          className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -57,12 +57,12 @@ export function UserMenu() {
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-[#ff2d95]/30 bg-[#12121f] shadow-[0_0_30px_rgba(0,0,0,0.5)]">
-            <div className="border-b border-[#ff2d95]/10 px-4 py-3">
-              <p className="font-mono text-sm font-semibold text-[#e0e0ff]">
+          <div className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-destructive/30 bg-secondary shadow-[0_0_30px_rgba(0,0,0,0.5)]">
+            <div className="border-b border-destructive/10 px-4 py-3">
+              <p className="font-mono text-sm font-semibold text-foreground">
                 {session.user.name}
               </p>
-              <p className="mt-0.5 truncate font-mono text-xs text-[#8888aa]">
+              <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
                 {session.user.email}
               </p>
             </div>
@@ -72,7 +72,7 @@ export function UserMenu() {
                   setIsOpen(false);
                   signOut({ callbackUrl: "/login" });
                 }}
-                className="flex w-full items-center gap-2 px-4 py-2 font-mono text-sm text-[#ff2d95] transition-colors hover:bg-[#ff2d95]/10"
+                className="flex w-full items-center gap-2 px-4 py-2 font-mono text-sm text-destructive transition-colors hover:bg-destructive//10"
               >
                 <svg
                   className="h-4 w-4"
