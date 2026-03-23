@@ -16,20 +16,22 @@ import {
   arrayMove,
   rectSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Group as PanelGroup, Panel, Separator as PanelResizeHandle } from "react-resizable-panels";
 import { TechStackBar } from "@/components/projects/tech-stack-bar";
 import {
-  ProjectRepoCard,
   type ProjectRepoData,
 } from "@/components/projects/project-repo-card";
 import {
+  ProjectStatusBadge,
   STATUS_CONFIG,
   type RepoStatus,
 } from "@/components/projects/project-status-badge";
+import { ProjectNotesEditor } from "@/components/projects/project-notes-editor";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { SortableRepoCard } from "@/components/projects/sortable-repo-card";
-import { InlineGitHubViewer } from "@/components/projects/inline-github-viewer";
+import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { ExportProjectDialog } from "@/components/projects/export-project-dialog";
+import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
+import { projectRepoToCardData } from "@/lib/card-adapters";
 
 interface ProjectInfo {
   id: string;
@@ -38,13 +40,6 @@ interface ProjectInfo {
   repoCount: number;
   updatedAt: string;
   isArchived: boolean;
-}
-
-interface SelectedRepo {
-  repoId: string;
-  owner: string;
-  name: string;
-  fullName: string;
 }
 
 interface ProjectDetailClientProps {
@@ -150,7 +145,7 @@ function ProjectDetailClientInner({
   const [repos, setRepos] = useState<ProjectRepoData[]>(initialRepos);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? "");
-  const [selectedRepo, setSelectedRepo] = useState<SelectedRepo | null>(null);
+  const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const [showExport, setShowExport] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -304,7 +299,7 @@ function ProjectDetailClientInner({
           pr.repo.id === repoId ? { ...pr, notes } : pr
         )
       );
-      // API call happens in the card component
+      // API call happens in the notes editor component
     },
     []
   );
@@ -318,7 +313,7 @@ function ProjectDetailClientInner({
       setRepos((prev) => prev.filter((pr) => pr.repo.id !== repoId));
 
       // If viewing this repo, close the viewer
-      if (selectedRepo?.repoId === repoId) {
+      if (selectedRepo?.id === repoId) {
         setSelectedRepo(null);
       }
 
@@ -354,13 +349,12 @@ function ProjectDetailClientInner({
     [repos, project.id, showToast, selectedRepo]
   );
 
-  const handleRepoClick = useCallback((pr: ProjectRepoData) => {
-    setSelectedRepo({
-      repoId: pr.repo.id,
-      owner: pr.repo.owner,
-      name: pr.repo.name,
-      fullName: pr.repo.fullName,
-    });
+  const handleRepoClick = useCallback((cardData: RepoCardData) => {
+    setSelectedRepo(cardData);
+  }, []);
+
+  const handleViewerClose = useCallback(() => {
+    setSelectedRepo(null);
   }, []);
 
   // Drag-and-drop reorder handler
@@ -413,29 +407,76 @@ function ProjectDetailClientInner({
         items={sortedRepos.map((r) => r.id)}
         strategy={rectSortingStrategy}
       >
-        <div className={`grid gap-4 ${selectedRepo ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
-          {sortedRepos.map((pr) => (
-            <SortableRepoCard key={pr.id} id={pr.id}>
-              <div
-                onClick={() => handleRepoClick(pr)}
-                className={`cursor-pointer transition-all ${
-                  selectedRepo?.repoId === pr.repo.id
-                    ? "ring-2 ring-[#b44dff] rounded-xl"
-                    : ""
-                }`}
-              >
-                <ProjectRepoCard
-                  projectId={project.id}
-                  projectRepo={pr}
-                  projectCount={projectCounts[pr.repo.id] ?? 0}
-                  onStatusChange={handleStatusChange}
-                  onNotesSave={handleNotesSave}
-                  onRemove={handleRemove}
-                  readOnly={isArchived}
-                />
-              </div>
-            </SortableRepoCard>
-          ))}
+        <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          {sortedRepos.map((pr) => {
+            const cardData = projectRepoToCardData(pr);
+            const status = pr.status as RepoStatus;
+            const projectCount = projectCounts[pr.repo.id] ?? 0;
+
+            return (
+              <SortableRepoCard key={pr.id} id={pr.id}>
+                <div className="flex flex-col gap-0">
+                  {/* Project-specific metadata row above the card */}
+                  <div className="flex items-center gap-2 px-3 py-2 bg-[#12121f] border border-b-0 border-[#00f0ff]/10 rounded-t-xl">
+                    {/* Status badge with dropdown */}
+                    <ProjectStatusDropdown
+                      status={status}
+                      onChange={(s) => handleStatusChange(pr.repo.id, s)}
+                      readOnly={isArchived}
+                    />
+
+                    {/* Multi-project badge */}
+                    {projectCount > 0 && (
+                      <span
+                        className="px-2 py-0.5 rounded-full text-xs bg-[#b44dff]/10 text-[#b44dff] border border-[#b44dff]/20 cursor-help"
+                        title={`This repo is in ${projectCount} other project${projectCount > 1 ? "s" : ""}`}
+                      >
+                        In {projectCount + 1} projects
+                      </span>
+                    )}
+
+                    {/* Remove button */}
+                    {!isArchived && (
+                      <button
+                        onClick={() => handleRemove(pr.repo.id, pr.status)}
+                        className="ml-auto p-1 rounded-md text-[#8888aa]/50 hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-colors"
+                        title="Remove from project"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Unified RepoCard */}
+                  <div className={`${selectedRepo?.id === cardData.id ? "ring-2 ring-[#b44dff] rounded-b-xl" : ""}`}>
+                    <RepoCard repo={cardData} onViewerOpen={handleRepoClick} />
+                  </div>
+
+                  {/* Notes editor below the card */}
+                  {!isArchived && (
+                    <div className="px-3 py-2 bg-[#12121f] border border-t-0 border-[#00f0ff]/10 rounded-b-xl">
+                      <ProjectNotesEditor
+                        notes={pr.notes}
+                        onSave={async (notes) => {
+                          handleNotesSave(pr.repo.id, notes);
+                          await fetch(`/api/projects/${project.id}/repos/${pr.repo.id}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ notes }),
+                          });
+                        }}
+                      />
+                    </div>
+                  )}
+                  {isArchived && pr.notes && (
+                    <div className="px-3 py-2 bg-[#12121f] border border-t-0 border-[#00f0ff]/10 rounded-b-xl">
+                      <p className="text-xs text-[#8888aa] italic whitespace-pre-wrap">{pr.notes}</p>
+                    </div>
+                  )}
+                </div>
+              </SortableRepoCard>
+            );
+          })}
         </div>
       </SortableContext>
     </DndContext>
@@ -652,41 +693,10 @@ function ProjectDetailClientInner({
         )}
       </div>}
 
-      {/* Repo card grid / split view - reduce opacity when archived */}
+      {/* Repo card grid - reduce opacity when archived */}
       <div className={isArchived ? "opacity-80" : ""}>
       {repos.length > 0 ? (
-        selectedRepo ? (
-          <PanelGroup orientation="horizontal" className="min-h-[600px]">
-            <Panel defaultSize="45%" minSize="30%" className="overflow-y-auto pr-1">
-              {repoGrid}
-            </Panel>
-            <PanelResizeHandle className="w-[3px] mx-1 rounded-full bg-[#ff2d95]/10 hover:bg-[#ff2d95]/30 active:bg-[#ff2d95]/50 transition-colors cursor-col-resize" />
-            <Panel defaultSize="55%" minSize="35%" className="overflow-hidden rounded-xl border border-[#b44dff]/20 bg-[#0a0a14]">
-              <div className="flex flex-col h-full">
-                {/* Close button */}
-                <div className="flex items-center justify-end px-3 py-1.5 border-b border-[#b44dff]/10">
-                  <button
-                    onClick={() => setSelectedRepo(null)}
-                    className="p-1.5 rounded-lg text-[#8888aa] hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-colors"
-                    title="Close viewer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="flex-1 overflow-hidden">
-                  <InlineGitHubViewer
-                    repoId={selectedRepo.repoId}
-                    owner={selectedRepo.owner}
-                    name={selectedRepo.name}
-                    fullName={selectedRepo.fullName}
-                  />
-                </div>
-              </div>
-            </Panel>
-          </PanelGroup>
-        ) : (
-          repoGrid
-        )
+        repoGrid
       ) : (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <Package className="w-12 h-12 text-[#8888aa]/40 mb-4" />
@@ -709,6 +719,63 @@ function ProjectDetailClientInner({
         </div>
       )}
       </div>
+
+      {/* Slide-in GitHubViewerPane */}
+      {selectedRepo && (
+        <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />
+      )}
+    </div>
+  );
+}
+
+/** Small status badge dropdown used in the project card metadata row */
+function ProjectStatusDropdown({
+  status,
+  onChange,
+  readOnly,
+}: {
+  status: RepoStatus;
+  onChange: (s: RepoStatus) => void;
+  readOnly?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => !readOnly && setOpen(!open)} className={readOnly ? "cursor-default" : ""}>
+        <ProjectStatusBadge status={status} />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full mt-1 bg-[#16162a] border border-[#2a2a3e] rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.5)] py-1 min-w-[140px] z-50">
+          {(Object.keys(STATUS_CONFIG) as RepoStatus[]).map((s) => (
+            <button
+              key={s}
+              onClick={() => {
+                onChange(s);
+                setOpen(false);
+              }}
+              className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs hover:bg-[#e0e0ff]/10 transition-colors ${
+                s === status ? "text-[#e0e0ff]" : "text-[#8888aa]"
+              }`}
+            >
+              <span>{STATUS_CONFIG[s].emoji}</span>
+              {STATUS_CONFIG[s].label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
