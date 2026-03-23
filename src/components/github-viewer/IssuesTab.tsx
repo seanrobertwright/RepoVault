@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 
 interface GitHubIssue {
@@ -190,11 +191,9 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
           {/* Issue list */}
           <div>
             {issues.map((issue) => (
-              <a
+              <Link
                 key={issue.number}
-                href={issue.html_url}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/${owner}/${name}/issues/${issue.number}`}
                 className="flex items-center gap-2 px-4 py-3 border-b border-[#ff2d95]/8 hover:bg-[#00f0ff]/5 cursor-pointer transition-colors"
               >
                 {/* State dot */}
@@ -228,7 +227,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
                     {timeAgo(issue.created_at)}
                   </span>
                 </span>
-              </a>
+              </Link>
             ))}
           </div>
 
