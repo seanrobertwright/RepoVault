@@ -25,7 +25,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`
 
 **Milestone Goal:** Unify the repo viewing experience across all pages, add an in-app syntax-highlighted file viewer, fix pre-existing build errors, and standardize card styling.
 
-- [ ] **Phase 7: Infrastructure Fixes** - Resolve build errors, harden Shiki singleton, propagate defaultBranch, apply synthwave-84 theme
+- [x] **Phase 7: Infrastructure Fixes** - Resolve build errors, harden Shiki singleton, propagate defaultBranch, apply synthwave-84 theme
 - [ ] **Phase 8: In-Pane File Viewer** - Replace window.open() with in-pane syntax-highlighted file content display
 - [ ] **Phase 9: Viewer Consistency and Card Styling** - Ensure slide-in pane everywhere, remove dead code, unify card tokens
 
@@ -43,8 +43,8 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`
 **Plans**: 2 plans
 
 Plans:
-- [ ] 07-01-PLAN.md — Shiki globalThis singleton + synthwave-84 theme + build verification
-- [ ] 07-02-PLAN.md — defaultBranch propagation to FileTreeBrowser
+- [x] 07-01-PLAN.md — Shiki globalThis singleton + synthwave-84 theme + build verification
+- [x] 07-02-PLAN.md — defaultBranch propagation to FileTreeBrowser
 
 ### Phase 8: In-Pane File Viewer
 **Goal**: Clicking a file in the code browser displays syntax-highlighted content inside the pane instead of opening GitHub
@@ -89,6 +89,6 @@ Plans:
 | 4. Polish and Viewer Completion | v1.0 | 3/3 | Complete | 2026-03-16 |
 | 5. Update Trending Repos and AI Scout | v1.0 | 4/4 | Complete | 2026-03-16 |
 | 6. Repo Shopping Cart | v1.0 | 6/6 | Complete | 2026-03-17 |
-| 7. Infrastructure Fixes | v1.1 | 0/2 | Not started | - |
+| 7. Infrastructure Fixes | v1.1 | 2/2 | Complete | 2026-03-22 |
 | 8. In-Pane File Viewer | v1.1 | 0/TBD | Not started | - |
 | 9. Viewer Consistency and Card Styling | v1.1 | 0/TBD | Not started | - |
