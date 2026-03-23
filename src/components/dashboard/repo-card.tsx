@@ -9,6 +9,7 @@ import { languageColors } from "@/lib/language-colors";
 const sourceConfig = {
   star: { icon: Star, label: "Starred", color: "var(--destructive)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
   fork: { icon: GitFork, label: "Forked", color: "var(--ring)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  own: { icon: Star, label: "Owned", color: "var(--chart-5)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
   manual: { icon: Tag, label: "Manual", color: "var(--primary)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
   both: { icon: Star, label: "Starred & Forked", color: "var(--destructive)", secondaryIcon: GitFork, secondaryColor: "var(--ring)" },
   trending: { icon: Star, label: "Trending", color: "var(--chart-1)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },

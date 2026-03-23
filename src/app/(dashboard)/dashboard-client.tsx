@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { User } from "lucide-react";
 import { StatsBar } from "@/components/dashboard/stats-bar";
 import { RepoCard } from "@/components/dashboard/repo-card";
 import { SearchBar } from "@/components/dashboard/search-bar";
@@ -13,6 +14,7 @@ import type { RepoCardData } from "@/components/dashboard/repo-card";
 
 function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
   const chips: FilterChip[] = [];
+  if (params.get("owned") === "1") chips.push({ id: "source-own", label: "own", type: "source" });
   if (params.get("starred") === "1") chips.push({ id: "source-star", label: "star", type: "source" });
   if (params.get("forked") === "1") chips.push({ id: "source-fork", label: "fork", type: "source" });
   const lang = params.get("language");
@@ -28,6 +30,7 @@ function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
 
 function serializeFiltersToURL(filters: FilterChip[], search: string, pathname: string): string {
   const params = new URLSearchParams();
+  if (filters.some(f => f.type === "source" && f.label === "own")) params.set("owned", "1");
   if (filters.some(f => f.type === "source" && f.label === "star")) params.set("starred", "1");
   if (filters.some(f => f.type === "source" && f.label === "fork")) params.set("forked", "1");
   const lang = filters.find(f => f.type === "language");
@@ -136,11 +139,13 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     const tagFilters = filters.filter((f) => f.type === "tag");
 
     // Apply source filters as OR (union): repo matches ANY active source
-    // Repos with source "both" match either starred or forked filters
+    // Repos with source "both" match starred or forked filters (but not "own")
     if (sourceFilters.length > 0) {
       result = result.filter((r) =>
         sourceFilters.some(
-          (f) => r.source.toLowerCase() === f.label.toLowerCase() || r.source === "both"
+          (f) =>
+            r.source.toLowerCase() === f.label.toLowerCase() ||
+            (r.source === "both" && (f.label === "star" || f.label === "fork"))
         )
       );
     }
@@ -193,11 +198,23 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   }, [dedupedRepos]);
 
   // Derive active filter state from filters array
+  const isMyReposActive = useMemo(() => filters.some(f => f.type === "source" && f.label === "own"), [filters]);
+
   const activeFilters = useMemo(() => ({
     starred: filters.some(f => f.type === "source" && f.label === "star"),
     forked: filters.some(f => f.type === "source" && f.label === "fork"),
     language: filters.find(f => f.type === "language")?.label || null,
   }), [filters]);
+
+  const handleToggleOwned = useCallback(() => {
+    setFilters(prev => {
+      const existing = prev.find(f => f.type === "source" && f.label === "own");
+      if (existing) {
+        return prev.filter(f => f.id !== existing.id);
+      }
+      return [...prev, { id: "source-own", label: "own", type: "source" as const }];
+    });
+  }, []);
 
   const handleToggleStarred = useCallback(() => {
     setFilters(prev => {
@@ -290,7 +307,22 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
       {/* Search + Filters */}
       <div className="flex flex-col gap-3">
-        <SearchBar value={search} onChange={setSearch} />
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleToggleOwned}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 shrink-0 ${
+              isMyReposActive
+                ? "border-primary bg-primary/15 text-primary shadow-[var(--glow-muted)]"
+                : "border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary"
+            }`}
+          >
+            <User className="w-3.5 h-3.5" />
+            My Repos
+          </button>
+          <div className="flex-1">
+            <SearchBar value={search} onChange={setSearch} />
+          </div>
+        </div>
         <FilterChips
           filters={filters}
           onRemove={handleRemoveFilter}
@@ -301,8 +333,16 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       {/* Repo Grid or Empty State */}
       {filteredRepos.length === 0 && (filters.length > 0 || search) ? (
         <div className="text-center py-12">
-          <p className="text-lg font-bold text-foreground">No repos match these filters</p>
-          <p className="text-sm text-muted-foreground mt-2">Try removing a filter to see more results.</p>
+          <p className="text-lg font-bold text-foreground">
+            {isMyReposActive && filters.length === 1 && !search
+              ? "You don't own any repos yet."
+              : "No repos match these filters"}
+          </p>
+          <p className="text-sm text-muted-foreground mt-2">
+            {isMyReposActive && filters.length === 1 && !search
+              ? "Import your owned repositories to see them here."
+              : "Try removing a filter to see more results."}
+          </p>
         </div>
       ) : (
         <div className="relative">
