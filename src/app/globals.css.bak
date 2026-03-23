@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+:root {
+  /* Cyberpunk/Synthwave Neon Theme */
+  --background: #0a0a14;
+  --background-secondary: #12121f;
+  --background-card: #16162a;
+  --foreground: #e0e0ff;
+  --foreground-muted: #8888aa;
+
+  /* Neon accent colors */
+  --neon-pink: #ff2d95;
+  --neon-cyan: #00f0ff;
+  --neon-purple: #b44dff;
+  --neon-green: #39ff14;
+  --neon-orange: #ff6e27;
+  --neon-yellow: #f0ff00;
+
+  /* Glow variants */
+  --glow-pink: 0 0 20px rgba(255, 45, 149, 0.4);
+  --glow-cyan: 0 0 20px rgba(0, 240, 255, 0.4);
+  --glow-purple: 0 0 20px rgba(180, 77, 255, 0.4);
+
+  /* Borders */
+  --border-color: rgba(255, 45, 149, 0.2);
+  --border-hover: rgba(0, 240, 255, 0.5);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-background-card: var(--background-card);
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-neon-pink: var(--neon-pink);
+  --color-neon-cyan: var(--neon-cyan);
+  --color-neon-purple: var(--neon-purple);
+  --color-neon-green: var(--neon-green);
+  --color-neon-orange: var(--neon-orange);
+  --color-neon-yellow: var(--neon-yellow);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Neon glow utilities */
+.glow-pink { box-shadow: var(--glow-pink); }
+.glow-cyan { box-shadow: var(--glow-cyan); }
+.glow-purple { box-shadow: var(--glow-purple); }
+
+.text-glow-pink { text-shadow: 0 0 10px rgba(255, 45, 149, 0.6); }
+.text-glow-cyan { text-shadow: 0 0 10px rgba(0, 240, 255, 0.6); }
+.text-glow-purple { text-shadow: 0 0 10px rgba(180, 77, 255, 0.6); }
+
+/* Neon border hover effect */
+.neon-border {
+  border: 1px solid var(--border-color);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.neon-border:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--glow-cyan);
+}
+
+/* Neon card styling for unified repo cards */
+.neon-card {
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  border-radius: 0.75rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.neon-card:hover {
+  border-color: rgba(0, 240, 255, 0.5);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.15), 0 0 30px rgba(0, 240, 255, 0.05);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 45, 149, 0.3);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 45, 149, 0.5);
+}
+
+/* README markdown rendering styles */
+.readme-content {
+  color: #e0e0ff;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+.readme-h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #e0e0ff;
+  margin: 1.5rem 0 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255, 45, 149, 0.15);
+  text-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+}
+.readme-h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #e0e0ff;
+  margin: 1.25rem 0 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgba(255, 45, 149, 0.1);
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
+}
+.readme-h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #e0e0ff;
+  margin: 1rem 0 0.4rem;
+}
+.readme-h4, .readme-h5, .readme-h6 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #e0e0ff;
+  margin: 0.75rem 0 0.3rem;
+}
+.readme-p {
+  margin: 0.5rem 0;
+}
+.readme-link {
+  color: #00f0ff;
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 240, 255, 0.3);
+  transition: text-decoration-color 0.2s;
+}
+.readme-link:hover {
+  text-decoration-color: #00f0ff;
+  text-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+}
+.readme-code-block {
+  background: #0a0a14;
+  border: 1px solid rgba(255, 45, 149, 0.1);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: #e0e0ff;
+}
+.readme-inline-code {
+  background: rgba(180, 77, 255, 0.1);
+  border: 1px solid rgba(180, 77, 255, 0.2);
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.35rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.85em;
+  color: #b44dff;
+}
+.readme-image {
+  max-width: 100%;
+  border-radius: 0.5rem;
+  margin: 0.75rem 0;
+  border: 1px solid rgba(255, 45, 149, 0.1);
+}
+.readme-blockquote {
+  border-left: 3px solid #b44dff;
+  padding-left: 1rem;
+  margin: 0.75rem 0;
+  color: #8888aa;
+  font-style: italic;
+}
+.readme-ul {
+  list-style: none;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+.readme-li {
+  position: relative;
+  padding-left: 0.75rem;
+  margin: 0.25rem 0;
+}
+.readme-li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #00f0ff;
+}
+.readme-oli::before {
+  background: #ff2d95;
+}
+.readme-hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, rgba(255, 45, 149, 0.3), rgba(0, 240, 255, 0.3), rgba(180, 77, 255, 0.3));
+  margin: 1.5rem 0;
+}

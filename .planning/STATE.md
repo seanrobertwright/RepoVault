@@ -70,6 +70,10 @@ Recent decisions affecting current work:
 
 None yet.
 
+### Roadmap Evolution
+
+- Phase 10 added: TheGridCN UI Refactor and Theming
+
 ### Blockers/Concerns
 
 - [Research]: InlineGitHubViewer is a separate 6-tab implementation from GitHubViewerPane (7 tabs) -- both must be updated in sync for Phase 8
