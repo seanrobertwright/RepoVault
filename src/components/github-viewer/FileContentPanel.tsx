@@ -5,7 +5,7 @@ import { useFileContent } from "@/hooks/use-file-content";
 import { CodeView } from "@/components/viewer/code-view";
 import { getFileIcon, formatFileSize } from "@/lib/file-utils";
 import { getLanguageFromPath } from "@/lib/shiki";
-import { ArrowLeft, Copy, Check, ExternalLink, FileQuestion } from "lucide-react";
+import { ArrowLeft, Copy, Check, ExternalLink, Download, FileQuestion } from "lucide-react";
 
 interface FileContentPanelProps {
   owner: string;
@@ -205,12 +205,12 @@ export function FileContentPanel({
         <span className="text-sm text-[#8888aa]">{formatFileSize(data.size)}</span>
         <p className="text-sm text-[#8888aa]">Binary file &mdash; cannot be displayed as text.</p>
         <a
-          href={data.htmlUrl ?? githubUrl}
+          href={data.downloadUrl ?? data.htmlUrl ?? githubUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-sm text-[#00f0ff] hover:underline"
         >
-          View on GitHub <ExternalLink className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5" /> Download file
         </a>
       </div>
     );
