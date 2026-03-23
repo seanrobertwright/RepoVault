@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 10 (TheGridCN UI Refactor and Theming)
-Plan: 2 of 6 in current phase
-Status: Plan 10-02 complete
-Last activity: 2026-03-23 -- Plan 10-02 sidebar migration verified (already complete)
+Plan: 4 of 6 in current phase
+Status: Plan 10-04 complete
+Last activity: 2026-03-23 -- Plan 10-04 color token migration complete
 
-Progress: [██--------] 2/6 plans (Phase 10)
+Progress: [██████----] 4/6 plans (Phase 10)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
-- Average duration: 5.2min
-- Total execution time: 0.83 hours
+- Total plans completed: 10
+- Average duration: 5.5min
+- Total execution time: 0.97 hours
 
 **By Phase:**
 
@@ -30,10 +30,10 @@ Progress: [██--------] 2/6 plans (Phase 10)
 | 07-infrastructure-fixes | 2 | 7min | 3.5min |
 | 08-in-pane-file-viewer | 3 | 15min | 5.0min |
 | 09-viewer-consistency-and-card-styling | 2 | 11min | 5.5min |
-| 10-thegridcn-ui-refactor-and-theming | 2 | 17min | 8.5min |
+| 10-thegridcn-ui-refactor-and-theming | 4 | 25min | 6.3min |
 
 **Recent Trend:**
-- Last 5 plans: 08-03 (10min), 09-01 (8min), 09-02 (3min), 10-01 (15min), 10-02 (2min)
+- Last 5 plans: 09-01 (8min), 09-02 (3min), 10-01 (15min), 10-02 (2min), 10-04 (8min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -72,6 +72,10 @@ Recent decisions affecting current work:
 - [10-01]: Kept Geist fonts (overriding TheGridCN's Orbitron/Rajdhani)
 - [10-01]: neon-card uses relative color syntax from --primary variable for theme-aware glow
 - [10-02]: No code changes needed -- sidebar already built with TheGridCN primitives in initial commit
+- [10-04]: Code editor Monaco theme preserved as syntax highlighting (not UI chrome)
+- [10-04]: Tag/collection color presets kept as hex -- stored in DB with dynamic opacity suffixes
+- [10-04]: Data colors (DB-stored) remain hex; UI chrome colors use CSS variable tokens
+- [10-04]: label-badge contrast text uses var(--background)/var(--foreground) for theme adaptability
 
 ### Pending Todos
 
@@ -89,5 +93,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: Completed 10-02-PLAN.md
+Stopped at: Completed 10-04-PLAN.md
 Resume file: None
