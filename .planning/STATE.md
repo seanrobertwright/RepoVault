@@ -72,6 +72,9 @@ Recent decisions affecting current work:
 - [10-01]: Kept Geist fonts (overriding TheGridCN's Orbitron/Rajdhani)
 - [10-01]: neon-card uses relative color syntax from --primary variable for theme-aware glow
 - [10-02]: No code changes needed -- sidebar already built with TheGridCN primitives in initial commit
+- [10-03]: Sheet always-open pattern for mount/unmount callers (open=true, onOpenChange for dismiss)
+- [10-03]: Collection color presets kept as hex (stored in DB, used in inline styles downstream)
+- [10-03]: SheetTitle sr-only for accessibility without visual header duplication
 - [10-04]: Code editor Monaco theme preserved as syntax highlighting (not UI chrome)
 - [10-04]: Tag/collection color presets kept as hex -- stored in DB with dynamic opacity suffixes
 - [10-04]: Data colors (DB-stored) remain hex; UI chrome colors use CSS variable tokens
@@ -93,5 +96,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: Completed 10-04-PLAN.md
+Stopped at: Completed 10-03-PLAN.md
 Resume file: None
