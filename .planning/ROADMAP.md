@@ -92,3 +92,17 @@ Plans:
 | 7. Infrastructure Fixes | v1.1 | 2/2 | Complete | 2026-03-22 |
 | 8. In-Pane File Viewer | v1.1 | 3/3 | Complete | 2026-03-22 |
 | 9. Viewer Consistency and Card Styling | v1.1 | 2/2 | Complete | 2026-03-23 |
+
+### Phase 10: TheGridCN UI Refactor and Theming
+
+**Goal:** Full-app reskin with TheGridCN components, multi-color theme switching, sidebar upgrade, Sheet-based viewer pane, dialog replacements, theme-aware card glow, My Repos filter, and systematic color token migration
+**Depends on:** Phase 9
+**Plans:** 6 plans
+
+Plans:
+- [ ] 10-01-PLAN.md — Bootstrap shadcn/ui + TheGridCN + ThemeProvider + theme switcher
+- [ ] 10-02-PLAN.md — Sidebar upgrade to TheGridCN Sidebar component
+- [ ] 10-03-PLAN.md — Viewer pane Sheet + Dialog/AlertDialog replacements
+- [ ] 10-04-PLAN.md — Hardcoded color token migration across all components
+- [ ] 10-05-PLAN.md — Theme-aware card glow + My Repos filter chip
+- [ ] 10-06-PLAN.md — Settings theme switcher + remaining migration + visual verification
