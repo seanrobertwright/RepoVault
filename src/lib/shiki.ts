@@ -1,11 +1,16 @@
 import { createHighlighter, type Highlighter } from "shiki";
 
-let highlighterPromise: Promise<Highlighter> | null = null;
+const globalForShiki = globalThis as unknown as {
+  shikiHighlighter: Promise<Highlighter> | undefined;
+};
+
+export const SHIKI_THEME = "synthwave-84";
+export const SHIKI_COLOR_REPLACEMENTS = { "#262335": "#16162a" };
 
 export function getHighlighter(): Promise<Highlighter> {
-  if (!highlighterPromise) {
-    highlighterPromise = createHighlighter({
-      themes: ["github-dark"],
+  if (!globalForShiki.shikiHighlighter) {
+    globalForShiki.shikiHighlighter = createHighlighter({
+      themes: [SHIKI_THEME],
       langs: [
         "typescript", "javascript", "tsx", "jsx", "json", "html", "css",
         "python", "rust", "go", "java", "c", "cpp", "csharp", "ruby",
@@ -15,7 +20,7 @@ export function getHighlighter(): Promise<Highlighter> {
       ],
     });
   }
-  return highlighterPromise;
+  return globalForShiki.shikiHighlighter;
 }
 
 export function getLanguageFromPath(path: string): string {
@@ -31,4 +36,8 @@ export function getLanguageFromPath(path: string): string {
     xml: "xml", svg: "xml",
   };
   return map[ext] || "plaintext";
+}
+
+if (process.env.NODE_ENV !== "production") {
+  globalForShiki.shikiHighlighter = getHighlighter();
 }
