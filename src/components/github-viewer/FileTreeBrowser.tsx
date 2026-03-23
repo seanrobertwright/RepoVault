@@ -31,9 +31,11 @@ interface FileTreeBrowserProps {
   name: string;
   defaultBranch?: string;
   defaultBranchError?: string;
+  onFileSelect?: (path: string) => void;
+  initialPath?: string;
 }
 
-export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBranchError }: FileTreeBrowserProps) {
+export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBranchError, onFileSelect, initialPath }: FileTreeBrowserProps) {
   const [currentPath, setCurrentPath] = useState("");
   const [items, setItems] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,6 +86,14 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
   useEffect(() => {
     fetchContents(currentPath);
   }, [currentPath, fetchContents]);
+
+  useEffect(() => {
+    if (initialPath !== undefined) {
+      setCurrentPath(initialPath);
+      // Reset expanded dirs since we're navigating to a new directory context
+      setExpandedDirs({});
+    }
+  }, [initialPath]);
 
   const handleNavigate = (path: string) => {
     setCurrentPath(path);
@@ -250,6 +260,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
                 loadingDirs={loadingDirs}
                 onNavigate={handleNavigate}
                 onToggleDir={handleToggleDir}
+                onFileSelect={onFileSelect}
                 owner={owner}
                 repoName={name}
               />
@@ -277,6 +288,7 @@ function FileRow({
   loadingDirs,
   onNavigate,
   onToggleDir,
+  onFileSelect,
   owner,
   repoName,
 }: {
@@ -286,6 +298,7 @@ function FileRow({
   loadingDirs: Set<string>;
   onNavigate: (path: string) => void;
   onToggleDir: (path: string) => void;
+  onFileSelect?: (path: string) => void;
   owner: string;
   repoName: string;
 }) {
@@ -300,8 +313,10 @@ function FileRow({
   const handleClick = () => {
     if (isDir) {
       onToggleDir(item.path);
+    } else if (onFileSelect) {
+      onFileSelect(item.path);
     } else {
-      // Open file on GitHub
+      // Fallback: open file on GitHub when no onFileSelect provided
       window.open(
         `https://github.com/${owner}/${repoName}/blob/HEAD/${item.path}`,
         "_blank"
@@ -356,6 +371,7 @@ function FileRow({
               loadingDirs={loadingDirs}
               onNavigate={onNavigate}
               onToggleDir={onToggleDir}
+              onFileSelect={onFileSelect}
               owner={owner}
               repoName={repoName}
             />
