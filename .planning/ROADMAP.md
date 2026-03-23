@@ -26,7 +26,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`
 **Milestone Goal:** Unify the repo viewing experience across all pages, add an in-app syntax-highlighted file viewer, fix pre-existing build errors, and standardize card styling.
 
 - [x] **Phase 7: Infrastructure Fixes** - Resolve build errors, harden Shiki singleton, propagate defaultBranch, apply synthwave-84 theme
-- [ ] **Phase 8: In-Pane File Viewer** - Replace window.open() with in-pane syntax-highlighted file content display
+- [x] **Phase 8: In-Pane File Viewer** - Replace window.open() with in-pane syntax-highlighted file content display
 - [ ] **Phase 9: Viewer Consistency and Card Styling** - Ensure slide-in pane everywhere, remove dead code, unify card tokens
 
 ## Phase Details
@@ -59,9 +59,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 08-01-PLAN.md — Enhanced useFileContent hook with Shiki highlighting + shared file utilities
-- [ ] 08-02-PLAN.md — FileContentPanel component (code view, image preview, binary, breadcrumbs, loading/error)
-- [ ] 08-03-PLAN.md — Wire FileContentPanel into GitHubViewerPane and InlineGitHubViewer
+- [x] 08-01-PLAN.md — Enhanced useFileContent hook with Shiki highlighting + shared file utilities
+- [x] 08-02-PLAN.md — FileContentPanel component (code view, image preview, binary, breadcrumbs, loading/error)
+- [x] 08-03-PLAN.md — Wire FileContentPanel into GitHubViewerPane and InlineGitHubViewer
 
 ### Phase 9: Viewer Consistency and Card Styling
 **Goal**: Every repo card on every page opens the slide-in viewer pane, dead viewer code is removed, and card styling uses shared visual tokens
@@ -90,5 +90,5 @@ Plans:
 | 5. Update Trending Repos and AI Scout | v1.0 | 4/4 | Complete | 2026-03-16 |
 | 6. Repo Shopping Cart | v1.0 | 6/6 | Complete | 2026-03-17 |
 | 7. Infrastructure Fixes | v1.1 | 2/2 | Complete | 2026-03-22 |
-| 8. In-Pane File Viewer | v1.1 | 0/3 | Not started | - |
+| 8. In-Pane File Viewer | v1.1 | 3/3 | Complete | 2026-03-22 |
 | 9. Viewer Consistency and Card Styling | v1.1 | 0/TBD | Not started | - |
