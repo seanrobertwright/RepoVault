@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 10 (TheGridCN UI Refactor and Theming)
-Plan: 4 of 6 in current phase
-Status: Plan 10-04 complete
-Last activity: 2026-03-23 -- Plan 10-04 color token migration complete
+Plan: 5 of 6 in current phase
+Status: Plan 10-05 complete
+Last activity: 2026-03-23 -- Plan 10-05 card glow and My Repos filter complete
 
-Progress: [██████----] 4/6 plans (Phase 10)
+Progress: [████████--] 5/6 plans (Phase 10)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
+- Total plans completed: 11
 - Average duration: 5.5min
-- Total execution time: 0.97 hours
+- Total execution time: 1.05 hours
 
 **By Phase:**
 
@@ -30,10 +30,10 @@ Progress: [██████----] 4/6 plans (Phase 10)
 | 07-infrastructure-fixes | 2 | 7min | 3.5min |
 | 08-in-pane-file-viewer | 3 | 15min | 5.0min |
 | 09-viewer-consistency-and-card-styling | 2 | 11min | 5.5min |
-| 10-thegridcn-ui-refactor-and-theming | 4 | 25min | 6.3min |
+| 10-thegridcn-ui-refactor-and-theming | 5 | 30min | 6.0min |
 
 **Recent Trend:**
-- Last 5 plans: 09-01 (8min), 09-02 (3min), 10-01 (15min), 10-02 (2min), 10-04 (8min)
+- Last 5 plans: 09-02 (3min), 10-01 (15min), 10-02 (2min), 10-04 (8min), 10-05 (5min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -79,6 +79,9 @@ Recent decisions affecting current work:
 - [10-04]: Tag/collection color presets kept as hex -- stored in DB with dynamic opacity suffixes
 - [10-04]: Data colors (DB-stored) remain hex; UI chrome colors use CSS variable tokens
 - [10-04]: label-badge contrast text uses var(--background)/var(--foreground) for theme adaptability
+- [10-05]: My Repos chip placed as leftmost element in search row (before search bar) for maximum visibility
+- [10-05]: My Repos uses source=own filter via same FilterChip system as starred/forked
+- [10-05]: Card glow uses --glow-muted at rest, --glow on hover for two-tier visual hierarchy
 
 ### Pending Todos
 
@@ -96,5 +99,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: Completed 10-03-PLAN.md
+Stopped at: Completed 10-05-PLAN.md
 Resume file: None
