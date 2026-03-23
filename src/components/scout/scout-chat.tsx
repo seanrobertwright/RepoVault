@@ -643,7 +643,7 @@ function ScoutSuggestionWrapper({
       </div>
 
       {/* Unified RepoCard */}
-      <RepoCard repo={cardData} onViewerOpen={onViewerOpen} className="block group relative overflow-hidden h-full cursor-pointer" />
+      <RepoCard repo={cardData} onViewerOpen={onViewerOpen} className="block group relative overflow-hidden cursor-pointer" />
 
       {/* Action Buttons */}
       <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-[#00f0ff]/10 rounded-b-xl bg-[#16162a] flex items-center gap-2">

@@ -339,7 +339,7 @@ function TrendingClientInner() {
                       </div>
                     </div>
 
-                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden h-full cursor-pointer" />
+                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden cursor-pointer" />
 
                     {/* Action Buttons + Feedback */}
                     <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-[#00f0ff]/10 rounded-b-xl bg-[#16162a]">
