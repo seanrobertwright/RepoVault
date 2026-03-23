@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 9 of 9 (Viewer Consistency and Card Styling)
-Plan: 1 of 2 in current phase
-Status: Executing
-Last activity: 2026-03-23 -- Plan 09-01 complete
+Plan: 2 of 2 in current phase
+Status: Checkpoint -- awaiting human verification
+Last activity: 2026-03-23 -- Plan 09-02 Task 1 complete, awaiting visual verification
 
-Progress: [███████░░░] 72% (v1.1 milestone)
+Progress: [█████████░] 90% (v1.1 milestone)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6 (v1.1)
-- Average duration: 4.5min
-- Total execution time: 0.50 hours
+- Total plans completed: 7 (v1.1)
+- Average duration: 4.3min
+- Total execution time: 0.55 hours
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [███████░░░] 72% (v1.1 milestone)
 |-------|-------|-------|----------|
 | 07-infrastructure-fixes | 2 | 7min | 3.5min |
 | 08-in-pane-file-viewer | 3 | 15min | 5.0min |
-| 09-viewer-consistency-and-card-styling | 1 | 8min | 8.0min |
+| 09-viewer-consistency-and-card-styling | 2 | 11min | 5.5min |
 
 **Recent Trend:**
-- Last 5 plans: 07-02 (3min), 08-01 (3min), 08-02 (2min), 08-03 (10min), 09-01 (8min)
+- Last 5 plans: 08-01 (3min), 08-02 (2min), 08-03 (10min), 09-01 (8min), 09-02 (3min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -62,6 +62,8 @@ Recent decisions affecting current work:
 - [09-01]: RepoCard uses div+onClick instead of Link wrapper -- onViewerOpen is the sole click handler
 - [09-01]: Page-specific metadata rendered as wrappers outside unified card, not as card props
 - [09-01]: neon-card CSS class uses rgba(0,240,255) cyan for consistent border/glow accent
+- [09-02]: ProjectRepoData type moved to card-adapters.ts (source file deleted)
+- [09-02]: All languageColors imports use shared src/lib/language-colors.ts (no inline duplicates)
 
 ### Pending Todos
 
@@ -75,5 +77,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: Completed 09-01-PLAN.md
+Stopped at: 09-02-PLAN.md Task 2 checkpoint -- awaiting human visual verification
 Resume file: None
