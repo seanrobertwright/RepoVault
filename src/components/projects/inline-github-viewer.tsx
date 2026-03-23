@@ -17,6 +17,7 @@ import { IssuesTab } from "@/components/github-viewer/IssuesTab";
 import { PullRequestsTab } from "@/components/github-viewer/PullRequestsTab";
 import { CommitsTab } from "@/components/github-viewer/CommitsTab";
 import { ManagementTab } from "@/components/github-viewer/ManagementTab";
+import { FileContentPanel } from "@/components/github-viewer/FileContentPanel";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "management";
 
@@ -34,6 +35,8 @@ export function InlineGitHubViewer({
   fullName,
 }: InlineGitHubViewerProps) {
   const [activeTab, setActiveTab] = useState<Tab>("readme");
+  const [selectedFile, setSelectedFile] = useState<{ path: string } | null>(null);
+  const [treeInitialPath, setTreeInitialPath] = useState<string | undefined>(undefined);
   const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
   const [rateLimitReset, setRateLimitReset] = useState(0);
   const [defaultBranch, setDefaultBranch] = useState<string | undefined>();
@@ -50,6 +53,9 @@ export function InlineGitHubViewer({
     rateLimitReset > 0
       ? Math.max(1, Math.ceil((rateLimitReset * 1000 - Date.now()) / 60000))
       : 0;
+
+  // Reset file selection when repo changes
+  useEffect(() => { setSelectedFile(null); setTreeInitialPath(undefined); }, [repoId]);
 
   // Fetch basic github info for default branch / ownership
   useEffect(() => {
@@ -142,7 +148,35 @@ export function InlineGitHubViewer({
         {activeTab === "readme" ? (
           <ReadmeViewer repoId={repoId} owner={owner} name={name} />
         ) : activeTab === "code" ? (
-          <FileTreeBrowser repoId={repoId} owner={owner} name={name} defaultBranch={defaultBranch} defaultBranchError={defaultBranchError} />
+          selectedFile ? (
+            <FileContentPanel
+              owner={owner}
+              name={name}
+              branch={defaultBranch ?? "main"}
+              filePath={selectedFile.path}
+              onBack={() => {
+                const dir = selectedFile.path.includes("/")
+                  ? selectedFile.path.substring(0, selectedFile.path.lastIndexOf("/"))
+                  : "";
+                setTreeInitialPath(dir);
+                setSelectedFile(null);
+              }}
+              onNavigateToDir={(dirPath) => {
+                setTreeInitialPath(dirPath);
+                setSelectedFile(null);
+              }}
+            />
+          ) : (
+            <FileTreeBrowser
+              repoId={repoId}
+              owner={owner}
+              name={name}
+              defaultBranch={defaultBranch}
+              defaultBranchError={defaultBranchError}
+              onFileSelect={(path) => setSelectedFile({ path })}
+              initialPath={treeInitialPath}
+            />
+          )
         ) : activeTab === "issues" ? (
           <IssuesTab
             owner={owner}

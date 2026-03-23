@@ -34,6 +34,7 @@ import { IssuesTab } from "./IssuesTab";
 import { PullRequestsTab } from "./PullRequestsTab";
 import { CommitsTab } from "./CommitsTab";
 import { ManagementTab } from "./ManagementTab";
+import { FileContentPanel } from "./FileContentPanel";
 import { AddToCollectionButton } from "./AddToCollectionButton";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "management" | "about";
@@ -86,6 +87,8 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [defaultBranchError, setDefaultBranchError] = useState<string | undefined>();
+  const [selectedFile, setSelectedFile] = useState<{ path: string } | null>(null);
+  const [treeInitialPath, setTreeInitialPath] = useState<string | undefined>(undefined);
   const [isVisible, setIsVisible] = useState(false);
   const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
   const [rateLimitReset, setRateLimitReset] = useState(0);
@@ -124,6 +127,9 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleClose]);
+
+  // Reset file selection when repo changes
+  useEffect(() => { setSelectedFile(null); setTreeInitialPath(undefined); }, [repo.id]);
 
   // Fetch extended GitHub info
   useEffect(() => {
@@ -352,7 +358,35 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
           ) : activeTab === "readme" ? (
             <ReadmeViewer repoId={repo.id} owner={repo.owner} name={repo.name} />
           ) : activeTab === "code" ? (
-            <FileTreeBrowser repoId={repo.id} owner={repo.owner} name={repo.name} defaultBranch={githubInfo?.defaultBranch} defaultBranchError={defaultBranchError} />
+            selectedFile ? (
+              <FileContentPanel
+                owner={repo.owner}
+                name={repo.name}
+                branch={githubInfo?.defaultBranch ?? "main"}
+                filePath={selectedFile.path}
+                onBack={() => {
+                  const dir = selectedFile.path.includes("/")
+                    ? selectedFile.path.substring(0, selectedFile.path.lastIndexOf("/"))
+                    : "";
+                  setTreeInitialPath(dir);
+                  setSelectedFile(null);
+                }}
+                onNavigateToDir={(dirPath) => {
+                  setTreeInitialPath(dirPath);
+                  setSelectedFile(null);
+                }}
+              />
+            ) : (
+              <FileTreeBrowser
+                repoId={repo.id}
+                owner={repo.owner}
+                name={repo.name}
+                defaultBranch={githubInfo?.defaultBranch}
+                defaultBranchError={defaultBranchError}
+                onFileSelect={(path) => setSelectedFile({ path })}
+                initialPath={treeInitialPath}
+              />
+            )
           ) : activeTab === "issues" ? (
             <IssuesTab
               owner={repo.owner}
