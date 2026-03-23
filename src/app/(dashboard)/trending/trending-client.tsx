@@ -10,7 +10,7 @@ import { FeedbackButtons } from "@/components/trending/feedback-buttons";
 import { DismissButton } from "@/components/trending/dismiss-button";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
-import type { RepoCardData } from "@/components/dashboard/repo-card";
+import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 
 interface ForYouRepo {
   githubId: number;
@@ -240,9 +240,9 @@ function TrendingClientInner() {
     });
   }, [showToast, timeWindow, language, fetchTrending]);
 
-  const handleCardClick = useCallback((repo: ForYouRepo | ExploreRepo) => {
-    trackRepoView(repo.fullName); // Track activity for weighted context
-    setSelectedRepo(recommendationToRepoCardData(repo));
+  const handleCardClick = useCallback((repo: RepoCardData) => {
+    trackRepoView(repo.fullName);
+    setSelectedRepo(repo);
   }, []);
 
   if (loading) {
@@ -324,15 +324,14 @@ function TrendingClientInner() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
-              {forYou.map(repo => (
-                <div key={repo.githubId} className="relative group">
-                  <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
-                  <div
-                    onClick={() => handleCardClick(repo)}
-                    className="flex flex-col bg-[#16162a] border border-[#ff8c00]/20 rounded-xl overflow-hidden hover:border-[#ff8c00]/50 transition-colors shadow-[0_4px_20px_rgba(0,0,0,0.2)] cursor-pointer"
-                  >
+              {forYou.map(repo => {
+                const cardData = recommendationToRepoCardData(repo);
+                return (
+                  <div key={repo.githubId} className="relative group">
+                    <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
+
                     {/* AI Explanation Header */}
-                    <div className="bg-[#ff8c00]/5 px-5 py-4 border-b border-[#ff8c00]/10 flex gap-4">
+                    <div className="bg-[#ff8c00]/5 px-5 py-4 border border-[#ff8c00]/10 rounded-t-xl flex gap-4 mb-[-1px] relative z-[1]">
                       <Sparkles className="w-6 h-6 text-[#ff8c00] shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
                       <div>
                         <h4 className="text-xs font-bold text-[#ff8c00] uppercase tracking-wider mb-1">Why Claude Recommends This</h4>
@@ -340,32 +339,10 @@ function TrendingClientInner() {
                       </div>
                     </div>
 
-                    {/* Repo Info */}
-                    <div className="p-5 flex flex-col gap-4">
-                      <div className="flex-1">
-                        <h3 className="text-xl font-bold text-[#e0e0ff]">
-                          {repo.fullName}
-                        </h3>
-
-                        {repo.description && (
-                          <p className="text-[#8888aa] text-sm mt-2 line-clamp-2">
-                            {repo.description}
-                          </p>
-                        )}
-
-                        {repo.language && (
-                          <div className="flex items-center gap-4 mt-4 text-xs font-medium text-[#8888aa]">
-                            <span className="flex items-center gap-1.5 px-2 py-1 bg-[#22223a] rounded-md border border-gray-700/50">
-                              <span className="w-2 h-2 rounded-full bg-[#00f0ff]"></span>
-                              {repo.language}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} />
 
                     {/* Action Buttons + Feedback */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-[#ff8c00]/10">
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border border-t-0 border-[#00f0ff]/20 rounded-b-xl bg-[#16162a]">
                       <div className="flex items-center gap-2">
                         <TrendingActionButtons
                           fullName={repo.fullName}
@@ -395,8 +372,8 @@ function TrendingClientInner() {
                       <FeedbackButtons repoFullName={repo.fullName} />
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -419,39 +396,16 @@ function TrendingClientInner() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
-              {explore.map(repo => (
-                <div key={repo.githubId} className="relative group">
-                  <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
-                  <div
-                    onClick={() => handleCardClick(repo)}
-                    className="flex flex-col bg-[#16162a] border border-[#00f0ff]/10 rounded-xl overflow-hidden hover:border-[#00f0ff]/30 transition-colors shadow-[0_4px_20px_rgba(0,0,0,0.2)] cursor-pointer"
-                  >
-                    {/* Repo Info */}
-                    <div className="p-5 flex flex-col gap-4">
-                      <div className="flex-1">
-                        <h3 className="text-xl font-bold text-[#e0e0ff]">
-                          {repo.fullName}
-                        </h3>
+              {explore.map(repo => {
+                const cardData = recommendationToRepoCardData(repo);
+                return (
+                  <div key={repo.githubId} className="relative group">
+                    <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
-                        {repo.description && (
-                          <p className="text-[#8888aa] text-sm mt-2 line-clamp-2">
-                            {repo.description}
-                          </p>
-                        )}
-
-                        {repo.language && (
-                          <div className="flex items-center gap-4 mt-4 text-xs font-medium text-[#8888aa]">
-                            <span className="flex items-center gap-1.5 px-2 py-1 bg-[#22223a] rounded-md border border-gray-700/50">
-                              <span className="w-2 h-2 rounded-full bg-[#00f0ff]"></span>
-                              {repo.language}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} />
 
                     {/* Action Buttons */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border-t border-[#00f0ff]/10">
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border border-t-0 border-[#00f0ff]/20 rounded-b-xl bg-[#16162a]">
                       <TrendingActionButtons
                         fullName={repo.fullName}
                         initialStarCount={repo.stargazersCount}
@@ -478,8 +432,8 @@ function TrendingClientInner() {
                       </a>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
