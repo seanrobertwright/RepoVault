@@ -312,8 +312,8 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
             onClick={handleToggleOwned}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 shrink-0 ${
               isMyReposActive
-                ? "border-primary bg-primary/15 text-primary shadow-[var(--glow-muted)]"
-                : "border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary"
+                ? "border-primary bg-primary/15 text-primary shadow-[var(--glow)]"
+                : "border-primary/30 text-muted-foreground hover:border-primary/60 hover:text-primary hover:shadow-[var(--glow-muted)]"
             }`}
           >
             <User className="w-3.5 h-3.5" />
