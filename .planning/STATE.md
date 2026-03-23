@@ -19,18 +19,18 @@ Progress: [██████████] 100% (phase 7)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1 (v1.1)
-- Average duration: 3min
-- Total execution time: 0.05 hours
+- Total plans completed: 2 (v1.1)
+- Average duration: 3.5min
+- Total execution time: 0.12 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 07-infrastructure-fixes | 1 | 3min | 3min |
+| 07-infrastructure-fixes | 2 | 7min | 3.5min |
 
 **Recent Trend:**
-- Last 5 plans: 07-02 (3min)
+- Last 5 plans: 07-01 (4min), 07-02 (3min)
 - Trend: -
 
 *Updated after each plan completion*
@@ -45,6 +45,8 @@ Recent decisions affecting current work:
 - [v1.1 Roadmap]: Client-side Shiki in useFileContent hook (not server-side route) for Phase 8; promote to server-side if cold-start latency is observed
 - [v1.1 Roadmap]: FileContentPanel is read-only Shiki only; Monaco stays strictly in /(viewer) route group
 - [v1.1 Roadmap]: Share card tokens across pages, not card components (cards have different contexts)
+- [07-01]: globalForShiki pattern matching prisma.ts for HMR-safe singleton consistency
+- [07-01]: Exported SHIKI_THEME and SHIKI_COLOR_REPLACEMENTS constants for all callers
 - [07-02]: Warning banner is informational only (no retry button) per user decision
 - [07-02]: Error classification pattern: rate limit, repo not found, network error, generic fallback
 
@@ -60,5 +62,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: Completed 07-02-PLAN.md
+Stopped at: Completed 07-01-PLAN.md (phase 7 fully complete)
 Resume file: None
