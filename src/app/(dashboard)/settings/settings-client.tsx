@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Loader2, Brain, Zap } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette } from "lucide-react";
+import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export function SettingsClient() {
   const [aiStatus, setAiStatus] = useState<{
@@ -98,93 +100,119 @@ export function SettingsClient() {
 
   return (
     <div className="flex flex-col gap-8">
+      {/* Theme Section */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Palette className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle>Theme</CardTitle>
+              <CardDescription>Choose a color theme for your dashboard</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <ThemeSwitcherFull />
+        </CardContent>
+      </Card>
+
       {/* AI Provider Section */}
-      <section className="bg-card border border-gray-800 rounded-2xl p-6 shadow-xl">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-primary//10 rounded-lg">
-            <Brain className="w-5 h-5 text-primary" />
-          </div>
-          <h2 className="text-xl font-semibold text-foreground">AI Provider</h2>
-        </div>
-
-        {aiStatus.checking ? (
-          <div className="flex items-center gap-2 text-gray-400 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Checking AI configuration...
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {/* Current Provider Status */}
-            <div className={`flex items-start gap-2 p-3 rounded-lg text-sm break-words overflow-hidden ${
-              !aiStatus.isConfigured
-                ? "bg-yellow-500/10 border border-yellow-500/20 text-yellow-400"
-                : aiStatus.connected === true
-                  ? "bg-green-500/10 border border-green-500/20 text-green-400"
-                  : aiStatus.connected === false
-                    ? "bg-red-500/10 border border-red-500/20 text-red-400"
-                    : "bg-blue-500/10 border border-blue-500/20 text-blue-400"
-            }`}>
-              {!aiStatus.isConfigured ? (
-                <>
-                  <AlertCircle className="w-4 h-4" />
-                  No AI provider configured — AI features are disabled
-                </>
-              ) : aiStatus.connected === true ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  Connected to {PROVIDER_LABELS[aiStatus.provider] || aiStatus.provider}
-                  {aiStatus.model && ` (${aiStatus.model})`}
-                </>
-              ) : aiStatus.connected === false ? (
-                <>
-                  <AlertCircle className="w-4 h-4" />
-                  Connection failed: {aiStatus.error}
-                </>
-              ) : (
-                <>
-                  <Zap className="w-4 h-4" />
-                  {PROVIDER_LABELS[aiStatus.provider] || aiStatus.provider} configured
-                  {aiStatus.model && ` (${aiStatus.model})`}
-                  {" — click Test Connection to verify"}
-                </>
-              )}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Brain className="w-5 h-5 text-primary" />
             </div>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-3">
-              <Link
-                href="/settings/ai"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all"
-              >
-                <Brain className="w-4 h-4" />
-                {aiStatus.isConfigured ? "Change Provider" : "Configure Provider"}
-              </Link>
-              {aiStatus.isConfigured && (
-                <button
-                  onClick={handleTestConnection}
-                  disabled={testing}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium border border-gray-700 text-muted-foreground hover:text-foreground hover:border-gray-600 transition-all disabled:opacity-50"
-                >
-                  {testing ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
+            <div>
+              <CardTitle>AI Provider</CardTitle>
+              <CardDescription>Configure AI-powered features for your repos</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {aiStatus.checking ? (
+            <div className="flex items-center gap-2 text-muted-foreground text-sm">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Checking AI configuration...
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {/* Current Provider Status */}
+              <div className={`flex items-start gap-2 p-3 rounded-lg text-sm break-words overflow-hidden ${
+                !aiStatus.isConfigured
+                  ? "bg-yellow-500/10 border border-yellow-500/20 text-yellow-400"
+                  : aiStatus.connected === true
+                    ? "bg-green-500/10 border border-green-500/20 text-green-400"
+                    : aiStatus.connected === false
+                      ? "bg-red-500/10 border border-red-500/20 text-red-400"
+                      : "bg-blue-500/10 border border-blue-500/20 text-blue-400"
+              }`}>
+                {!aiStatus.isConfigured ? (
+                  <>
+                    <AlertCircle className="w-4 h-4" />
+                    No AI provider configured — AI features are disabled
+                  </>
+                ) : aiStatus.connected === true ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" />
+                    Connected to {PROVIDER_LABELS[aiStatus.provider] || aiStatus.provider}
+                    {aiStatus.model && ` (${aiStatus.model})`}
+                  </>
+                ) : aiStatus.connected === false ? (
+                  <>
+                    <AlertCircle className="w-4 h-4" />
+                    Connection failed: {aiStatus.error}
+                  </>
+                ) : (
+                  <>
                     <Zap className="w-4 h-4" />
-                  )}
-                  {testing ? "Testing..." : "Test Connection"}
-                </button>
-              )}
+                    {PROVIDER_LABELS[aiStatus.provider] || aiStatus.provider} configured
+                    {aiStatus.model && ` (${aiStatus.model})`}
+                    {" — click Test Connection to verify"}
+                  </>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/settings/ai"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all"
+                >
+                  <Brain className="w-4 h-4" />
+                  {aiStatus.isConfigured ? "Change Provider" : "Configure Provider"}
+                </Link>
+                {aiStatus.isConfigured && (
+                  <button
+                    onClick={handleTestConnection}
+                    disabled={testing}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all disabled:opacity-50"
+                  >
+                    {testing ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Zap className="w-4 h-4" />
+                    )}
+                    {testing ? "Testing..." : "Test Connection"}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Advanced Settings Section */}
-      <section className="bg-card border border-gray-800 rounded-2xl p-6 opacity-50 select-none">
-        <h2 className="text-xl font-semibold text-foreground mb-6">Advanced Settings</h2>
-        <p className="text-sm text-muted-foreground">
-          More customization options coming soon, including theme overrides.
-        </p>
-      </section>
+      <Card className="opacity-50 select-none">
+        <CardHeader>
+          <CardTitle>Advanced Settings</CardTitle>
+          <CardDescription>
+            More customization options coming soon.
+          </CardDescription>
+        </CardHeader>
+      </Card>
     </div>
   );
 }
