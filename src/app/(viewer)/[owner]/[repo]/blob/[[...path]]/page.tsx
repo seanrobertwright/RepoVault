@@ -1,6 +1,6 @@
 import { auth, SessionWithToken } from "@/lib/auth";
 import { createGitHubClient } from "@/lib/github-client";
-import { getHighlighter, getLanguageFromPath } from "@/lib/shiki";
+import { getHighlighter, getLanguageFromPath, SHIKI_THEME, SHIKI_COLOR_REPLACEMENTS } from "@/lib/shiki";
 import { Breadcrumbs } from "@/components/viewer/breadcrumbs";
 import { FileHeader } from "@/components/viewer/file-header";
 import { BlobContent } from "@/components/viewer/blob-content";
@@ -135,7 +135,8 @@ export default async function BlobPage({
     const highlighter = await getHighlighter();
     html = highlighter.codeToHtml(decoded, {
       lang: language,
-      theme: "github-dark",
+      theme: SHIKI_THEME,
+      colorReplacements: SHIKI_COLOR_REPLACEMENTS,
     });
   } catch {
     // Fallback to plaintext if language not supported
@@ -143,7 +144,8 @@ export default async function BlobPage({
       const highlighter = await getHighlighter();
       html = highlighter.codeToHtml(decoded, {
         lang: "plaintext",
-        theme: "github-dark",
+        theme: SHIKI_THEME,
+        colorReplacements: SHIKI_COLOR_REPLACEMENTS,
       });
     } catch {
       // Ultimate fallback
