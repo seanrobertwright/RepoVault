@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { X } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface CreateCollectionModalProps {
   open: boolean;
@@ -71,33 +78,14 @@ export function CreateCollectionModal({
     [name, description, color, icon, onSubmit, onClose]
   );
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      {/* Modal */}
-      <div className="relative bg-card border border-destructive/30 rounded-2xl p-6 w-full max-w-md mx-4 shadow-[var(--glow-muted)]">
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Close modal"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <h2
-          className="text-xl font-bold text-foreground mb-5"
-          style={{ textShadow: "var(--glow-muted)" }}
-        >
-          {initialData ? "Edit Collection" : "New Collection"}
-        </h2>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+      <DialogContent showCloseButton>
+        <DialogHeader>
+          <DialogTitle>
+            {initialData ? "Edit Collection" : "New Collection"}
+          </DialogTitle>
+        </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Name */}
@@ -109,7 +97,7 @@ export function CreateCollectionModal({
               onChange={(e) => setName(e.target.value)}
               placeholder="My Collection"
               required
-              className="w-full bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:shadow-[var(--glow-muted)] transition-all"
+              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
             />
           </div>
 
@@ -123,7 +111,7 @@ export function CreateCollectionModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What is this collection for?"
               rows={2}
-              className="w-full bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:shadow-[var(--glow-muted)] transition-all resize-none"
+              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all resize-none"
             />
           </div>
 
@@ -140,7 +128,7 @@ export function CreateCollectionModal({
                   onClick={() => setColor(c)}
                   className={`w-8 h-8 rounded-lg border-2 transition-all ${
                     color === c
-                      ? "scale-110 border-white/60"
+                      ? "scale-110 border-foreground/60"
                       : "border-transparent hover:scale-105"
                   }`}
                   style={{ backgroundColor: c }}
@@ -163,8 +151,8 @@ export function CreateCollectionModal({
                   onClick={() => setIcon(i)}
                   className={`w-8 h-8 rounded-lg border text-sm flex items-center justify-center transition-all ${
                     icon === i
-                      ? "border-primary/50 bg-primary//10"
-                      : "border-destructive/20 hover:border-destructive/40"
+                      ? "border-primary/50 bg-primary/10"
+                      : "border-border hover:border-muted-foreground/40"
                   }`}
                 >
                   {i || "---"}
@@ -173,15 +161,23 @@ export function CreateCollectionModal({
             </div>
           </div>
 
-          {/* Submit */}
-          <button
-            type="submit"
-            className="mt-2 w-full py-2.5 rounded-lg bg-destructive//15 border border-destructive/40 text-destructive font-semibold text-sm hover:bg-destructive//25 hover:shadow-[var(--glow)] transition-all duration-300"
-          >
-            {initialData ? "Save Changes" : "Create Collection"}
-          </button>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={!name.trim()}
+            >
+              {initialData ? "Save Changes" : "Create Collection"}
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
