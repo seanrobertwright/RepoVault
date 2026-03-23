@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 9 of 9 (Viewer Consistency and Card Styling)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-03-23 -- Phase 8 verified and complete
+Plan: 1 of 2 in current phase
+Status: Executing
+Last activity: 2026-03-23 -- Plan 09-01 complete
 
-Progress: [██████░░░░] 67% (v1.1 milestone)
+Progress: [███████░░░] 72% (v1.1 milestone)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5 (v1.1)
-- Average duration: 4.0min
-- Total execution time: 0.36 hours
+- Total plans completed: 6 (v1.1)
+- Average duration: 4.5min
+- Total execution time: 0.50 hours
 
 **By Phase:**
 
@@ -29,9 +29,10 @@ Progress: [██████░░░░] 67% (v1.1 milestone)
 |-------|-------|-------|----------|
 | 07-infrastructure-fixes | 2 | 7min | 3.5min |
 | 08-in-pane-file-viewer | 3 | 15min | 5.0min |
+| 09-viewer-consistency-and-card-styling | 1 | 8min | 8.0min |
 
 **Recent Trend:**
-- Last 5 plans: 07-01 (4min), 07-02 (3min), 08-01 (3min), 08-02 (2min), 08-03 (10min)
+- Last 5 plans: 07-02 (3min), 08-01 (3min), 08-02 (2min), 08-03 (10min), 09-01 (8min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -58,6 +59,9 @@ Recent decisions affecting current work:
 - [08-03]: initialPath resets expandedDirs rather than merging booleans into FileItem[] state
 - [08-03]: onFileSelect optional with window.open fallback for backward compatibility
 - [08-03]: Back navigation computes parent dir from file path for treeInitialPath restoration
+- [09-01]: RepoCard uses div+onClick instead of Link wrapper -- onViewerOpen is the sole click handler
+- [09-01]: Page-specific metadata rendered as wrappers outside unified card, not as card props
+- [09-01]: neon-card CSS class uses rgba(0,240,255) cyan for consistent border/glow accent
 
 ### Pending Todos
 
@@ -71,5 +75,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-23
-Stopped at: Phase 8 verified and complete, Phase 9 ready to plan
+Stopped at: Completed 09-01-PLAN.md
 Resume file: None
