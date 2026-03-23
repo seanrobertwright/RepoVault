@@ -56,12 +56,12 @@ Plans:
   3. A breadcrumb bar above the file content shows the file path and allows navigating back to the directory tree
   4. Binary files show a type indicator and download link; image files render an inline preview
   5. Files exceeding 2000 lines display a truncation notice with a "View on GitHub" link
-**Plans**: 2 plans
+**Plans**: 3 plans
 
 Plans:
-- [ ] 08-01: TBD
-- [ ] 08-02: TBD
-- [ ] 08-03: TBD
+- [ ] 08-01-PLAN.md — Enhanced useFileContent hook with Shiki highlighting + shared file utilities
+- [ ] 08-02-PLAN.md — FileContentPanel component (code view, image preview, binary, breadcrumbs, loading/error)
+- [ ] 08-03-PLAN.md — Wire FileContentPanel into GitHubViewerPane and InlineGitHubViewer
 
 ### Phase 9: Viewer Consistency and Card Styling
 **Goal**: Every repo card on every page opens the slide-in viewer pane, dead viewer code is removed, and card styling uses shared visual tokens
@@ -90,5 +90,5 @@ Plans:
 | 5. Update Trending Repos and AI Scout | v1.0 | 4/4 | Complete | 2026-03-16 |
 | 6. Repo Shopping Cart | v1.0 | 6/6 | Complete | 2026-03-17 |
 | 7. Infrastructure Fixes | v1.1 | 2/2 | Complete | 2026-03-22 |
-| 8. In-Pane File Viewer | v1.1 | 0/TBD | Not started | - |
+| 8. In-Pane File Viewer | v1.1 | 0/3 | Not started | - |
 | 9. Viewer Consistency and Card Styling | v1.1 | 0/TBD | Not started | - |
