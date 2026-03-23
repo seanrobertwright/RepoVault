@@ -72,7 +72,7 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
       {/* Dynamic README Thumbnail Background */}
       <RepoThumbnail repoId={repo.id} isHovered={isHovered} />
 
-      <div className="relative z-10 h-full bg-[#16162a]/90 backdrop-blur-sm rounded-xl p-5 flex flex-col gap-3">
+      <div className={`relative z-10 h-full bg-[#16162a]/90 backdrop-blur-sm p-5 flex flex-col gap-3 ${className ? "" : "rounded-xl"}`}>
         {/* Header: name + source */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
