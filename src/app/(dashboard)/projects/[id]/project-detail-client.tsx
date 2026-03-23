@@ -446,7 +446,7 @@ function ProjectDetailClientInner({
                   </div>
 
                   {/* Unified RepoCard */}
-                  <RepoCard repo={cardData} onViewerOpen={handleRepoClick} className="block group relative overflow-hidden h-full cursor-pointer" />
+                  <RepoCard repo={cardData} onViewerOpen={handleRepoClick} className="block group relative overflow-hidden cursor-pointer" />
 
                   {/* Notes editor below the card */}
                   {!isArchived && (
