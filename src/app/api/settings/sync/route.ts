@@ -14,6 +14,7 @@ export async function GET() {
 
   return NextResponse.json({
     syncInterval: settings?.syncInterval ?? 86400000,
+    glowLevel: settings?.glowLevel ?? "medium",
     lastSyncedAt: settings?.lastSyncedAt?.toISOString() ?? null,
   });
 }
@@ -26,13 +27,16 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const update: { syncInterval?: number; lastSyncedAt?: Date } = {};
+    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string } = {};
 
     if (typeof body.syncInterval === "number") {
       update.syncInterval = body.syncInterval;
     }
     if (typeof body.lastSyncedAt === "string") {
       update.lastSyncedAt = new Date(body.lastSyncedAt);
+    }
+    if (typeof body.glowLevel === "string" && ["off", "light", "medium", "heavy"].includes(body.glowLevel)) {
+      update.glowLevel = body.glowLevel;
     }
 
     const settings = await prisma.userSettings.upsert({
@@ -46,6 +50,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({
       syncInterval: settings.syncInterval,
+      glowLevel: settings.glowLevel,
       lastSyncedAt: settings.lastSyncedAt?.toISOString() ?? null,
     });
   } catch (error) {
