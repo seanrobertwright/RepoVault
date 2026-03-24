@@ -213,7 +213,7 @@ export function buildSearchQueries(userMessage: string): string[] {
 }
 
 /**
- * Generate a scout response using the Python AI Agent at localhost:8010.
+ * Generate a scout response using the Python AI Agent.
  * Falls back to a keyword-scoring system if the agent is unavailable.
  */
 export async function generateScoutResponse(
@@ -231,7 +231,7 @@ export async function generateScoutResponse(
 }
 
 /**
- * Call the Python AI Agent at localhost:8010 to analyze repos
+ * Call the Python AI Agent to analyze repos
  * and generate intelligent recommendations with reasons.
  */
 async function generatePythonAgentResponse(
@@ -241,7 +241,7 @@ async function generatePythonAgentResponse(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout
 
-  const pythonRes = await fetch("http://localhost:8010/api/recommendations", {
+  const pythonRes = await fetch(`${process.env.PYTHON_AGENT_URL}/api/recommendations`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -273,7 +273,7 @@ async function generatePythonAgentResponse(
 
   // Match recommendations back to full repo data
   const suggestions: RepoSuggestion[] = recommendations
-    .map((rec: any) => {
+    .map((rec: { fullName: string; reason?: string; score?: number }) => {
       const matchedRepo = repos.find((r) => r.fullName === rec.fullName);
       if (!matchedRepo) return null;
       return {
@@ -481,7 +481,7 @@ function generateFallbackResponse(
   const techMentions = msg.match(/react|vue|angular|next\.?js|typescript|python|rust|go|node|django|flask|express|tailwind/gi) || [];
   const techStr = techMentions.length > 0 ? techMentions.join(", ") : "your tech stack";
 
-  let message = suggestions.length > 0
+  const message = suggestions.length > 0
     ? `I found ${suggestions.length} repositories that look relevant to ${techStr}. (Note: AI agent is offline — using keyword matching as fallback.)`
     : `I searched GitHub but couldn't find strong matches. Try describing your project with more specific technologies.`;
 

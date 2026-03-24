@@ -170,7 +170,7 @@ export async function GET(request: NextRequest) {
       }));
 
       const pythonRes = await fetch(
-        "http://localhost:8010/api/recommendations",
+        `${process.env.PYTHON_AGENT_URL}/api/recommendations`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
