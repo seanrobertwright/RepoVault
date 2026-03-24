@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, Package, Plus, Check, X, Search, Loader2, MoreHorizontal, Download, Archive } from "lucide-react";
 import {
@@ -30,6 +30,9 @@ import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { ExportProjectDialog } from "@/components/projects/export-project-dialog";
 import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { projectRepoToCardData } from "@/lib/card-adapters";
+import { SortDropdown } from "@/components/dashboard/sort-dropdown";
+import { sortRepos } from "@/lib/sort-repos";
+import { useDashboardStore } from "@/stores/dashboard-store";
 
 interface ProjectInfo {
   id: string;
@@ -148,6 +151,7 @@ function ProjectDetailClientInner({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { showToast } = useToast();
+  const { sortPreference, setSortPreference } = useDashboardStore();
   const isArchived = project.isArchived;
 
   // DnD sensors with distance activation to allow clicks
@@ -168,7 +172,21 @@ function ProjectDetailClientInner({
 
   const existingRepoIds = new Set(repos.map((pr) => pr.repo.id));
 
-  const sortedRepos = [...repos].sort((a, b) => a.sortOrder - b.sortOrder);
+  const dragSortedRepos = useMemo(
+    () => [...repos].sort((a, b) => a.sortOrder - b.sortOrder),
+    [repos]
+  );
+
+  const sortedRepos = useMemo(() => {
+    if (sortPreference === "name-asc") {
+      // Default sort: use drag-and-drop order
+      return dragSortedRepos;
+    }
+    // Non-default sort: convert to card data, sort, map back to ProjectRepoData order
+    const cardPairs = dragSortedRepos.map((pr) => ({ pr, card: projectRepoToCardData(pr) }));
+    const sortedCards = sortRepos(cardPairs.map((p) => p.card), sortPreference);
+    return sortedCards.map((card) => cardPairs.find((p) => p.card.id === card.id)!.pr);
+  }, [dragSortedRepos, sortPreference]);
 
   const openAddRepos = useCallback(async () => {
     setShowAddRepos(true);
@@ -572,6 +590,9 @@ function ProjectDetailClientInner({
             {repos.length} {repos.length === 1 ? "repo" : "repos"}
           </span>
           <span>Updated {new Date(project.updatedAt).toLocaleDateString()}</span>
+          <div className="ml-auto">
+            <SortDropdown value={sortPreference} onChange={setSortPreference} />
+          </div>
         </div>
       </div>
 
