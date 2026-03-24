@@ -93,7 +93,7 @@ Plans:
 | 8. In-Pane File Viewer | v1.1 | 3/3 | Complete | 2026-03-22 |
 | 9. Viewer Consistency and Card Styling | v1.1 | 2/2 | Complete | 2026-03-23 |
 | 10. TheGridCN UI Refactor and Theming | v1.1 | 6/6 | Complete | 2026-03-24 |
-| 11. Sorting and Auto GitHub Sync | v1.2 | 0/4 | Planned | |
+| 11. Sorting and Auto GitHub Sync | v1.2 | 4/4 | Complete | 2026-03-24 |
 
 ### Phase 10: TheGridCN UI Refactor and Theming
 
@@ -116,7 +116,7 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] 11-01-PLAN.md — SortDropdown component + sort utility + Zustand persistence + wire Dashboard and All Repos
-- [ ] 11-02-PLAN.md — Wire sort dropdown into Trending, Projects, and Scout pages
-- [ ] 11-03-PLAN.md — UserSettings Prisma model + sync API + Settings page sync interval + global ToastProvider
-- [ ] 11-04-PLAN.md — Auto-sync on dashboard load + shared sync state + last-synced display + re-sync button
+- [x] 11-01-PLAN.md — SortDropdown component + sort utility + Zustand persistence + wire Dashboard and All Repos
+- [x] 11-02-PLAN.md — Wire sort dropdown into Trending, Projects, and Scout pages
+- [x] 11-03-PLAN.md — UserSettings Prisma model + sync API + Settings page sync interval + global ToastProvider
+- [x] 11-04-PLAN.md — Auto-sync on dashboard load + shared sync state + last-synced display + re-sync button
