@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 11 - Sorting and Auto GitHub Sync
+**Current focus:** Phase 12 - Configurable Glow Intensity
 
 ## Current Position
 
-Phase: 11 (Sorting and Auto GitHub Sync)
-Plan: 4 of 4 in current phase
-Status: Phase 11 complete
-Last activity: 2026-03-24 -- Completed auto-sync on dashboard load with shared sync state
+Phase: 12 (Configurable Glow Intensity)
+Plan: 1 of 2 in current phase
+Status: Executing
+Last activity: 2026-03-24 -- Completed glow infrastructure (CSS variables, provider, schema, API)
 
-Progress: [██████████] 4/4 plans (Phase 11)
+Progress: [█████-----] 1/2 plans (Phase 12)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
-- Average duration: 5.5min
-- Total execution time: 1.35 hours
+- Total plans completed: 16
+- Average duration: 5.4min
+- Total execution time: 1.42 hours
 
 **By Phase:**
 
@@ -32,9 +32,10 @@ Progress: [██████████] 4/4 plans (Phase 11)
 | 09-viewer-consistency-and-card-styling | 2 | 11min | 5.5min |
 | 10-thegridcn-ui-refactor-and-theming | 5 | 30min | 6.0min |
 | 11-sorting-and-auto-github-sync | 4 | 18min | 4.5min |
+| 12-configurable-glow-intensity | 1 | 4min | 4.0min |
 
 **Recent Trend:**
-- Last 5 plans: 10-05 (5min), 11-01 (5min), 11-02 (5min), 11-03 (9min), 11-04 (4min)
+- Last 5 plans: 11-01 (5min), 11-02 (5min), 11-03 (9min), 11-04 (4min), 12-01 (4min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -94,6 +95,9 @@ Recent decisions affecting current work:
 - [11-04]: isSyncing excluded from localStorage via Zustand partialize (runtime-only state)
 - [11-04]: router.refresh() replaces window.location.reload() for smoother data refresh
 - [11-04]: Auto-sync uses sequential import calls matching ImportButton order
+- [12-01]: GlowProvider follows ThemeProvider pattern exactly for consistency
+- [12-01]: data-glow medium level matches existing --glow values for seamless default
+- [12-01]: Fire-and-forget DB sync on glow change (no await, no error handling)
 
 ### Pending Todos
 
@@ -103,6 +107,7 @@ None yet.
 
 - Phase 10 added: TheGridCN UI Refactor and Theming
 - Phase 11 added: Sorting and Auto GitHub Sync
+- Phase 12 added: Configurable glow intensity for UI components with settings page control
 
 ### Blockers/Concerns
 
@@ -113,5 +118,5 @@ None yet.
 
 
 Last session: 2026-03-24
-Stopped at: Completed 11-04-PLAN.md (Phase 11 complete)
+Stopped at: Completed 12-01-PLAN.md
 Resume file: None
