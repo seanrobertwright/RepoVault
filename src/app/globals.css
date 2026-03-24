@@ -32,6 +32,7 @@
   --ring: oklch(0.75 0.18 195);
   --glow: 0 0 20px oklch(0.75 0.18 195 / 0.4);
   --glow-muted: 0 0 10px oklch(0.75 0.18 195 / 0.2);
+  --glow-color: oklch(0.75 0.18 195);
 
   --chart-1: oklch(0.75 0.18 195);
   --chart-2: oklch(0.6 0.15 150);
@@ -72,6 +73,7 @@
   --ring: oklch(0.6 0.25 25);
   --glow: 0 0 20px oklch(0.6 0.25 25 / 0.4);
   --glow-muted: 0 0 10px oklch(0.6 0.25 25 / 0.2);
+  --glow-color: oklch(0.6 0.25 25);
 
   --chart-1: oklch(0.6 0.25 25);
   --chart-2: oklch(0.55 0.2 10);
@@ -110,6 +112,7 @@
   --ring: oklch(0.75 0.17 55);
   --glow: 0 0 20px oklch(0.75 0.17 55 / 0.4);
   --glow-muted: 0 0 10px oklch(0.75 0.17 55 / 0.2);
+  --glow-color: oklch(0.75 0.17 55);
 
   --chart-1: oklch(0.75 0.17 55);
   --chart-2: oklch(0.65 0.14 40);
@@ -148,6 +151,7 @@
   --ring: oklch(0.8 0.15 85);
   --glow: 0 0 20px oklch(0.8 0.15 85 / 0.4);
   --glow-muted: 0 0 10px oklch(0.8 0.15 85 / 0.2);
+  --glow-color: oklch(0.8 0.15 85);
 
   --chart-1: oklch(0.8 0.15 85);
   --chart-2: oklch(0.7 0.12 70);
@@ -186,6 +190,7 @@
   --ring: oklch(0.7 0.2 350);
   --glow: 0 0 20px oklch(0.7 0.2 350 / 0.4);
   --glow-muted: 0 0 10px oklch(0.7 0.2 350 / 0.2);
+  --glow-color: oklch(0.7 0.2 350);
 
   --chart-1: oklch(0.7 0.2 350);
   --chart-2: oklch(0.6 0.18 340);
@@ -224,6 +229,7 @@
   --ring: oklch(0.65 0.2 260);
   --glow: 0 0 20px oklch(0.65 0.2 260 / 0.4);
   --glow-muted: 0 0 10px oklch(0.65 0.2 260 / 0.2);
+  --glow-color: oklch(0.65 0.2 260);
 
   --chart-1: oklch(0.65 0.2 260);
   --chart-2: oklch(0.55 0.18 245);
@@ -239,6 +245,44 @@
   --sidebar-accent-foreground: oklch(0.95 0.02 260);
   --sidebar-border: oklch(0.28 0.06 260);
   --sidebar-ring: oklch(0.65 0.2 260);
+}
+
+/* ============================================================
+   Glow intensity levels — must be AFTER [data-theme] blocks for specificity
+   ============================================================ */
+
+[data-glow="off"] {
+  --glow: 0 0 0 transparent;
+  --glow-muted: 0 0 0 transparent;
+  --glow-pulse-peak: 0 0 0 transparent;
+}
+[data-glow="light"] {
+  --glow: 0 0 12px oklch(from var(--glow-color) l c h / 0.25);
+  --glow-muted: 0 0 6px oklch(from var(--glow-color) l c h / 0.12);
+  --glow-pulse-peak: 0 0 18px oklch(from var(--glow-color) l c h / 0.38);
+}
+[data-glow="medium"] {
+  --glow: 0 0 20px oklch(from var(--glow-color) l c h / 0.4);
+  --glow-muted: 0 0 10px oklch(from var(--glow-color) l c h / 0.2);
+  --glow-pulse-peak: 0 0 36px oklch(from var(--glow-color) l c h / 0.72);
+}
+[data-glow="heavy"] {
+  --glow: 0 0 30px oklch(from var(--glow-color) l c h / 0.55);
+  --glow-muted: 0 0 16px oklch(from var(--glow-color) l c h / 0.35);
+  --glow-pulse-peak: 0 0 66px oklch(from var(--glow-color) l c h / 1.21);
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: var(--glow); }
+  50% { box-shadow: var(--glow-pulse-peak); }
+}
+
+[data-glow]:not([data-glow="off"]) .neon-card:hover {
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+[data-glow="off"] .neon-card:hover {
+  animation: none;
+  box-shadow: none;
 }
 
 @theme inline {
