@@ -35,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${orbitron.variable} ${rajdhani.variable} ${firaCode.variable}`}>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -44,7 +44,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${orbitron.variable} ${rajdhani.variable} ${firaCode.variable} antialiased min-h-screen bg-background text-foreground`}
+        className="antialiased min-h-screen bg-background text-foreground"
       >
         <ThemeProvider>
           <AuthSessionProvider>
