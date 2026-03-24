@@ -79,7 +79,7 @@ Plans:
 
 ## Progress
 
-**Execution Order:** 7 -> 8 -> 9 -> 10 -> 11
+**Execution Order:** 7 -> 8 -> 9 -> 10 -> 11 -> 12
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -94,6 +94,7 @@ Plans:
 | 9. Viewer Consistency and Card Styling | v1.1 | 2/2 | Complete | 2026-03-23 |
 | 10. TheGridCN UI Refactor and Theming | v1.1 | 6/6 | Complete | 2026-03-24 |
 | 11. Sorting and Auto GitHub Sync | v1.2 | 4/4 | Complete | 2026-03-24 |
+| 12. Configurable Glow Intensity | v1.2 | 0/2 | Planned | |
 
 ### Phase 10: TheGridCN UI Refactor and Theming
 
@@ -120,3 +121,13 @@ Plans:
 - [x] 11-02-PLAN.md — Wire sort dropdown into Trending, Projects, and Scout pages
 - [x] 11-03-PLAN.md — UserSettings Prisma model + sync API + Settings page sync interval + global ToastProvider
 - [x] 11-04-PLAN.md — Auto-sync on dashboard load + shared sync state + last-synced display + re-sync button
+
+### Phase 12: Configurable Glow Intensity
+
+**Goal:** Add configurable glow intensity (Off / Light / Medium / Heavy) to all bordered/elevated UI elements via CSS variable overrides, controlled by a sidebar footer button row, with localStorage + DB persistence and flash-free page loads
+**Depends on:** Phase 11
+**Plans:** 2 plans
+
+Plans:
+- [ ] 12-01-PLAN.md — CSS glow variable system + GlowProvider + blocking script + schema + API
+- [ ] 12-02-PLAN.md — GlowSelector UI component + sidebar integration + visual verification
