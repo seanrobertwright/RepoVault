@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 12 (Configurable Glow Intensity)
-Plan: 1 of 2 in current phase
-Status: Executing
-Last activity: 2026-03-24 -- Completed glow infrastructure (CSS variables, provider, schema, API)
+Plan: 2 of 2 in current phase
+Status: Phase Complete
+Last activity: 2026-03-24 -- Completed GlowSelector UI + visual verification
 
-Progress: [█████-----] 1/2 plans (Phase 12)
+Progress: [██████████] 2/2 plans (Phase 12)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 16
-- Average duration: 5.4min
-- Total execution time: 1.42 hours
+- Total plans completed: 17
+- Average duration: 5.5min
+- Total execution time: 1.54 hours
 
 **By Phase:**
 
@@ -32,10 +32,10 @@ Progress: [█████-----] 1/2 plans (Phase 12)
 | 09-viewer-consistency-and-card-styling | 2 | 11min | 5.5min |
 | 10-thegridcn-ui-refactor-and-theming | 5 | 30min | 6.0min |
 | 11-sorting-and-auto-github-sync | 4 | 18min | 4.5min |
-| 12-configurable-glow-intensity | 1 | 4min | 4.0min |
+| 12-configurable-glow-intensity | 2 | 11min | 5.5min |
 
 **Recent Trend:**
-- Last 5 plans: 11-01 (5min), 11-02 (5min), 11-03 (9min), 11-04 (4min), 12-01 (4min)
+- Last 5 plans: 11-02 (5min), 11-03 (9min), 11-04 (4min), 12-01 (4min), 12-02 (7min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -98,6 +98,9 @@ Recent decisions affecting current work:
 - [12-01]: GlowProvider follows ThemeProvider pattern exactly for consistency
 - [12-01]: data-glow medium level matches existing --glow values for seamless default
 - [12-01]: Fire-and-forget DB sync on glow change (no await, no error handling)
+- [12-02]: GlowSelector placed below ThemeSwitcher in sidebar footer for visual grouping
+- [12-02]: Active button uses CSS variable glow border (var(--glow-color)) for theme-aware highlight
+- [12-02]: Compact 10px text buttons to fit sidebar width without overflow
 
 ### Pending Todos
 
@@ -118,5 +121,5 @@ None yet.
 
 
 Last session: 2026-03-24
-Stopped at: Completed 12-01-PLAN.md
+Stopped at: Completed 12-02-PLAN.md (Phase 12 complete)
 Resume file: None
