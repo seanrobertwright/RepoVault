@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Bot,
   Send,
@@ -25,6 +25,9 @@ import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { suggestionToCardData } from "@/lib/card-adapters";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
+import { SortDropdown } from "@/components/dashboard/sort-dropdown";
+import { useDashboardStore } from "@/stores/dashboard-store";
+import type { SortOption } from "@/lib/sort-repos";
 
 interface ChatSession {
   id: string;
@@ -65,6 +68,25 @@ interface Collection {
   color: string;
 }
 
+/** Sort RepoSuggestion[] by the current sort preference using repo fields directly */
+function sortSuggestions(suggestions: RepoSuggestion[], sort: SortOption): RepoSuggestion[] {
+  return [...suggestions].sort((a, b) => {
+    switch (sort) {
+      case "name-asc":
+        return a.repo.name.localeCompare(b.repo.name);
+      case "name-desc":
+        return b.repo.name.localeCompare(a.repo.name);
+      case "stars":
+        return b.repo.stargazersCount - a.repo.stargazersCount;
+      case "forks":
+        return b.repo.forksCount - a.repo.forksCount;
+      case "activity":
+        // Suggestions don't have lastActivityAt, fall back to name sort
+        return a.repo.name.localeCompare(b.repo.name);
+    }
+  });
+}
+
 export function ScoutChat() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -76,6 +98,7 @@ export function ScoutChat() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [userRepoFullNames, setUserRepoFullNames] = useState<Set<string>>(new Set());
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
+  const { sortPreference, setSortPreference } = useDashboardStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -364,6 +387,11 @@ export function ScoutChat() {
           <span className="text-xs text-muted-foreground ml-2">
             Describe what you want to build
           </span>
+          {messages.some((m) => m.role === "assistant" && Array.isArray(m.repoResults) && m.repoResults.length > 0) && (
+            <div className="ml-auto">
+              <SortDropdown value={sortPreference} onChange={setSortPreference} />
+            </div>
+          )}
         </div>
 
         {/* Messages Area */}
@@ -391,7 +419,7 @@ export function ScoutChat() {
                     Array.isArray(msg.repoResults) &&
                     msg.repoResults.length > 0 && (
                       <div className="ml-10 mt-3 flex flex-col gap-3">
-                        {(msg.repoResults as RepoSuggestion[]).map(
+                        {sortSuggestions(msg.repoResults as RepoSuggestion[], sortPreference).map(
                           (suggestion, idx) => (
                             <ScoutSuggestionWrapper
                               key={`${msg.id}-repo-${idx}`}
