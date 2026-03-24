@@ -11,6 +11,9 @@ import { DismissButton } from "@/components/trending/dismiss-button";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
+import { SortDropdown } from "@/components/dashboard/sort-dropdown";
+import { sortRepos } from "@/lib/sort-repos";
+import { useDashboardStore } from "@/stores/dashboard-store";
 
 interface ForYouRepo {
   githubId: number;
@@ -101,6 +104,7 @@ function TrendingClientInner() {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { sortPreference, setSortPreference } = useDashboardStore();
 
   const [forYou, setForYou] = useState<ForYouRepo[]>([]);
   const [explore, setExplore] = useState<ExploreRepo[]>([]);
@@ -123,6 +127,19 @@ function TrendingClientInner() {
     [...forYou, ...explore].forEach(r => { if (r.language) langs.add(r.language); });
     return Array.from(langs).sort();
   }, [forYou, explore]);
+
+  // Sort each section by converting to RepoCardData, sorting, then mapping back to original repos
+  const sortedForYou = useMemo(() => {
+    const cardPairs = forYou.map((repo) => ({ repo, card: recommendationToRepoCardData(repo) }));
+    const sortedCards = sortRepos(cardPairs.map((p) => p.card), sortPreference);
+    return sortedCards.map((card) => cardPairs.find((p) => p.card.fullName === card.fullName)!);
+  }, [forYou, sortPreference]);
+
+  const sortedExplore = useMemo(() => {
+    const cardPairs = explore.map((repo) => ({ repo, card: recommendationToRepoCardData(repo) }));
+    const sortedCards = sortRepos(cardPairs.map((p) => p.card), sortPreference);
+    return sortedCards.map((card) => cardPairs.find((p) => p.card.fullName === card.fullName)!);
+  }, [explore, sortPreference]);
 
   // Initialize from URL params on mount
   useEffect(() => {
@@ -287,6 +304,7 @@ function TrendingClientInner() {
             onLanguageChange={handleLanguageChange}
           />
           <div className="flex items-center gap-3">
+            <SortDropdown value={sortPreference} onChange={setSortPreference} />
             {meta?.cachedAt && (
               <span className="text-[10px] text-muted-foreground">
                 Updated {timeAgo(meta.cachedAt)}
@@ -324,8 +342,7 @@ function TrendingClientInner() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
-              {forYou.map(repo => {
-                const cardData = recommendationToRepoCardData(repo);
+              {sortedForYou.map(({ repo, card: cardData }) => {
                 return (
                   <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
@@ -396,8 +413,7 @@ function TrendingClientInner() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
-              {explore.map(repo => {
-                const cardData = recommendationToRepoCardData(repo);
+              {sortedExplore.map(({ repo, card: cardData }) => {
                 return (
                   <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
