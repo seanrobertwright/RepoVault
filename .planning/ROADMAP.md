@@ -79,7 +79,7 @@ Plans:
 
 ## Progress
 
-**Execution Order:** 7 -> 8 -> 9 -> 10
+**Execution Order:** 7 -> 8 -> 9 -> 10 -> 11
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -93,6 +93,7 @@ Plans:
 | 8. In-Pane File Viewer | v1.1 | 3/3 | Complete | 2026-03-22 |
 | 9. Viewer Consistency and Card Styling | v1.1 | 2/2 | Complete | 2026-03-23 |
 | 10. TheGridCN UI Refactor and Theming | v1.1 | 6/6 | Complete | 2026-03-24 |
+| 11. Sorting and Auto GitHub Sync | v1.2 | 0/4 | Planned | |
 
 ### Phase 10: TheGridCN UI Refactor and Theming
 
@@ -110,9 +111,12 @@ Plans:
 
 ### Phase 11: Sorting and Auto GitHub Sync
 
-**Goal:** Add sorting controls for Dashboard / All Repos (A-Z, Z-A, #Stars, #Forks, Activity Hi-Lo) and auto GitHub sync on dashboard load (re-sync if data older than user-configurable threshold, default 1 day; track and display last-synced date/time below re-sync button)
+**Goal:** Add sorting controls for Dashboard / All Repos / Trending / Projects (A-Z, Z-A, Stars, Forks, Activity) and auto GitHub sync on dashboard load (re-sync if data older than user-configurable threshold, default 1 day; track and display last-synced date/time below re-sync button)
 **Depends on:** Phase 10
-**Plans:** 0 plans
+**Plans:** 4 plans
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 11 to break down)
+- [ ] 11-01-PLAN.md — SortDropdown component + sort utility + Zustand persistence + wire Dashboard and All Repos
+- [ ] 11-02-PLAN.md — Wire sort dropdown into Trending and Projects pages
+- [ ] 11-03-PLAN.md — UserSettings Prisma model + sync API + Settings page sync interval + global ToastProvider
+- [ ] 11-04-PLAN.md — Auto-sync on dashboard load + shared sync state + last-synced display + re-sync button
