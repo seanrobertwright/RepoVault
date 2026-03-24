@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { SortOption } from "@/lib/sort-repos";
 
 interface RecentItem {
   type: "repo" | "page";
@@ -13,6 +14,8 @@ interface DashboardState {
   addRecentItem: (item: Omit<RecentItem, "visitedAt">) => void;
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;
+  sortPreference: SortOption;
+  setSortPreference: (sort: SortOption) => void;
 }
 
 const MAX_RECENT = 20;
@@ -36,6 +39,8 @@ export const useDashboardStore = create<DashboardState>()(
       sidebarCollapsed: false,
       setSidebarCollapsed: (collapsed) =>
         set({ sidebarCollapsed: collapsed }),
+      sortPreference: "name-asc",
+      setSortPreference: (sort) => set({ sortPreference: sort }),
     }),
     {
       name: "repovault-dashboard",
