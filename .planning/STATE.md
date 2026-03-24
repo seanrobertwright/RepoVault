@@ -34,7 +34,7 @@ Progress: [██████████] 4/4 plans (Phase 11)
 | 11-sorting-and-auto-github-sync | 4 | 18min | 4.5min |
 
 **Recent Trend:**
-- Last 5 plans: 10-05 (5min), 11-01 (5min), 11-02 (?min), 11-03 (9min), 11-04 (4min)
+- Last 5 plans: 10-05 (5min), 11-01 (5min), 11-02 (5min), 11-03 (9min), 11-04 (4min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -85,6 +85,9 @@ Recent decisions affecting current work:
 - [10-05]: Card glow uses --glow-muted at rest, --glow on hover for two-tier visual hierarchy
 - [11-01]: SortDropdown placed next to SearchBar (not in header) for proximity to content
 - [11-01]: sortedRepos as separate useMemo after filteredRepos to keep filter and sort concerns decoupled
+- [11-02]: Projects page default sort (A-Z) preserves drag-and-drop sortOrder; non-default sorts override visual order
+- [11-02]: Scout page sortSuggestions helper sorts RepoSuggestion[] directly by repo fields (avoids RepoCardData conversion)
+- [11-02]: Scout SortDropdown only visible when messages contain repo results
 - [11-03]: UserSettings uses upsert pattern -- GET returns defaults if no record exists
 - [11-03]: Native select styled with Tailwind for sync interval (no shadcn Select needed)
 - [11-03]: ToastProvider wraps children div inside SidebarInset for global toast access
