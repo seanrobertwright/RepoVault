@@ -276,9 +276,9 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: var(--font-rajdhani);
-  --font-mono: var(--font-fira-code);
-  --font-heading: var(--font-orbitron);
+  --font-sans: var(--font-rajdhani), "Rajdhani", Arial, Helvetica, sans-serif;
+  --font-mono: var(--font-fira-code), "Fira Code", monospace;
+  --font-heading: var(--font-orbitron), "Orbitron", sans-serif;
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -290,12 +290,12 @@
 }
 
 body {
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-rajdhani), "Rajdhani", Arial, Helvetica, sans-serif;
   font-weight: 500;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading), sans-serif;
+  font-family: var(--font-orbitron), "Orbitron", sans-serif;
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
