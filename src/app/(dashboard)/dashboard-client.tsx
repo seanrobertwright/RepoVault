@@ -7,9 +7,12 @@ import { RepoCard } from "@/components/dashboard/repo-card";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
+import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
+import { sortRepos } from "@/lib/sort-repos";
+import { useDashboardStore } from "@/stores/dashboard-store";
 
 function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -69,6 +72,9 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   const pathname = usePathname();
   const isInitialMount = useRef(true);
   const isProgrammaticNav = useRef(false);
+
+  const sortPreference = useDashboardStore((s) => s.sortPreference);
+  const setSortPreference = useDashboardStore((s) => s.setSortPreference);
 
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [filters, setFilters] = useState<FilterChip[]>(() => parseFiltersFromURL(searchParams));
@@ -171,6 +177,11 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
     return result;
   }, [search, filters, dedupedRepos]);
+
+  const sortedRepos = useMemo(
+    () => sortRepos(filteredRepos, sortPreference),
+    [filteredRepos, sortPreference]
+  );
 
   // Compute stats from all repos (not filtered), accounting for dedup
   const stats = useMemo(() => {
@@ -309,9 +320,14 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         languages={languages}
       />
 
-      {/* Search + Filters */}
+      {/* Search + Sort + Filters */}
       <div className="flex flex-col gap-3">
-        <SearchBar value={search} onChange={setSearch} />
+        <div className="flex items-center gap-3">
+          <div className="flex-1">
+            <SearchBar value={search} onChange={setSearch} />
+          </div>
+          <SortDropdown value={sortPreference} onChange={setSortPreference} />
+        </div>
         <FilterChips
           filters={filters}
           onRemove={handleRemoveFilter}
@@ -320,7 +336,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       </div>
 
       {/* Repo Grid or Empty State */}
-      {filteredRepos.length === 0 && (filters.length > 0 || search) ? (
+      {sortedRepos.length === 0 && (filters.length > 0 || search) ? (
         <div className="text-center py-12">
           <p className="text-lg font-bold text-foreground">
             {isMyReposActive && filters.length === 1 && !search
@@ -336,7 +352,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       ) : (
         <div className="relative">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredRepos.map((repo) => (
+            {sortedRepos.map((repo) => (
               <div key={repo.id} className="relative group/card">
                 {/* Checkbox for bulk selection */}
                 <div className="absolute top-2 left-2 z-20">

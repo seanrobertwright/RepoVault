@@ -3,8 +3,11 @@
 import { useState, useMemo, useCallback } from "react";
 import { RepoGrid } from "@/components/dashboard/repo-grid";
 import { SearchBar } from "@/components/dashboard/search-bar";
+import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
+import { sortRepos } from "@/lib/sort-repos";
+import { useDashboardStore } from "@/stores/dashboard-store";
 
 function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
   const byFullName = new Map<string, RepoCardData>();
@@ -27,6 +30,9 @@ function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
 }
 
 export function AllReposClient({ repos }: { repos: RepoCardData[] }) {
+  const sortPreference = useDashboardStore((s) => s.sortPreference);
+  const setSortPreference = useDashboardStore((s) => s.setSortPreference);
+
   const [search, setSearch] = useState("");
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const handleViewerOpen = useCallback((repo: RepoCardData) => setSelectedRepo(repo), []);
@@ -46,6 +52,11 @@ export function AllReposClient({ repos }: { repos: RepoCardData[] }) {
     );
   }, [search, dedupedRepos]);
 
+  const sortedRepos = useMemo(
+    () => sortRepos(filteredRepos, sortPreference),
+    [filteredRepos, sortPreference]
+  );
+
   return (
     <>
       <div className="flex flex-col gap-6">
@@ -61,9 +72,14 @@ export function AllReposClient({ repos }: { repos: RepoCardData[] }) {
           </p>
         </div>
 
-        <SearchBar value={search} onChange={setSearch} />
+        <div className="flex items-center gap-3">
+          <div className="flex-1">
+            <SearchBar value={search} onChange={setSearch} />
+          </div>
+          <SortDropdown value={sortPreference} onChange={setSortPreference} />
+        </div>
 
-        <RepoGrid repos={filteredRepos} onViewerOpen={handleViewerOpen} />
+        <RepoGrid repos={sortedRepos} onViewerOpen={handleViewerOpen} />
       </div>
       {selectedRepo && <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />}
     </>
