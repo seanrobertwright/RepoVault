@@ -1,15 +1,17 @@
 "use client";
 
-import { Star, GitFork, Code2, Database, Sparkles, ChevronDown } from "lucide-react";
+import { Star, GitFork, Code2, Database, Sparkles, User, ChevronDown } from "lucide-react";
 import Link from "next/link";
 
 interface StatsBarProps {
   totalRepos: number;
+  ownedCount: number;
   starredCount: number;
   forkedCount: number;
   languageCount: number;
   // Filter props
-  activeFilters: { starred: boolean; forked: boolean; language: string | null };
+  activeFilters: { owned: boolean; starred: boolean; forked: boolean; language: string | null };
+  onToggleOwned: () => void;
   onToggleStarred: () => void;
   onToggleForked: () => void;
   onLanguageChange: (language: string | null) => void;
@@ -31,6 +33,14 @@ const statItems = [
     icon: Database,
     color: "var(--primary)",
     field: "totalRepos" as const,
+  },
+  {
+    key: "owned",
+    label: "My Repos",
+    icon: User,
+    color: "var(--chart-4)",
+    field: "ownedCount" as const,
+    filterable: true,
   },
   {
     key: "starred",
@@ -59,37 +69,42 @@ const statItems = [
 
 export function StatsBar({
   totalRepos,
+  ownedCount,
   starredCount,
   forkedCount,
   languageCount,
   activeFilters,
+  onToggleOwned,
   onToggleStarred,
   onToggleForked,
   onLanguageChange,
   languages,
 }: StatsBarProps) {
-  const values = { totalRepos, starredCount, forkedCount, languageCount };
+  const values = { totalRepos, ownedCount, starredCount, forkedCount, languageCount };
 
   const getFilterActive = (key: string): boolean => {
+    if (key === "owned") return activeFilters.owned;
     if (key === "starred") return activeFilters.starred;
     if (key === "forked") return activeFilters.forked;
     return false;
   };
 
   const getFilterHandler = (key: string): (() => void) | undefined => {
+    if (key === "owned") return onToggleOwned;
     if (key === "starred") return onToggleStarred;
     if (key === "forked") return onToggleForked;
     return undefined;
   };
 
   const getAriaLabel = (key: string, isActive: boolean): string => {
+    if (key === "owned") return isActive ? "Remove my repos filter" : "Filter by my repos";
     if (key === "starred") return isActive ? "Remove starred filter" : "Filter by starred repos";
     if (key === "forked") return isActive ? "Remove forked filter" : "Filter by forked repos";
     return "";
   };
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-7 gap-4">
       {statItems.map((stat) => {
         const Icon = stat.icon;
         const displayValue = stat.staticValue ?? values[stat.field as keyof typeof values];
