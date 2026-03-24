@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { User } from "lucide-react";
 import { StatsBar } from "@/components/dashboard/stats-bar";
 import { RepoCard } from "@/components/dashboard/repo-card";
 import { SearchBar } from "@/components/dashboard/search-bar";
@@ -178,6 +177,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     );
     return {
       totalRepos: dedupedRepos.length,
+      ownedCount: dedupedRepos.filter((r) => r.source === "own").length,
       starredCount: dedupedRepos.filter((r) => r.source === "star" || r.source === "both").length,
       forkedCount: dedupedRepos.filter((r) => r.source === "fork" || r.source === "both").length,
       languageCount: languages.size,
@@ -201,6 +201,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   const isMyReposActive = useMemo(() => filters.some(f => f.type === "source" && f.label === "own"), [filters]);
 
   const activeFilters = useMemo(() => ({
+    owned: filters.some(f => f.type === "source" && f.label === "own"),
     starred: filters.some(f => f.type === "source" && f.label === "star"),
     forked: filters.some(f => f.type === "source" && f.label === "fork"),
     language: filters.find(f => f.type === "language")?.label || null,
@@ -299,6 +300,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       <StatsBar
         {...stats}
         activeFilters={activeFilters}
+        onToggleOwned={handleToggleOwned}
         onToggleStarred={handleToggleStarred}
         onToggleForked={handleToggleForked}
         onLanguageChange={handleLanguageChange}
@@ -307,22 +309,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
       {/* Search + Filters */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleToggleOwned}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 shrink-0 ${
-              isMyReposActive
-                ? "border-primary bg-primary/15 text-primary shadow-[var(--glow)]"
-                : "border-primary/30 text-muted-foreground hover:border-primary/60 hover:text-primary hover:shadow-[var(--glow-muted)]"
-            }`}
-          >
-            <User className="w-3.5 h-3.5" />
-            My Repos
-          </button>
-          <div className="flex-1">
-            <SearchBar value={search} onChange={setSearch} />
-          </div>
-        </div>
+        <SearchBar value={search} onChange={setSearch} />
         <FilterChips
           filters={filters}
           onRemove={handleRemoveFilter}
