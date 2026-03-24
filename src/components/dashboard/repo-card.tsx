@@ -25,6 +25,7 @@ export interface RepoCardData {
   stargazersCount: number;
   forksCount: number;
   source: string;
+  isFork?: boolean;
   lastActivityAt: string | null;
   latestRelease: string | null;
   url: string;

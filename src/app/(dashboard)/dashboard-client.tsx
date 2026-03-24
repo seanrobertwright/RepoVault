@@ -139,11 +139,13 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
     // Apply source filters as OR (union): repo matches ANY active source
     // Repos with source "both" match starred or forked filters (but not "own")
+    // "own" filter excludes forks — only repos the user created (not forked)
     if (sourceFilters.length > 0) {
       result = result.filter((r) =>
         sourceFilters.some(
           (f) =>
-            r.source.toLowerCase() === f.label.toLowerCase() ||
+            (f.label === "own" ? r.source === "own" && !r.isFork : false) ||
+            (f.label !== "own" && r.source.toLowerCase() === f.label.toLowerCase()) ||
             (r.source === "both" && (f.label === "star" || f.label === "fork"))
         )
       );
@@ -177,7 +179,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     );
     return {
       totalRepos: dedupedRepos.length,
-      ownedCount: dedupedRepos.filter((r) => r.source === "own").length,
+      ownedCount: dedupedRepos.filter((r) => r.source === "own" && !r.isFork).length,
       starredCount: dedupedRepos.filter((r) => r.source === "star" || r.source === "both").length,
       forkedCount: dedupedRepos.filter((r) => r.source === "fork" || r.source === "both").length,
       languageCount: languages.size,
