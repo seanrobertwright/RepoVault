@@ -94,7 +94,7 @@ Plans:
 | 9. Viewer Consistency and Card Styling | v1.1 | 2/2 | Complete | 2026-03-23 |
 | 10. TheGridCN UI Refactor and Theming | v1.1 | 6/6 | Complete | 2026-03-24 |
 | 11. Sorting and Auto GitHub Sync | v1.2 | 4/4 | Complete | 2026-03-24 |
-| 12. Configurable Glow Intensity | v1.2 | 0/2 | Planned | |
+| 12. Configurable Glow Intensity | v1.2 | 2/2 | Complete | 2026-03-24 |
 
 ### Phase 10: TheGridCN UI Refactor and Theming
 
@@ -129,5 +129,5 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 12-01-PLAN.md — CSS glow variable system + GlowProvider + blocking script + schema + API
-- [ ] 12-02-PLAN.md — GlowSelector UI component + sidebar integration + visual verification
+- [x] 12-01-PLAN.md — CSS glow variable system + GlowProvider + blocking script + schema + API
+- [x] 12-02-PLAN.md — GlowSelector UI component + sidebar integration + visual verification
