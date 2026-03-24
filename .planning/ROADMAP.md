@@ -107,3 +107,12 @@ Plans:
 - [x] 10-04-PLAN.md — Hardcoded color token migration across all components
 - [x] 10-05-PLAN.md — Theme-aware card glow + My Repos filter chip
 - [x] 10-06-PLAN.md — Settings theme switcher + remaining migration + visual verification
+
+### Phase 11: Sorting and Auto GitHub Sync
+
+**Goal:** Add sorting controls for Dashboard / All Repos (A-Z, Z-A, #Stars, #Forks, Activity Hi-Lo) and auto GitHub sync on dashboard load (re-sync if data older than user-configurable threshold, default 1 day; track and display last-synced date/time below re-sync button)
+**Depends on:** Phase 10
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 11 to break down)
