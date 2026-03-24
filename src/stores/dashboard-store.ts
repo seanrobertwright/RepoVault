@@ -16,6 +16,10 @@ interface DashboardState {
   setSidebarCollapsed: (collapsed: boolean) => void;
   sortPreference: SortOption;
   setSortPreference: (sort: SortOption) => void;
+  isSyncing: boolean;
+  setIsSyncing: (syncing: boolean) => void;
+  lastSyncedAt: string | null;
+  setLastSyncedAt: (date: string | null) => void;
 }
 
 const MAX_RECENT = 20;
@@ -41,9 +45,19 @@ export const useDashboardStore = create<DashboardState>()(
         set({ sidebarCollapsed: collapsed }),
       sortPreference: "name-asc",
       setSortPreference: (sort) => set({ sortPreference: sort }),
+      isSyncing: false,
+      setIsSyncing: (syncing) => set({ isSyncing: syncing }),
+      lastSyncedAt: null,
+      setLastSyncedAt: (date) => set({ lastSyncedAt: date }),
     }),
     {
       name: "repovault-dashboard",
+      partialize: (state) => ({
+        recentItems: state.recentItems,
+        sidebarCollapsed: state.sidebarCollapsed,
+        sortPreference: state.sortPreference,
+        lastSyncedAt: state.lastSyncedAt,
+      }),
     }
   )
 );
