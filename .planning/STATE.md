@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 11 (Sorting and Auto GitHub Sync)
-Plan: 3 of 4 in current phase
-Status: Plan 11-03 complete
-Last activity: 2026-03-24 -- Completed sync settings foundation (UserSettings model, API, Settings UI)
+Plan: 4 of 4 in current phase
+Status: Phase 11 complete
+Last activity: 2026-03-24 -- Completed auto-sync on dashboard load with shared sync state
 
-Progress: [███████░░░] 3/4 plans (Phase 11)
+Progress: [██████████] 4/4 plans (Phase 11)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 14
-- Average duration: 5.6min
-- Total execution time: 1.28 hours
+- Total plans completed: 15
+- Average duration: 5.5min
+- Total execution time: 1.35 hours
 
 **By Phase:**
 
@@ -31,10 +31,10 @@ Progress: [███████░░░] 3/4 plans (Phase 11)
 | 08-in-pane-file-viewer | 3 | 15min | 5.0min |
 | 09-viewer-consistency-and-card-styling | 2 | 11min | 5.5min |
 | 10-thegridcn-ui-refactor-and-theming | 5 | 30min | 6.0min |
-| 11-sorting-and-auto-github-sync | 3 | 14min | 4.7min |
+| 11-sorting-and-auto-github-sync | 4 | 18min | 4.5min |
 
 **Recent Trend:**
-- Last 5 plans: 10-04 (8min), 10-05 (5min), 11-01 (5min), 11-02 (?min), 11-03 (9min)
+- Last 5 plans: 10-05 (5min), 11-01 (5min), 11-02 (?min), 11-03 (9min), 11-04 (4min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -88,6 +88,9 @@ Recent decisions affecting current work:
 - [11-03]: UserSettings uses upsert pattern -- GET returns defaults if no record exists
 - [11-03]: Native select styled with Tailwind for sync interval (no shadcn Select needed)
 - [11-03]: ToastProvider wraps children div inside SidebarInset for global toast access
+- [11-04]: isSyncing excluded from localStorage via Zustand partialize (runtime-only state)
+- [11-04]: router.refresh() replaces window.location.reload() for smoother data refresh
+- [11-04]: Auto-sync uses sequential import calls matching ImportButton order
 
 ### Pending Todos
 
@@ -107,5 +110,5 @@ None yet.
 
 
 Last session: 2026-03-24
-Stopped at: Completed 11-03-PLAN.md
+Stopped at: Completed 11-04-PLAN.md (Phase 11 complete)
 Resume file: None
