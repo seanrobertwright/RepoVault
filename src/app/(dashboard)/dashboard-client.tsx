@@ -13,6 +13,8 @@ import { AddToProjectButton } from "@/components/projects/add-to-project-button"
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { useToast } from "@/components/ui/toast";
+import { Loader2, RefreshCw } from "lucide-react";
 
 function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -66,6 +68,33 @@ function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
   return Array.from(byFullName.values());
 }
 
+function formatTimeAgo(date: Date): string {
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffSec = Math.floor(diffMs / 1000);
+  if (diffSec < 60) return "just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return `${diffDays}d ago`;
+  const diffMonths = Math.floor(diffDays / 30);
+  if (diffMonths < 12) return `${diffMonths}mo ago`;
+  const diffYears = Math.floor(diffDays / 365);
+  return `${diffYears}y ago`;
+}
+
+function formatAbsoluteDate(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[] }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -75,6 +104,12 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
   const sortPreference = useDashboardStore((s) => s.sortPreference);
   const setSortPreference = useDashboardStore((s) => s.setSortPreference);
+  const isSyncing = useDashboardStore((s) => s.isSyncing);
+  const setIsSyncing = useDashboardStore((s) => s.setIsSyncing);
+  const lastSyncedAt = useDashboardStore((s) => s.lastSyncedAt);
+  const setLastSyncedAt = useDashboardStore((s) => s.setLastSyncedAt);
+
+  const { showToast } = useToast();
 
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [filters, setFilters] = useState<FilterChip[]>(() => parseFiltersFromURL(searchParams));
@@ -104,6 +139,67 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       .catch(() => {});
   }, []);
 
+  // Auto-sync on mount when data is stale
+  useEffect(() => {
+    let cancelled = false;
+    async function checkAndSync() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (!res.ok) return;
+        const settings = await res.json();
+
+        // Skip if interval is "Never" (value 0 or negative)
+        if (settings.syncInterval <= 0) return;
+
+        // Update local lastSyncedAt from DB
+        if (settings.lastSyncedAt) {
+          setLastSyncedAt(settings.lastSyncedAt);
+        }
+
+        // Check staleness
+        const lastSynced = settings.lastSyncedAt ? new Date(settings.lastSyncedAt).getTime() : 0;
+        if (Date.now() - lastSynced < settings.syncInterval) return;
+
+        // Already syncing (e.g., user clicked manual sync)
+        if (useDashboardStore.getState().isSyncing) return;
+
+        // Trigger sync
+        setIsSyncing(true);
+
+        await fetch("/api/import/owned", { method: "POST" });
+        if (cancelled) return;
+        await fetch("/api/import/stars", { method: "POST" });
+        if (cancelled) return;
+        await fetch("/api/import/forks", { method: "POST" });
+        if (cancelled) return;
+        await fetch("/api/import/releases", { method: "POST" });
+        if (cancelled) return;
+
+        const now = new Date().toISOString();
+        await fetch("/api/settings/sync", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lastSyncedAt: now }),
+        });
+        setLastSyncedAt(now);
+        router.refresh();
+      } catch (err) {
+        if (!cancelled) {
+          try {
+            showToast({ type: "warning", message: "Sync failed, showing cached data" });
+          } catch {
+            console.error("Sync failed:", err);
+          }
+        }
+      } finally {
+        if (!cancelled) setIsSyncing(false);
+      }
+    }
+    checkAndSync();
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const toggleRepoCheck = useCallback((repoId: string) => {
     setCheckedRepoIds((prev) => {
       const next = new Set(prev);
@@ -111,6 +207,35 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       else next.add(repoId);
       return next;
     });
+  }, []);
+
+  const handleResync = useCallback(async () => {
+    if (useDashboardStore.getState().isSyncing) return;
+    setIsSyncing(true);
+    try {
+      await fetch("/api/import/owned", { method: "POST" });
+      await fetch("/api/import/stars", { method: "POST" });
+      await fetch("/api/import/forks", { method: "POST" });
+      await fetch("/api/import/releases", { method: "POST" });
+
+      const now = new Date().toISOString();
+      await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lastSyncedAt: now }),
+      });
+      setLastSyncedAt(now);
+      router.refresh();
+    } catch (err) {
+      try {
+        showToast({ type: "warning", message: "Sync failed, showing cached data" });
+      } catch {
+        console.error("Re-sync failed:", err);
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleViewerOpen = useCallback((repo: RepoCardData) => {
@@ -306,7 +431,31 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
             Your repository vault at a glance
           </p>
         </div>
-        <ImportButton />
+        <div className="flex flex-col items-end gap-1.5">
+          <div className="flex items-center gap-3">
+            {isSyncing && (
+              <span className="flex items-center gap-1.5 text-sm text-muted-foreground animate-pulse">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Syncing...
+              </span>
+            )}
+            <ImportButton />
+          </div>
+          {lastSyncedAt && (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>Last synced: {formatTimeAgo(new Date(lastSyncedAt))}</span>
+              <button
+                onClick={handleResync}
+                disabled={isSyncing}
+                className="p-0.5 rounded hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Re-sync now"
+              >
+                <RefreshCw className={`w-3 h-3 ${isSyncing ? "animate-spin" : ""}`} />
+              </button>
+              <span className="text-muted-foreground/60">{formatAbsoluteDate(lastSyncedAt)}</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Stats */}
