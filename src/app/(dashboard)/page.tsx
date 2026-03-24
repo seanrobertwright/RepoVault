@@ -44,6 +44,7 @@ export default async function DashboardPage() {
     stargazersCount: repo.stargazersCount,
     forksCount: repo.forksCount,
     source: repo.source,
+    isFork: repo.isFork,
     lastActivityAt: repo.lastActivityAt ? repo.lastActivityAt.toISOString() : null,
     latestRelease: repo.latestRelease,
     url: repo.url,
