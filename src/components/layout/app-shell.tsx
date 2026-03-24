@@ -5,6 +5,7 @@ import { AIStatusIndicator } from "./ai-status-indicator";
 import { SearchBar } from "./search-bar";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
+import { ToastProvider } from "@/components/ui/toast";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -22,7 +23,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AIStatusIndicator />
           </div>
         </div>
-        <div className="p-6 lg:p-8">{children}</div>
+        <ToastProvider>
+          <div className="p-6 lg:p-8">{children}</div>
+        </ToastProvider>
       </SidebarInset>
     </SidebarProvider>
   );
