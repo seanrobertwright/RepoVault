@@ -3,6 +3,7 @@ import { Orbitron, Rajdhani, Fira_Code } from "next/font/google";
 import { AuthSessionProvider } from "@/components/providers/session-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { GlowProvider } from "@/components/providers/glow-provider";
 import { PaletteProvider } from "@/components/command-palette/palette-provider";
 import { KeyboardShortcutsModal } from "@/components/layout/keyboard-shortcuts-modal";
 import "./globals.css";
@@ -27,6 +28,9 @@ const firaCode = Fira_Code({
 export const metadata: Metadata = {
   title: "RepoVault",
   description: "Your GitHub repository dashboard — organized, tracked, and searchable",
+  icons: {
+    icon: "/RepoVault-Transparent.svg",
+  },
 };
 
 export default function RootLayout({
@@ -39,7 +43,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{document.documentElement.dataset.theme=localStorage.getItem('thegridcn-theme')||'tron'}catch(e){}`,
+            __html: `try{var d=document.documentElement.dataset;d.theme=localStorage.getItem('thegridcn-theme')||'tron';d.glow=localStorage.getItem('thegridcn-glow')||'medium'}catch(e){}`,
           }}
         />
       </head>
@@ -47,14 +51,16 @@ export default function RootLayout({
         className="antialiased min-h-screen bg-background text-foreground"
       >
         <ThemeProvider>
-          <AuthSessionProvider>
-            <QueryProvider>
-              <PaletteProvider>
-                {children}
-                <KeyboardShortcutsModal />
-              </PaletteProvider>
-            </QueryProvider>
-          </AuthSessionProvider>
+          <GlowProvider>
+            <AuthSessionProvider>
+              <QueryProvider>
+                <PaletteProvider>
+                  {children}
+                  <KeyboardShortcutsModal />
+                </PaletteProvider>
+              </QueryProvider>
+            </AuthSessionProvider>
+          </GlowProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -244,6 +244,7 @@ model UserSettings {
   id           String    @id @default(cuid())
   userId       String    @unique
   syncInterval Int       @default(86400000) // milliseconds, default 1 day
+  glowLevel    String    @default("medium")
   lastSyncedAt DateTime?
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   updatedAt    DateTime  @updatedAt
