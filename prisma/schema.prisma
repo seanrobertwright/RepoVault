@@ -51,6 +51,7 @@ model User {
   comparisons   Comparison[]
   recommendationFeedback RecommendationFeedback[]
   dismissedRepos         DismissedRepo[]
+  userSettings           UserSettings?
 }
 
 model VerificationToken {
@@ -237,6 +238,15 @@ model GithubCache {
 
   @@index([expiresAt])
   @@index([userId])
+}
+
+model UserSettings {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  syncInterval Int       @default(86400000) // milliseconds, default 1 day
+  lastSyncedAt DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt    DateTime  @updatedAt
 }
 
 model AISettings {
