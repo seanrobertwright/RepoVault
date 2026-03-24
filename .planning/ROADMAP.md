@@ -117,6 +117,6 @@ Plans:
 
 Plans:
 - [ ] 11-01-PLAN.md — SortDropdown component + sort utility + Zustand persistence + wire Dashboard and All Repos
-- [ ] 11-02-PLAN.md — Wire sort dropdown into Trending and Projects pages
+- [ ] 11-02-PLAN.md — Wire sort dropdown into Trending, Projects, and Scout pages
 - [ ] 11-03-PLAN.md — UserSettings Prisma model + sync API + Settings page sync interval + global ToastProvider
 - [ ] 11-04-PLAN.md — Auto-sync on dashboard load + shared sync state + last-synced display + re-sync button
