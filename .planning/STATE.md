@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 10 complete - all v1.1 phases done
+**Current focus:** Phase 11 - Sorting and Auto GitHub Sync
 
 ## Current Position
 
-Phase: 10 (TheGridCN UI Refactor and Theming) - COMPLETE
-Plan: 6 of 6 in current phase
-Status: Phase 10 verified and approved
-Last activity: 2026-03-24 -- Phase 10 complete, visual verification approved
+Phase: 11 (Sorting and Auto GitHub Sync)
+Plan: 1 of 4 in current phase
+Status: Plan 11-01 complete
+Last activity: 2026-03-24 -- Completed sort dropdown and utility for Dashboard and All Repos
 
-Progress: [██████████] 6/6 plans (Phase 10) - COMPLETE
+Progress: [██░░░░░░░░] 1/4 plans (Phase 11)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11
+- Total plans completed: 12
 - Average duration: 5.5min
-- Total execution time: 1.05 hours
+- Total execution time: 1.13 hours
 
 **By Phase:**
 
@@ -31,9 +31,10 @@ Progress: [██████████] 6/6 plans (Phase 10) - COMPLETE
 | 08-in-pane-file-viewer | 3 | 15min | 5.0min |
 | 09-viewer-consistency-and-card-styling | 2 | 11min | 5.5min |
 | 10-thegridcn-ui-refactor-and-theming | 5 | 30min | 6.0min |
+| 11-sorting-and-auto-github-sync | 1 | 5min | 5.0min |
 
 **Recent Trend:**
-- Last 5 plans: 09-02 (3min), 10-01 (15min), 10-02 (2min), 10-04 (8min), 10-05 (5min)
+- Last 5 plans: 10-01 (15min), 10-02 (2min), 10-04 (8min), 10-05 (5min), 11-01 (5min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -82,6 +83,8 @@ Recent decisions affecting current work:
 - [10-05]: My Repos chip placed as leftmost element in search row (before search bar) for maximum visibility
 - [10-05]: My Repos uses source=own filter via same FilterChip system as starred/forked
 - [10-05]: Card glow uses --glow-muted at rest, --glow on hover for two-tier visual hierarchy
+- [11-01]: SortDropdown placed next to SearchBar (not in header) for proximity to content
+- [11-01]: sortedRepos as separate useMemo after filteredRepos to keep filter and sort concerns decoupled
 
 ### Pending Todos
 
@@ -101,5 +104,5 @@ None yet.
 
 
 Last session: 2026-03-24
-Stopped at: Phase 10 complete, v1.1 milestone ready for completion
+Stopped at: Completed 11-01-PLAN.md
 Resume file: None
