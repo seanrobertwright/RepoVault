@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSession, signIn, signOut } from "next-auth/react";
 import {
@@ -62,6 +61,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
+import { GlowSelector } from "@/components/layout/glow-selector";
 
 // Nav items before the Projects section
 const navItemsBefore = [
@@ -233,16 +233,22 @@ export function Sidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="RepoVault">
               <Link href="/">
-                <div className="relative flex items-center justify-center size-8 rounded-lg overflow-hidden border border-primary/30 shrink-0 shadow-[var(--glow-muted)] bg-background">
-                  <Image
-                    src="/logo.svg"
-                    alt="RepoVault Logo"
-                    fill
-                    className="object-cover opacity-90"
-                    sizes="32px"
-                    priority
-                  />
-                </div>
+                <div
+                  className="size-8 shrink-0 rounded-lg"
+                  style={{
+                    backgroundColor: "var(--primary)",
+                    maskImage: "url(/RepoVault-Transparent.svg)",
+                    maskSize: "contain",
+                    maskRepeat: "no-repeat",
+                    maskPosition: "center",
+                    WebkitMaskImage: "url(/RepoVault-Transparent.svg)",
+                    WebkitMaskSize: "contain",
+                    WebkitMaskRepeat: "no-repeat",
+                    WebkitMaskPosition: "center",
+                  }}
+                  role="img"
+                  aria-label="RepoVault Logo"
+                />
                 <span className="text-lg font-bold tracking-wider text-primary">
                   RepoVault
                 </span>
@@ -377,8 +383,9 @@ export function Sidebar() {
       <SidebarFooter>
         {/* Theme switcher dots */}
         {!isCollapsed && (
-          <div className="px-2 pb-1">
+          <div className="px-2 pb-1 flex flex-col gap-2">
             <ThemeSwitcher />
+            <GlowSelector />
           </div>
         )}
 
