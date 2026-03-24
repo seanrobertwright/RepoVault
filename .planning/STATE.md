@@ -90,6 +90,7 @@ None yet.
 ### Roadmap Evolution
 
 - Phase 10 added: TheGridCN UI Refactor and Theming
+- Phase 11 added: Sorting and Auto GitHub Sync
 
 ### Blockers/Concerns
 
