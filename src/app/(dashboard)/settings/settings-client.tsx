@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check } from "lucide-react";
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -204,15 +204,135 @@ export function SettingsClient() {
         </CardContent>
       </Card>
 
-      {/* Advanced Settings Section */}
-      <Card className="opacity-50 select-none">
-        <CardHeader>
-          <CardTitle>Advanced Settings</CardTitle>
-          <CardDescription>
-            More customization options coming soon.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      {/* GitHub Sync Section */}
+      <GitHubSyncCard />
     </div>
+  );
+}
+
+const SYNC_INTERVALS = [
+  { label: "1 hour", value: 3600000 },
+  { label: "6 hours", value: 21600000 },
+  { label: "1 day", value: 86400000 },
+  { label: "3 days", value: 259200000 },
+  { label: "7 days", value: 604800000 },
+  { label: "Never", value: 0 },
+];
+
+function formatTimeAgo(date: Date): string {
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
+function GitHubSyncCard() {
+  const [syncInterval, setSyncInterval] = useState<number>(86400000);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncLoading, setSyncLoading] = useState(true);
+  const [syncSaving, setSyncSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    async function loadSyncSettings() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (res.ok) {
+          const data = await res.json();
+          setSyncInterval(data.syncInterval);
+          setLastSyncedAt(data.lastSyncedAt);
+        }
+      } catch {
+        // Silently fail -- defaults are fine
+      } finally {
+        setSyncLoading(false);
+      }
+    }
+    loadSyncSettings();
+  }, []);
+
+  const handleIntervalChange = async (newValue: number) => {
+    setSyncInterval(newValue);
+    setSyncSaving(true);
+    setSaved(false);
+    try {
+      const res = await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ syncInterval: newValue }),
+      });
+      if (res.ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      }
+    } catch {
+      // Revert on failure
+      setSyncInterval(syncInterval);
+    } finally {
+      setSyncSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <RefreshCw className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>GitHub Sync</CardTitle>
+            <CardDescription>Configure automatic data synchronization</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {syncLoading ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading sync settings...
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-4">
+              <label htmlFor="sync-interval" className="text-sm font-medium text-foreground whitespace-nowrap">
+                Sync every
+              </label>
+              <select
+                id="sync-interval"
+                value={syncInterval}
+                onChange={(e) => handleIntervalChange(Number(e.target.value))}
+                disabled={syncSaving}
+                className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+              >
+                {SYNC_INTERVALS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              {saved && (
+                <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                  <Check className="w-4 h-4" />
+                  Saved
+                </span>
+              )}
+              {syncSaving && (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {lastSyncedAt
+                ? `Last synced: ${formatTimeAgo(new Date(lastSyncedAt))}`
+                : "Never synced"}
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
