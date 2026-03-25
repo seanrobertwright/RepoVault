@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 14 (Login Screen Refactor)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In Progress
-Last activity: 2026-03-25 -- Atmospheric effects components (grid, particles, glow orbs)
+Last activity: 2026-03-25 -- Login card, theme picker, and button components
 
-Progress: [███-------] 1/3 plans (Phase 14)
+Progress: [██████----] 2/3 plans (Phase 14)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 21
-- Average duration: 5.0min
-- Total execution time: 1.85 hours
+- Total plans completed: 22
+- Average duration: 4.9min
+- Total execution time: 1.9 hours
 
 **By Phase:**
 
@@ -35,10 +35,10 @@ Progress: [███-------] 1/3 plans (Phase 14)
 | 12-configurable-glow-intensity | 2 | 11min | 5.5min |
 | 13-robust-documentation | 3 | 16min | 5.3min |
 
-| 14-login-screen-refactor | 1 | 2min | 2.0min |
+| 14-login-screen-refactor | 2 | 5min | 2.5min |
 
 **Recent Trend:**
-- Last 5 plans: 12-02 (7min), 13-01 (1min), 13-02 (5min), 13-03 (10min), 14-01 (2min)
+- Last 5 plans: 13-01 (1min), 13-02 (5min), 13-03 (10min), 14-01 (2min), 14-02 (3min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -114,6 +114,10 @@ Recent decisions affecting current work:
 - [14-01]: Mouse repulsion (not attraction) for particle interaction -- standard cyberpunk data-stream feel
 - [14-01]: Self-contained inline style tags for keyframes in each login effect component
 - [14-01]: Grid cell size 60px (plan spec) over research 80px suggestion for denser grid
+- [14-02]: LoginButton uses filled primary bg (not outlined) for stronger CTA on dark card
+- [14-02]: LoginButton accepts loading prop with CSS spinner for OAuth redirect state
+- [14-02]: Theme picker dots at size-5 (larger than sidebar size-4) for standalone visibility
+- [14-02]: Name flash uses opacity transition with 1.5s timeout and useRef cleanup
 
 ### Pending Todos
 
@@ -136,5 +140,5 @@ None yet.
 
 
 Last session: 2026-03-25
-Stopped at: Completed 14-01-PLAN.md
+Stopped at: Completed 14-02-PLAN.md
 Resume file: None
