@@ -207,7 +207,8 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="max-w-[95vw] md:max-w-[70vw] h-[80vh] p-0 flex overflow-hidden border-primary/30 shadow-[var(--glow-muted)]"
+          className="max-w-[95vw] md:max-w-[70vw] h-[80vh] p-0 flex overflow-hidden border-primary/30"
+          style={{ boxShadow: "var(--glow)" }}
           showCloseButton
         >
           <DialogTitle className="sr-only">Help &amp; Docs</DialogTitle>
