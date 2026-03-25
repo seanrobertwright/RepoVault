@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 12 - Configurable Glow Intensity
+**Current focus:** Phase 13 - Robust Documentation
 
 ## Current Position
 
-Phase: 12 (Configurable Glow Intensity)
-Plan: 2 of 2 in current phase
-Status: Phase Complete
-Last activity: 2026-03-24 -- Completed GlowSelector UI + visual verification
+Phase: 13 (Robust Documentation)
+Plan: 1 of 3 in current phase
+Status: In Progress
+Last activity: 2026-03-24 -- Completed comprehensive README.md
 
-Progress: [██████████] 2/2 plans (Phase 12)
+Progress: [███-------] 1/3 plans (Phase 13)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 17
-- Average duration: 5.5min
-- Total execution time: 1.54 hours
+- Total plans completed: 18
+- Average duration: 5.2min
+- Total execution time: 1.56 hours
 
 **By Phase:**
 
@@ -33,9 +33,10 @@ Progress: [██████████] 2/2 plans (Phase 12)
 | 10-thegridcn-ui-refactor-and-theming | 5 | 30min | 6.0min |
 | 11-sorting-and-auto-github-sync | 4 | 18min | 4.5min |
 | 12-configurable-glow-intensity | 2 | 11min | 5.5min |
+| 13-robust-documentation | 1 | 1min | 1.0min |
 
 **Recent Trend:**
-- Last 5 plans: 11-02 (5min), 11-03 (9min), 11-04 (4min), 12-01 (4min), 12-02 (7min)
+- Last 5 plans: 11-03 (9min), 11-04 (4min), 12-01 (4min), 12-02 (7min), 13-01 (1min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -101,6 +102,8 @@ Recent decisions affecting current work:
 - [12-02]: GlowSelector placed below ThemeSwitcher in sidebar footer for visual grouping
 - [12-02]: Active button uses CSS variable glow border (var(--glow-color)) for theme-aware highlight
 - [12-02]: Compact 10px text buttons to fit sidebar width without overflow
+- [13-01]: Dropped GITHUB_TOKEN from README config (codebase uses OAuth, not PAT)
+- [13-01]: Screenshot paths follow public/screenshots/{feature}.png convention
 
 ### Pending Todos
 
@@ -111,6 +114,7 @@ None yet.
 - Phase 10 added: TheGridCN UI Refactor and Theming
 - Phase 11 added: Sorting and Auto GitHub Sync
 - Phase 12 added: Configurable glow intensity for UI components with settings page control
+- Phase 13 added: Robust Documentation
 
 ### Blockers/Concerns
 
@@ -121,5 +125,5 @@ None yet.
 
 
 Last session: 2026-03-24
-Stopped at: Completed 12-02-PLAN.md (Phase 12 complete)
+Stopped at: Completed 13-01-PLAN.md
 Resume file: None
