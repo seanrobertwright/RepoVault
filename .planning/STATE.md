@@ -43,6 +43,7 @@ Progress: [██--------] 2/10 plans (Phase 15)
 - Trend: stable
 
 *Updated after each plan completion*
+| Phase 15 P01 | 7min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -125,6 +126,8 @@ Recent decisions affecting current work:
 - [15-02]: Issues API used for general PR comments (GitHub treats PR comments as issue comments)
 - [15-02]: Tab-based layout (conversation/files/checks/review) for PR detail sections
 - [15-02]: Content replacement pattern (selectedPR state) for inline detail views in tabs
+- [Phase 15]: Reused existing hooks in use-issues.ts instead of creating duplicate use-issue-detail.ts
+- [Phase 15]: Scrollable tab bar uses ResizeObserver + gradient fade overlays for scroll indicators
 
 ### Pending Todos
 
