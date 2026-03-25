@@ -13,7 +13,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Sidebar navigation** on the left lets you jump between pages: Dashboard, Trending, Collections, Projects, Tags, Scout, All Repos, Compare, and Settings
 - The **search bar** in the top header lets you quickly filter repos on any page
 - Your repos are automatically synced from GitHub and kept up to date based on your sync interval
-- Click the **theme switcher** in the sidebar footer to change the look and feel`,
+- Click the **theme switcher** in the sidebar footer to change the look and feel
+
+![Dashboard](/screenshots/dashboard.png)`,
   },
   {
     id: "dashboard",
@@ -24,7 +26,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Search bar** -- type to instantly filter repos by name or description
 - **Sort dropdown** -- sort by stars, name, date updated, or date created
 - **Auto-sync** -- repos are periodically synced from GitHub; check the last-synced timestamp to see when data was last refreshed
-- **Repo cards** -- click any card to open the built-in file viewer and explore the repo's contents`,
+- **Repo cards** -- click any card to open the built-in file viewer and explore the repo's contents
+
+![Dashboard](/screenshots/dashboard.png)`,
   },
   {
     id: "trending",
@@ -35,7 +39,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Explore** -- browse trending repos across all of GitHub
 - **Save repos** -- click the bookmark icon on any trending repo to add it to your library
 - **Sort options** -- sort trending results by stars, forks, or recency
-- Cards show key stats like stars, forks, primary language, and description`,
+- Cards show key stats like stars, forks, primary language, and description
+
+![Trending](/screenshots/trending.png)`,
   },
   {
     id: "collections",
@@ -46,7 +52,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Color coding** -- each collection gets a colored badge so you can visually distinguish them
 - **Add repos** -- from any repo card, use the collection menu to add or remove it from collections
 - **Organize by theme** -- group repos like "Machine Learning Tools", "Design Systems", or "Weekend Projects"
-- Collections appear in the sidebar for quick access`,
+- Collections appear in the sidebar for quick access
+
+![Collections](/screenshots/collections.png)`,
   },
   {
     id: "projects",
@@ -57,7 +65,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Add repos** -- assign repos to projects to keep related code together
 - **Drag-and-drop reorder** -- arrange repos within a project by dragging them into your preferred order
 - **Project detail view** -- click into a project to see all its repos with full card details
-- Projects support sorting by name, stars, or your custom drag order`,
+- Projects support sorting by name, stars, or your custom drag order
+
+![Projects](/screenshots/projects.png)`,
   },
   {
     id: "tags",
@@ -68,7 +78,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Manual tagging** -- add custom tags to any repo for your own categorization
 - **Color-coded badges** -- tags are displayed as colored badges on repo cards
 - **Filter by tag** -- click any tag to filter and see only repos with that label
-- The Tags page shows all tags with repo counts so you can see your most-used categories`,
+- The Tags page shows all tags with repo counts so you can see your most-used categories
+
+![Tags](/screenshots/tags.png)`,
   },
   {
     id: "scout",
@@ -79,7 +91,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Smart suggestions** -- Scout analyzes your existing library and interests to make personalized recommendations
 - **Save to library** -- when Scout suggests a repo you like, save it directly to your library with one click
 - **Conversational** -- ask follow-up questions to refine recommendations
-- Scout results show full repo details including stars, language, and description`,
+- Scout results show full repo details including stars, language, and description
+
+![AI Scout](/screenshots/scout.png)`,
   },
   {
     id: "all-repos",
@@ -90,7 +104,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Search** -- use the search bar to find any repo by name or description
 - **Sort** -- sort by stars, name, date updated, or date created
 - **Quick access** -- click any card to jump into the file viewer
-- This is the best page when you know the repo name but can't remember which collection or project it's in`,
+- This is the best page when you know the repo name but can't remember which collection or project it's in
+
+![All Repos](/screenshots/all-repos.png)`,
   },
   {
     id: "compare",
@@ -101,7 +117,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Stats comparison** -- see stars, forks, open issues, and size side by side
 - **Language breakdown** -- compare primary languages and language distribution
 - **Activity metrics** -- compare recent commit activity and update frequency
-- Great for deciding between similar libraries or frameworks`,
+- Great for deciding between similar libraries or frameworks
+
+![Compare](/screenshots/compare.png)`,
   },
   {
     id: "settings",
@@ -112,7 +130,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Re-sync button** -- trigger an immediate sync with GitHub to pull the latest data
 - **Glow intensity** -- control the neon glow effect intensity across the UI (Off, Light, Medium, Heavy)
 - **Keyboard shortcuts** -- view the full list of keyboard shortcuts available throughout the app
-- Changes are saved automatically and persist across sessions`,
+- Changes are saved automatically and persist across sessions
+
+![Settings](/screenshots/settings.png)`,
   },
   {
     id: "themes",
@@ -122,7 +142,7 @@ export const HELP_SECTIONS: HelpSection[] = [
 - **Tron** -- cool cyan/blue neon on dark background (the default)
 - **Ares** -- fiery red and orange tones for a bold look
 - **Clu** -- warm amber and gold with a retro feel
-- **Athena** -- elegant purple and violet hues
+- **Athena** -- elegant emerald and green hues
 - **Aphrodite** -- soft pink and rose accents
 - **Poseidon** -- deep ocean blue and teal
 

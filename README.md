@@ -131,7 +131,7 @@ Tags give you a lightweight way to categorize repos. Some tags are auto-generate
 
 The AI Scout is your personal repo discovery assistant. It's powered by a Python AI agent that analyzes your interests and suggests repos you might not have found on your own. Chat with it like you would any AI assistant.
 
-![AI Scout](public/screenshots/ai-scout.png)
+![AI Scout](public/screenshots/scout.png)
 
 - **Chat interface** — describe what you're looking for and get tailored suggestions
 - **Smart recommendations** based on your starred repos and interests
