@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 13 (Robust Documentation)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In Progress
-Last activity: 2026-03-24 -- Completed comprehensive README.md
+Last activity: 2026-03-24 -- Completed in-app help modal with TOC sidebar
 
-Progress: [███-------] 1/3 plans (Phase 13)
+Progress: [███████---] 2/3 plans (Phase 13)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 18
+- Total plans completed: 19
 - Average duration: 5.2min
-- Total execution time: 1.56 hours
+- Total execution time: 1.65 hours
 
 **By Phase:**
 
@@ -33,10 +33,10 @@ Progress: [███-------] 1/3 plans (Phase 13)
 | 10-thegridcn-ui-refactor-and-theming | 5 | 30min | 6.0min |
 | 11-sorting-and-auto-github-sync | 4 | 18min | 4.5min |
 | 12-configurable-glow-intensity | 2 | 11min | 5.5min |
-| 13-robust-documentation | 1 | 1min | 1.0min |
+| 13-robust-documentation | 2 | 6min | 3.0min |
 
 **Recent Trend:**
-- Last 5 plans: 11-03 (9min), 11-04 (4min), 12-01 (4min), 12-02 (7min), 13-01 (1min)
+- Last 5 plans: 11-04 (4min), 12-01 (4min), 12-02 (7min), 13-01 (1min), 13-02 (5min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -104,6 +104,10 @@ Recent decisions affecting current work:
 - [12-02]: Compact 10px text buttons to fit sidebar width without overflow
 - [13-01]: Dropped GITHUB_TOKEN from README config (codebase uses OAuth, not PAT)
 - [13-01]: Screenshot paths follow public/screenshots/{feature}.png convention
+- [13-02]: Help content is separate source from README.md (skip install/contributing/license)
+- [13-02]: Plain div with overflow-y-auto for content area (not ScrollArea) for IntersectionObserver compatibility
+- [13-02]: TooltipProvider wraps only help button (sidebar has its own provider)
+- [13-02]: react-markdown with remarkGfm for help content rendering (no new deps)
 
 ### Pending Todos
 
@@ -125,5 +129,5 @@ None yet.
 
 
 Last session: 2026-03-24
-Stopped at: Completed 13-01-PLAN.md
+Stopped at: Completed 13-02-PLAN.md
 Resume file: None
