@@ -119,6 +119,7 @@ None yet.
 - Phase 11 added: Sorting and Auto GitHub Sync
 - Phase 12 added: Configurable glow intensity for UI components with settings page control
 - Phase 13 added: Robust Documentation
+- Phase 14 added: Login Screen Refactor
 
 ### Blockers/Concerns
 

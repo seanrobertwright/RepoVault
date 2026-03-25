@@ -31,8 +31,8 @@ export default async function TagsPage() {
       {/* Header */}
       <div>
         <h1
-          className="text-3xl font-bold text-foreground tracking-tight"
-          style={{ textShadow: "var(--glow-muted)" }}
+          className="text-3xl font-bold text-primary tracking-tight"
+          style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
         >
           Tags
         </h1>

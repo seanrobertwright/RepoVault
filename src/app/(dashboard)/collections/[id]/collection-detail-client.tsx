@@ -41,7 +41,7 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
         <div className="flex items-center gap-4">
           <div
             className="flex items-center justify-center w-14 h-14 rounded-xl shrink-0"
-            style={{ backgroundColor: `${collection.color}15` }}
+            style={{ backgroundColor: `${collection.color}20` }}
           >
             {collection.icon ? (
               <span className="text-2xl">{collection.icon}</span>
@@ -57,8 +57,8 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
           </div>
           <div>
             <h1
-              className="text-3xl font-bold text-foreground tracking-tight"
-              style={{ textShadow: `0 0 20px ${collection.color}40` }}
+              className="text-3xl font-bold text-primary tracking-tight"
+              style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
             >
               {collection.name}
             </h1>

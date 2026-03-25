@@ -20,16 +20,13 @@ export function CollectionCard({
   return (
     <Link href={`/collections/${collection.id}`} className="block group">
       <div
-        className="h-full bg-card border rounded-xl p-5 transition-all duration-300 hover:shadow-[var(--glow-muted)] flex flex-col gap-3"
-        style={{
-          borderColor: `${collection.color}33`,
-        }}
+        className="h-full bg-card neon-card p-5 flex flex-col gap-3"
       >
         {/* Icon + name */}
         <div className="flex items-center gap-3">
           <div
             className="flex items-center justify-center w-10 h-10 rounded-lg shrink-0"
-            style={{ backgroundColor: `${collection.color}15` }}
+            style={{ backgroundColor: `${collection.color}20` }}
           >
             {collection.icon ? (
               <span className="text-lg">{collection.icon}</span>
@@ -63,8 +60,7 @@ export function CollectionCard({
 
         {/* Bottom accent line */}
         <div
-          className="mt-auto h-0.5 rounded-full opacity-30 group-hover:opacity-60 transition-opacity"
-          style={{ backgroundColor: collection.color }}
+          className="mt-auto h-0.5 rounded-full bg-primary/30 group-hover:bg-primary/60 transition-all"
         />
       </div>
     </Link>

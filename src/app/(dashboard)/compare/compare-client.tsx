@@ -230,8 +230,8 @@ export function CompareClient({
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
           <h1
-            className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-3"
-            style={{ textShadow: "var(--glow-muted)" }}
+            className="text-3xl font-bold text-primary tracking-tight flex items-center gap-3"
+            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
           >
             <GitCompareArrows className="w-8 h-8 text-primary" />
             Repo Comparison
