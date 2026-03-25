@@ -41,6 +41,7 @@ import { IssuesTab } from "./IssuesTab";
 import { PullRequestsTab } from "./PullRequestsTab";
 import { CommitsTab } from "./CommitsTab";
 import { ManagementTab } from "./ManagementTab";
+import { ProjectsTab } from "./ProjectsTab";
 import { FileContentPanel } from "./FileContentPanel";
 import { AddToCollectionButton } from "./AddToCollectionButton";
 import {
@@ -441,12 +442,17 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               name={repo.name}
               onRateLimitUpdate={handleRateLimitUpdate}
             />
-          ) : activeTab === "wiki" || activeTab === "actions" || activeTab === "projects" || activeTab === "security" || activeTab === "insights" || activeTab === "agents" ? (
+          ) : activeTab === "projects" ? (
+            <ProjectsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "wiki" || activeTab === "actions" || activeTab === "security" || activeTab === "insights" || activeTab === "agents" ? (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
               <div className="text-4xl mb-3 opacity-30">
                 {activeTab === "wiki" && <BookOpen className="w-10 h-10" />}
                 {activeTab === "actions" && <Play className="w-10 h-10" />}
-                {activeTab === "projects" && <LayoutGrid className="w-10 h-10" />}
                 {activeTab === "security" && <Shield className="w-10 h-10" />}
                 {activeTab === "insights" && <BarChart3 className="w-10 h-10" />}
                 {activeTab === "agents" && <Bot className="w-10 h-10" />}
