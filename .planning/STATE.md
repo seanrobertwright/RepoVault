@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 15 (Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout)
-Plan: 3 of 10 in current phase
+Plan: 6 of 10 in current phase
 Status: In Progress
-Last activity: 2026-03-25 -- Inline commit detail view with file-by-file diffs
+Last activity: 2026-03-25 -- Insights and Agents tabs for GitHub viewer
 
-Progress: [███-------] 3/10 plans (Phase 15)
+Progress: [██████----] 6/10 plans (Phase 15)
 
 ## Performance Metrics
 
@@ -36,15 +36,16 @@ Progress: [███-------] 3/10 plans (Phase 15)
 | 13-robust-documentation | 3 | 16min | 5.3min |
 
 | 14-login-screen-refactor | 3 | 17min | 5.7min |
-| 15-missing-github-viewer-tabs | 3 | 11min | 3.7min |
+| 15-missing-github-viewer-tabs | 5 | 18min | 3.6min |
 
 **Recent Trend:**
-- Last 5 plans: 14-02 (3min), 14-03 (12min), 15-01 (7min), 15-02 (6min), 15-03 (5min)
+- Last 5 plans: 14-03 (12min), 15-01 (7min), 15-02 (6min), 15-03 (5min), 15-05 (7min)
 - Trend: stable
 
 *Updated after each plan completion*
 | Phase 15 P01 | 7min | 2 tasks | 3 files |
 | Phase 15 P03 | 5min | 2 tasks | 4 files |
+| Phase 15 P05 | 7min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -132,6 +133,9 @@ Recent decisions affecting current work:
 - [15-03]: Cyberpunk diff CSS reused from PR diff viewer (commit-diff mirrors cyberpunk-diff class)
 - [15-03]: Unified view only for commit diffs (no split toggle) -- 860px sheet is narrow
 - [15-03]: Content replacement pattern (selectedCommit state) for inline commit detail view
+- [15-05]: GraphQL proxy pattern for Projects v2 (no REST API available)
+- [15-05]: SBOM export via dependencyGraph.exportSbom for dependency analysis (SPDX format)
+- [15-05]: Cross-reference Dependabot vulnerable packages against SBOM dependency list
 
 ### Pending Todos
 
@@ -155,5 +159,5 @@ None yet.
 
 
 Last session: 2026-03-25
-Stopped at: Completed 15-03-PLAN.md
+Stopped at: Completed 15-05-PLAN.md
 Resume file: None
