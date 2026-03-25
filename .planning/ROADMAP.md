@@ -143,3 +143,12 @@ Plans:
 - [x] 13-01-PLAN.md — Comprehensive README.md with all sections and per-feature usage walkthroughs
 - [x] 13-02-PLAN.md — Help content data + help modal with TOC sidebar + app-shell integration
 - [x] 13-03-PLAN.md — Real screenshot capture and visual documentation verification
+
+### Phase 14: Login Screen Refactor
+
+**Goal:** [To be planned]
+**Depends on:** Phase 13
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 14 to break down)

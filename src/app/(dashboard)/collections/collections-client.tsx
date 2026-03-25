@@ -58,8 +58,8 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
       <div className="flex items-center justify-between">
         <div>
           <h1
-            className="text-3xl font-bold text-foreground tracking-tight"
-            style={{ textShadow: "var(--glow-muted)" }}
+            className="text-3xl font-bold text-primary tracking-tight"
+            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
           >
             Collections
           </h1>
@@ -69,7 +69,7 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive//15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive//25 hover:shadow-[var(--glow)] transition-all duration-300"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/25 hover:shadow-[var(--glow)] transition-all duration-300"
         >
           <Plus className="w-4 h-4" />
           New Collection

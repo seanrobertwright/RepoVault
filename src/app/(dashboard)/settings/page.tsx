@@ -16,7 +16,7 @@ export default async function SettingsPage() {
   return (
     <div className="flex flex-col gap-6 max-w-3xl mx-auto">
       <div>
-        <h1 className="text-3xl font-bold text-ring tracking-tight" style={{ textShadow: "var(--glow-muted)" }}>
+        <h1 className="text-3xl font-bold text-primary tracking-tight" style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}>
           Settings
         </h1>
         <p className="text-sm text-muted-foreground mt-2">

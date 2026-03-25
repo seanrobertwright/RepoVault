@@ -519,13 +519,13 @@ function ProjectDetailClientInner({
       <div className="space-y-2">
         <div className="flex items-center gap-3">
           {isArchived ? (
-            <h1 className="text-3xl font-bold text-foreground tracking-tight">{name}</h1>
+            <h1 className="text-3xl font-bold text-primary tracking-tight">{name}</h1>
           ) : (
             <InlineEdit
               value={name}
               onSave={handleNameSave}
               tag="h1"
-              className="text-3xl font-bold text-foreground tracking-tight"
+              className="text-3xl font-bold text-primary tracking-tight"
             />
           )}
           {isArchived && (

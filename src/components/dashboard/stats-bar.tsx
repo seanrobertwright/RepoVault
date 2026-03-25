@@ -112,11 +112,11 @@ export function StatsBar({
         const filterHandler = getFilterHandler(stat.key);
 
         const cardStyle: React.CSSProperties = {
-          borderColor: stat.color,
+          borderColor: isActive ? stat.color : "var(--border)",
           borderWidth: "1px",
           boxShadow: isActive
             ? `0 0 15px oklch(from ${stat.color} l c h / 0.4), inset 0 0 15px oklch(from ${stat.color} l c h / 0.1)`
-            : `0 0 8px oklch(from ${stat.color} l c h / 0.15)`,
+            : undefined,
           borderBottomWidth: isActive ? "2px" : undefined,
           borderBottomColor: isActive ? stat.color : undefined,
         };
@@ -196,7 +196,7 @@ export function StatsBar({
           onChange={(e) => onLanguageChange(e.target.value || null)}
           className="w-full bg-card border rounded-xl px-3 py-2 text-sm appearance-none cursor-pointer pr-8 h-full min-h-[72px] transition-all duration-300"
           style={{
-            borderColor: activeFilters.language ? "oklch(from var(--chart-5) l c h / 0.8)" : "oklch(from var(--chart-5) l c h / 0.3)",
+            borderColor: activeFilters.language ? "var(--chart-5)" : "var(--border)",
             color: activeFilters.language ? "var(--foreground)" : "var(--muted-foreground)",
             boxShadow: activeFilters.language ? "0 0 10px oklch(from var(--chart-5) l c h / 0.2)" : undefined,
           }}
