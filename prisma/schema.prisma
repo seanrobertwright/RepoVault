@@ -52,6 +52,7 @@ model User {
   recommendationFeedback RecommendationFeedback[]
   dismissedRepos         DismissedRepo[]
   userSettings           UserSettings?
+  followedUsers          FollowedUser[]
 }
 
 model VerificationToken {
@@ -225,6 +226,18 @@ model ProjectRepo {
   updatedAt DateTime @updatedAt
 
   @@unique([projectId, repoId])
+}
+
+// User Vault - followed GitHub users
+model FollowedUser {
+  id         String   @id @default(cuid())
+  userId     String
+  login      String   // GitHub username
+  followedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, login])
+  @@index([userId])
 }
 
 // GitHub API Cache (persistent across restarts)
