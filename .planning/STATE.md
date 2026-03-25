@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 14 (Login Screen Refactor)
-Plan: 2 of 3 in current phase
-Status: In Progress
-Last activity: 2026-03-25 -- Login card, theme picker, and button components
+Plan: 3 of 3 in current phase
+Status: Complete
+Last activity: 2026-03-25 -- Split-panel login page composition with entrance animations
 
-Progress: [██████----] 2/3 plans (Phase 14)
+Progress: [██████████] 3/3 plans (Phase 14)
 
 ## Performance Metrics
 
@@ -35,10 +35,10 @@ Progress: [██████----] 2/3 plans (Phase 14)
 | 12-configurable-glow-intensity | 2 | 11min | 5.5min |
 | 13-robust-documentation | 3 | 16min | 5.3min |
 
-| 14-login-screen-refactor | 2 | 5min | 2.5min |
+| 14-login-screen-refactor | 3 | 17min | 5.7min |
 
 **Recent Trend:**
-- Last 5 plans: 13-01 (1min), 13-02 (5min), 13-03 (10min), 14-01 (2min), 14-02 (3min)
+- Last 5 plans: 13-03 (10min), 14-01 (2min), 14-02 (3min), 14-03 (12min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -118,6 +118,9 @@ Recent decisions affecting current work:
 - [14-02]: LoginButton accepts loading prop with CSS spinner for OAuth redirect state
 - [14-02]: Theme picker dots at size-5 (larger than sidebar size-4) for standalone visibility
 - [14-02]: Name flash uses opacity transition with 1.5s timeout and useRef cleanup
+- [14-03]: Entrance animation uses inline style tag with staggered animation-delay (self-contained, matching phase 08 pattern)
+- [14-03]: prefers-reduced-motion fully bypasses all login entrance animations
+- [14-03]: Auth middleware updated to exclude static asset extensions from redirect matcher
 
 ### Pending Todos
 
@@ -140,5 +143,5 @@ None yet.
 
 
 Last session: 2026-03-25
-Stopped at: Completed 14-02-PLAN.md
+Stopped at: Completed 14-03-PLAN.md (Phase 14 complete)
 Resume file: None
