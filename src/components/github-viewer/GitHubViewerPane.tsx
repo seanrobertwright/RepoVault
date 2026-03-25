@@ -42,6 +42,7 @@ import { PullRequestsTab } from "./PullRequestsTab";
 import { CommitsTab } from "./CommitsTab";
 import { ManagementTab } from "./ManagementTab";
 import { WikiTab } from "./WikiTab";
+import { ActionsTab } from "./ActionsTab";
 import { ProjectsTab } from "./ProjectsTab";
 import { InsightsTab } from "./InsightsTab";
 import { AgentsTab } from "./AgentsTab";
@@ -477,13 +478,11 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               onRateLimitUpdate={handleRateLimitUpdate}
             />
           ) : activeTab === "actions" ? (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-              <div className="text-4xl mb-3 opacity-30">
-                <Play className="w-10 h-10" />
-              </div>
-              <p className="text-sm font-medium capitalize">{activeTab}</p>
-              <p className="text-xs mt-1">Coming soon</p>
-            </div>
+            <ActionsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
           ) : activeTab === "management" ? (
             <ManagementTab
               owner={repo.owner}
