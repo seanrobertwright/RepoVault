@@ -26,7 +26,11 @@ export const POST = withGitHubSession(async (req, octokit) => {
   const body = await req.json().catch(() => ({}));
   const action = body.action || "rerun";
 
-  if (action === "rerun-failed") {
+  if (action === "cancel") {
+    await octokit.rest.actions.cancelWorkflowRun({
+      owner, repo, run_id: parseInt(runId),
+    });
+  } else if (action === "rerun-failed") {
     await octokit.rest.actions.reRunWorkflowFailedJobs({
       owner, repo, run_id: parseInt(runId),
     });

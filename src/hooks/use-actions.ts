@@ -191,6 +191,24 @@ export function useRerunWorkflow(owner: string, repo: string) {
   });
 }
 
+export function useCancelWorkflowRun(owner: string, repo: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (runId: string) => {
+      const res = await fetch(actionsUrl(`runs/${runId}`, { owner, repo }), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel" }),
+      });
+      if (!res.ok) throw new Error("Failed to cancel workflow run");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workflow-runs", owner, repo] });
+    },
+  });
+}
+
 export function useCreateSecret(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
