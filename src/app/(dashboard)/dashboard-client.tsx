@@ -15,6 +15,7 @@ import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useToast } from "@/components/ui/toast";
 import { Loader2, RefreshCw } from "lucide-react";
+import { FollowedUsersSection } from "@/components/user-vault/followed-users-section";
 
 function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -550,6 +551,9 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
           )}
         </div>
       )}
+
+      {/* User Vault - Following Section */}
+      <FollowedUsersSection onViewerOpen={handleViewerOpen} />
 
       {/* Repo Viewer Pane */}
       {selectedRepo && (
