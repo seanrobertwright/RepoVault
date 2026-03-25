@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   X,
   Star,
@@ -26,6 +26,13 @@ import {
   GitCommit,
   AlertTriangle,
   Settings,
+  Play,
+  LayoutGrid,
+  Shield,
+  BarChart3,
+  Bot,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { ReadmeViewer } from "./ReadmeViewer";
@@ -42,7 +49,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "management" | "about";
+type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
 
 interface GitHubInfo {
   fullName: string;
@@ -158,12 +165,49 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "readme", label: "README", icon: <BookOpen className="w-4 h-4" /> },
     { id: "code", label: "Code", icon: <FolderCode className="w-4 h-4" /> },
-    { id: "issues" as Tab, label: "Issues", icon: <AlertCircle className="w-3.5 h-3.5" /> },
-    { id: "prs" as Tab, label: "Pull Requests", icon: <GitPullRequest className="w-3.5 h-3.5" /> },
-    { id: "commits" as Tab, label: "Commits", icon: <GitCommit className="w-3.5 h-3.5" /> },
-    { id: "management" as Tab, label: "Management", icon: <Settings className="w-3.5 h-3.5" /> },
+    { id: "issues", label: "Issues", icon: <AlertCircle className="w-3.5 h-3.5" /> },
+    { id: "prs", label: "Pull Requests", icon: <GitPullRequest className="w-3.5 h-3.5" /> },
+    { id: "commits", label: "Commits", icon: <GitCommit className="w-3.5 h-3.5" /> },
+    { id: "wiki", label: "Wiki", icon: <BookOpen className="w-3.5 h-3.5" /> },
+    { id: "actions", label: "Actions", icon: <Play className="w-3.5 h-3.5" /> },
+    { id: "projects", label: "Projects", icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+    { id: "security", label: "Security", icon: <Shield className="w-3.5 h-3.5" /> },
+    { id: "insights", label: "Insights", icon: <BarChart3 className="w-3.5 h-3.5" /> },
+    { id: "agents", label: "Agents", icon: <Bot className="w-3.5 h-3.5" /> },
+    { id: "management", label: "Management", icon: <Settings className="w-3.5 h-3.5" /> },
     { id: "about", label: "About", icon: <Info className="w-4 h-4" /> },
   ];
+
+  // Scrollable tab bar state
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollIndicators = useCallback(() => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 0);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
+  }, []);
+
+  useEffect(() => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    updateScrollIndicators();
+    el.addEventListener("scroll", updateScrollIndicators, { passive: true });
+    const ro = new ResizeObserver(updateScrollIndicators);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", updateScrollIndicators);
+      ro.disconnect();
+    };
+  }, [updateScrollIndicators]);
+
+  const scrollTabs = (direction: "left" | "right") => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction === "left" ? -200 : 200, behavior: "smooth" });
+  };
 
   return (
     <Sheet open onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
@@ -287,22 +331,47 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <AddToCollectionButton repoId={repo.id} />
           </div>
 
-          {/* Tab navigation */}
-          <div className="flex gap-1 mt-4 -mb-4">
-            {tabs.map((tab) => (
+          {/* Tab navigation - scrollable */}
+          <div className="relative mt-4 -mb-4">
+            {/* Left fade + arrow */}
+            {canScrollLeft && (
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all ${
-                  activeTab === tab.id
-                    ? "text-primary border-primary bg-card/50"
-                    : "text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
-                }`}
+                onClick={() => scrollTabs("left")}
+                className="absolute left-0 top-0 bottom-0 z-10 flex items-center pl-1 pr-2 bg-gradient-to-r from-background/90 via-background/60 to-transparent"
+                aria-label="Scroll tabs left"
               >
-                {tab.icon}
-                {tab.label}
+                <ChevronLeft className="w-4 h-4 text-muted-foreground" />
               </button>
-            ))}
+            )}
+            {/* Right fade + arrow */}
+            {canScrollRight && (
+              <button
+                onClick={() => scrollTabs("right")}
+                className="absolute right-0 top-0 bottom-0 z-10 flex items-center pr-1 pl-2 bg-gradient-to-l from-background/90 via-background/60 to-transparent"
+                aria-label="Scroll tabs right"
+              >
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              </button>
+            )}
+            <div
+              ref={tabsContainerRef}
+              className="flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+            >
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all whitespace-nowrap shrink-0 ${
+                    activeTab === tab.id
+                      ? "text-primary border-primary bg-card/50"
+                      : "text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
+                  }`}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -372,6 +441,19 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               name={repo.name}
               onRateLimitUpdate={handleRateLimitUpdate}
             />
+          ) : activeTab === "wiki" || activeTab === "actions" || activeTab === "projects" || activeTab === "security" || activeTab === "insights" || activeTab === "agents" ? (
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+              <div className="text-4xl mb-3 opacity-30">
+                {activeTab === "wiki" && <BookOpen className="w-10 h-10" />}
+                {activeTab === "actions" && <Play className="w-10 h-10" />}
+                {activeTab === "projects" && <LayoutGrid className="w-10 h-10" />}
+                {activeTab === "security" && <Shield className="w-10 h-10" />}
+                {activeTab === "insights" && <BarChart3 className="w-10 h-10" />}
+                {activeTab === "agents" && <Bot className="w-10 h-10" />}
+              </div>
+              <p className="text-sm font-medium capitalize">{activeTab}</p>
+              <p className="text-xs mt-1">Coming soon</p>
+            </div>
           ) : activeTab === "management" ? (
             <ManagementTab
               owner={repo.owner}
