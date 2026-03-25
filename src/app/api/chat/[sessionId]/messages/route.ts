@@ -22,7 +22,10 @@ export async function POST(
 
     const { sessionId } = await params;
     const body = await request.json();
-    const { content } = body;
+    const { content, refinements = [] } = body as {
+      content: string;
+      refinements?: Array<{ type: "more" | "less"; signal: string }>;
+    };
 
     if (!content || typeof content !== "string" || content.trim().length === 0) {
       return NextResponse.json(
@@ -114,8 +117,19 @@ export async function POST(
       content: m.content,
     }));
 
+    // Enhance the query with refinements if present
+    let enhancedContent = content;
+    if (refinements.length > 0) {
+      const moreSignals = refinements.filter((r) => r.type === "more").map((r) => r.signal);
+      const lessSignals = refinements.filter((r) => r.type === "less").map((r) => r.signal);
+      const parts: string[] = [];
+      if (moreSignals.length > 0) parts.push(`User wants MORE of: ${moreSignals.join(", ")}`);
+      if (lessSignals.length > 0) parts.push(`User wants LESS of: ${lessSignals.join(", ")}`);
+      enhancedContent += `\n\n[Refinement context: ${parts.join(". ")}]`;
+    }
+
     // Build search queries from user's message
-    const queries = buildSearchQueries(content);
+    const queries = buildSearchQueries(enhancedContent);
 
     // Search GitHub with multiple queries for breadth
     const allRepos = new Map<number, any>();
@@ -138,9 +152,9 @@ export async function POST(
 
     const uniqueRepos = Array.from(allRepos.values());
 
-    // Generate AI response
+    // Generate AI response (using enhanced content with refinements)
     const scoutResponse = await generateScoutResponse(
-      content,
+      enhancedContent,
       uniqueRepos,
       conversationHistory,
       userContext
