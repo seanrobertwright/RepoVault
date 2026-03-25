@@ -21,6 +21,7 @@ import {
   ChevronRight,
   GripVertical,
   ChevronsUpDown,
+  Users,
 } from "lucide-react";
 import {
   DndContext,
@@ -71,6 +72,7 @@ const navItemsBefore = [
   { href: "/trending", label: "Trending Repos", icon: Sparkles },
   { href: "/collections", label: "Collections", icon: FolderOpen },
   { href: "/tags", label: "Tags", icon: Tags },
+  { href: "/user-vault", label: "User Vault", icon: Users },
 ];
 
 // Nav items after the Projects section

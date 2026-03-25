@@ -3,6 +3,51 @@
 import { useState, useRef } from "react";
 import { parseDiff, Diff, Hunk } from "react-diff-view";
 import "react-diff-view/style/index.css";
+
+const diffStyles = `
+.commit-diff table.diff-unified {
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  width: 100%;
+  border-collapse: collapse;
+}
+.commit-diff .diff-gutter {
+  color: var(--muted-foreground);
+  padding: 0 8px;
+  min-width: 50px;
+  user-select: none;
+  text-align: right;
+  vertical-align: top;
+}
+.commit-diff .diff-code-insert {
+  background: rgba(34, 197, 94, 0.15);
+}
+.commit-diff .diff-gutter-insert {
+  background: rgba(34, 197, 94, 0.1);
+  color: rgb(74, 222, 128);
+}
+.commit-diff .diff-code-delete {
+  background: rgba(239, 68, 68, 0.15);
+}
+.commit-diff .diff-gutter-delete {
+  background: rgba(239, 68, 68, 0.1);
+  color: rgb(248, 113, 113);
+}
+.commit-diff .diff-hunk-header td {
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
+.commit-diff .diff-code {
+  padding: 0 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+`;
 import {
   ArrowLeft,
   ChevronDown,
@@ -154,6 +199,7 @@ function FileDiff({ file }: { file: CommitFile }) {
 
       {!collapsed && (
         <div className="commit-diff overflow-x-auto">
+          <style dangerouslySetInnerHTML={{ __html: diffStyles }} />
           <Diff
             viewType="unified"
             diffType={parsedFile.type}

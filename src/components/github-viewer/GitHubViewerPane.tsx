@@ -337,31 +337,24 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <AddToCollectionButton repoId={repo.id} />
           </div>
 
-          {/* Tab navigation - scrollable */}
-          <div className="relative mt-4 -mb-4">
-            {/* Left fade + arrow */}
-            {canScrollLeft && (
-              <button
-                onClick={() => scrollTabs("left")}
-                className="absolute left-0 top-0 bottom-0 z-10 flex items-center pl-1 pr-2 bg-gradient-to-r from-background/90 via-background/60 to-transparent"
-                aria-label="Scroll tabs left"
-              >
-                <ChevronLeft className="w-4 h-4 text-muted-foreground" />
-              </button>
-            )}
-            {/* Right fade + arrow */}
-            {canScrollRight && (
-              <button
-                onClick={() => scrollTabs("right")}
-                className="absolute right-0 top-0 bottom-0 z-10 flex items-center pr-1 pl-2 bg-gradient-to-l from-background/90 via-background/60 to-transparent"
-                aria-label="Scroll tabs right"
-              >
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-              </button>
-            )}
+          {/* Tab navigation - scrollable with arrow buttons */}
+          <div className="relative mt-4 -mb-4 flex items-end">
+            {/* Left arrow */}
+            <button
+              onClick={() => scrollTabs("left")}
+              disabled={!canScrollLeft}
+              className={`shrink-0 flex items-center justify-center w-7 h-9 rounded-tl-lg border-b-2 border-transparent transition-colors ${
+                canScrollLeft
+                  ? "text-muted-foreground hover:text-foreground hover:bg-card/30 cursor-pointer"
+                  : "text-muted-foreground/20 cursor-default"
+              }`}
+              aria-label="Scroll tabs left"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
             <div
               ref={tabsContainerRef}
-              className="flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+              className="flex-1 flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
             >
               {tabs.map((tab) => (
                 <button
@@ -378,6 +371,19 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                 </button>
               ))}
             </div>
+            {/* Right arrow */}
+            <button
+              onClick={() => scrollTabs("right")}
+              disabled={!canScrollRight}
+              className={`shrink-0 flex items-center justify-center w-7 h-9 rounded-tr-lg border-b-2 border-transparent transition-colors ${
+                canScrollRight
+                  ? "text-muted-foreground hover:text-foreground hover:bg-card/30 cursor-pointer"
+                  : "text-muted-foreground/20 cursor-default"
+              }`}
+              aria-label="Scroll tabs right"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
