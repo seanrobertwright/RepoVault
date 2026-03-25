@@ -19,6 +19,10 @@ import {
   Check,
   ChevronDown,
   Sparkles,
+  X,
+  ThumbsUp,
+  ThumbsDown,
+  RotateCcw,
 } from "lucide-react";
 import { ChatMessageBubble } from "./chat-message";
 import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
@@ -68,6 +72,20 @@ interface Collection {
   color: string;
 }
 
+interface Refinement {
+  type: "more" | "less";
+  signal: string;
+}
+
+const REFINEMENT_PRESETS = [
+  { type: "less" as const, signal: "frontend", label: "Less frontend" },
+  { type: "more" as const, signal: "backend", label: "More backend" },
+  { type: "more" as const, signal: "ML/AI", label: "More ML" },
+  { type: "less" as const, signal: "JavaScript", label: "Less JavaScript" },
+  { type: "more" as const, signal: "Rust", label: "More Rust" },
+  { type: "more" as const, signal: "Python", label: "More Python" },
+];
+
 /** Sort RepoSuggestion[] by the current sort preference using repo fields directly */
 function sortSuggestions(suggestions: RepoSuggestion[], sort: SortOption): RepoSuggestion[] {
   return [...suggestions].sort((a, b) => {
@@ -98,6 +116,7 @@ export function ScoutChat() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [userRepoFullNames, setUserRepoFullNames] = useState<Set<string>>(new Set());
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
+  const [refinements, setRefinements] = useState<Refinement[]>([]);
   const { sortPreference, setSortPreference } = useDashboardStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -106,6 +125,22 @@ export function ScoutChat() {
 
   const handleCardClick = useCallback((repo: RepoCardData) => {
     setSelectedRepo(repo);
+  }, []);
+
+  const addRefinement = useCallback((refinement: Refinement) => {
+    setRefinements((prev) => {
+      // Avoid duplicates
+      if (prev.some((r) => r.type === refinement.type && r.signal === refinement.signal)) return prev;
+      return [...prev, refinement];
+    });
+  }, []);
+
+  const removeRefinement = useCallback((index: number) => {
+    setRefinements((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const clearRefinements = useCallback(() => {
+    setRefinements([]);
   }, []);
 
   // Scroll to bottom when messages change
@@ -251,7 +286,7 @@ export function ScoutChat() {
       const res = await fetch(`/api/chat/${sessionId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: userContent }),
+        body: JSON.stringify({ content: userContent, refinements }),
       });
 
       if (!res.ok) {
@@ -394,6 +429,45 @@ export function ScoutChat() {
           )}
         </div>
 
+        {/* Active Refinements Bar */}
+        {refinements.length > 0 && (
+          <div className="flex items-center gap-2 px-4 py-2 border-b border-destructive/10 bg-secondary/50 flex-wrap shrink-0">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider shrink-0">
+              Active Refinements:
+            </span>
+            {refinements.map((r, i) => (
+              <span
+                key={`${r.type}-${r.signal}-${i}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
+                  r.type === "more"
+                    ? "bg-chart-4//10 text-chart-4 border-chart-4/20"
+                    : "bg-destructive//10 text-destructive border-destructive/20"
+                }`}
+              >
+                {r.type === "more" ? (
+                  <ThumbsUp className="w-3 h-3" />
+                ) : (
+                  <ThumbsDown className="w-3 h-3" />
+                )}
+                {r.signal}
+                <button
+                  onClick={() => removeRefinement(i)}
+                  className="ml-0.5 p-0.5 rounded-full hover:bg-foreground//10 transition-colors"
+                >
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              </span>
+            ))}
+            <button
+              onClick={clearRefinements}
+              className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-foreground//5 transition-colors"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Clear all
+            </button>
+          </div>
+        )}
+
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto px-4 py-6">
           {messages.length === 0 && !isLoading ? (
@@ -426,6 +500,7 @@ export function ScoutChat() {
                               suggestion={suggestion}
                               isInCollection={userRepoFullNames.has(suggestion.repo.fullName)}
                               onViewerOpen={handleCardClick}
+                              onAddRefinement={addRefinement}
                             />
                           )
                         )}
@@ -538,10 +613,12 @@ function ScoutSuggestionWrapper({
   suggestion,
   isInCollection,
   onViewerOpen,
+  onAddRefinement,
 }: {
   suggestion: RepoSuggestion;
   isInCollection?: boolean;
   onViewerOpen: (repo: RepoCardData) => void;
+  onAddRefinement?: (refinement: Refinement) => void;
 }) {
   const { repo, why, relevanceScore, relevantFeatures } = suggestion;
   const [saved, setSaved] = useState(false);
@@ -672,6 +749,32 @@ function ScoutSuggestionWrapper({
 
       {/* Unified RepoCard */}
       <RepoCard repo={cardData} onViewerOpen={onViewerOpen} className="block group relative overflow-hidden cursor-pointer" />
+
+      {/* Refinement Chips */}
+      {onAddRefinement && (
+        <div onClick={(e) => e.stopPropagation()} className="px-4 py-2 border-t border-primary/5 bg-card//50 flex items-center gap-1.5 flex-wrap">
+          <button
+            onClick={() => onAddRefinement({ type: "more", signal: `similar to ${repo.fullName}` })}
+            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full bg-chart-4//10 text-chart-4 border border-chart-4/15 hover:bg-chart-4//20 transition-colors"
+          >
+            <ThumbsUp className="w-2.5 h-2.5" />
+            More like this
+          </button>
+          {REFINEMENT_PRESETS.slice(0, 4).map((preset) => (
+            <button
+              key={`${preset.type}-${preset.signal}`}
+              onClick={() => onAddRefinement({ type: preset.type, signal: preset.signal })}
+              className={`flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full border transition-colors ${
+                preset.type === "more"
+                  ? "bg-chart-4//5 text-chart-4/70 border-chart-4/10 hover:bg-chart-4//15"
+                  : "bg-destructive//5 text-destructive/70 border-destructive/10 hover:bg-destructive//15"
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Action Buttons */}
       <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-primary/10 rounded-b-xl bg-card flex items-center gap-2">
