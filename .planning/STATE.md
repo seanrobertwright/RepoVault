@@ -36,16 +36,18 @@ Progress: [██████----] 6/10 plans (Phase 15)
 | 13-robust-documentation | 3 | 16min | 5.3min |
 
 | 14-login-screen-refactor | 3 | 17min | 5.7min |
-| 15-missing-github-viewer-tabs | 5 | 18min | 3.6min |
+| 15-missing-github-viewer-tabs | 6 | 25min | 4.2min |
 
 **Recent Trend:**
-- Last 5 plans: 14-03 (12min), 15-01 (7min), 15-02 (6min), 15-03 (5min), 15-05 (7min)
+- Last 5 plans: 15-01 (7min), 15-02 (6min), 15-03 (5min), 15-05 (7min), 15-06 (7min)
 - Trend: stable
 
 *Updated after each plan completion*
 | Phase 15 P01 | 7min | 2 tasks | 3 files |
 | Phase 15 P03 | 5min | 2 tasks | 4 files |
 | Phase 15 P05 | 7min | 2 tasks | 5 files |
+| Phase 15 P04 | 7min | 2 tasks | 6 files |
+| Phase 15 P06 | 7min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -136,6 +138,14 @@ Recent decisions affecting current work:
 - [15-05]: GraphQL proxy pattern for Projects v2 (no REST API available)
 - [15-05]: SBOM export via dependencyGraph.exportSbom for dependency analysis (SPDX format)
 - [15-05]: Cross-reference Dependabot vulnerable packages against SBOM dependency list
+- [15-04]: Self-contained ActionsTab instead of wrapping existing Link-based action components
+- [15-04]: Wiki API tries master then main branch for .wiki repo tree
+- [15-04]: Cancel workflow run added as new action in existing runs POST route
+- [15-04]: Reused existing hooks and RunStatusBadge from actions infrastructure
+- [15-06]: Inline SVG charts (no charting library) for contributor sparklines, commit activity, code frequency
+- [15-06]: 202 polling uses setTimeout chain matching existing tab pattern (no React Query)
+- [15-06]: AgentsTab scans repo tree for copilot config via existing tree API
+- [15-06]: Educational empty state for AgentsTab with Copilot/Agents setup links
 
 ### Pending Todos
 
@@ -159,5 +169,5 @@ None yet.
 
 
 Last session: 2026-03-25
-Stopped at: Completed 15-05-PLAN.md
+Stopped at: Completed 15-06-PLAN.md
 Resume file: None
