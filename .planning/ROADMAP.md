@@ -79,7 +79,7 @@ Plans:
 
 ## Progress
 
-**Execution Order:** 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13
+**Execution Order:** 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -97,6 +97,7 @@ Plans:
 | 12. Configurable Glow Intensity | v1.2 | 2/2 | Complete | 2026-03-24 |
 | 13. Robust Documentation | v1.2 | 3/3 | Complete | 2026-03-25 |
 | 14. Login Screen Refactor | v1.2 | 3/3 | Complete | 2026-03-25 |
+| 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.3 | 0/10 | Planned | - |
 
 ### Phase 10: TheGridCN UI Refactor and Theming
 
@@ -155,3 +156,21 @@ Plans:
 - [x] 14-01-PLAN.md — Atmospheric effect components (grid overlay, particle field, glow orbs)
 - [x] 14-02-PLAN.md — Login card, theme picker, and login button color migration
 - [x] 14-03-PLAN.md — Split-panel layout, hero panel, entrance animations, page wiring
+
+### Phase 15: Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout
+
+**Goal:** Expand the GitHub viewer from 7 to 13 tabs (adding Wiki, Actions, Projects, Security, Insights, Agents), convert Issue/PR/Commit tabs from link-outs to inline detail views with full interaction, create a User Vault for following GitHub users within the Dashboard, improve Trending personalization and AI Scout conversational refinement, and add a cross-repo Security dashboard
+**Depends on:** Phase 14
+**Plans:** 10 plans
+
+Plans:
+- [ ] 15-01-PLAN.md — Scrollable tab bar + Issue detail inline view with full interaction
+- [ ] 15-02-PLAN.md — PR detail inline view with timeline, diff, reviews, and merge
+- [ ] 15-03-PLAN.md — Commit detail inline view with syntax-highlighted file-by-file diffs
+- [ ] 15-04-PLAN.md — Wiki tab (full page render) + Actions tab (workflow runs with re-run/cancel)
+- [ ] 15-05-PLAN.md — Projects v2 tab (GraphQL) + Security tab (Dependabot, code scanning, dependencies)
+- [ ] 15-06-PLAN.md — Insights tab (contributor stats, charts) + Agents tab (Copilot info)
+- [ ] 15-07-PLAN.md — User Vault: DB model, API, search, profile panels, Dashboard integration
+- [ ] 15-08-PLAN.md — Enhanced Trending personalization + AI Scout conversational refinement
+- [ ] 15-09-PLAN.md — Cross-repo Security dashboard with sidebar navigation
+- [ ] 15-10-PLAN.md — Build verification + full visual/functional verification checkpoint
