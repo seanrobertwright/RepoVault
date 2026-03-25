@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { GitCommit } from "lucide-react";
+import { CommitDetail } from "@/components/commits/commit-detail";
 
 interface GitHubCommit {
   sha: string;
@@ -44,6 +45,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
   const [hasMore, setHasMore] = useState(false);
   const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
   const [rateLimitReset, setRateLimitReset] = useState(0);
+  const [selectedCommit, setSelectedCommit] = useState<string | null>(null);
 
   const fetchCommits = useCallback(
     async (pageNum: number, append: boolean) => {
@@ -100,6 +102,19 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
     fetchCommits(nextPage, true);
   };
 
+  // Commit detail view (replaces list when a commit is selected)
+  if (selectedCommit !== null) {
+    return (
+      <CommitDetail
+        owner={owner}
+        name={name}
+        sha={selectedCommit}
+        onBack={() => setSelectedCommit(null)}
+        onRateLimitUpdate={onRateLimitUpdate}
+      />
+    );
+  }
+
   // Loading skeleton
   if (loading) {
     const widths = ["100%", "85%", "95%", "75%", "90%", "80%"];
@@ -148,12 +163,10 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
           {/* Commit list */}
           <div>
             {commits.map((commit) => (
-              <a
+              <button
                 key={commit.sha}
-                href={commit.html_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary//5 cursor-pointer transition-colors"
+                onClick={() => setSelectedCommit(commit.sha)}
+                className="w-full flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary/5 cursor-pointer transition-colors text-left"
               >
                 {/* Short SHA */}
                 <span className="text-xs text-primary font-mono flex-shrink-0 w-16">
@@ -174,7 +187,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
                     {timeAgo(commit.commit.author.date)}
                   </span>
                 </span>
-              </a>
+              </button>
             ))}
           </div>
 
