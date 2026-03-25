@@ -15,6 +15,7 @@ import {
   Sparkles,
   Settings,
   Bot,
+  Shield,
   GitCompareArrows,
   ChevronDown,
   ChevronRight,
@@ -74,6 +75,7 @@ const navItemsBefore = [
 
 // Nav items after the Projects section
 const navItemsAfter = [
+  { href: "/security", label: "Security", icon: Shield },
   { href: "/compare", label: "Compare", icon: GitCompareArrows },
   { href: "/repos", label: "All Repos", icon: BookMarked },
   { href: "/settings", label: "Settings", icon: Settings },
