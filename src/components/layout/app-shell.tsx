@@ -34,13 +34,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AIStatusIndicator />
             <TooltipProvider>
               <Tooltip>
-                <TooltipTrigger>
-                  <button
-                    onClick={() => setHelpOpen(true)}
-                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-all duration-300 hover:shadow-[var(--glow-muted)]"
-                  >
-                    <CircleHelp className="size-5" />
-                  </button>
+                <TooltipTrigger
+                  onClick={() => setHelpOpen(true)}
+                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-all duration-300 hover:shadow-[var(--glow-muted)]"
+                >
+                  <CircleHelp className="size-5" />
                 </TooltipTrigger>
                 <TooltipContent>Help &amp; Docs</TooltipContent>
               </Tooltip>
