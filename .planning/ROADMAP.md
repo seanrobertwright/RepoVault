@@ -146,9 +146,11 @@ Plans:
 
 ### Phase 14: Login Screen Refactor
 
-**Goal:** [To be planned]
+**Goal:** Restyle the login page with TheGridCN design system: split-panel layout, atmospheric effects (grid, particles, glow orbs), hero-sized RepoVault logo, cinematic entrance animations, mini theme picker, mobile responsiveness, and complete migration from destructive to primary color tokens
 **Depends on:** Phase 13
-**Plans:** 0 plans
+**Plans:** 3 plans
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 14 to break down)
+- [ ] 14-01-PLAN.md — Atmospheric effect components (grid overlay, particle field, glow orbs)
+- [ ] 14-02-PLAN.md — Login card, theme picker, and login button color migration
+- [ ] 14-03-PLAN.md — Split-panel layout, hero panel, entrance animations, page wiring
