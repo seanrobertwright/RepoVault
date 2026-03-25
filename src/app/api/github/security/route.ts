@@ -8,14 +8,17 @@ export const GET = withGitHubSession(async (req, octokit) => {
     return NextResponse.json({ error: "owner and repo required" }, { status: 400 });
   }
 
-  // Fetch dependency graph and security alerts in parallel
-  const [dependabotAlerts, codeScanning] = await Promise.all([
+  // Fetch dependency graph, security alerts, and SBOM in parallel
+  const [dependabotAlerts, codeScanning, sbomData] = await Promise.all([
     octokit.rest.dependabot.listAlertsForRepo({ owner, repo, state: "open", per_page: 100 })
       .then(r => r.data)
       .catch(() => []),
     octokit.rest.codeScanning.listAlertsForRepo({ owner, repo, state: "open", per_page: 100 })
       .then(r => r.data)
       .catch(() => []),
+    octokit.rest.dependencyGraph.exportSbom({ owner, repo })
+      .then(r => r.data)
+      .catch(() => null),
   ]);
 
   // Summarize by severity
@@ -49,5 +52,26 @@ export const GET = withGitHubSession(async (req, octokit) => {
         url: a.html_url,
       })),
     },
+    sbom: sbomData ? {
+      packages: ((sbomData as Record<string, unknown>).sbom as Record<string, unknown>)?.packages
+        ? (((sbomData as Record<string, unknown>).sbom as Record<string, unknown>).packages as Array<Record<string, unknown>>).map((pkg) => {
+            // SPDX package format: name is "ecosystem:package" or just "package"
+            const rawName = (pkg.name as string) || "";
+            const version = (pkg.versionInfo as string) || "unknown";
+            // Try to extract ecosystem from externalRefs or SPDXID
+            const externalRefs = (pkg.externalRefs as Array<Record<string, unknown>>) || [];
+            const purlRef = externalRefs.find(r => r.referenceType === "purl");
+            let ecosystem = "unknown";
+            let packageName = rawName;
+            if (purlRef) {
+              const purl = (purlRef.referenceLocator as string) || "";
+              // purl format: pkg:ecosystem/namespace/name@version
+              const match = purl.match(/^pkg:([^/]+)\//);
+              if (match) ecosystem = match[1];
+            }
+            return { name: packageName, version, ecosystem };
+          })
+        : [],
+    } : null,
   });
 });
