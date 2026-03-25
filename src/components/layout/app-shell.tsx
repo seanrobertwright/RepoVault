@@ -1,13 +1,24 @@
 "use client";
 
+import { useState } from "react";
+import { CircleHelp } from "lucide-react";
 import { Sidebar } from "./sidebar";
+import { HelpModal } from "./help-modal";
 import { AIStatusIndicator } from "./ai-status-indicator";
 import { SearchBar } from "./search-bar";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { ToastProvider } from "@/components/ui/toast";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "@/components/ui/tooltip";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const [helpOpen, setHelpOpen] = useState(false);
+
   return (
     <SidebarProvider>
       <Sidebar />
@@ -21,11 +32,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3">
             <NotificationBell />
             <AIStatusIndicator />
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger>
+                  <button
+                    onClick={() => setHelpOpen(true)}
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-all duration-300 hover:shadow-[var(--glow-muted)]"
+                  >
+                    <CircleHelp className="size-5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Help &amp; Docs</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </div>
         <ToastProvider>
           <div className="p-6 lg:p-8">{children}</div>
         </ToastProvider>
+        <HelpModal open={helpOpen} onOpenChange={setHelpOpen} />
       </SidebarInset>
     </SidebarProvider>
   );
