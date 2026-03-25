@@ -124,6 +124,7 @@ function TrendingClientInner() {
   const [statusLoading, setStatusLoading] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
+  const [trendingLimit, setTrendingLimit] = useState<number>(10);
   const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
 
   // Derive available languages from loaded repos
@@ -156,7 +157,7 @@ function TrendingClientInner() {
     if (urlLang) setLanguage(urlLang);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false) => {
+  const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false, repoLimit?: number) => {
     setLoading(true);
     setError(null);
     const params = new URLSearchParams();
@@ -164,6 +165,8 @@ function TrendingClientInner() {
     if (lang) params.set('language', lang);
     params.set('sort', sortMode);
     if (refresh) params.set('refresh', 'true');
+    const effectiveLimit = repoLimit ?? trendingLimit;
+    params.set('limit', String(effectiveLimit));
 
     // Send recently viewed repos for activity-weighted scoring
     const recentlyViewed = getRecentlyViewed();
@@ -191,16 +194,30 @@ function TrendingClientInner() {
     } finally {
       setLoading(false);
     }
-  }, [router, sortMode]);
+  }, [router, sortMode, trendingLimit]);
 
-  // Initial fetch
+  // Load user's trending repo count setting, then initial fetch
   useEffect(() => {
-    const urlWindow = searchParams.get('window');
-    const tw = (urlWindow && ['day', 'week', 'month'].includes(urlWindow))
-      ? urlWindow as 'day' | 'week' | 'month'
-      : 'week';
-    const lang = searchParams.get('language') || null;
-    fetchTrending(tw, lang);
+    async function init() {
+      let repoLimit = 10;
+      try {
+        const settingsRes = await fetch("/api/settings/sync");
+        if (settingsRes.ok) {
+          const settingsData = await settingsRes.json();
+          repoLimit = settingsData.trendingRepoCount ?? 10;
+          setTrendingLimit(repoLimit);
+        }
+      } catch {
+        // Use default
+      }
+      const urlWindow = searchParams.get('window');
+      const tw = (urlWindow && ['day', 'week', 'month'].includes(urlWindow))
+        ? urlWindow as 'day' | 'week' | 'month'
+        : 'week';
+      const lang = searchParams.get('language') || null;
+      fetchTrending(tw, lang, false, repoLimit);
+    }
+    init();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch star/fork status after repos load

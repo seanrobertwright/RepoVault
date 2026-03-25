@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass } from "lucide-react";
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -206,6 +206,12 @@ export function SettingsClient() {
 
       {/* GitHub Sync Section */}
       <GitHubSyncCard />
+
+      {/* Trending Repos Section */}
+      <TrendingRepoCountCard />
+
+      {/* Scout Min Repos Section */}
+      <ScoutMinReposCard />
     </div>
   );
 }
@@ -329,6 +335,226 @@ function GitHubSyncCard() {
               {lastSyncedAt
                 ? `Last synced: ${formatTimeAgo(new Date(lastSyncedAt))}`
                 : "Never synced"}
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const TRENDING_COUNT_OPTIONS = [
+  { label: "5", value: 5 },
+  { label: "10", value: 10 },
+  { label: "15", value: 15 },
+  { label: "20", value: 20 },
+  { label: "30+", value: 100 },
+];
+
+function TrendingRepoCountCard() {
+  const [trendingRepoCount, setTrendingRepoCount] = useState<number>(10);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (res.ok) {
+          const data = await res.json();
+          setTrendingRepoCount(data.trendingRepoCount ?? 10);
+        }
+      } catch {
+        // Defaults are fine
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const handleChange = async (newValue: number) => {
+    setTrendingRepoCount(newValue);
+    setSaving(true);
+    setSaved(false);
+    try {
+      const res = await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ trendingRepoCount: newValue }),
+      });
+      if (res.ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      }
+    } catch {
+      setTrendingRepoCount(trendingRepoCount);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <TrendingUp className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Trending Repos</CardTitle>
+            <CardDescription>Configure how many trending repos to display</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading settings...
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-4">
+              <label htmlFor="trending-count" className="text-sm font-medium text-foreground whitespace-nowrap">
+                Trending Repos to Display
+              </label>
+              <select
+                id="trending-count"
+                value={trendingRepoCount}
+                onChange={(e) => handleChange(Number(e.target.value))}
+                disabled={saving}
+                className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+              >
+                {TRENDING_COUNT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              {saved && (
+                <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                  <Check className="w-4 h-4" />
+                  Saved
+                </span>
+              )}
+              {saving && (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Controls how many repos appear in the Explore section of the Trending page.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const SCOUT_MIN_REPOS_OPTIONS = [
+  { label: "3", value: 3 },
+  { label: "5", value: 5 },
+  { label: "10", value: 10 },
+  { label: "15", value: 15 },
+  { label: "20", value: 20 },
+];
+
+function ScoutMinReposCard() {
+  const [scoutMinRepos, setScoutMinRepos] = useState<number>(5);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (res.ok) {
+          const data = await res.json();
+          setScoutMinRepos(data.scoutMinRepos ?? 5);
+        }
+      } catch {
+        // Defaults are fine
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const handleChange = async (newValue: number) => {
+    setScoutMinRepos(newValue);
+    setSaving(true);
+    setSaved(false);
+    try {
+      const res = await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scoutMinRepos: newValue }),
+      });
+      if (res.ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      }
+    } catch {
+      setScoutMinRepos(scoutMinRepos);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <Compass className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Scout Results</CardTitle>
+            <CardDescription>Minimum number of repos Scout should return per query</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading settings...
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-4">
+              <label htmlFor="scout-min-repos" className="text-sm font-medium text-foreground whitespace-nowrap">
+                Minimum Scout Results
+              </label>
+              <select
+                id="scout-min-repos"
+                value={scoutMinRepos}
+                onChange={(e) => handleChange(Number(e.target.value))}
+                disabled={saving}
+                className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+              >
+                {SCOUT_MIN_REPOS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              {saved && (
+                <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                  <Check className="w-4 h-4" />
+                  Saved
+                </span>
+              )}
+              {saving && (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Scout will ensure at least this many repo recommendations are returned in each response.
             </p>
           </div>
         )}

@@ -15,6 +15,8 @@ export async function GET() {
   return NextResponse.json({
     syncInterval: settings?.syncInterval ?? 86400000,
     glowLevel: settings?.glowLevel ?? "medium",
+    trendingRepoCount: settings?.trendingRepoCount ?? 10,
+    scoutMinRepos: settings?.scoutMinRepos ?? 5,
     lastSyncedAt: settings?.lastSyncedAt?.toISOString() ?? null,
   });
 }
@@ -27,7 +29,7 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string } = {};
+    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; scoutMinRepos?: number } = {};
 
     if (typeof body.syncInterval === "number") {
       update.syncInterval = body.syncInterval;
@@ -37,6 +39,12 @@ export async function PUT(request: NextRequest) {
     }
     if (typeof body.glowLevel === "string" && ["off", "light", "medium", "heavy"].includes(body.glowLevel)) {
       update.glowLevel = body.glowLevel;
+    }
+    if (typeof body.trendingRepoCount === "number" && [5, 10, 15, 20, 100].includes(body.trendingRepoCount)) {
+      update.trendingRepoCount = body.trendingRepoCount;
+    }
+    if (typeof body.scoutMinRepos === "number" && [3, 5, 10, 15, 20].includes(body.scoutMinRepos)) {
+      update.scoutMinRepos = body.scoutMinRepos;
     }
 
     const settings = await prisma.userSettings.upsert({
@@ -51,6 +59,8 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({
       syncInterval: settings.syncInterval,
       glowLevel: settings.glowLevel,
+      trendingRepoCount: settings.trendingRepoCount,
+      scoutMinRepos: settings.scoutMinRepos,
       lastSyncedAt: settings.lastSyncedAt?.toISOString() ?? null,
     });
   } catch (error) {

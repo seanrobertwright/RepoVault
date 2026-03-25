@@ -220,13 +220,26 @@ export async function generateScoutResponse(
   userMessage: string,
   repos: NormalizedRepo[],
   conversationHistory: { role: string; content: string }[],
-  userContext?: UserContext
+  userContext?: UserContext,
+  minRepos: number = 5
 ): Promise<ScoutResponse> {
   try {
-    return await generatePythonAgentResponse(userMessage, repos);
+    const response = await generatePythonAgentResponse(userMessage, repos);
+    // Ensure minimum results from python agent response
+    if (response.suggestions.length < minRepos && repos.length > response.suggestions.length) {
+      const existingIds = new Set(response.suggestions.map(s => s.repo.githubId));
+      const fallback = generateFallbackResponse(userMessage, repos, userContext);
+      for (const s of fallback.suggestions) {
+        if (!existingIds.has(s.repo.githubId) && response.suggestions.length < minRepos) {
+          response.suggestions.push(s);
+          existingIds.add(s.repo.githubId);
+        }
+      }
+    }
+    return response;
   } catch (error) {
     console.warn("Python AI Agent unavailable, using fallback scoring:", error);
-    return generateFallbackResponse(userMessage, repos, userContext);
+    return generateFallbackResponse(userMessage, repos, userContext, minRepos);
   }
 }
 
@@ -333,7 +346,8 @@ async function generatePythonAgentResponse(
 function generateFallbackResponse(
   userMessage: string,
   repos: NormalizedRepo[],
-  userContext?: UserContext
+  userContext?: UserContext,
+  minRepos: number = 5
 ): ScoutResponse {
   const msg = userMessage.toLowerCase();
 
@@ -508,7 +522,33 @@ export async function getAIScoutRecommendations(
     const response = await provider.chat([
       {
         role: "system",
-        content: "You are a GitHub repository recommendation engine. Given a user's existing repos and their query, suggest relevant GitHub repositories. Respond with JSON: {\"message\": \"brief intro\", \"suggestions\": [{\"fullName\": \"owner/repo\", \"why\": \"reason\", \"relevanceScore\": 0.9}], \"followUpQuestion\": \"optional question\"}",
+        content: `You are an expert GitHub repository analyst and recommendation engine. Your job is to deeply analyze repositories and provide highly relevant, personalized recommendations.
+
+## Analysis Framework
+When evaluating repos, consider these signals:
+- **Code quality indicators**: Star growth trajectory (not just count), contributor diversity (bus factor), documentation quality, test coverage presence, CI/CD setup
+- **Practical utility**: Classify each repo — is it a tool, library, framework, tutorial, template, or reference implementation? Match the type to what the user likely needs.
+- **Community health**: Recent commit activity, issue response time patterns, PR merge rate, release cadence
+- **Stack compatibility**: How well does this integrate with the user's existing technology stack and workflow?
+
+## Scoring Priorities
+1. Direct relevance to the user's query intent (not just keyword matching)
+2. Active maintenance and healthy community signals
+3. Technology stack overlap with user's existing repos
+4. Practical utility — prefer production-ready tools over toy projects
+5. Documentation quality — well-documented repos are more valuable
+
+## User Experience Level
+Infer the user's experience level from their repo collection:
+- Few repos with common stacks = likely learning, suggest well-documented beginner-friendly repos
+- Diverse repos across languages = experienced, suggest advanced/niche tools
+- Many repos in one ecosystem = specialist, suggest deep ecosystem tools and emerging alternatives
+
+## Response Format
+Return strictly valid JSON with this structure:
+{"message": "2-3 sentence intro explaining your analysis approach and key findings", "suggestions": [{"fullName": "owner/repo", "why": "Specific, detailed reason (2-3 sentences) explaining why this repo is relevant — reference concrete features, architecture patterns, or community signals", "relevanceScore": 0.9}], "followUpQuestion": "A thoughtful question that helps narrow down recommendations further"}
+
+Order suggestions by relevance. Provide specific, actionable reasons — never generic praise. Each "why" should mention at least one concrete feature or signal.`,
       },
       {
         role: "user",
@@ -526,6 +566,3 @@ export async function getAIScoutRecommendations(
 
     return JSON.parse(response.content);
   } catch {
-    return null;
-  }
-}
