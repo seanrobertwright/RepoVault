@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 13 - Robust Documentation
+**Current focus:** Phase 14 - Login Screen Refactor
 
 ## Current Position
 
-Phase: 13 (Robust Documentation)
-Plan: 3 of 3 in current phase
-Status: Phase Complete
-Last activity: 2026-03-25 -- Captured screenshots for all feature pages
+Phase: 14 (Login Screen Refactor)
+Plan: 1 of 3 in current phase
+Status: In Progress
+Last activity: 2026-03-25 -- Atmospheric effects components (grid, particles, glow orbs)
 
-Progress: [██████████] 3/3 plans (Phase 13)
+Progress: [███-------] 1/3 plans (Phase 14)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 20
-- Average duration: 5.2min
-- Total execution time: 1.82 hours
+- Total plans completed: 21
+- Average duration: 5.0min
+- Total execution time: 1.85 hours
 
 **By Phase:**
 
@@ -35,8 +35,10 @@ Progress: [██████████] 3/3 plans (Phase 13)
 | 12-configurable-glow-intensity | 2 | 11min | 5.5min |
 | 13-robust-documentation | 3 | 16min | 5.3min |
 
+| 14-login-screen-refactor | 1 | 2min | 2.0min |
+
 **Recent Trend:**
-- Last 5 plans: 12-01 (4min), 12-02 (7min), 13-01 (1min), 13-02 (5min), 13-03 (10min)
+- Last 5 plans: 12-02 (7min), 13-01 (1min), 13-02 (5min), 13-03 (10min), 14-01 (2min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -108,6 +110,10 @@ Recent decisions affecting current work:
 - [13-02]: Plain div with overflow-y-auto for content area (not ScrollArea) for IntersectionObserver compatibility
 - [13-02]: TooltipProvider wraps only help button (sidebar has its own provider)
 - [13-02]: react-markdown with remarkGfm for help content rendering (no new deps)
+- [14-01]: Particle color parsed via offscreen canvas for CSS-to-RGB conversion (handles oklch/hsl/hex)
+- [14-01]: Mouse repulsion (not attraction) for particle interaction -- standard cyberpunk data-stream feel
+- [14-01]: Self-contained inline style tags for keyframes in each login effect component
+- [14-01]: Grid cell size 60px (plan spec) over research 80px suggestion for denser grid
 
 ### Pending Todos
 
@@ -130,5 +136,5 @@ None yet.
 
 
 Last session: 2026-03-25
-Stopped at: Completed 13-03-PLAN.md (Phase 13 complete)
+Stopped at: Completed 14-01-PLAN.md
 Resume file: None
