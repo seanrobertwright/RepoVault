@@ -79,7 +79,7 @@ Plans:
 
 ## Progress
 
-**Execution Order:** 7 -> 8 -> 9 -> 10 -> 11 -> 12
+**Execution Order:** 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -131,3 +131,14 @@ Plans:
 Plans:
 - [x] 12-01-PLAN.md — CSS glow variable system + GlowProvider + blocking script + schema + API
 - [x] 12-02-PLAN.md — GlowSelector UI component + sidebar integration + visual verification
+
+### Phase 13: Robust Documentation
+
+**Goal:** Comprehensive README.md with friendly per-feature walkthroughs plus an in-app help modal with sidebar TOC navigation, theme-aware rendering, and image lightbox -- all with real screenshots
+**Depends on:** Phase 12
+**Plans:** 3 plans
+
+Plans:
+- [ ] 13-01-PLAN.md — Comprehensive README.md with all sections and per-feature usage walkthroughs
+- [ ] 13-02-PLAN.md — Help content data + help modal with TOC sidebar + app-shell integration
+- [ ] 13-03-PLAN.md — Real screenshot capture and visual documentation verification
