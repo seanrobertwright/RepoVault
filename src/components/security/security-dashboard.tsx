@@ -410,6 +410,69 @@ function CriticalAlertsList({ alerts }: { alerts: CriticalAlert[] }) {
   );
 }
 
+// ---------- Progress Ring ----------
+
+function ProgressRing({
+  scanned,
+  total,
+}: {
+  scanned: number;
+  total: number;
+}) {
+  const size = 120;
+  const strokeWidth = 8;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const pct = total > 0 ? Math.round((scanned / total) * 100) : 0;
+  const offset = circumference - (pct / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center justify-center py-6">
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+          className="transform -rotate-90"
+        >
+          {/* Background track */}
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="var(--muted)"
+            strokeWidth={strokeWidth}
+          />
+          {/* Active progress arc */}
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="var(--primary)"
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            style={{
+              transition: "stroke-dashoffset 0.5s ease",
+              filter: "drop-shadow(0 0 6px var(--primary))",
+            }}
+          />
+        </svg>
+        {/* Center text */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-2xl font-bold text-foreground">{pct}%</span>
+        </div>
+      </div>
+      <span className="text-xs text-muted-foreground mt-2">
+        {scanned} of {total} scanned
+      </span>
+    </div>
+  );
+}
+
 // ---------- Skeleton ----------
 
 function SkeletonCard() {
@@ -479,9 +542,7 @@ export function SecurityDashboard({
   if (scannedCount === 0 && isLoading) {
     return (
       <div className="flex flex-col gap-6">
-        <div className="text-sm text-muted-foreground animate-pulse">
-          Scanning 0 of {totalRepos} repos...
-        </div>
+        <ProgressRing scanned={0} total={totalRepos} />
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
@@ -494,12 +555,9 @@ export function SecurityDashboard({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Progress indicator while scanning */}
+      {/* Progress ring while scanning */}
       {isLoading && (
-        <div className="text-sm text-muted-foreground flex items-center gap-2">
-          <div className="size-2 rounded-full bg-primary animate-pulse" />
-          Scanning {scannedCount} of {totalRepos} repos...
-        </div>
+        <ProgressRing scanned={scannedCount} total={totalRepos} />
       )}
 
       {/* Summary cards */}
