@@ -48,6 +48,7 @@ Progress: [█████████-] 9/10 plans (Phase 15)
 | Phase 15 P05 | 7min | 2 tasks | 5 files |
 | Phase 15 P04 | 7min | 2 tasks | 6 files |
 | Phase 15 P06 | 7min | 2 tasks | 4 files |
+| Phase 15 P08 | 8min | 2 tasks | 6 files |
 | Phase 15 P09 | 8min | 2 tasks | 4 files |
 | Phase 15 P07 | 6min | 2 tasks | 9 files |
 
@@ -144,6 +145,10 @@ Recent decisions affecting current work:
 - [15-04]: Wiki API tries master then main branch for .wiki repo tree
 - [15-04]: Cancel workflow run added as new action in existing runs POST route
 - [15-04]: Reused existing hooks and RunStatusBadge from actions infrastructure
+- [15-08]: personalScore weighted: language overlap (3pts), topic overlap (3pts), community (2pts), recency (2pts)
+- [15-08]: Refinements injected into AI prompt as context text, not structured API parameters
+- [15-08]: REFINEMENT_PRESETS hardcoded for common category chips (Less frontend, More backend, etc.)
+- [15-08]: Cache bypass via ?refresh=true deletes cache key before fetching
 - [15-06]: Inline SVG charts (no charting library) for contributor sparklines, commit activity, code frequency
 - [15-06]: 202 polling uses setTimeout chain matching existing tab pattern (no React Query)
 - [15-06]: AgentsTab scans repo tree for copilot config via existing tree API
