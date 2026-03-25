@@ -68,7 +68,7 @@ export default function PRListPage({
           }}
           className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             stateFilter === "open"
-              ? "bg-chart-5//15 text-chart-5 border border-chart-5/30"
+              ? "bg-chart-5/15 text-chart-5 border border-chart-5/30"
               : "text-muted-foreground hover:text-foreground border border-transparent"
           }`}
         >
@@ -81,7 +81,7 @@ export default function PRListPage({
           }}
           className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             stateFilter === "closed"
-              ? "bg-destructive//15 text-destructive border border-destructive/30"
+              ? "bg-destructive/15 text-destructive border border-destructive/30"
               : "text-muted-foreground hover:text-foreground border border-transparent"
           }`}
         >
@@ -110,7 +110,7 @@ export default function PRListPage({
 
       {/* Error */}
       {error && (
-        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           {error instanceof Error ? error.message : String(error)}
         </div>
       )}

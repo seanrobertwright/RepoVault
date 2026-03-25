@@ -108,14 +108,14 @@ export function ActivityTimeline({
                 <div className="flex-1 relative h-6">
                   {/* Background track */}
                   <div className="absolute inset-y-0 left-0 right-0 flex items-center">
-                    <div className="w-full h-[2px] bg-muted-foreground//10 rounded" />
+                    <div className="w-full h-[2px] bg-muted-foreground/10 rounded" />
                   </div>
 
                   {/* Year grid lines */}
                   {yearMarkers.map((m) => (
                     <div
                       key={m.year}
-                      className="absolute top-0 bottom-0 w-[1px] bg-muted-foreground//10"
+                      className="absolute top-0 bottom-0 w-[1px] bg-muted-foreground/10"
                       style={{ left: `${m.position}%` }}
                     />
                   ))}

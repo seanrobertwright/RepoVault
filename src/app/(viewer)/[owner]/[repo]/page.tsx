@@ -154,7 +154,7 @@ export default async function RepoOverviewPage({
                 {repoData.topics.map((topic) => (
                   <span
                     key={topic}
-                    className="px-2 py-0.5 text-xs rounded-full bg-primary//10 border border-primary/20 text-primary"
+                    className="px-2 py-0.5 text-xs rounded-full bg-primary/10 border border-primary/20 text-primary"
                   >
                     {topic}
                   </span>

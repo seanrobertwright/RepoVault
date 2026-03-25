@@ -10,29 +10,29 @@ interface NotificationContextBannerProps {
 
 const REASON_BANNER_COLORS: Record<string, { bg: string; border: string; text: string }> = {
   review_requested: {
-    bg: "bg-destructive//5",
+    bg: "bg-destructive/5",
     border: "border-destructive/20",
     text: "text-destructive",
   },
   mention: {
-    bg: "bg-destructive//5",
+    bg: "bg-destructive/5",
     border: "border-destructive//20",
     text: "text-destructive",
   },
   assign: {
-    bg: "bg-destructive//5",
+    bg: "bg-destructive/5",
     border: "border-destructive//20",
     text: "text-destructive",
   },
   author: {
-    bg: "bg-ring//5",
+    bg: "bg-ring/5",
     border: "border-ring/20",
     text: "text-ring",
   },
 };
 
 const DEFAULT_COLORS = {
-  bg: "bg-primary//5",
+  bg: "bg-primary/5",
   border: "border-primary/20",
   text: "text-primary",
 };

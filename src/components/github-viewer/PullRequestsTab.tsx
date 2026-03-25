@@ -149,7 +149,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
   if (error) {
     return (
       <div className="mx-4 my-4">
-        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           <p>Couldn&apos;t load data</p>
           <a
             href={`https://github.com/${owner}/${name}/pulls`}
@@ -172,7 +172,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
           href={`https://github.com/${owner}/${name}/compare`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all"
+          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-chart-5/10 border border-chart-5/30 text-chart-5 hover:bg-chart-5/20 transition-all"
         >
           + New PR
         </a>
@@ -192,7 +192,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
               <button
                 key={pr.number}
                 onClick={() => setSelectedPR(pr.number)}
-                className="w-full flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary//5 cursor-pointer transition-colors text-left"
+                className="w-full flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary/5 cursor-pointer transition-colors text-left"
               >
                 {/* State dot */}
                 <span
@@ -223,7 +223,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
               <button
                 onClick={handleLoadMore}
                 disabled={loadingMore}
-                className={`w-full py-2 text-xs font-medium text-primary bg-primary//5 border border-primary/20 rounded-lg hover:bg-primary//10 transition-all ${
+                className={`w-full py-2 text-xs font-medium text-primary bg-primary/5 border border-primary/20 rounded-lg hover:bg-primary/10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
                 }`}
               >

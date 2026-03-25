@@ -135,7 +135,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
   if (error) {
     return (
       <div className="mx-4 my-4">
-        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           <p>Couldn&apos;t load data</p>
           <a
             href={`https://github.com/${owner}/${name}/commits`}
@@ -197,7 +197,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
               <button
                 onClick={handleLoadMore}
                 disabled={loadingMore}
-                className={`w-full py-2 text-xs font-medium text-primary bg-primary//5 border border-primary/20 rounded-lg hover:bg-primary//10 transition-all ${
+                className={`w-full py-2 text-xs font-medium text-primary bg-primary/5 border border-primary/20 rounded-lg hover:bg-primary/10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
                 }`}
               >

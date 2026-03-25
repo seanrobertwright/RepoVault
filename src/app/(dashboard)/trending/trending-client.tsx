@@ -317,8 +317,8 @@ function TrendingClientInner() {
                 onClick={() => { setSortMode('personalized'); }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
                   sortMode === 'personalized'
-                    ? 'bg-primary//15 text-primary'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-foreground//5'
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
                 }`}
               >
                 <Sparkles className="w-3 h-3" />
@@ -328,8 +328,8 @@ function TrendingClientInner() {
                 onClick={() => { setSortMode('trending'); }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors border-l border-primary/20 ${
                   sortMode === 'trending'
-                    ? 'bg-primary//15 text-primary'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-foreground//5'
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
                 }`}
               >
                 <TrendingUp className="w-3 h-3" />
@@ -358,7 +358,7 @@ function TrendingClientInner() {
           <h2 className="text-sm text-muted-foreground flex items-center gap-2 mb-4">
             <Sparkles className="w-4 h-4 text-chart-1" />
             Recommended for You
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-chart-1//10 text-chart-1 border border-chart-1/20">{forYou.length}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-chart-1/10 text-chart-1 border border-chart-1/20">{forYou.length}</span>
           </h2>
           {forYou.length === 0 ? (
             <div className="bg-card rounded-xl border border-chart-1/20 py-16 text-center">
@@ -374,17 +374,17 @@ function TrendingClientInner() {
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
                     {/* AI Explanation Header */}
-                    <div className="bg-chart-1//5 px-5 py-4 rounded-t-xl flex gap-4">
+                    <div className="bg-chart-1/5 px-5 py-4 rounded-t-xl flex gap-4">
                       <Sparkles className="w-6 h-6 text-chart-1 shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <h4 className="text-xs font-bold text-chart-1 uppercase tracking-wider">Why Claude Recommends This</h4>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary//10 text-primary border border-primary/20 font-medium whitespace-nowrap">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium whitespace-nowrap">
                             <Zap className="w-2.5 h-2.5 inline mr-0.5" />
                             {repo.whyTrending}
                           </span>
                           {sortMode === 'personalized' && repo.personalScore > 0 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-chart-4//10 text-chart-4 border border-chart-4/20 font-bold">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-chart-4/10 text-chart-4 border border-chart-4/20 font-bold">
                               {repo.personalScore}/10
                             </span>
                           )}
@@ -440,7 +440,7 @@ function TrendingClientInner() {
           <h2 className="text-sm text-muted-foreground flex items-center gap-2 mb-4">
             <TrendingUp className="w-4 h-4 text-primary" />
             Trending on GitHub
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary//10 text-primary border border-primary/20">{explore.length}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">{explore.length}</span>
           </h2>
           {explore.length === 0 ? (
             <div className="bg-card rounded-xl border border-gray-700/50 py-16 text-center">
@@ -456,7 +456,7 @@ function TrendingClientInner() {
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
                     {/* Why Trending Tag */}
-                    <div className="px-5 py-2.5 border-b border-primary/10 bg-primary//3 rounded-t-xl flex items-center gap-2">
+                    <div className="px-5 py-2.5 border-b border-primary/10 bg-primary/[3%] rounded-t-xl flex items-center gap-2">
                       <Zap className="w-3 h-3 text-primary" />
                       <span className="text-[10px] font-medium text-primary">{repo.whyTrending}</span>
                     </div>

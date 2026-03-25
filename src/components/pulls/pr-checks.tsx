@@ -39,7 +39,7 @@ export function PRChecks({ owner, repo, sha }: PRChecksProps) {
 
   if (error) {
     return (
-      <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+      <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
         Failed to load checks: {error?.message || "Unknown error"}
       </div>
     );

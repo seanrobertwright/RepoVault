@@ -68,9 +68,9 @@ export function BranchSelector({
                 key={branch.name}
                 type="button"
                 onClick={() => handleSelect(branch.name)}
-                className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-primary//5 ${
+                className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-primary/5 ${
                   branch.name === currentBranch
-                    ? "bg-primary//10 text-primary"
+                    ? "bg-primary/10 text-primary"
                     : "text-foreground"
                 }`}
               >

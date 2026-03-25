@@ -85,7 +85,7 @@ export function ManagementTab({
   if (error) {
     return (
       <div className="mx-4 my-4">
-        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           <p>Failed to load branches. Check your connection and try again.</p>
         </div>
       </div>
@@ -147,12 +147,12 @@ export function ManagementTab({
               {branch.name}
             </span>
             {branch.name === defaultBranch && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-primary//10 border border-primary/20 text-primary">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
                 default
               </span>
             )}
             {branch.protected && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-destructive//10 border border-destructive//20 text-destructive">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 border border-destructive//20 text-destructive">
                 protected
               </span>
             )}

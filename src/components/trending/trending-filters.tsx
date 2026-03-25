@@ -27,7 +27,7 @@ export function TrendingFilters({ timeWindow, language, languages, onTimeWindowC
             onClick={() => onTimeWindowChange(tw.value)}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               timeWindow === tw.value
-                ? 'bg-chart-1//20 text-chart-1 border-chart-1/40'
+                ? 'bg-chart-1/20 text-chart-1 border-chart-1/40'
                 : 'bg-accent text-muted-foreground hover:text-foreground'
             }`}
           >

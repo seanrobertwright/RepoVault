@@ -67,7 +67,7 @@ export function DeleteFileDialog({
         <div className="px-5 py-4 space-y-4">
           <p className="text-sm text-muted-foreground">
             Are you sure you want to delete{" "}
-            <code className="px-1.5 py-0.5 bg-destructive//10 text-destructive rounded text-xs font-mono">{filePath}</code>
+            <code className="px-1.5 py-0.5 bg-destructive/10 text-destructive rounded text-xs font-mono">{filePath}</code>
             ? This action cannot be undone.
           </p>
           <div>
@@ -80,7 +80,7 @@ export function DeleteFileDialog({
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
           <button onClick={onClose} className="px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground border border-border rounded-md">Cancel</button>
           <button onClick={handleDelete} disabled={!message.trim() || deleting}
-            className="flex items-center gap-2 px-4 py-1.5 text-sm font-medium bg-destructive//15 border border-destructive/30 text-destructive rounded-md hover:bg-destructive//25 disabled:opacity-50">
+            className="flex items-center gap-2 px-4 py-1.5 text-sm font-medium bg-destructive/15 border border-destructive/30 text-destructive rounded-md hover:bg-destructive/25 disabled:opacity-50">
             {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
             Delete file
           </button>

@@ -83,7 +83,7 @@ export function ProjectNotesEditor({
         <button
           onClick={handleSave}
           disabled={saving}
-          className="px-3 py-1 rounded-md text-xs font-medium bg-ring text-white hover:bg-ring//80 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5"
+          className="px-3 py-1 rounded-md text-xs font-medium bg-ring text-white hover:bg-ring/80 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5"
         >
           {saving && <Loader2 className="w-3 h-3 animate-spin" />}
           Save

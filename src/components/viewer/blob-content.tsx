@@ -96,7 +96,7 @@ export function BlobContent({
                 onClick={() => setShowDiff(!showDiff)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border ${
                   showDiff
-                    ? "bg-ring//15 border-ring/30 text-ring"
+                    ? "bg-ring/15 border-ring/30 text-ring"
                     : "border-border text-muted-foreground hover:text-foreground hover:border-ring/30"
                 }`}
               >
@@ -106,7 +106,7 @@ export function BlobContent({
             )}
             <button
               onClick={handleCancel}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-destructive border border-destructive/30 rounded-md hover:bg-destructive//10"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-destructive border border-destructive/30 rounded-md hover:bg-destructive/10"
             >
               <X className="w-3 h-3" />
               Cancel
@@ -114,7 +114,7 @@ export function BlobContent({
             <button
               onClick={() => setShowCommitDialog(true)}
               disabled={!dirty}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-chart-5//15 border border-chart-5/30 text-chart-5 rounded-md hover:bg-chart-5//25 disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-chart-5/15 border border-chart-5/30 text-chart-5 rounded-md hover:bg-chart-5/25 disabled:opacity-50"
             >
               Commit changes...
             </button>

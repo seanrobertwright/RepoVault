@@ -27,8 +27,8 @@ export function ChatMessageBubble({
       <div
         className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
           isUser
-            ? "bg-destructive//10 border-destructive/30"
-            : "bg-primary//10 border-primary/30"
+            ? "bg-destructive/10 border-destructive/30"
+            : "bg-primary/10 border-primary/30"
         }`}
         style={{
           boxShadow: isUser
@@ -47,7 +47,7 @@ export function ChatMessageBubble({
       <div
         className={`max-w-[80%] rounded-xl px-4 py-3 ${
           isUser
-            ? "bg-destructive//10 border border-destructive/20"
+            ? "bg-destructive/10 border border-destructive/20"
             : "bg-card border border-primary/20"
         }`}
         style={{

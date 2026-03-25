@@ -37,12 +37,12 @@ export function PRReviewPanel({
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-4 py-2 bg-chart-5//10 border border-chart-5/30 text-chart-5 rounded-md hover:bg-chart-5//20 text-sm"
+        className="flex items-center gap-2 px-4 py-2 bg-chart-5/10 border border-chart-5/30 text-chart-5 rounded-md hover:bg-chart-5/20 text-sm"
       >
         <MessageSquare className="w-4 h-4" />
         Review
         {pendingComments > 0 && (
-          <span className="px-1.5 py-0.5 bg-primary//20 text-primary text-xs rounded-full">
+          <span className="px-1.5 py-0.5 bg-primary/20 text-primary text-xs rounded-full">
             {pendingComments}
           </span>
         )}
@@ -121,10 +121,10 @@ export function PRReviewPanel({
           disabled={submitReview.isPending}
           className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium ${
             event === "APPROVE"
-              ? "bg-chart-5//20 border border-chart-5/30 text-chart-5 hover:bg-chart-5//30"
+              ? "bg-chart-5/20 border border-chart-5/30 text-chart-5 hover:bg-chart-5/30"
               : event === "REQUEST_CHANGES"
-                ? "bg-destructive//20 border border-destructive/30 text-destructive hover:bg-destructive//30"
-                : "bg-primary//20 border border-primary/30 text-primary hover:bg-primary//30"
+                ? "bg-destructive/20 border border-destructive/30 text-destructive hover:bg-destructive/30"
+                : "bg-primary/20 border border-primary/30 text-primary hover:bg-primary/30"
           } disabled:opacity-50`}
         >
           {submitReview.isPending ? (

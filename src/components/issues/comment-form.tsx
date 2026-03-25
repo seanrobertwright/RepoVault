@@ -47,7 +47,7 @@ export function CommentForm({ owner, repo, number, onCommentCreated }: CommentFo
         <button
           type="submit"
           disabled={mutation.isPending || !body.trim()}
-          className="px-4 py-2 text-sm font-medium rounded-lg bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 text-sm font-medium rounded-lg bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {mutation.isPending ? "Submitting..." : "Comment"}
         </button>

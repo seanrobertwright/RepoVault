@@ -161,7 +161,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
   if (error) {
     return (
       <div className="p-6">
-        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           {error}
         </div>
       </div>
@@ -174,7 +174,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
         <BranchSelector owner={owner} repo={name} currentBranch={effectiveBranch} viewType="tree" />
         <button
           onClick={() => setShowCreateFile(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-chart-5 border border-chart-5/30 rounded-md hover:bg-chart-5//10"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-chart-5 border border-chart-5/30 rounded-md hover:bg-chart-5/10"
         >
           <FilePlus className="w-3 h-3" />
           New file
@@ -222,7 +222,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
             href={`https://github.dev/${owner}/${name}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all ml-auto shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all ml-auto shrink-0"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             Open in github.dev
@@ -237,7 +237,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
               parts.pop();
               handleNavigate(parts.join("/"));
             }}
-            className="flex items-center gap-2 w-full px-4 py-2 border-b border-destructive/8 text-sm text-primary hover:bg-primary//5 transition-colors"
+            className="flex items-center gap-2 w-full px-4 py-2 border-b border-destructive/8 text-sm text-primary hover:bg-primary/5 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             ..
@@ -328,7 +328,7 @@ function FileRow({
     <>
       <button
         onClick={handleClick}
-        className="flex items-center gap-2 w-full px-4 py-2 border-b border-destructive/8 text-sm hover:bg-primary//5 transition-colors group text-left"
+        className="flex items-center gap-2 w-full px-4 py-2 border-b border-destructive/8 text-sm hover:bg-primary/5 transition-colors group text-left"
         style={{ paddingLeft: `${16 + depth * 20}px` }}
       >
         {/* Expand/collapse indicator for dirs */}

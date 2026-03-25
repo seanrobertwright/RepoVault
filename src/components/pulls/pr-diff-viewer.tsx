@@ -263,7 +263,7 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
           onClick={() => setViewType("unified")}
           className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
             viewType === "unified"
-              ? "bg-primary//15 border border-primary/30 text-primary"
+              ? "bg-primary/15 border border-primary/30 text-primary"
               : "bg-card border border-border text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -273,7 +273,7 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
           onClick={() => setViewType("split")}
           className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
             viewType === "split"
-              ? "bg-primary//15 border border-primary/30 text-primary"
+              ? "bg-primary/15 border border-primary/30 text-primary"
               : "bg-card border border-border text-muted-foreground hover:text-foreground"
           }`}
         >
