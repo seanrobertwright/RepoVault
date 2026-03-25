@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 14 - Login Screen Refactor
+**Current focus:** Phase 15 - Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout
 
 ## Current Position
 
-Phase: 14 (Login Screen Refactor)
-Plan: 3 of 3 in current phase
-Status: Complete
-Last activity: 2026-03-25 -- Split-panel login page composition with entrance animations
+Phase: 15 (Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout)
+Plan: 2 of 10 in current phase
+Status: In Progress
+Last activity: 2026-03-25 -- Inline PR detail view with tabbed sections
 
-Progress: [██████████] 3/3 plans (Phase 14)
+Progress: [██--------] 2/10 plans (Phase 15)
 
 ## Performance Metrics
 
@@ -36,9 +36,10 @@ Progress: [██████████] 3/3 plans (Phase 14)
 | 13-robust-documentation | 3 | 16min | 5.3min |
 
 | 14-login-screen-refactor | 3 | 17min | 5.7min |
+| 15-missing-github-viewer-tabs | 2 | 6min | 3.0min |
 
 **Recent Trend:**
-- Last 5 plans: 13-03 (10min), 14-01 (2min), 14-02 (3min), 14-03 (12min)
+- Last 5 plans: 14-01 (2min), 14-02 (3min), 14-03 (12min), 15-02 (6min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -121,6 +122,9 @@ Recent decisions affecting current work:
 - [14-03]: Entrance animation uses inline style tag with staggered animation-delay (self-contained, matching phase 08 pattern)
 - [14-03]: prefers-reduced-motion fully bypasses all login entrance animations
 - [14-03]: Auth middleware updated to exclude static asset extensions from redirect matcher
+- [15-02]: Issues API used for general PR comments (GitHub treats PR comments as issue comments)
+- [15-02]: Tab-based layout (conversation/files/checks/review) for PR detail sections
+- [15-02]: Content replacement pattern (selectedPR state) for inline detail views in tabs
 
 ### Pending Todos
 
@@ -133,6 +137,7 @@ None yet.
 - Phase 12 added: Configurable glow intensity for UI components with settings page control
 - Phase 13 added: Robust Documentation
 - Phase 14 added: Login Screen Refactor
+- Phase 15 added: Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout
 
 ### Blockers/Concerns
 
@@ -143,5 +148,5 @@ None yet.
 
 
 Last session: 2026-03-25
-Stopped at: Completed 14-03-PLAN.md (Phase 14 complete)
+Stopped at: Completed 15-02-PLAN.md
 Resume file: None
