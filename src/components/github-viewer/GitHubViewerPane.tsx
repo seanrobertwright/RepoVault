@@ -45,6 +45,7 @@ import { WikiTab } from "./WikiTab";
 import { ProjectsTab } from "./ProjectsTab";
 import { InsightsTab } from "./InsightsTab";
 import { AgentsTab } from "./AgentsTab";
+import { SecurityTab } from "./SecurityTab";
 import { FileContentPanel } from "./FileContentPanel";
 import { AddToCollectionButton } from "./AddToCollectionButton";
 import {
@@ -469,11 +470,16 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               name={repo.name}
               onRateLimitUpdate={handleRateLimitUpdate}
             />
-          ) : activeTab === "actions" || activeTab === "security" ? (
+          ) : activeTab === "security" ? (
+            <SecurityTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "actions" ? (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
               <div className="text-4xl mb-3 opacity-30">
-                {activeTab === "actions" && <Play className="w-10 h-10" />}
-                {activeTab === "security" && <Shield className="w-10 h-10" />}
+                <Play className="w-10 h-10" />
               </div>
               <p className="text-sm font-medium capitalize">{activeTab}</p>
               <p className="text-xs mt-1">Coming soon</p>
