@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { AlertCircle } from "lucide-react";
+import { IssueDetail } from "@/components/issues/issue-detail";
 
 interface GitHubIssue {
   number: number;
@@ -37,6 +37,7 @@ function timeAgo(date: string): string {
 }
 
 export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
+  const [selectedIssue, setSelectedIssue] = useState<number | null>(null);
   const [issues, setIssues] = useState<GitHubIssue[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -97,6 +98,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
   useEffect(() => {
     setIssues([]);
     setPage(1);
+    setSelectedIssue(null);
     fetchIssues(1, false);
   }, [owner, name, filter]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -105,6 +107,19 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
     setPage(nextPage);
     fetchIssues(nextPage, true);
   };
+
+  // Content replacement: show issue detail when selected
+  if (selectedIssue !== null) {
+    return (
+      <IssueDetail
+        owner={owner}
+        name={name}
+        number={selectedIssue}
+        onBack={() => setSelectedIssue(null)}
+        onRateLimitUpdate={onRateLimitUpdate}
+      />
+    );
+  }
 
   // Loading skeleton
   if (loading) {
@@ -126,7 +141,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
   if (error) {
     return (
       <div className="mx-4 my-4">
-        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           <p>Couldn&apos;t load data</p>
           <a
             href={`https://github.com/${owner}/${name}/issues`}
@@ -150,8 +165,8 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
             onClick={() => setFilter("open")}
             className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
               filter === "open"
-                ? "bg-chart-5//10 border-chart-5/30 text-chart-5"
-                : "bg-transparent border-destructive/15 text-muted-foreground"
+                ? "bg-chart-5/10 border-chart-5/30 text-chart-5"
+                : "bg-transparent border-border text-muted-foreground"
             }`}
           >
             Open{!hasMore && filter === "open" && issues.length > 0 ? ` (${issues.length})` : hasMore && filter === "open" ? ` (${issues.length}+)` : ""}
@@ -160,8 +175,8 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
             onClick={() => setFilter("closed")}
             className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
               filter === "closed"
-                ? "bg-ring//10 border-ring/30 text-ring"
-                : "bg-transparent border-destructive/15 text-muted-foreground"
+                ? "bg-ring/10 border-ring/30 text-ring"
+                : "bg-transparent border-border text-muted-foreground"
             }`}
           >
             Closed{!hasMore && filter === "closed" && issues.length > 0 ? ` (${issues.length})` : hasMore && filter === "closed" ? ` (${issues.length}+)` : ""}
@@ -172,7 +187,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
           href={`https://github.com/${owner}/${name}/issues/new`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all"
+          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-chart-5/10 border border-chart-5/30 text-chart-5 hover:bg-chart-5/20 transition-all"
         >
           + New Issue
         </a>
@@ -191,10 +206,10 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
           {/* Issue list */}
           <div>
             {issues.map((issue) => (
-              <Link
+              <button
                 key={issue.number}
-                href={`/${owner}/${name}/issues/${issue.number}`}
-                className="flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary//5 cursor-pointer transition-colors"
+                onClick={() => setSelectedIssue(issue.number)}
+                className="flex items-center gap-2 px-4 py-3 border-b border-border/30 hover:bg-primary/5 cursor-pointer transition-colors w-full text-left"
               >
                 {/* State dot */}
                 <span
@@ -227,7 +242,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
                     {timeAgo(issue.created_at)}
                   </span>
                 </span>
-              </Link>
+              </button>
             ))}
           </div>
 
@@ -237,7 +252,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
               <button
                 onClick={handleLoadMore}
                 disabled={loadingMore}
-                className={`w-full py-2 text-xs font-medium text-primary bg-primary//5 border border-primary/20 rounded-lg hover:bg-primary//10 transition-all ${
+                className={`w-full py-2 text-xs font-medium text-primary bg-primary/5 border border-primary/20 rounded-lg hover:bg-primary/10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
                 }`}
               >
