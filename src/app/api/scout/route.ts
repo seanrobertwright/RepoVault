@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
     const allRepos = new Map<number, any>();
     for (const query of queries) {
       try {
-        const results = await searchGitHubRepos(account.access_token, query, 8);
+        const results = await searchGitHubRepos(account.access_token, query, 30);
         for (const repo of results) {
           if (!allRepos.has(repo.githubId)) {
             allRepos.set(repo.githubId, repo);

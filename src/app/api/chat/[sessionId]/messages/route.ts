@@ -60,6 +60,13 @@ export async function POST(
       );
     }
 
+    // Fetch user settings for scoutMinRepos
+    const userSettings = await prisma.userSettings.findUnique({
+      where: { userId: session.user.id },
+      select: { scoutMinRepos: true },
+    });
+    const scoutMinRepos = userSettings?.scoutMinRepos ?? 5;
+
     // Fetch all user repos for context (no limit — scout needs full picture)
     const userRepos = await prisma.repo.findMany({
       where: { userId: session.user.id },
@@ -138,7 +145,7 @@ export async function POST(
         const results = await searchGitHubRepos(
           account.access_token,
           query,
-          8
+          30
         );
         for (const repo of results) {
           if (!allRepos.has(repo.githubId)) {

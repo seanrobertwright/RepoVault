@@ -75,6 +75,8 @@ export async function GET(request: NextRequest) {
     const language = url.searchParams.get("language") || null;
     const sortMode = (url.searchParams.get("sort") || "personalized") as "personalized" | "trending";
     const refresh = url.searchParams.get("refresh") === "true";
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam ? Math.min(Math.max(parseInt(limitParam, 10) || 50, 5), 100) : 50;
     const recentlyViewedParam = url.searchParams.get("recentlyViewed");
     const recentlyViewed = recentlyViewedParam
       ? recentlyViewedParam.split(",").filter(Boolean)
@@ -164,7 +166,7 @@ export async function GET(request: NextRequest) {
     const exploreRaw = await fetchTrendingByTimeWindow(account.access_token, {
       timeWindow,
       language: language || undefined,
-      limit: 50,
+      limit,
     });
 
     try {
@@ -324,7 +326,7 @@ export async function GET(request: NextRequest) {
         personalScore: computePersonalScore(r),
         whyTrending: generateWhyTrending(r, true),
       })),
-      explore: exploreFinal.slice(0, 30).map((r) => ({
+      explore: exploreFinal.slice(0, limit).map((r) => ({
         githubId: r.githubId,
         fullName: r.fullName,
         name: r.name,
