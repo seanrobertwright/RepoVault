@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 15 (Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout)
-Plan: 7 of 10 in current phase
+Plan: 10 of 10 in current phase
 Status: In Progress
-Last activity: 2026-03-25 -- User Vault with following, profile panels, contribution graphs
+Last activity: 2026-03-25 -- Security dashboard with cross-repo overview
 
-Progress: [███████---] 7/10 plans (Phase 15)
+Progress: [█████████-] 9/10 plans (Phase 15)
 
 ## Performance Metrics
 
@@ -48,6 +48,7 @@ Progress: [███████---] 7/10 plans (Phase 15)
 | Phase 15 P05 | 7min | 2 tasks | 5 files |
 | Phase 15 P04 | 7min | 2 tasks | 6 files |
 | Phase 15 P06 | 7min | 2 tasks | 4 files |
+| Phase 15 P09 | 8min | 2 tasks | 4 files |
 | Phase 15 P07 | 6min | 2 tasks | 9 files |
 
 ## Accumulated Context
@@ -147,6 +148,9 @@ Recent decisions affecting current work:
 - [15-06]: 202 polling uses setTimeout chain matching existing tab pattern (no React Query)
 - [15-06]: AgentsTab scans repo tree for copilot config via existing tree API
 - [15-06]: Educational empty state for AgentsTab with Copilot/Agents setup links
+- [15-09]: Batch security API calls in groups of 5 with 500ms delay for rate limit safety
+- [15-09]: Inline SVG severity bar (no charting library) matching phase 15-06 pattern
+- [15-09]: Sortable table with color-coded severity cells using oklch severity colors
 - [15-07]: Contribution graph renders last 16 weeks as inline SVG with 10x10px cells
 - [15-07]: Auto-suggestions derived from vault repo owners (not contributors) for API efficiency
 - [15-07]: UserProfilePanel creates minimal RepoCardData for pinned repo clicks (viewer fetches full data)
@@ -173,5 +177,5 @@ None yet.
 
 
 Last session: 2026-03-25
-Stopped at: Completed 15-07-PLAN.md
+Stopped at: Completed 15-09-PLAN.md
 Resume file: None
