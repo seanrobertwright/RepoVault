@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { GitPullRequest } from "lucide-react";
+import { PRDetail } from "@/components/pulls/pr-detail";
 
 interface GitHubPullRequest {
   number: number;
@@ -51,6 +51,7 @@ function prDotColor(mergedState: string): string {
 }
 
 export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequestsTabProps) {
+  const [selectedPR, setSelectedPR] = useState<number | null>(null);
   const [prs, setPrs] = useState<GitHubPullRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -115,6 +116,19 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
     fetchPRs(nextPage, true);
   };
 
+  // PR detail view replaces the list
+  if (selectedPR !== null) {
+    return (
+      <PRDetail
+        owner={owner}
+        name={name}
+        number={selectedPR}
+        onBack={() => setSelectedPR(null)}
+        onRateLimitUpdate={onRateLimitUpdate}
+      />
+    );
+  }
+
   // Loading skeleton
   if (loading) {
     const widths = ["100%", "85%", "95%", "75%", "90%", "80%"];
@@ -154,12 +168,14 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
     <div>
       {/* Top bar: New PR button */}
       <div className="flex items-center justify-end px-4 py-3">
-        <Link
-          href={`/${owner}/${name}/pulls/new`}
+        <a
+          href={`https://github.com/${owner}/${name}/compare`}
+          target="_blank"
+          rel="noopener noreferrer"
           className="text-xs font-medium px-3 py-1.5 rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all"
         >
           + New PR
-        </Link>
+        </a>
       </div>
 
       {/* Empty state */}
@@ -173,10 +189,10 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
           {/* PR list */}
           <div>
             {prs.map((pr) => (
-              <Link
+              <button
                 key={pr.number}
-                href={`/${owner}/${name}/pulls/${pr.number}`}
-                className="flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary//5 cursor-pointer transition-colors"
+                onClick={() => setSelectedPR(pr.number)}
+                className="w-full flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary//5 cursor-pointer transition-colors text-left"
               >
                 {/* State dot */}
                 <span
@@ -197,7 +213,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
                     {timeAgo(pr.created_at)}
                   </span>
                 </span>
-              </Link>
+              </button>
             ))}
           </div>
 
