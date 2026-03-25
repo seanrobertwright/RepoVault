@@ -47,6 +47,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Fetch user settings for scoutMinRepos
+    const userSettings = await prisma.userSettings.findUnique({
+      where: { userId: session.user.id },
+      select: { scoutMinRepos: true },
+    });
+    const scoutMinRepos = userSettings?.scoutMinRepos ?? 5;
+
     // Fetch user repos for context
     const userRepos = await prisma.repo.findMany({
       where: { userId: session.user.id },
@@ -150,7 +157,8 @@ export async function POST(request: NextRequest) {
       enhancedMessage,
       uniqueRepos,
       conversationHistory,
-      userContext
+      userContext,
+      scoutMinRepos
     );
 
     // Enhance suggestions with deeper analysis explanations

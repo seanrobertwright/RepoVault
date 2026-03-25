@@ -164,7 +164,8 @@ export async function POST(
       enhancedContent,
       uniqueRepos,
       conversationHistory,
-      userContext
+      userContext,
+      scoutMinRepos
     );
 
     // Build the assistant message content

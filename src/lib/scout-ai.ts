@@ -370,7 +370,7 @@ function generateFallbackResponse(
 
     const topRepos = scoredRepos
       .sort((a, b) => b.score - a.score)
-      .slice(0, 6);
+      .slice(0, Math.max(minRepos, 6));
 
     const suggestions: RepoSuggestion[] = topRepos.map((r) => ({
       repo: {
@@ -468,10 +468,14 @@ function generateFallbackResponse(
   const topRepos = scoredRepos
     .filter((r) => r.score >= 1)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
+    .slice(0, Math.max(minRepos, 6));
 
-  if (topRepos.length === 0 && repos.length > 0) {
-    const byStars = [...scoredRepos].sort((a, b) => b.repo.stargazersCount - a.repo.stargazersCount).slice(0, 4);
+  if (topRepos.length < minRepos && repos.length > topRepos.length) {
+    const existingIds = new Set(topRepos.map(r => r.repo.githubId));
+    const byStars = [...scoredRepos]
+      .filter(r => !existingIds.has(r.repo.githubId))
+      .sort((a, b) => b.repo.stargazersCount - a.repo.stargazersCount)
+      .slice(0, minRepos - topRepos.length);
     topRepos.push(...byStars);
   }
 
@@ -566,3 +570,6 @@ Order suggestions by relevance. Provide specific, actionable reasons — never g
 
     return JSON.parse(response.content);
   } catch {
+    return null;
+  }
+}
