@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/RepoVault-Transparent.svg" alt="RepoVault" width="120" />
+  <img src="public/Readme.jpg" alt="RepoVault" width="800" />
 </p>
 
 <h1 align="center">RepoVault</h1>
