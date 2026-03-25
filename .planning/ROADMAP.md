@@ -96,6 +96,7 @@ Plans:
 | 11. Sorting and Auto GitHub Sync | v1.2 | 4/4 | Complete | 2026-03-24 |
 | 12. Configurable Glow Intensity | v1.2 | 2/2 | Complete | 2026-03-24 |
 | 13. Robust Documentation | v1.2 | 3/3 | Complete | 2026-03-25 |
+| 14. Login Screen Refactor | v1.2 | 3/3 | Complete | 2026-03-25 |
 
 ### Phase 10: TheGridCN UI Refactor and Theming
 
@@ -151,6 +152,6 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 14-01-PLAN.md — Atmospheric effect components (grid overlay, particle field, glow orbs)
-- [ ] 14-02-PLAN.md — Login card, theme picker, and login button color migration
-- [ ] 14-03-PLAN.md — Split-panel layout, hero panel, entrance animations, page wiring
+- [x] 14-01-PLAN.md — Atmospheric effect components (grid overlay, particle field, glow orbs)
+- [x] 14-02-PLAN.md — Login card, theme picker, and login button color migration
+- [x] 14-03-PLAN.md — Split-panel layout, hero panel, entrance animations, page wiring
