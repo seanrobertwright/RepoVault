@@ -42,7 +42,7 @@ export function TrendingRefresh({ lastRefreshedAt, onRefresh }: TrendingRefreshP
       <button
         onClick={handleRefresh}
         disabled={isRefreshing}
-        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-chart-1//10 text-chart-1 hover:bg-chart-1//20 rounded-lg transition-colors border border-chart-1/20 disabled:opacity-50"
+        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-chart-1/10 text-chart-1 hover:bg-chart-1/20 rounded-lg transition-colors border border-chart-1/20 disabled:opacity-50"
       >
         <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
         {isRefreshing ? "Refreshing..." : "Refresh"}

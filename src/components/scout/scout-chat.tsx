@@ -346,7 +346,7 @@ export function ScoutChat() {
         <div className="p-3 border-b border-destructive/20">
           <button
             onClick={createSession}
-            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg bg-destructive//10 hover:bg-destructive//20 border border-destructive/30 text-destructive text-sm font-medium transition-all"
+            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg bg-destructive/10 hover:bg-destructive/20 border border-destructive/30 text-destructive text-sm font-medium transition-all"
             style={{
               boxShadow: "0 0 15px oklch(from var(--destructive) l c h / 0.1)",
             }}
@@ -369,8 +369,8 @@ export function ScoutChat() {
                 key={s.id}
                 className={`group flex items-center gap-2 mx-2 mb-1 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-200 ${
                   activeSessionId === s.id
-                    ? "bg-primary//10 border border-primary/30 text-primary"
-                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground//5 hover:border-foreground//10"
+                    ? "bg-primary/10 border border-primary/30 text-primary"
+                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/5 hover:border-foreground//10"
                 }`}
                 onClick={() => loadSession(s.id)}
               >
@@ -398,7 +398,7 @@ export function ScoutChat() {
         <div className="flex items-center gap-3 px-4 py-3 border-b border-destructive/20 bg-secondary/80 backdrop-blur-sm shrink-0">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-foreground//10 rounded-md transition-colors"
+            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-md transition-colors"
             title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
           >
             {sidebarOpen ? (
@@ -440,8 +440,8 @@ export function ScoutChat() {
                 key={`${r.type}-${r.signal}-${i}`}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
                   r.type === "more"
-                    ? "bg-chart-4//10 text-chart-4 border-chart-4/20"
-                    : "bg-destructive//10 text-destructive border-destructive/20"
+                    ? "bg-chart-4/10 text-chart-4 border-chart-4/20"
+                    : "bg-destructive/10 text-destructive border-destructive/20"
                 }`}
               >
                 {r.type === "more" ? (
@@ -452,7 +452,7 @@ export function ScoutChat() {
                 {r.signal}
                 <button
                   onClick={() => removeRefinement(i)}
-                  className="ml-0.5 p-0.5 rounded-full hover:bg-foreground//10 transition-colors"
+                  className="ml-0.5 p-0.5 rounded-full hover:bg-foreground/10 transition-colors"
                 >
                   <X className="w-2.5 h-2.5" />
                 </button>
@@ -460,7 +460,7 @@ export function ScoutChat() {
             ))}
             <button
               onClick={clearRefinements}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-foreground//5 transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-foreground/5 transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               Clear all
@@ -512,7 +512,7 @@ export function ScoutChat() {
               {isSending && (
                 <div className="flex items-start gap-3 ml-1">
                   <div
-                    className="w-8 h-8 rounded-lg bg-primary//10 border border-primary/30 flex items-center justify-center shrink-0"
+                    className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center shrink-0"
                   >
                     <Bot className="w-4 h-4 text-primary" />
                   </div>
@@ -584,7 +584,7 @@ export function ScoutChat() {
             <button
               onClick={sendMessage}
               disabled={!inputValue.trim() || isSending}
-              className="px-4 py-3 rounded-xl bg-primary//10 hover:bg-primary//20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
+              className="px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
               style={{
                 boxShadow: inputValue.trim()
                   ? "0 0 15px rgba(0,240,255,0.15)"
@@ -701,7 +701,7 @@ function ScoutSuggestionWrapper({
   return (
     <div className="rounded-xl overflow-hidden border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
       {/* Why This Repo header */}
-      <div className="bg-chart-5//5 px-4 py-3 rounded-t-xl flex gap-3">
+      <div className="bg-chart-5/5 px-4 py-3 rounded-t-xl flex gap-3">
         <Sparkles
           className="w-4 h-4 text-chart-5 shrink-0 mt-0.5"
           style={{ filter: "drop-shadow(0 0 6px rgba(57,255,20,0.6))" }}
@@ -722,11 +722,11 @@ function ScoutSuggestionWrapper({
               {relevanceScore}/10
             </span>
             {isInCollection ? (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-ring//10 text-ring border border-ring/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-ring/10 text-ring border border-ring/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
                 In Your Collection
               </span>
             ) : (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary//10 text-primary border border-primary/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
                 Discover on GitHub
               </span>
             )}
@@ -737,7 +737,7 @@ function ScoutSuggestionWrapper({
               {relevantFeatures.map((feature, i) => (
                 <span
                   key={i}
-                  className="text-[10px] px-2 py-0.5 rounded-full bg-chart-5//10 text-chart-5/80 border border-chart-5/15"
+                  className="text-[10px] px-2 py-0.5 rounded-full bg-chart-5/10 text-chart-5/80 border border-chart-5/15"
                 >
                   {feature}
                 </span>
@@ -752,10 +752,10 @@ function ScoutSuggestionWrapper({
 
       {/* Refinement Chips */}
       {onAddRefinement && (
-        <div onClick={(e) => e.stopPropagation()} className="px-4 py-2 border-t border-primary/5 bg-card//50 flex items-center gap-1.5 flex-wrap">
+        <div onClick={(e) => e.stopPropagation()} className="px-4 py-2 border-t border-primary/5 bg-card/50 flex items-center gap-1.5 flex-wrap">
           <button
             onClick={() => onAddRefinement({ type: "more", signal: `similar to ${repo.fullName}` })}
-            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full bg-chart-4//10 text-chart-4 border border-chart-4/15 hover:bg-chart-4//20 transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full bg-chart-4/10 text-chart-4 border border-chart-4/15 hover:bg-chart-4/20 transition-colors"
           >
             <ThumbsUp className="w-2.5 h-2.5" />
             More like this
@@ -766,8 +766,8 @@ function ScoutSuggestionWrapper({
               onClick={() => onAddRefinement({ type: preset.type, signal: preset.signal })}
               className={`flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full border transition-colors ${
                 preset.type === "more"
-                  ? "bg-chart-4//5 text-chart-4/70 border-chart-4/10 hover:bg-chart-4//15"
-                  : "bg-destructive//5 text-destructive/70 border-destructive/10 hover:bg-destructive//15"
+                  ? "bg-chart-4/5 text-chart-4/70 border-chart-4/10 hover:bg-chart-4/15"
+                  : "bg-destructive/5 text-destructive/70 border-destructive/10 hover:bg-destructive/15"
               }`}
             >
               {preset.label}
@@ -781,7 +781,7 @@ function ScoutSuggestionWrapper({
         {/* Star Button */}
         <button
           onClick={(e) => { e.stopPropagation(); handleStar(); }}
-          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${starred ? "bg-chart-4//20 text-chart-4 border-chart-4//40 shadow-[0_0_8px_rgba(240,192,0,0.3)]" : "bg-chart-4//10 text-chart-4 border-chart-4//20 hover:bg-chart-4//20"}`}
+          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${starred ? "bg-chart-4/20 text-chart-4 border-chart-4//40 shadow-[0_0_8px_rgba(240,192,0,0.3)]" : "bg-chart-4/10 text-chart-4 border-chart-4//20 hover:bg-chart-4/20"}`}
         >
           <Star className="w-3.5 h-3.5" fill={starred ? "currentColor" : "none"} />
           {starred ? "Starred" : "Star"}
@@ -791,7 +791,7 @@ function ScoutSuggestionWrapper({
         <a
           href={`/compare?add=${encodeURIComponent(repo.fullName)}`}
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-muted-foreground//10 text-muted-foreground border border-muted-foreground//20 hover:bg-muted-foreground//20 transition-colors"
+          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-muted-foreground/10 text-muted-foreground border border-muted-foreground//20 hover:bg-muted-foreground/20 transition-colors"
         >
           <GitFork className="w-3.5 h-3.5" />
           Compare
@@ -807,7 +807,7 @@ function ScoutSuggestionWrapper({
         {/* Save Button (pushed right) */}
         <div className="relative shrink-0 ml-auto">
           {saved ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 text-xs font-medium">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chart-5/10 border border-chart-5/30 text-chart-5 text-xs font-medium">
               <Check className="w-3.5 h-3.5" />
               Saved
             </div>
@@ -816,7 +816,7 @@ function ScoutSuggestionWrapper({
               <button
                 onClick={(e) => { e.stopPropagation(); saveRepo(); }}
                 disabled={saving}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-l-lg bg-ring//10 hover:bg-ring//20 border border-ring/30 text-ring text-xs font-medium transition-all disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-l-lg bg-ring/10 hover:bg-ring/20 border border-ring/30 text-ring text-xs font-medium transition-all disabled:opacity-50"
               >
                 {saving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -831,7 +831,7 @@ function ScoutSuggestionWrapper({
                   setShowCollections(!showCollections);
                   fetchCollections();
                 }}
-                className="px-1.5 py-1.5 rounded-r-lg bg-ring//10 hover:bg-ring//20 border border-l-0 border-ring/30 text-ring transition-all"
+                className="px-1.5 py-1.5 rounded-r-lg bg-ring/10 hover:bg-ring/20 border border-l-0 border-ring/30 text-ring transition-all"
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
@@ -858,7 +858,7 @@ function ScoutSuggestionWrapper({
                     <button
                       key={col.id}
                       onClick={() => saveRepo(col.id)}
-                      className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-ring//10 transition-colors flex items-center gap-2"
+                      className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-ring/10 transition-colors flex items-center gap-2"
                     >
                       <span
                         className="w-2 h-2 rounded-full"
@@ -900,7 +900,7 @@ function WelcomeScreen({ onExampleClick }: { onExampleClick: (text: string) => v
   return (
     <div className="flex flex-col items-center justify-center h-full max-w-2xl mx-auto text-center px-4">
       <div
-        className="w-16 h-16 rounded-2xl bg-primary//10 border border-primary/30 flex items-center justify-center mb-6"
+        className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center mb-6"
         style={{ boxShadow: "0 0 30px rgba(0,240,255,0.15)" }}
       >
         <Search

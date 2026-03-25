@@ -87,7 +87,7 @@ export default function PRDetailPage({
   // Error state
   if (prError || !pr) {
     return (
-      <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+      <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
         {prError instanceof Error ? prError.message : prError || "Pull request not found"}
       </div>
     );
@@ -142,11 +142,11 @@ export default function PRDetailPage({
 
           {/* Branch info */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="px-2 py-0.5 rounded bg-primary//10 border border-primary/20 text-primary font-mono">
+            <span className="px-2 py-0.5 rounded bg-primary/10 border border-primary/20 text-primary font-mono">
               {pr.head?.ref}
             </span>
             <ArrowRight className="w-3 h-3 text-muted-foreground" />
-            <span className="px-2 py-0.5 rounded bg-ring//10 border border-ring/20 text-ring font-mono">
+            <span className="px-2 py-0.5 rounded bg-ring/10 border border-ring/20 text-ring font-mono">
               {pr.base?.ref}
             </span>
           </div>
@@ -159,7 +159,7 @@ export default function PRDetailPage({
           onClick={() => setActiveTab("conversation")}
           className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             activeTab === "conversation"
-              ? "bg-primary//15 text-primary border border-primary/30"
+              ? "bg-primary/15 text-primary border border-primary/30"
               : "text-muted-foreground hover:text-foreground border border-transparent"
           }`}
         >
@@ -170,7 +170,7 @@ export default function PRDetailPage({
           onClick={() => setActiveTab("files")}
           className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             activeTab === "files"
-              ? "bg-primary//15 text-primary border border-primary/30"
+              ? "bg-primary/15 text-primary border border-primary/30"
               : "text-muted-foreground hover:text-foreground border border-transparent"
           }`}
         >
@@ -277,8 +277,8 @@ export default function PRDetailPage({
               disabled={updateState.isPending}
               className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm ${
                 pr.state === "open"
-                  ? "border border-destructive/30 text-destructive hover:bg-destructive//10"
-                  : "border border-chart-5/30 text-chart-5 hover:bg-chart-5//10"
+                  ? "border border-destructive/30 text-destructive hover:bg-destructive/10"
+                  : "border border-chart-5/30 text-chart-5 hover:bg-chart-5/10"
               } disabled:opacity-50`}
             >
               {pr.state === "open" ? "Close pull request" : "Reopen pull request"}

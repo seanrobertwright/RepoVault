@@ -127,18 +127,18 @@ export function CommitDialog({
           <div className="space-y-2">
             <label onClick={() => setBranchMode("current")}
               className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer border ${
-                branchMode === "current" ? "border-primary/30 bg-primary//5" : "border-border bg-card"
+                branchMode === "current" ? "border-primary/30 bg-primary/5" : "border-border bg-card"
               }`}>
               <input type="radio" name="branch-mode" checked={branchMode === "current"}
                 onChange={() => setBranchMode("current")} className="accent-primary" />
               <span className="text-sm text-foreground">
-                Commit directly to <code className="px-1.5 py-0.5 bg-primary//10 text-primary rounded text-xs font-mono">{branch}</code>
+                Commit directly to <code className="px-1.5 py-0.5 bg-primary/10 text-primary rounded text-xs font-mono">{branch}</code>
               </span>
             </label>
 
             <label onClick={() => setBranchMode("new")}
               className={`flex items-start gap-3 p-3 rounded-lg cursor-pointer border ${
-                branchMode === "new" ? "border-primary/30 bg-primary//5" : "border-border bg-card"
+                branchMode === "new" ? "border-primary/30 bg-primary/5" : "border-border bg-card"
               }`}>
               <input type="radio" name="branch-mode" checked={branchMode === "new"}
                 onChange={() => setBranchMode("new")} className="accent-primary mt-1" />
@@ -167,7 +167,7 @@ export function CommitDialog({
           <button onClick={onClose}
             className="px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground border border-border rounded-md">Cancel</button>
           <button onClick={handleSubmit} disabled={!message.trim() || committing}
-            className="flex items-center gap-2 px-4 py-1.5 text-sm font-medium bg-chart-5//15 border border-chart-5/30 text-chart-5 rounded-md hover:bg-chart-5//25 disabled:opacity-50">
+            className="flex items-center gap-2 px-4 py-1.5 text-sm font-medium bg-chart-5/15 border border-chart-5/30 text-chart-5 rounded-md hover:bg-chart-5/25 disabled:opacity-50">
             {committing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GitCommit className="w-3.5 h-3.5" />}
             Commit changes
           </button>

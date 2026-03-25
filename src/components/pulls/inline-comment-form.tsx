@@ -48,7 +48,7 @@ export function InlineCommentForm({
         <button
           type="submit"
           disabled={!body.trim() || isPending}
-          className="flex items-center gap-1 px-3 py-1 text-sm bg-primary//20 border border-primary/30 hover:bg-primary//30 disabled:opacity-50 text-primary rounded"
+          className="flex items-center gap-1 px-3 py-1 text-sm bg-primary/20 border border-primary/30 hover:bg-primary/30 disabled:opacity-50 text-primary rounded"
         >
           {isPending ? (
             <Loader2 className="w-3 h-3 animate-spin" />

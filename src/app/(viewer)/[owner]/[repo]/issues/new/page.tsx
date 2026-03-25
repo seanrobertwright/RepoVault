@@ -77,7 +77,7 @@ export default function NewIssuePage({
             />
 
             {error && (
-              <div className="bg-destructive//10 border border-destructive/30 rounded-lg p-3 text-sm text-destructive">
+              <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 text-sm text-destructive">
                 {error?.message || "Failed to create issue"}
               </div>
             )}
@@ -87,7 +87,7 @@ export default function NewIssuePage({
               <button
                 type="submit"
                 disabled={creating || !title.trim()}
-                className="px-6 py-2.5 text-sm font-medium rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2.5 text-sm font-medium rounded-lg bg-chart-5/10 border border-chart-5/30 text-chart-5 hover:bg-chart-5/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {creating ? "Creating..." : "Submit new issue"}
               </button>

@@ -68,7 +68,7 @@ export default function IssueDetailPage({
 
   if (!issue) {
     return (
-      <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-6 text-sm text-destructive">
+      <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-6 text-sm text-destructive">
         Issue not found
       </div>
     );
@@ -165,14 +165,14 @@ export default function IssueDetailPage({
                   <button
                     onClick={() => handleClose("completed")}
                     disabled={updateMutation.isPending}
-                    className="px-4 py-2 text-sm font-medium rounded-l-lg bg-destructive//10 border border-destructive/30 text-destructive hover:bg-destructive//20 transition-all disabled:opacity-50"
+                    className="px-4 py-2 text-sm font-medium rounded-l-lg bg-destructive/10 border border-destructive/30 text-destructive hover:bg-destructive/20 transition-all disabled:opacity-50"
                   >
                     {updateMutation.isPending ? "Closing..." : "Close issue"}
                   </button>
                   <button
                     onClick={() => setShowCloseDropdown(!showCloseDropdown)}
                     disabled={updateMutation.isPending}
-                    className="px-2 py-2 text-sm rounded-r-lg bg-destructive//10 border border-l-0 border-destructive/30 text-destructive hover:bg-destructive//20 transition-all disabled:opacity-50"
+                    className="px-2 py-2 text-sm rounded-r-lg bg-destructive/10 border border-l-0 border-destructive/30 text-destructive hover:bg-destructive/20 transition-all disabled:opacity-50"
                   >
                     <ChevronDown className="w-4 h-4" />
                   </button>
@@ -198,7 +198,7 @@ export default function IssueDetailPage({
               <button
                 onClick={handleReopen}
                 disabled={updateMutation.isPending}
-                className="px-4 py-2 text-sm font-medium rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 transition-all disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium rounded-lg bg-chart-5/10 border border-chart-5/30 text-chart-5 hover:bg-chart-5/20 transition-all disabled:opacity-50"
               >
                 {updateMutation.isPending ? "Reopening..." : "Reopen issue"}
               </button>

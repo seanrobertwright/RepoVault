@@ -41,7 +41,7 @@ export function CloneDropdown({ owner, repoName }: CloneDropdownProps) {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-chart-5//10 border border-chart-5/30 text-chart-5 hover:bg-chart-5//20 hover:shadow-[var(--glow-muted)] transition-all"
+        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-chart-5/10 border border-chart-5/30 text-chart-5 hover:bg-chart-5/20 hover:shadow-[var(--glow-muted)] transition-all"
       >
         <Terminal className="w-3.5 h-3.5" />
         Clone

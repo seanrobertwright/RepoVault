@@ -233,7 +233,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
               return (
                 <tr
                   key={metric.label}
-                  className="border-b border-destructive/5 hover:bg-foreground//3 transition-colors"
+                  className="border-b border-destructive/5 hover:bg-foreground/3 transition-colors"
                 >
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -65,7 +65,7 @@ export function ExportProjectDialog({
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive//10 transition-colors"
+            className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -76,7 +76,7 @@ export function ExportProjectDialog({
           <button
             onClick={() => handleExport("markdown")}
             disabled={loading !== null}
-            className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-ring/40 hover:bg-ring//5 transition-all disabled:opacity-50"
+            className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-ring/40 hover:bg-ring/5 transition-all disabled:opacity-50"
           >
             {loading === "markdown" ? (
               <Loader2 className="w-6 h-6 text-ring animate-spin" />
@@ -92,7 +92,7 @@ export function ExportProjectDialog({
           <button
             onClick={() => handleExport("json")}
             disabled={loading !== null}
-            className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-ring/40 hover:bg-ring//5 transition-all disabled:opacity-50"
+            className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-ring/40 hover:bg-ring/5 transition-all disabled:opacity-50"
           >
             {loading === "json" ? (
               <Loader2 className="w-6 h-6 text-ring animate-spin" />

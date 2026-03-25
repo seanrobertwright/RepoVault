@@ -68,7 +68,7 @@ function SearchContent() {
             />
             <button
               type="submit"
-              className="px-6 py-3 rounded-lg bg-primary//10 border border-primary/30 text-primary font-medium hover:bg-primary//20 transition-colors"
+              className="px-6 py-3 rounded-lg bg-primary/10 border border-primary/30 text-primary font-medium hover:bg-primary/20 transition-colors"
             >
               Search
             </button>
@@ -197,7 +197,7 @@ function SearchResults({
 
       {/* 1000 limit warning */}
       {totalCount > 1000 && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive//5 px-4 py-3 mb-4 text-sm text-destructive">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 mb-4 text-sm text-destructive">
           GitHub limits search results to the first 1,000 items. Try refining
           your query for more precise results.
         </div>

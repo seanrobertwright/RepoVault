@@ -94,7 +94,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
             onClick={() => setPreview(false)}
             className={`px-3 py-1 text-sm rounded ${
               !preview
-                ? "bg-primary//15 text-primary border border-primary/30"
+                ? "bg-primary/15 text-primary border border-primary/30"
                 : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
@@ -105,7 +105,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
             onClick={() => setPreview(true)}
             className={`px-3 py-1 text-sm rounded ${
               preview
-                ? "bg-primary//15 text-primary border border-primary/30"
+                ? "bg-primary/15 text-primary border border-primary/30"
                 : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
@@ -150,7 +150,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
         <button
           type="submit"
           disabled={!title || !head || !base || createPR.isPending}
-          className="flex items-center gap-2 px-6 py-2 bg-chart-5//20 border border-chart-5/30 hover:bg-chart-5//30 disabled:opacity-50 disabled:cursor-not-allowed text-chart-5 rounded-md font-medium"
+          className="flex items-center gap-2 px-6 py-2 bg-chart-5/20 border border-chart-5/30 hover:bg-chart-5/30 disabled:opacity-50 disabled:cursor-not-allowed text-chart-5 rounded-md font-medium"
         >
           {createPR.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

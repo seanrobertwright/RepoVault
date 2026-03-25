@@ -112,7 +112,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
       >
         {/* Header: icon + name + pin indicator */}
         <div className="flex items-start gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-ring//10 shrink-0">
+          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-ring/10 shrink-0">
             <FolderKanban
               className="w-5 h-5 text-ring"
               style={{ filter: "drop-shadow(0 0 4px rgba(180,77,255,0.5))" }}
@@ -162,8 +162,8 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
               onClick={handlePin}
               className={`p-1.5 rounded-md transition-colors ${
                 project.isPinned
-                  ? "text-destructive hover:bg-destructive//10"
-                  : "text-muted-foreground hover:text-foreground hover:bg-foreground//10"
+                  ? "text-destructive hover:bg-destructive/10"
+                  : "text-muted-foreground hover:text-foreground hover:bg-foreground/10"
               }`}
               title={project.isPinned ? "Unpin" : "Pin"}
             >
@@ -172,7 +172,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
 
             <button
               onClick={handleArchive}
-              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground//10 transition-colors"
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors"
               title="Archive"
             >
               <Archive className="w-3.5 h-3.5" />
@@ -186,7 +186,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
                   e.stopPropagation();
                   setMenuOpen(!menuOpen);
                 }}
-                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground//10 transition-colors"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors"
                 title="More actions"
               >
                 <MoreHorizontal className="w-3.5 h-3.5" />
@@ -201,14 +201,14 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
                       setMenuOpen(false);
                       router.push(`/projects/${project.id}`);
                     }}
-                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-foreground//10 transition-colors"
+                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-foreground/10 transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     Edit
                   </button>
                   <button
                     onClick={handleDelete}
-                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-destructive hover:bg-destructive//10 transition-colors"
+                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Delete

@@ -444,7 +444,7 @@ function ProjectDetailClientInner({
                     {/* Multi-project badge */}
                     {projectCount > 0 && (
                       <span
-                        className="px-2 py-0.5 rounded-full text-xs bg-ring//10 text-ring border border-ring/20 cursor-help"
+                        className="px-2 py-0.5 rounded-full text-xs bg-ring/10 text-ring border border-ring/20 cursor-help"
                         title={`This repo is in ${projectCount} other project${projectCount > 1 ? "s" : ""}`}
                       >
                         In {projectCount + 1} projects
@@ -455,7 +455,7 @@ function ProjectDetailClientInner({
                     {!isArchived && (
                       <button
                         onClick={() => handleRemove(pr.repo.id, pr.status)}
-                        className="ml-auto p-1 rounded-md text-muted-foreground/50 hover:text-destructive hover:bg-destructive//10 transition-colors"
+                        className="ml-auto p-1 rounded-md text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors"
                         title="Remove from project"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -500,7 +500,7 @@ function ProjectDetailClientInner({
     <div className="flex flex-col gap-6">
       {/* Archive banner */}
       {isArchived && (
-        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-chart-4//10 border border-chart-4//20 text-sm text-chart-4">
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-chart-4/10 border border-chart-4//20 text-sm text-chart-4">
           <Archive className="w-4 h-4 shrink-0" />
           This project is archived. It is read-only for reference.
         </div>
@@ -529,7 +529,7 @@ function ProjectDetailClientInner({
             />
           )}
           {isArchived && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-chart-4//10 text-chart-4 border border-chart-4//20">
+            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-chart-4/10 text-chart-4 border border-chart-4//20">
               Archived
             </span>
           )}
@@ -538,7 +538,7 @@ function ProjectDetailClientInner({
           <div className="relative ml-auto" ref={menuRef}>
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground//10 transition-colors"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors"
             >
               <MoreHorizontal className="w-5 h-5" />
             </button>
@@ -549,7 +549,7 @@ function ProjectDetailClientInner({
                     setMenuOpen(false);
                     setShowExport(true);
                   }}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-foreground hover:bg-foreground//10 transition-colors"
+                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-foreground hover:bg-foreground/10 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export
@@ -564,7 +564,7 @@ function ProjectDetailClientInner({
                     });
                     window.location.reload();
                   }}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-foreground hover:bg-foreground//10 transition-colors"
+                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-foreground hover:bg-foreground/10 transition-colors"
                 >
                   <Archive className="w-3.5 h-3.5" />
                   {isArchived ? "Unarchive" : "Archive"}
@@ -611,7 +611,7 @@ function ProjectDetailClientInner({
       {/* Add repos picker */}
       {!isArchived && <div className="relative" ref={addReposRef}>
         <button
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring//10 text-ring border border-ring/20 hover:bg-ring//20 transition-colors text-sm font-medium"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring/10 text-ring border border-ring/20 hover:bg-ring/20 transition-colors text-sm font-medium"
           onClick={openAddRepos}
         >
           <Plus className="w-4 h-4" />
@@ -686,7 +686,7 @@ function ProjectDetailClientInner({
                         className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between transition-colors border-b border-ring/5 ${
                           isAlready
                             ? "text-muted-foreground/50 cursor-not-allowed"
-                            : "text-foreground hover:bg-ring//10 cursor-pointer"
+                            : "text-foreground hover:bg-ring/10 cursor-pointer"
                         }`}
                       >
                         <div className="flex flex-col min-w-0">
@@ -726,7 +726,7 @@ function ProjectDetailClientInner({
           </p>
           {!isArchived && (
             <button
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring//10 text-ring border border-ring/20 hover:bg-ring//20 transition-colors text-sm font-medium"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring/10 text-ring border border-ring/20 hover:bg-ring/20 transition-colors text-sm font-medium"
               onClick={openAddRepos}
             >
               <Plus className="w-4 h-4" />
@@ -783,7 +783,7 @@ function ProjectStatusDropdown({
                 onChange(s);
                 setOpen(false);
               }}
-              className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs hover:bg-foreground//10 transition-colors ${
+              className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs hover:bg-foreground/10 transition-colors ${
                 s === status ? "text-foreground" : "text-muted-foreground"
               }`}
             >

@@ -66,19 +66,19 @@ export function BranchPicker({
                   setOpen(false);
                   setSearch("");
                 }}
-                className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-primary//5 ${
-                  branch.name === selected ? "bg-primary//10 text-primary" : "text-foreground"
+                className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-primary/5 ${
+                  branch.name === selected ? "bg-primary/10 text-primary" : "text-foreground"
                 }`}
               >
                 <GitBranch className="w-3 h-3" />
                 <span className="truncate">{branch.name}</span>
                 {branch.name === defaultBranch && (
-                  <span className="ml-auto text-xs px-1.5 py-0.5 bg-primary//10 border border-primary/20 text-primary rounded">
+                  <span className="ml-auto text-xs px-1.5 py-0.5 bg-primary/10 border border-primary/20 text-primary rounded">
                     default
                   </span>
                 )}
                 {branch.protected && (
-                  <span className="text-xs px-1.5 py-0.5 bg-destructive//10 border border-destructive//20 text-destructive rounded">
+                  <span className="text-xs px-1.5 py-0.5 bg-destructive/10 border border-destructive//20 text-destructive rounded">
                     protected
                   </span>
                 )}

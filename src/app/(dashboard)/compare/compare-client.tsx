@@ -247,14 +247,14 @@ export function CompareClient({
             onClick={() => setShowHistory(!showHistory)}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all duration-200 ${
               showHistory
-                ? "border-ring/50 text-ring bg-ring//10"
+                ? "border-ring/50 text-ring bg-ring/10"
                 : "border-destructive/20 text-muted-foreground hover:text-foreground hover:border-destructive/40"
             }`}
           >
             <History className="w-4 h-4" />
             History
             {savedComparisons.length > 0 && (
-              <span className="text-xs bg-ring//20 text-ring px-1.5 py-0.5 rounded-full">
+              <span className="text-xs bg-ring/20 text-ring px-1.5 py-0.5 rounded-full">
                 {savedComparisons.length}
               </span>
             )}
@@ -264,7 +264,7 @@ export function CompareClient({
           {selectedRepos.length >= 2 && (
             <button
               onClick={handleSaveComparison}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-chart-5/20 text-chart-5 hover:bg-chart-5//10 hover:border-chart-5/40 text-sm font-medium transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-chart-5/20 text-chart-5 hover:bg-chart-5/10 hover:border-chart-5/40 text-sm font-medium transition-all duration-200"
             >
               {saveFeedback ? (
                 <Check className="w-4 h-4" />
@@ -280,7 +280,7 @@ export function CompareClient({
             <>
               <button
                 onClick={handleCopyUrl}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/20 text-primary hover:bg-primary//10 hover:border-primary/40 text-sm font-medium transition-all duration-200"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/20 text-primary hover:bg-primary/10 hover:border-primary/40 text-sm font-medium transition-all duration-200"
                 title="Copy shareable URL"
               >
                 {copyFeedback ? (
@@ -292,7 +292,7 @@ export function CompareClient({
               </button>
               <button
                 onClick={handleCopySummary}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-destructive/20 text-destructive hover:bg-destructive//10 hover:border-destructive/40 text-sm font-medium transition-all duration-200"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-destructive/20 text-destructive hover:bg-destructive/10 hover:border-destructive/40 text-sm font-medium transition-all duration-200"
                 title="Copy comparison summary"
               >
                 <Clipboard className="w-4 h-4" />

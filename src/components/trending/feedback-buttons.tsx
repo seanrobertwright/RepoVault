@@ -44,7 +44,7 @@ export function FeedbackButtons({ repoFullName, initialFeedback = null }: Feedba
         aria-label="This is relevant"
         className={`p-1.5 rounded-md border transition-all ${
           feedback === 'up'
-            ? 'text-chart-5 bg-chart-5//10 border-chart-5/30 shadow-[var(--glow-muted)]'
+            ? 'text-chart-5 bg-chart-5/10 border-chart-5/30 shadow-[var(--glow-muted)]'
             : 'text-muted-foreground bg-transparent border-muted-foreground//20 hover:text-chart-5 hover:border-chart-5/20'
         }`}
       >
@@ -55,7 +55,7 @@ export function FeedbackButtons({ repoFullName, initialFeedback = null }: Feedba
         aria-label="This is not relevant"
         className={`p-1.5 rounded-md border transition-all ${
           feedback === 'down'
-            ? 'text-destructive bg-destructive//10 border-destructive/30 shadow-[var(--glow-muted)]'
+            ? 'text-destructive bg-destructive/10 border-destructive/30 shadow-[var(--glow-muted)]'
             : 'text-muted-foreground bg-transparent border-muted-foreground//20 hover:text-destructive hover:border-destructive/20'
         }`}
       >

@@ -106,7 +106,7 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
           <button
             onClick={handleCreate}
             disabled={creating || !name.trim()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring//10 border border-ring/30 text-ring text-sm font-medium hover:bg-ring//20 transition-all disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ring/10 border border-ring/30 text-ring text-sm font-medium hover:bg-ring/20 transition-all disabled:opacity-40"
           >
             <Plus className="w-4 h-4" />
             {creating ? "Adding..." : "Add"}
@@ -201,7 +201,7 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
                     <button
                       onClick={() => handleDelete(tag.id)}
                       disabled={deleting === tag.id}
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive//10 transition-all disabled:opacity-40"
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all disabled:opacity-40"
                       title={`Delete tag "${tag.name}"`}
                     >
                       {deleting === tag.id ? (

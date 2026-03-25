@@ -24,6 +24,7 @@ import { PRDiffViewer } from "@/components/pulls/pr-diff-viewer";
 import { PRChecks } from "@/components/pulls/pr-checks";
 import { PRMergeBox } from "@/components/pulls/pr-merge-box";
 import { PRReviewPanel } from "@/components/pulls/pr-review-panel";
+import { FollowUserButton } from "@/components/user-vault/follow-user-button";
 
 interface PRDetailProps {
   owner: string;
@@ -153,6 +154,21 @@ export function PRDetail({
             draft={!!pr.draft}
           />
         </div>
+
+        {/* Author */}
+        {pr.user && (
+          <div className="flex items-center gap-2">
+            {pr.user.avatar_url && (
+              <img
+                src={pr.user.avatar_url}
+                alt={pr.user.login}
+                className="w-4 h-4 rounded-full border border-border"
+              />
+            )}
+            <span className="text-xs text-muted-foreground">{pr.user.login}</span>
+            <FollowUserButton login={pr.user.login} />
+          </div>
+        )}
 
         {/* Branch info */}
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

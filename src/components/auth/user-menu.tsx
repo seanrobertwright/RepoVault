@@ -72,7 +72,7 @@ export function UserMenu() {
                   setIsOpen(false);
                   signOut({ callbackUrl: "/login" });
                 }}
-                className="flex w-full items-center gap-2 px-4 py-2 font-mono text-sm text-destructive transition-colors hover:bg-destructive//10"
+                className="flex w-full items-center gap-2 px-4 py-2 font-mono text-sm text-destructive transition-colors hover:bg-destructive/10"
               >
                 <svg
                   className="h-4 w-4"

@@ -40,44 +40,44 @@ const PRIORITY_COLORS: Record<NotificationPriority, string> = {
 
 const REASON_STYLES: Record<string, { bg: string; border: string; text: string }> = {
   review_requested: {
-    bg: "bg-destructive//10",
+    bg: "bg-destructive/10",
     border: "border-destructive/20",
     text: "text-destructive",
   },
   mention: {
-    bg: "bg-destructive//10",
+    bg: "bg-destructive/10",
     border: "border-destructive//20",
     text: "text-destructive",
   },
   assign: {
-    bg: "bg-destructive//10",
+    bg: "bg-destructive/10",
     border: "border-destructive//20",
     text: "text-destructive",
   },
   author: {
-    bg: "bg-ring//10",
+    bg: "bg-ring/10",
     border: "border-ring/20",
     text: "text-ring",
   },
   subscribed: {
-    bg: "bg-primary//10",
+    bg: "bg-primary/10",
     border: "border-primary/20",
     text: "text-primary",
   },
   comment: {
-    bg: "bg-primary//10",
+    bg: "bg-primary/10",
     border: "border-primary/20",
     text: "text-primary",
   },
   state_change: {
-    bg: "bg-chart-5//10",
+    bg: "bg-chart-5/10",
     border: "border-chart-5/20",
     text: "text-chart-5",
   },
 };
 
 const DEFAULT_REASON_STYLE = {
-  bg: "bg-muted-foreground//10",
+  bg: "bg-muted-foreground/10",
   border: "border-muted-foreground//20",
   text: "text-muted-foreground",
 };
@@ -135,7 +135,7 @@ export function NotificationItem({
 
   const content = (
     <div
-      className={`flex items-start gap-2.5 px-4 py-2.5 cursor-pointer transition-colors hover:bg-primary//5 ${
+      className={`flex items-start gap-2.5 px-4 py-2.5 cursor-pointer transition-colors hover:bg-primary/5 ${
         unread ? "" : "opacity-60"
       }`}
       onClick={handleClick}

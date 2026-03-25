@@ -79,7 +79,7 @@ export function RepoSelector({
                 )}
                 <button
                   onClick={() => onRemoveRepo(repo.id)}
-                  className="p-0.5 rounded hover:bg-destructive//20 transition-colors ml-1"
+                  className="p-0.5 rounded hover:bg-destructive/20 transition-colors ml-1"
                 >
                   <X className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
                 </button>
@@ -151,8 +151,8 @@ export function RepoSelector({
                       }}
                       className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
                         isSelected
-                          ? "bg-primary//5"
-                          : "hover:bg-foreground//5"
+                          ? "bg-primary/5"
+                          : "hover:bg-foreground/5"
                       }`}
                     >
                       <div className="flex-1 min-w-0">

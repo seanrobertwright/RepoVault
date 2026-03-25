@@ -198,7 +198,7 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
                   <button
                     onClick={handleCreate}
                     disabled={creating || !newName.trim()}
-                    className="px-2 py-1.5 rounded-lg bg-primary//10 border border-primary/30 text-primary text-xs hover:bg-primary//20 transition-all disabled:opacity-40"
+                    className="px-2 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary text-xs hover:bg-primary/20 transition-all disabled:opacity-40"
                   >
                     {creating ? "..." : "Add"}
                   </button>

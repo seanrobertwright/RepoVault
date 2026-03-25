@@ -59,7 +59,7 @@ export default function NotificationsPage() {
           <button
             onClick={handleRefresh}
             disabled={isFetching}
-            className="text-xs px-2.5 py-1.5 rounded-lg bg-card border border-border text-primary hover:bg-primary//10 disabled:opacity-50 transition-colors"
+            className="text-xs px-2.5 py-1.5 rounded-lg bg-card border border-border text-primary hover:bg-primary/10 disabled:opacity-50 transition-colors"
           >
             {isFetching ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -80,7 +80,7 @@ export default function NotificationsPage() {
             }}
             className={`px-3 py-1 text-xs rounded-md transition-all ${
               !showAll
-                ? "bg-primary//15 text-primary border border-primary/30"
+                ? "bg-primary/15 text-primary border border-primary/30"
                 : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
@@ -93,7 +93,7 @@ export default function NotificationsPage() {
             }}
             className={`px-3 py-1 text-xs rounded-md transition-all ${
               showAll
-                ? "bg-primary//15 text-primary border border-primary/30"
+                ? "bg-primary/15 text-primary border border-primary/30"
                 : "text-muted-foreground hover:text-foreground border border-transparent"
             }`}
           >
@@ -116,7 +116,7 @@ export default function NotificationsPage() {
               onClick={() => setPriorityFilter(key)}
               className={`px-2.5 py-1 text-xs rounded-md transition-all ${
                 priorityFilter === key
-                  ? "bg-primary//15 text-primary border border-primary/30"
+                  ? "bg-primary/15 text-primary border border-primary/30"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
               }`}
             >
@@ -177,7 +177,7 @@ export default function NotificationsPage() {
           <button
             onClick={() => setPage((p) => p + 1)}
             disabled={isFetching}
-            className="w-full py-2 text-xs font-medium text-primary bg-primary//5 border border-primary/20 rounded-lg hover:bg-primary//10 transition-all disabled:opacity-50"
+            className="w-full py-2 text-xs font-medium text-primary bg-primary/5 border border-primary/20 rounded-lg hover:bg-primary/10 transition-all disabled:opacity-50"
           >
             {isFetching ? "Loading..." : "Load more"}
           </button>

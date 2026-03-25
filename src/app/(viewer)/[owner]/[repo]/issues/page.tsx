@@ -66,7 +66,7 @@ export default function IssueListPage({
 
   if (error) {
     return (
-      <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-6 text-sm text-destructive">
+      <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-6 text-sm text-destructive">
         {error.message || "Failed to load issues"}
       </div>
     );
@@ -81,7 +81,7 @@ export default function IssueListPage({
             onClick={() => handleStateChange("open")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
               state === "open"
-                ? "bg-chart-5//10 border-chart-5/30 text-chart-5"
+                ? "bg-chart-5/10 border-chart-5/30 text-chart-5"
                 : "bg-transparent border-border text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -92,7 +92,7 @@ export default function IssueListPage({
             onClick={() => handleStateChange("closed")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
               state === "closed"
-                ? "bg-ring//10 border-ring/30 text-ring"
+                ? "bg-ring/10 border-ring/30 text-ring"
                 : "bg-transparent border-border text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -103,7 +103,7 @@ export default function IssueListPage({
 
         <Link
           href={`/${owner}/${repo}/issues/new`}
-          className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all"
+          className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all"
         >
           <Plus className="w-4 h-4" />
           New Issue

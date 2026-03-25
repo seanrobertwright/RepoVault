@@ -49,6 +49,7 @@ import { AgentsTab } from "./AgentsTab";
 import { SecurityTab } from "./SecurityTab";
 import { FileContentPanel } from "./FileContentPanel";
 import { AddToCollectionButton } from "./AddToCollectionButton";
+import { FollowUserButton } from "@/components/user-vault/follow-user-button";
 import {
   Sheet,
   SheetContent,
@@ -227,7 +228,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         </SheetTitle>
 
         {/* Header */}
-        <div className="shrink-0 border-b border-border px-5 py-4">
+        <div className="shrink-0 border-b border-border px-5 py-4 overflow-hidden">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1">
@@ -246,6 +247,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                 >
                   {repo.owner}
                 </a>
+                <FollowUserButton login={repo.owner} />
                 <span className="text-muted-foreground/50">/</span>
                 <h2
                   className="text-lg font-bold text-foreground truncate"
@@ -338,7 +340,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
           </div>
 
           {/* Tab navigation - scrollable with arrow buttons */}
-          <div className="relative mt-4 -mb-4 flex items-end">
+          <div className="relative mt-4 -mb-4 flex items-end min-w-0">
             {/* Left arrow */}
             <button
               onClick={() => scrollTabs("left")}
@@ -354,7 +356,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             </button>
             <div
               ref={tabsContainerRef}
-              className="flex-1 flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+              className="min-w-0 flex-1 flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
             >
               {tabs.map((tab) => (
                 <button

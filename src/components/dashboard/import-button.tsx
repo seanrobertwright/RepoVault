@@ -79,7 +79,7 @@ export function ImportButton() {
       <button
         onClick={handleImport}
         disabled={isSyncing}
-        className="flex items-center gap-2 px-4 py-2 bg-destructive//10 hover:bg-destructive//20 text-destructive border border-destructive/30 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[var(--glow-muted)] hover:shadow-[var(--glow-muted)]"
+        className="flex items-center gap-2 px-4 py-2 bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/30 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[var(--glow-muted)] hover:shadow-[var(--glow-muted)]"
       >
         {isSyncing ? (
           <Loader2 className="w-4 h-4 animate-spin" />

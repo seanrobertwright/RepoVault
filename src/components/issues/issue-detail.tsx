@@ -9,6 +9,7 @@ import { IssueComment } from "./issue-comment";
 import { IssueStatusBadge } from "./issue-status-badge";
 import { LabelBadge } from "./label-badge";
 import { CommentForm } from "./comment-form";
+import { FollowUserButton } from "@/components/user-vault/follow-user-button";
 
 interface IssueDetailProps {
   owner: string;
@@ -141,6 +142,21 @@ export function IssueDetail({ owner, name, number, onBack, onRateLimitUpdate }: 
         <h2 className="text-xl font-bold text-foreground mb-3 leading-tight">
           {issue.title}
         </h2>
+
+        {/* Author */}
+        {issue.user && (
+          <div className="flex items-center gap-2 mb-3">
+            {issue.user.avatar_url && (
+              <img
+                src={issue.user.avatar_url}
+                alt={issue.user.login}
+                className="w-5 h-5 rounded-full border border-border"
+              />
+            )}
+            <span className="text-sm text-muted-foreground">{issue.user.login}</span>
+            <FollowUserButton login={issue.user.login} />
+          </div>
+        )}
 
         {/* Labels */}
         {issueLabels.length > 0 && (

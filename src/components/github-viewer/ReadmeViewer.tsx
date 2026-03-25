@@ -83,7 +83,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
   if (error) {
     return (
       <div className="p-6">
-        <div className="bg-destructive//10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           {error}
         </div>
       </div>

@@ -101,7 +101,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
             onClick={toggleArchived}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm transition-all duration-300 ${
               showArchived
-                ? "border-primary/30 text-primary bg-primary//10"
+                ? "border-primary/30 text-primary bg-primary/10"
                 : "border-muted-foreground//20 text-muted-foreground hover:text-foreground hover:border-foreground//20"
             }`}
           >
@@ -114,7 +114,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
           </button>
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive//15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive//25 hover:shadow-[var(--glow)] transition-all duration-300"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/25 hover:shadow-[var(--glow)] transition-all duration-300"
           >
             <Plus className="w-4 h-4" />
             New Project
@@ -141,7 +141,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
           </p>
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive//15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive//25 hover:shadow-[var(--glow)] transition-all duration-300"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/25 hover:shadow-[var(--glow)] transition-all duration-300"
           >
             <Plus className="w-4 h-4" />
             Create Project

@@ -51,7 +51,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
 
   if (success) {
     return (
-      <div className="bg-chart-5//10 border border-chart-5/30 rounded-xl p-4 flex items-center gap-2">
+      <div className="bg-chart-5/10 border border-chart-5/30 rounded-xl p-4 flex items-center gap-2">
         <CheckCircle className="w-5 h-5 text-chart-5" />
         <span className="text-sm font-medium text-chart-5">PR merged!</span>
       </div>
@@ -74,7 +74,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
       </div>
 
       {blocked && (
-        <div className="flex items-center gap-2 mb-3 text-sm text-destructive bg-destructive//10 border border-destructive//20 rounded-lg px-3 py-2">
+        <div className="flex items-center gap-2 mb-3 text-sm text-destructive bg-destructive/10 border border-destructive//20 rounded-lg px-3 py-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span>
             Merging is blocked
@@ -92,7 +92,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
       )}
 
       {error && (
-        <div className="flex items-center gap-2 mb-3 text-sm text-destructive bg-destructive//10 border border-destructive/20 rounded-lg px-3 py-2">
+        <div className="flex items-center gap-2 mb-3 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
           {error.message || "Merge failed"}
         </div>
       )}
@@ -161,7 +161,7 @@ export function PRMergeBox({ owner, repo, number, pr }: PRMergeBoxProps) {
           disabled={!canMerge || loading}
           className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             canMerge && !loading
-              ? "bg-chart-5//15 border border-chart-5/30 text-chart-5 hover:bg-chart-5//25"
+              ? "bg-chart-5/15 border border-chart-5/30 text-chart-5 hover:bg-chart-5/25"
               : "bg-muted/50 border border-border text-muted-foreground cursor-not-allowed opacity-60"
           }`}
         >

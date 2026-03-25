@@ -260,7 +260,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
           href={repo.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary//10 border border-primary/30 text-primary text-sm font-medium hover:bg-primary//20 hover:shadow-[var(--glow-muted)] transition-all shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 border border-primary/30 text-primary text-sm font-medium hover:bg-primary/20 hover:shadow-[var(--glow-muted)] transition-all shrink-0"
         >
           <ExternalLink className="w-4 h-4" />
           View on GitHub
@@ -276,7 +276,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
 
       {/* Archived badge */}
       {repo.isArchived && (
-        <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive//10 border border-destructive//30 text-destructive text-sm w-fit">
+        <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive/10 border border-destructive//30 text-destructive text-sm w-fit">
           <Archive className="w-4 h-4" />
           This repository is archived
         </div>
@@ -351,7 +351,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
             href={repo.homepage}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-card border border-primary/20 text-primary hover:bg-primary//10 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-card border border-primary/20 text-primary hover:bg-primary/10 transition-colors"
           >
             <ExternalLink className="w-3 h-3" />
             Homepage
@@ -392,7 +392,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
           <button
             onClick={handleSaveNotes}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-primary//10 border border-primary/30 text-primary hover:bg-primary//20 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all disabled:opacity-50"
           >
             <Save className="w-3 h-3" />
             {saving ? "Saving..." : "Save"}

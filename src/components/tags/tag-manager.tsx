@@ -128,7 +128,7 @@ export function TagManager({
                 />
                 <button
                   onClick={handleCreate}
-                  className="px-2 py-1.5 rounded-lg bg-primary//10 border border-primary/30 text-primary text-xs hover:bg-primary//20 transition-all"
+                  className="px-2 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary text-xs hover:bg-primary/20 transition-all"
                 >
                   Add
                 </button>

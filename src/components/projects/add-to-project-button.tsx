@@ -202,10 +202,10 @@ export function AddToProjectButton({
         }}
         className={`inline-flex items-center gap-1.5 text-xs font-medium rounded-lg transition-all ${
           flash
-            ? "bg-chart-5//20 border-chart-5/50 text-chart-5 shadow-[var(--glow-muted)]"
+            ? "bg-chart-5/20 border-chart-5/50 text-chart-5 shadow-[var(--glow-muted)]"
             : variant === "icon"
             ? "text-muted-foreground hover:text-ring border border-ring/20 hover:border-ring/40 px-2 py-1.5"
-            : "text-ring bg-ring//10 border border-ring/20 hover:bg-ring//20 px-3 py-1.5"
+            : "text-ring bg-ring/10 border border-ring/20 hover:bg-ring/20 px-3 py-1.5"
         }`}
         title={buttonLabel}
         style={
@@ -261,7 +261,7 @@ export function AddToProjectButton({
                         className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between transition-colors ${
                           isDisabled
                             ? "text-muted-foreground/50 cursor-not-allowed"
-                            : "text-foreground hover:bg-ring//10 cursor-pointer"
+                            : "text-foreground hover:bg-ring/10 cursor-pointer"
                         }`}
                       >
                         <div className="flex flex-col min-w-0">
@@ -303,7 +303,7 @@ export function AddToProjectButton({
                     <button
                       onClick={handleCreateProject}
                       disabled={creatingProject || !newProjectName.trim()}
-                      className="px-2 py-1.5 rounded-lg bg-ring//10 border border-ring/30 text-ring text-xs hover:bg-ring//20 transition-all disabled:opacity-40"
+                      className="px-2 py-1.5 rounded-lg bg-ring/10 border border-ring/30 text-ring text-xs hover:bg-ring/20 transition-all disabled:opacity-40"
                     >
                       {creatingProject ? "..." : "Create"}
                     </button>
@@ -350,7 +350,7 @@ export function AddToProjectButton({
                     <button
                       key={status}
                       onClick={() => handleStatusPick(status)}
-                      className="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 hover:bg-ring//10 transition-colors"
+                      className="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 hover:bg-ring/10 transition-colors"
                     >
                       <span
                         className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium"
