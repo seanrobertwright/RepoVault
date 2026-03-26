@@ -217,10 +217,12 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   };
 
   return (
+    <>
+    <style>{`.tab-scroll-container::-webkit-scrollbar { display: none; }`}</style>
     <Sheet open onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
       <SheetContent
         side="right"
-        className="sm:max-w-[860px] w-full p-0 gap-0 flex flex-col border-l border-border"
+        className="sm:max-w-[75vw] w-full p-0 gap-0 flex flex-col border-l border-border"
       >
         {/* Accessible title for screen readers */}
         <SheetTitle className="sr-only">
@@ -340,7 +342,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
           </div>
 
           {/* Tab navigation - scrollable with arrow buttons */}
-          <div className="relative mt-4 -mb-4 flex items-end min-w-0">
+          <div className="flex items-end mt-4 -mb-4">
             {/* Left arrow */}
             <button
               onClick={() => scrollTabs("left")}
@@ -354,25 +356,36 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
+
+            {/* Scroll container - block element wrapping flex row */}
             <div
               ref={tabsContainerRef}
-              className="min-w-0 flex-1 flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+              className="tab-scroll-container"
+              style={{
+                flex: "1 1 0%",
+                minWidth: 0,
+                overflowX: "scroll",
+                scrollbarWidth: "none",
+              } as React.CSSProperties}
             >
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all whitespace-nowrap shrink-0 ${
-                    activeTab === tab.id
-                      ? "text-primary border-primary bg-card/50"
-                      : "text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
-                  }`}
-                >
-                  {tab.icon}
-                  {tab.label}
-                </button>
-              ))}
+              <div style={{ display: "flex", gap: "0.25rem", width: "max-content" }}>
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? "text-primary border-primary bg-card/50"
+                        : "text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
+                    }`}
+                  >
+                    {tab.icon}
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
+
             {/* Right arrow */}
             <button
               onClick={() => scrollTabs("right")}
@@ -505,6 +518,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         </div>
       </SheetContent>
     </Sheet>
+    </>
   );
 }
 
