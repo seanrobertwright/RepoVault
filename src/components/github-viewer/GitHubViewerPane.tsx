@@ -185,40 +185,48 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
     { id: "about", label: "About", icon: <Info className="w-4 h-4" /> },
   ];
 
-  // Scrollable tab bar state
-  const tabsContainerRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
+  // Scrollable tab bar — uses CSS transform (not browser scroll) for reliability
+  const tabsTrackRef = useRef<HTMLDivElement>(null);
+  const tabsViewportRef = useRef<HTMLDivElement>(null);
+  const [tabOffset, setTabOffset] = useState(0);
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
 
-  const updateScrollIndicators = useCallback(() => {
-    const el = tabsContainerRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 0);
-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
+  // Compute max offset directly from DOM (avoids stale closure issues)
+  const getMaxOffset = useCallback(() => {
+    const track = tabsTrackRef.current;
+    const viewport = tabsViewportRef.current;
+    if (!track || !viewport) return 0;
+    return Math.max(0, track.scrollWidth - viewport.clientWidth);
   }, []);
 
+  // Update arrow visibility whenever layout or offset changes
   useEffect(() => {
-    const el = tabsContainerRef.current;
-    if (!el) return;
-    updateScrollIndicators();
-    el.addEventListener("scroll", updateScrollIndicators, { passive: true });
-    const ro = new ResizeObserver(updateScrollIndicators);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener("scroll", updateScrollIndicators);
-      ro.disconnect();
+    const update = () => {
+      const max = getMaxOffset();
+      setCanScroll({ left: tabOffset > 0, right: tabOffset < max });
     };
-  }, [updateScrollIndicators]);
+    update();
+    const track = tabsTrackRef.current;
+    const viewport = tabsViewportRef.current;
+    if (!track || !viewport) return;
+    const ro = new ResizeObserver(update);
+    ro.observe(track);
+    ro.observe(viewport);
+    return () => ro.disconnect();
+  }, [tabOffset, getMaxOffset]);
 
   const scrollTabs = (direction: "left" | "right") => {
-    const el = tabsContainerRef.current;
-    if (!el) return;
-    el.scrollBy({ left: direction === "left" ? -200 : 200, behavior: "smooth" });
+    // Measure max directly from DOM every click — never stale
+    const max = getMaxOffset();
+    if (max <= 0) return;
+    setTabOffset((prev) => {
+      const step = 200;
+      const next = prev + (direction === "left" ? -step : step);
+      return Math.max(0, Math.min(next, max));
+    });
   };
 
   return (
-    <>
-    <style>{`.tab-scroll-container::-webkit-scrollbar { display: none; }`}</style>
     <Sheet open onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
       <SheetContent
         side="right"
@@ -341,14 +349,13 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <AddToCollectionButton repoId={repo.id} />
           </div>
 
-          {/* Tab navigation - scrollable with arrow buttons */}
+          {/* Tab navigation - transform-based scrolling (no browser scroll) */}
           <div className="flex items-end mt-4 -mb-4">
             {/* Left arrow */}
             <button
               onClick={() => scrollTabs("left")}
-              disabled={!canScrollLeft}
               className={`shrink-0 flex items-center justify-center w-7 h-9 rounded-tl-lg border-b-2 border-transparent transition-colors ${
-                canScrollLeft
+                canScroll.left
                   ? "text-muted-foreground hover:text-foreground hover:bg-card/30 cursor-pointer"
                   : "text-muted-foreground/20 cursor-default"
               }`}
@@ -357,18 +364,22 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            {/* Scroll container - block element wrapping flex row */}
+            {/* Viewport — clips the track; no overflow-x needed */}
             <div
-              ref={tabsContainerRef}
-              className="tab-scroll-container"
-              style={{
-                flex: "1 1 0%",
-                minWidth: 0,
-                overflowX: "scroll",
-                scrollbarWidth: "none",
-              } as React.CSSProperties}
+              ref={tabsViewportRef}
+              style={{ flex: "1 1 0%", minWidth: 0, overflow: "hidden" }}
             >
-              <div style={{ display: "flex", gap: "0.25rem", width: "max-content" }}>
+              {/* Track — holds all tabs, translated by tabOffset */}
+              <div
+                ref={tabsTrackRef}
+                style={{
+                  display: "flex",
+                  gap: "0.25rem",
+                  width: "max-content",
+                  transform: `translateX(-${tabOffset}px)`,
+                  transition: "transform 0.25s ease-out",
+                }}
+              >
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
@@ -389,9 +400,8 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             {/* Right arrow */}
             <button
               onClick={() => scrollTabs("right")}
-              disabled={!canScrollRight}
               className={`shrink-0 flex items-center justify-center w-7 h-9 rounded-tr-lg border-b-2 border-transparent transition-colors ${
-                canScrollRight
+                canScroll.right
                   ? "text-muted-foreground hover:text-foreground hover:bg-card/30 cursor-pointer"
                   : "text-muted-foreground/20 cursor-default"
               }`}
@@ -518,7 +528,6 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         </div>
       </SheetContent>
     </Sheet>
-    </>
   );
 }
 
