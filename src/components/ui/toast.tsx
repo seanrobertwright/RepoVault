@@ -54,8 +54,8 @@ const ICON_MAP = {
 const BORDER_MAP = {
   error: "border-red-500/50",
   success: "border-primary/30",
-  warning: "border-chart-4//30",
-  info: "border-muted-foreground//30",
+  warning: "border-chart-4/30",
+  info: "border-muted-foreground/30",
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {

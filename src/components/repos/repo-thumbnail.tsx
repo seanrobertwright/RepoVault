@@ -12,24 +12,25 @@ export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
   const [hasFetched, setHasFetched] = useState(false);
 
   useEffect(() => {
+    if (!isHovered || hasFetched) return;
+    setHasFetched(true);
     // Skip fetch for non-database IDs (e.g. "github:owner/repo" from trending/scout)
-    if (isHovered && !hasFetched) {
-      setHasFetched(true);
-      if (repoId.includes(":") || repoId.includes("/")) return;
-      fetch(`/api/repos/${repoId}/thumbnail`)
-        .then((res) => {
-          if (!res.ok) throw new Error("Failed to fetch thumbnail");
-          return res.json();
-        })
-        .then((data) => {
-          if (data.url) {
-            setImageUrl(data.url);
-          }
-        })
-        .catch((err) => {
-          console.error("Error loading thumbnail:", err);
-        });
-    }
+    if (repoId.includes(":") || repoId.includes("/")) return;
+
+    const controller = new AbortController();
+    fetch(`/api/repos/${repoId}/thumbnail`, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch thumbnail");
+        return res.json();
+      })
+      .then((data) => {
+        if (data.url) setImageUrl(data.url);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") console.error("Error loading thumbnail:", err);
+      });
+
+    return () => controller.abort();
   }, [isHovered, hasFetched, repoId]);
 
   if (!imageUrl) return null;
@@ -44,7 +45,7 @@ export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
         loading="lazy"
       />
       {/* Dark overlay to ensure text remains readable */}
-      <div className="absolute inset-0 bg-gradient-to-t from-card via-card//80 to-transparent mix-blend-multiply" />
+      <div className="absolute inset-0 bg-gradient-to-t from-card via-card/80 to-transparent mix-blend-multiply" />
     </div>
   );
 }

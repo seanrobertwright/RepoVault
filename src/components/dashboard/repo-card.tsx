@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Star, GitFork, Clock, Tag, Package } from "lucide-react";
 import { RepoThumbnail } from "@/components/repos/repo-thumbnail";
 import { languageColors } from "@/lib/language-colors";
+import { formatCount, timeAgo } from "@/lib/format";
 
 /** Source indicator icons */
 const sourceConfig = {
@@ -53,8 +54,8 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
     sourceConfig[repo.source as keyof typeof sourceConfig] || sourceConfig.star;
   const SourceIcon = sourceInfo.icon;
 
-  const timeAgo = repo.lastActivityAt
-    ? formatTimeAgo(new Date(repo.lastActivityAt))
+  const timeAgoLabel = repo.lastActivityAt
+    ? timeAgo(new Date(repo.lastActivityAt))
     : null;
 
   const handleClick = () => {
@@ -162,32 +163,14 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
           )}
 
           {/* Last activity */}
-          {timeAgo && !repo.latestRelease && (
+          {timeAgoLabel && !repo.latestRelease && (
             <div className="flex items-center gap-1 ml-auto drop-shadow-sm">
               <Clock className="w-3.5 h-3.5" />
-              <span>{timeAgo}</span>
+              <span>{timeAgoLabel}</span>
             </div>
           )}
         </div>
       </div>
     </div>
   );
-}
-
-function formatCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return n.toString();
-}
-
-function formatTimeAgo(date: Date): string {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return "today";
-  if (diffDays === 1) return "1d ago";
-  if (diffDays < 30) return `${diffDays}d ago`;
-  const diffMonths = Math.floor(diffDays / 30);
-  if (diffMonths < 12) return `${diffMonths}mo ago`;
-  const diffYears = Math.floor(diffDays / 365);
-  return `${diffYears}y ago`;
 }

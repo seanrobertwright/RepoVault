@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, type SessionWithToken } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/github";
 
 const GITHUB_HEADERS = (token: string) => ({
   Authorization: `Bearer ${token}`,
@@ -7,23 +8,6 @@ const GITHUB_HEADERS = (token: string) => ({
   "X-GitHub-Api-Version": "2022-11-28",
   "Content-Length": "0",
 });
-
-function handleRateLimit(response: Response) {
-  if (
-    response.status === 403 &&
-    response.headers.get("x-ratelimit-remaining") === "0"
-  ) {
-    const resetHeader = response.headers.get("x-ratelimit-reset");
-    return NextResponse.json(
-      {
-        error: "Rate limit exceeded",
-        rateLimitReset: resetHeader ? Number(resetHeader) : undefined,
-      },
-      { status: 429 }
-    );
-  }
-  return null;
-}
 
 // PUT /api/github/star — star a repo by fullName
 export async function PUT(request: NextRequest) {
@@ -47,8 +31,8 @@ export async function PUT(request: NextRequest) {
       headers: GITHUB_HEADERS(session.accessToken),
     });
 
-    const rateLimitResponse = handleRateLimit(response);
-    if (rateLimitResponse) return rateLimitResponse;
+    const rateLimit = checkRateLimit(response);
+    if (rateLimit) return NextResponse.json({ error: "Rate limit exceeded", ...rateLimit }, { status: 429 });
 
     if (response.status !== 204) {
       return NextResponse.json(
@@ -89,8 +73,8 @@ export async function DELETE(request: NextRequest) {
       headers: GITHUB_HEADERS(session.accessToken),
     });
 
-    const rateLimitResponse = handleRateLimit(response);
-    if (rateLimitResponse) return rateLimitResponse;
+    const rateLimit = checkRateLimit(response);
+    if (rateLimit) return NextResponse.json({ error: "Rate limit exceeded", ...rateLimit }, { status: 429 });
 
     if (response.status !== 204) {
       return NextResponse.json(

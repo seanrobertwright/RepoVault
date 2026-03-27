@@ -1,16 +1,11 @@
 "use client";
 
 import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
+import { formatCount } from "@/lib/format";
 
 interface ComparisonChartsProps {
   repos: CompareRepoData[];
   repoColors: string[];
-}
-
-function formatCount(n: number): string {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return n.toString();
 }
 
 // ----- Bar Chart -----

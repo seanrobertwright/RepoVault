@@ -14,6 +14,7 @@ import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useToast } from "@/components/ui/toast";
+import { timeAgo } from "@/lib/format";
 import { Loader2, RefreshCw } from "lucide-react";
 import { FollowedUsersSection } from "@/components/user-vault/followed-users-section";
 
@@ -67,23 +68,6 @@ function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
     }
   }
   return Array.from(byFullName.values());
-}
-
-function formatTimeAgo(date: Date): string {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 60) return "just now";
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 30) return `${diffDays}d ago`;
-  const diffMonths = Math.floor(diffDays / 30);
-  if (diffMonths < 12) return `${diffMonths}mo ago`;
-  const diffYears = Math.floor(diffDays / 365);
-  return `${diffYears}y ago`;
 }
 
 function formatAbsoluteDate(iso: string): string {
@@ -167,11 +151,11 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         // Trigger sync
         setIsSyncing(true);
 
-        await fetch("/api/import/owned", { method: "POST" });
-        if (cancelled) return;
-        await fetch("/api/import/stars", { method: "POST" });
-        if (cancelled) return;
-        await fetch("/api/import/forks", { method: "POST" });
+        await Promise.all([
+          fetch("/api/import/owned", { method: "POST" }),
+          fetch("/api/import/stars", { method: "POST" }),
+          fetch("/api/import/forks", { method: "POST" }),
+        ]);
         if (cancelled) return;
         await fetch("/api/import/releases", { method: "POST" });
         if (cancelled) return;
@@ -214,9 +198,11 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     if (useDashboardStore.getState().isSyncing) return;
     setIsSyncing(true);
     try {
-      await fetch("/api/import/owned", { method: "POST" });
-      await fetch("/api/import/stars", { method: "POST" });
-      await fetch("/api/import/forks", { method: "POST" });
+      await Promise.all([
+        fetch("/api/import/owned", { method: "POST" }),
+        fetch("/api/import/stars", { method: "POST" }),
+        fetch("/api/import/forks", { method: "POST" }),
+      ]);
       await fetch("/api/import/releases", { method: "POST" });
 
       const now = new Date().toISOString();
@@ -336,9 +322,6 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       .sort((a, b) => b.count - a.count);
   }, [dedupedRepos]);
 
-  // Derive active filter state from filters array
-  const isMyReposActive = useMemo(() => filters.some(f => f.type === "source" && f.label === "own"), [filters]);
-
   const activeFilters = useMemo(() => ({
     owned: filters.some(f => f.type === "source" && f.label === "own"),
     starred: filters.some(f => f.type === "source" && f.label === "star"),
@@ -444,7 +427,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
           </div>
           {lastSyncedAt && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span>Last synced: {formatTimeAgo(new Date(lastSyncedAt))}</span>
+              <span>Last synced: {timeAgo(new Date(lastSyncedAt))}</span>
               <button
                 onClick={handleResync}
                 disabled={isSyncing}
@@ -489,12 +472,12 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       {sortedRepos.length === 0 && (filters.length > 0 || search) ? (
         <div className="text-center py-12">
           <p className="text-lg font-bold text-foreground">
-            {isMyReposActive && filters.length === 1 && !search
+            {activeFilters.owned && filters.length === 1 && !search
               ? "You don't own any repos yet."
               : "No repos match these filters"}
           </p>
           <p className="text-sm text-muted-foreground mt-2">
-            {isMyReposActive && filters.length === 1 && !search
+            {activeFilters.owned && filters.length === 1 && !search
               ? "Import your owned repositories to see them here."
               : "Try removing a filter to see more results."}
           </p>

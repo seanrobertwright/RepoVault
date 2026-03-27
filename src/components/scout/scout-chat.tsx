@@ -370,7 +370,7 @@ export function ScoutChat() {
                 className={`group flex items-center gap-2 mx-2 mb-1 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-200 ${
                   activeSessionId === s.id
                     ? "bg-primary/10 border border-primary/30 text-primary"
-                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/5 hover:border-foreground//10"
+                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/5 hover:border-foreground/10"
                 }`}
                 onClick={() => loadSession(s.id)}
               >
@@ -781,7 +781,7 @@ function ScoutSuggestionWrapper({
         {/* Star Button */}
         <button
           onClick={(e) => { e.stopPropagation(); handleStar(); }}
-          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${starred ? "bg-chart-4/20 text-chart-4 border-chart-4//40 shadow-[0_0_8px_rgba(240,192,0,0.3)]" : "bg-chart-4/10 text-chart-4 border-chart-4//20 hover:bg-chart-4/20"}`}
+          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${starred ? "bg-chart-4/20 text-chart-4 border-chart-4/40 shadow-[0_0_8px_rgba(240,192,0,0.3)]" : "bg-chart-4/10 text-chart-4 border-chart-4/20 hover:bg-chart-4/20"}`}
         >
           <Star className="w-3.5 h-3.5" fill={starred ? "currentColor" : "none"} />
           {starred ? "Starred" : "Star"}
@@ -791,7 +791,7 @@ function ScoutSuggestionWrapper({
         <a
           href={`/compare?add=${encodeURIComponent(repo.fullName)}`}
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-muted-foreground/10 text-muted-foreground border border-muted-foreground//20 hover:bg-muted-foreground/20 transition-colors"
+          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-muted-foreground/10 text-muted-foreground border border-muted-foreground/20 hover:bg-muted-foreground/20 transition-colors"
         >
           <GitFork className="w-3.5 h-3.5" />
           Compare

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass } from "lucide-react";
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { timeAgo } from "@/lib/format";
 
 export function SettingsClient() {
   const [aiStatus, setAiStatus] = useState<{
@@ -225,17 +226,6 @@ const SYNC_INTERVALS = [
   { label: "Never", value: 0 },
 ];
 
-function formatTimeAgo(date: Date): string {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
-}
-
 function GitHubSyncCard() {
   const [syncInterval, setSyncInterval] = useState<number>(86400000);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -333,7 +323,7 @@ function GitHubSyncCard() {
             </div>
             <p className="text-sm text-muted-foreground">
               {lastSyncedAt
-                ? `Last synced: ${formatTimeAgo(new Date(lastSyncedAt))}`
+                ? `Last synced: ${timeAgo(new Date(lastSyncedAt))}`
                 : "Never synced"}
             </p>
           </div>

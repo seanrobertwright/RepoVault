@@ -55,6 +55,7 @@ import {
   SheetContent,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { formatCount } from "@/lib/format";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
 
@@ -796,11 +797,6 @@ function MetaCard({
 }
 
 /* ---------- Helpers ---------- */
-
-function formatCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return n.toString();
-}
 
 function formatSize(kb: number): string {
   if (kb >= 1024 * 1024) return `${(kb / (1024 * 1024)).toFixed(1)} GB`;

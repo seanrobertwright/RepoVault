@@ -276,7 +276,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
 
       {/* Archived badge */}
       {repo.isArchived && (
-        <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive/10 border border-destructive//30 text-destructive text-sm w-fit">
+        <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm w-fit">
           <Archive className="w-4 h-4" />
           This repository is archived
         </div>
