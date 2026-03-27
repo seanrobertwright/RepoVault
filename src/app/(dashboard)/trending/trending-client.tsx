@@ -15,6 +15,7 @@ import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { timeAgo } from "@/lib/format";
 
 interface ForYouRepo {
   githubId: number;
@@ -84,16 +85,6 @@ function recommendationToRepoCardData(repo: ForYouRepo | ExploreRepo): RepoCardD
     url: repo.url,
     tags: [],
   };
-}
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
 }
 
 export function TrendingClient() {

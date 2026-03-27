@@ -102,7 +102,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
             className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm transition-all duration-300 ${
               showArchived
                 ? "border-primary/30 text-primary bg-primary/10"
-                : "border-muted-foreground//20 text-muted-foreground hover:text-foreground hover:border-foreground//20"
+                : "border-muted-foreground/20 text-muted-foreground hover:text-foreground hover:border-foreground/20"
             }`}
           >
             {showArchived ? (

@@ -78,7 +78,7 @@ export function BranchPicker({
                   </span>
                 )}
                 {branch.protected && (
-                  <span className="text-xs px-1.5 py-0.5 bg-destructive/10 border border-destructive//20 text-destructive rounded">
+                  <span className="text-xs px-1.5 py-0.5 bg-destructive/10 border border-destructive/20 text-destructive rounded">
                     protected
                   </span>
                 )}

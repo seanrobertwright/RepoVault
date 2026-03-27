@@ -84,7 +84,7 @@ function SearchContent() {
               className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
                 activeTab === tab.key
                   ? "text-primary border-primary"
-                  : "text-muted-foreground border-transparent hover:text-foreground hover:border-muted-foreground//30"
+                  : "text-muted-foreground border-transparent hover:text-foreground hover:border-muted-foreground/30"
               }`}
             >
               {tab.label}

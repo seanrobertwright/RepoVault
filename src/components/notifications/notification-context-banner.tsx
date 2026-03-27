@@ -16,12 +16,12 @@ const REASON_BANNER_COLORS: Record<string, { bg: string; border: string; text: s
   },
   mention: {
     bg: "bg-destructive/5",
-    border: "border-destructive//20",
+    border: "border-destructive/20",
     text: "text-destructive",
   },
   assign: {
     bg: "bg-destructive/5",
-    border: "border-destructive//20",
+    border: "border-destructive/20",
     text: "text-destructive",
   },
   author: {

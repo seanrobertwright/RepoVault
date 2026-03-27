@@ -14,17 +14,12 @@ import {
 } from "lucide-react";
 import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
 import { languageColors } from "@/lib/language-colors";
+import { timeAgo, formatCount } from "@/lib/format";
 
 interface ComparisonTableProps {
   repos: CompareRepoData[];
   repoColors: string[];
   dataAsOf: string | null;
-}
-
-function formatCount(n: number): string {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return n.toLocaleString();
 }
 
 function formatDate(dateStr: string | null): string {
@@ -34,21 +29,6 @@ function formatDate(dateStr: string | null): string {
     month: "short",
     day: "numeric",
   });
-}
-
-function timeAgo(dateStr: string | null): string {
-  if (!dateStr) return "N/A";
-  const now = new Date();
-  const date = new Date(dateStr);
-  const diffMs = now.getTime() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return "today";
-  if (diffDays === 1) return "1 day ago";
-  if (diffDays < 30) return `${diffDays} days ago`;
-  const diffMonths = Math.floor(diffDays / 30);
-  if (diffMonths < 12) return `${diffMonths}mo ago`;
-  const diffYears = Math.floor(diffDays / 365);
-  return `${diffYears}y ago`;
 }
 
 function formatFreshness(isoDate: string): string {
@@ -133,7 +113,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
       label: "Last Activity",
       icon: Clock,
       iconColor: "var(--primary)",
-      getValue: (r) => timeAgo(r.lastActivityAt),
+      getValue: (r) => r.lastActivityAt ? timeAgo(r.lastActivityAt) : "N/A",
       getNumeric: (r) =>
         r.lastActivityAt ? new Date(r.lastActivityAt).getTime() : 0,
       higherIsBetter: true,
