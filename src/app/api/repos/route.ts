@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
 
 // GET /api/repos — list repos with search/filter params
 export async function GET(request: NextRequest) {
-  const session = (await auth()) as SessionWithToken | null;
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requireAuth();
   const userId = session.user.id;
 
   try {
