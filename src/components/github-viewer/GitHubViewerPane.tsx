@@ -33,6 +33,8 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
+  Monitor,
+  Download,
 } from "lucide-react";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { ReadmeViewer } from "./ReadmeViewer";
@@ -239,7 +241,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         </SheetTitle>
 
         {/* Header */}
-        <div className="shrink-0 border-b border-border px-5 py-4 overflow-hidden">
+        <div className="shrink-0 border-b border-border px-5 py-4 overflow-visible">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1">
@@ -346,6 +348,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               cloneUrl={githubInfo?.cloneUrl}
               sshUrl={githubInfo?.sshUrl}
               htmlUrl={repo.url}
+              defaultBranch={githubInfo?.defaultBranch}
             />
             <AddToCollectionButton repoId={repo.id} />
           </div>
@@ -540,12 +543,14 @@ function CloneOptions({
   cloneUrl,
   sshUrl,
   htmlUrl,
+  defaultBranch,
 }: {
   owner: string;
   name: string;
   cloneUrl?: string;
   sshUrl?: string;
   htmlUrl: string;
+  defaultBranch?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -583,10 +588,30 @@ function CloneOptions({
       </div>
 
       {open && (
-        <div className="absolute top-full left-0 mt-2 w-80 bg-card border border-border rounded-xl p-3 shadow-lg z-10">
-          <CloneRow label="HTTPS" value={httpsUrl} copied={copied} onCopy={handleCopy} />
-          <CloneRow label="SSH" value={ssh} copied={copied} onCopy={handleCopy} />
-          <CloneRow label="GitHub CLI" value={ghCli} copied={copied} onCopy={handleCopy} />
+        <div className="absolute top-full left-0 mt-2 w-96 bg-card border border-border rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] z-50 overflow-hidden">
+          <div className="p-3 space-y-2">
+            <CloneRow label="HTTPS" value={httpsUrl} copied={copied} onCopy={handleCopy} />
+            <CloneRow label="SSH" value={ssh} copied={copied} onCopy={handleCopy} />
+            <CloneRow label="GitHub CLI" value={ghCli} copied={copied} onCopy={handleCopy} />
+          </div>
+          <div className="border-t border-border px-3 py-2.5 space-y-1.5">
+            <a
+              href={`x-github-client://openRepo/${htmlUrl}`}
+              className="flex items-center gap-2 w-full px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/50 transition-colors"
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              Open with GitHub Desktop
+            </a>
+            <a
+              href={`${htmlUrl}/archive/refs/heads/${defaultBranch || "main"}.zip`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 w-full px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/50 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download ZIP
+            </a>
+          </div>
         </div>
       )}
     </div>
@@ -605,20 +630,20 @@ function CloneRow({
   onCopy: (text: string, label: string) => void;
 }) {
   return (
-    <div className="mb-2 last:mb-0">
+    <div>
       <label className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block">
         {label}
       </label>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <input
           readOnly
           value={value}
-          className="flex-1 bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground font-mono outline-none focus:border-primary/40"
+          className="flex-1 min-w-0 bg-background border border-border rounded-md px-2.5 py-1.5 text-xs text-foreground font-mono outline-none focus:border-primary/40 truncate"
           onClick={(e) => (e.target as HTMLInputElement).select()}
         />
         <button
           onClick={() => onCopy(value, label)}
-          className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-primary hover:border-primary/30 transition-all"
+          className="shrink-0 p-1.5 rounded-md border border-border text-muted-foreground hover:text-primary hover:border-primary/30 transition-all"
           title={`Copy ${label}`}
         >
           {copied === label ? (
