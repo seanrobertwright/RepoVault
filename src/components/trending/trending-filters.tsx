@@ -40,7 +40,7 @@ export function TrendingFilters({ timeWindow, language, languages, onTimeWindowC
       <select
         value={language || ''}
         onChange={(e) => onLanguageChange(e.target.value || null)}
-        className="bg-accent text-foreground border border-gray-700/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-chart-1//50"
+        className="bg-accent text-foreground border border-gray-700/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-chart-1/50"
       >
         <option value="">All Languages</option>
         {languages.map(lang => (

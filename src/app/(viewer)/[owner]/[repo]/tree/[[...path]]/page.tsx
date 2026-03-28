@@ -77,7 +77,7 @@ export default function TreePage({
       <Breadcrumbs owner={owner} repo={repo} branch={branch} path={filePath} type="tree" />
 
       {data.truncated && (
-        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary border border-destructive//30 text-sm text-destructive">
+        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary border border-destructive/30 text-sm text-destructive">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           This tree is truncated. The repository may contain more files than shown.
         </div>

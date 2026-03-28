@@ -33,6 +33,8 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
+  Monitor,
+  Download,
 } from "lucide-react";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { ReadmeViewer } from "./ReadmeViewer";
@@ -55,6 +57,7 @@ import {
   SheetContent,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { formatCount } from "@/lib/format";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
 
@@ -185,40 +188,48 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
     { id: "about", label: "About", icon: <Info className="w-4 h-4" /> },
   ];
 
-  // Scrollable tab bar state
-  const tabsContainerRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
+  // Scrollable tab bar — uses CSS transform (not browser scroll) for reliability
+  const tabsTrackRef = useRef<HTMLDivElement>(null);
+  const tabsViewportRef = useRef<HTMLDivElement>(null);
+  const [tabOffset, setTabOffset] = useState(0);
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
 
-  const updateScrollIndicators = useCallback(() => {
-    const el = tabsContainerRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 0);
-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
+  // Compute max offset directly from DOM (avoids stale closure issues)
+  const getMaxOffset = useCallback(() => {
+    const track = tabsTrackRef.current;
+    const viewport = tabsViewportRef.current;
+    if (!track || !viewport) return 0;
+    return Math.max(0, track.scrollWidth - viewport.clientWidth);
   }, []);
 
+  // Update arrow visibility whenever layout or offset changes
   useEffect(() => {
-    const el = tabsContainerRef.current;
-    if (!el) return;
-    updateScrollIndicators();
-    el.addEventListener("scroll", updateScrollIndicators, { passive: true });
-    const ro = new ResizeObserver(updateScrollIndicators);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener("scroll", updateScrollIndicators);
-      ro.disconnect();
+    const update = () => {
+      const max = getMaxOffset();
+      setCanScroll({ left: tabOffset > 0, right: tabOffset < max });
     };
-  }, [updateScrollIndicators]);
+    update();
+    const track = tabsTrackRef.current;
+    const viewport = tabsViewportRef.current;
+    if (!track || !viewport) return;
+    const ro = new ResizeObserver(update);
+    ro.observe(track);
+    ro.observe(viewport);
+    return () => ro.disconnect();
+  }, [tabOffset, getMaxOffset]);
 
   const scrollTabs = (direction: "left" | "right") => {
-    const el = tabsContainerRef.current;
-    if (!el) return;
-    el.scrollBy({ left: direction === "left" ? -200 : 200, behavior: "smooth" });
+    // Measure max directly from DOM every click — never stale
+    const max = getMaxOffset();
+    if (max <= 0) return;
+    setTabOffset((prev) => {
+      const step = 200;
+      const next = prev + (direction === "left" ? -step : step);
+      return Math.max(0, Math.min(next, max));
+    });
   };
 
   return (
-    <>
-    <style>{`.tab-scroll-container::-webkit-scrollbar { display: none; }`}</style>
     <Sheet open onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
       <SheetContent
         side="right"
@@ -230,7 +241,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         </SheetTitle>
 
         {/* Header */}
-        <div className="shrink-0 border-b border-border px-5 py-4 overflow-hidden">
+        <div className="shrink-0 border-b border-border px-5 py-4 overflow-visible">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1">
@@ -337,18 +348,18 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               cloneUrl={githubInfo?.cloneUrl}
               sshUrl={githubInfo?.sshUrl}
               htmlUrl={repo.url}
+              defaultBranch={githubInfo?.defaultBranch}
             />
             <AddToCollectionButton repoId={repo.id} />
           </div>
 
-          {/* Tab navigation - scrollable with arrow buttons */}
+          {/* Tab navigation - transform-based scrolling (no browser scroll) */}
           <div className="flex items-end mt-4 -mb-4">
             {/* Left arrow */}
             <button
               onClick={() => scrollTabs("left")}
-              disabled={!canScrollLeft}
               className={`shrink-0 flex items-center justify-center w-7 h-9 rounded-tl-lg border-b-2 border-transparent transition-colors ${
-                canScrollLeft
+                canScroll.left
                   ? "text-muted-foreground hover:text-foreground hover:bg-card/30 cursor-pointer"
                   : "text-muted-foreground/20 cursor-default"
               }`}
@@ -357,18 +368,22 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            {/* Scroll container - block element wrapping flex row */}
+            {/* Viewport — clips the track; no overflow-x needed */}
             <div
-              ref={tabsContainerRef}
-              className="tab-scroll-container"
-              style={{
-                flex: "1 1 0%",
-                minWidth: 0,
-                overflowX: "scroll",
-                scrollbarWidth: "none",
-              } as React.CSSProperties}
+              ref={tabsViewportRef}
+              style={{ flex: "1 1 0%", minWidth: 0, overflow: "hidden" }}
             >
-              <div style={{ display: "flex", gap: "0.25rem", width: "max-content" }}>
+              {/* Track — holds all tabs, translated by tabOffset */}
+              <div
+                ref={tabsTrackRef}
+                style={{
+                  display: "flex",
+                  gap: "0.25rem",
+                  width: "max-content",
+                  transform: `translateX(-${tabOffset}px)`,
+                  transition: "transform 0.25s ease-out",
+                }}
+              >
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
@@ -389,9 +404,8 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             {/* Right arrow */}
             <button
               onClick={() => scrollTabs("right")}
-              disabled={!canScrollRight}
               className={`shrink-0 flex items-center justify-center w-7 h-9 rounded-tr-lg border-b-2 border-transparent transition-colors ${
-                canScrollRight
+                canScroll.right
                   ? "text-muted-foreground hover:text-foreground hover:bg-card/30 cursor-pointer"
                   : "text-muted-foreground/20 cursor-default"
               }`}
@@ -518,7 +532,6 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         </div>
       </SheetContent>
     </Sheet>
-    </>
   );
 }
 
@@ -530,12 +543,14 @@ function CloneOptions({
   cloneUrl,
   sshUrl,
   htmlUrl,
+  defaultBranch,
 }: {
   owner: string;
   name: string;
   cloneUrl?: string;
   sshUrl?: string;
   htmlUrl: string;
+  defaultBranch?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -573,10 +588,30 @@ function CloneOptions({
       </div>
 
       {open && (
-        <div className="absolute top-full left-0 mt-2 w-80 bg-card border border-border rounded-xl p-3 shadow-lg z-10">
-          <CloneRow label="HTTPS" value={httpsUrl} copied={copied} onCopy={handleCopy} />
-          <CloneRow label="SSH" value={ssh} copied={copied} onCopy={handleCopy} />
-          <CloneRow label="GitHub CLI" value={ghCli} copied={copied} onCopy={handleCopy} />
+        <div className="absolute top-full left-0 mt-2 w-96 bg-card border border-border rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] z-50 overflow-hidden">
+          <div className="p-3 space-y-2">
+            <CloneRow label="HTTPS" value={httpsUrl} copied={copied} onCopy={handleCopy} />
+            <CloneRow label="SSH" value={ssh} copied={copied} onCopy={handleCopy} />
+            <CloneRow label="GitHub CLI" value={ghCli} copied={copied} onCopy={handleCopy} />
+          </div>
+          <div className="border-t border-border px-3 py-2.5 space-y-1.5">
+            <a
+              href={`x-github-client://openRepo/${htmlUrl}`}
+              className="flex items-center gap-2 w-full px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/50 transition-colors"
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              Open with GitHub Desktop
+            </a>
+            <a
+              href={`${htmlUrl}/archive/refs/heads/${defaultBranch || "main"}.zip`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 w-full px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/50 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download ZIP
+            </a>
+          </div>
         </div>
       )}
     </div>
@@ -595,20 +630,20 @@ function CloneRow({
   onCopy: (text: string, label: string) => void;
 }) {
   return (
-    <div className="mb-2 last:mb-0">
+    <div>
       <label className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block">
         {label}
       </label>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <input
           readOnly
           value={value}
-          className="flex-1 bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground font-mono outline-none focus:border-primary/40"
+          className="flex-1 min-w-0 bg-background border border-border rounded-md px-2.5 py-1.5 text-xs text-foreground font-mono outline-none focus:border-primary/40 truncate"
           onClick={(e) => (e.target as HTMLInputElement).select()}
         />
         <button
           onClick={() => onCopy(value, label)}
-          className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-primary hover:border-primary/30 transition-all"
+          className="shrink-0 p-1.5 rounded-md border border-border text-muted-foreground hover:text-primary hover:border-primary/30 transition-all"
           title={`Copy ${label}`}
         >
           {copied === label ? (
@@ -787,11 +822,6 @@ function MetaCard({
 }
 
 /* ---------- Helpers ---------- */
-
-function formatCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return n.toString();
-}
 
 function formatSize(kb: number): string {
   if (kb >= 1024 * 1024) return `${(kb / (1024 * 1024)).toFixed(1)} GB`;

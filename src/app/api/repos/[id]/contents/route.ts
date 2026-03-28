@@ -23,7 +23,7 @@ export async function GET(
       }
       [owner, name] = parts;
     } else {
-      const repo = await prisma.repo.findUnique({ where: { id } });
+      const repo = await prisma.repo.findUnique({ where: { id }, select: { owner: true, name: true } });
       if (!repo) {
         return NextResponse.json({ error: "Repo not found" }, { status: 404 });
       }

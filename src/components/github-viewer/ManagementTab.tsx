@@ -152,7 +152,7 @@ export function ManagementTab({
               </span>
             )}
             {branch.protected && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 border border-destructive//20 text-destructive">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 border border-destructive/20 text-destructive">
                 protected
               </span>
             )}

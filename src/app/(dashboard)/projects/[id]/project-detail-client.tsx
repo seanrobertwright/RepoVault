@@ -500,7 +500,7 @@ function ProjectDetailClientInner({
     <div className="flex flex-col gap-6">
       {/* Archive banner */}
       {isArchived && (
-        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-chart-4/10 border border-chart-4//20 text-sm text-chart-4">
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-chart-4/10 border border-chart-4/20 text-sm text-chart-4">
           <Archive className="w-4 h-4 shrink-0" />
           This project is archived. It is read-only for reference.
         </div>
@@ -529,7 +529,7 @@ function ProjectDetailClientInner({
             />
           )}
           {isArchived && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-chart-4/10 text-chart-4 border border-chart-4//20">
+            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-chart-4/10 text-chart-4 border border-chart-4/20">
               Archived
             </span>
           )}

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { GitPullRequest } from "lucide-react";
 import { PRDetail } from "@/components/pulls/pr-detail";
+import { timeAgo } from "@/lib/format";
 
 interface GitHubPullRequest {
   number: number;
@@ -19,22 +20,6 @@ interface PullRequestsTabProps {
   owner: string;
   name: string;
   onRateLimitUpdate?: (remaining: number, reset: number) => void;
-}
-
-function timeAgo(date: string): string {
-  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-  const intervals = [
-    { label: "y", seconds: 31536000 },
-    { label: "mo", seconds: 2592000 },
-    { label: "d", seconds: 86400 },
-    { label: "h", seconds: 3600 },
-    { label: "m", seconds: 60 },
-  ];
-  for (const { label, seconds: s } of intervals) {
-    const count = Math.floor(seconds / s);
-    if (count >= 1) return `${count}${label} ago`;
-  }
-  return "just now";
 }
 
 function prDotColor(mergedState: string): string {
