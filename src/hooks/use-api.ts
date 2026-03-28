@@ -2,7 +2,8 @@
  * Typed fetch helper for internal API calls.
  * Handles Content-Type, response status checking, and JSON parsing.
  */
-export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function apiFetch<T = any>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: { "Content-Type": "application/json", ...init?.headers },
     ...init,
