@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchTrendingByTimeWindow } from "@/lib/github";
-import { calculateRelevanceScore, UserContext } from "@/lib/scout-ai";
+import { buildUserContext, calculateRelevanceScore, UserContext } from "@/lib/scout-ai";
 import type { NormalizedRepo } from "@/lib/github";
 
 interface TrendingRepoBase {
@@ -106,16 +106,9 @@ export async function GET(request: NextRequest) {
       trendingCache.delete(cacheKey);
     }
 
-    // Fetch ALL user repos for context
-    const userRepos = await prisma.repo.findMany({
-      where: { userId: session.user.id },
-      select: {
-        fullName: true,
-        language: true,
-        description: true,
-        source: true,
-        repoTags: { include: { tag: true } },
-      },
+    // Fetch user repos + feedback and build UserContext
+    const { userContext, userRepos } = await buildUserContext(session.user.id, {
+      includeRecentlyViewed: recentlyViewed,
     });
 
     // Fetch dismissed repos
@@ -124,26 +117,6 @@ export async function GET(request: NextRequest) {
       select: { repoFullName: true },
     });
     const dismissedSet = new Set(dismissedRecords.map((d) => d.repoFullName));
-
-    // Fetch feedback
-    const feedbackRecords = await prisma.recommendationFeedback.findMany({
-      where: { userId: session.user.id },
-    });
-
-    // Build UserContext
-    const userContext: UserContext = {
-      repos: userRepos.map((r) => ({
-        fullName: r.fullName,
-        language: r.language,
-        tags: r.repoTags.map((rt) => rt.tag.name),
-        source: r.source,
-      })),
-      feedback: feedbackRecords.map((f) => ({
-        repoFullName: f.repoFullName,
-        feedback: f.feedback as "up" | "down",
-      })),
-      recentlyViewed,
-    };
 
     // Extract top languages and tags for personalized queries
     const langCounts = new Map<string, number>();
