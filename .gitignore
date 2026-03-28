@@ -53,6 +53,9 @@ prisma/dev.db-journal
 .claude/worktrees/
 .superpowers/
 
+# Claude Code temp files
+*.tmp.*
+
 # Playwright artifacts
 test-results/
 playwright-report/
