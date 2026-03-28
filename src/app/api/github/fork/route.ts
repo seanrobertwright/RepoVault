@@ -1,22 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, type SessionWithToken } from "@/lib/auth";
-
-function handleRateLimit(response: Response) {
-  if (
-    response.status === 403 &&
-    response.headers.get("x-ratelimit-remaining") === "0"
-  ) {
-    const resetHeader = response.headers.get("x-ratelimit-reset");
-    return NextResponse.json(
-      {
-        error: "Rate limit exceeded",
-        rateLimitReset: resetHeader ? Number(resetHeader) : undefined,
-      },
-      { status: 429 }
-    );
-  }
-  return null;
-}
+import { checkRateLimit } from "@/lib/github";
 
 // POST /api/github/fork — fork a repo by fullName
 export async function POST(request: NextRequest) {
@@ -44,9 +28,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Rate limit check
-    const rateLimitResponse = handleRateLimit(response);
-    if (rateLimitResponse) return rateLimitResponse;
+    const rateLimit = checkRateLimit(response);
+    if (rateLimit) return NextResponse.json({ error: "Rate limit exceeded", ...rateLimit }, { status: 429 });
 
     // 403 without rate limit = insufficient permissions
     if (response.status === 403) {

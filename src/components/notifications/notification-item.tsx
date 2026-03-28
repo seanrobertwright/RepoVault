@@ -8,6 +8,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import type { NotificationPriority } from "@/lib/notification-priority";
+import { timeAgo } from "@/lib/format";
 
 interface NotificationItemProps {
   id: string;
@@ -46,12 +47,12 @@ const REASON_STYLES: Record<string, { bg: string; border: string; text: string }
   },
   mention: {
     bg: "bg-destructive/10",
-    border: "border-destructive//20",
+    border: "border-destructive/20",
     text: "text-destructive",
   },
   assign: {
     bg: "bg-destructive/10",
-    border: "border-destructive//20",
+    border: "border-destructive/20",
     text: "text-destructive",
   },
   author: {
@@ -78,7 +79,7 @@ const REASON_STYLES: Record<string, { bg: string; border: string; text: string }
 
 const DEFAULT_REASON_STYLE = {
   bg: "bg-muted-foreground/10",
-  border: "border-muted-foreground//20",
+  border: "border-muted-foreground/20",
   text: "text-muted-foreground",
 };
 
@@ -95,20 +96,6 @@ function SubjectIcon({ type }: { type: string }) {
     default:
       return <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />;
   }
-}
-
-function timeAgo(date: string): string {
-  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-  const intervals = [
-    { label: "d", seconds: 86400 },
-    { label: "h", seconds: 3600 },
-    { label: "m", seconds: 60 },
-  ];
-  for (const { label, seconds: s } of intervals) {
-    const count = Math.floor(seconds / s);
-    if (count >= 1) return `${count}${label} ago`;
-  }
-  return "just now";
 }
 
 export function NotificationItem({

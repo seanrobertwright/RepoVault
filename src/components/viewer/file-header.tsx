@@ -1,16 +1,11 @@
 import { FileCode, Download, ExternalLink, History } from "lucide-react";
 import Link from "next/link";
+import { formatFileSize } from "@/lib/file-utils";
 
 interface FileHeaderProps {
   path: string; size: number; lineCount: number; language: string;
   downloadUrl: string | null; htmlUrl: string | null;
   owner: string; repo: string; branch: string;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function FileHeader({ path, size, lineCount, language, downloadUrl, htmlUrl, owner, repo, branch }: FileHeaderProps) {
@@ -19,7 +14,7 @@ export function FileHeader({ path, size, lineCount, language, downloadUrl, htmlU
       <div className="flex items-center gap-3 text-sm">
         <FileCode size={16} className="text-ring" />
         <span className="text-foreground font-mono">{path.split("/").pop()}</span>
-        <span className="text-muted-foreground/60">{formatBytes(size)}</span>
+        <span className="text-muted-foreground/60">{formatFileSize(size)}</span>
         <span className="text-muted-foreground/60">{lineCount} lines</span>
         <span className="px-2 py-0.5 text-xs rounded bg-muted text-muted-foreground">{language}</span>
       </div>

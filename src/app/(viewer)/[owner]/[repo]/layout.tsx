@@ -13,6 +13,7 @@ import {
   Star,
   GitFork,
 } from "lucide-react";
+import { formatCount } from "@/lib/format";
 
 interface RepoData {
   fullName: string;
@@ -21,11 +22,6 @@ interface RepoData {
   url: string;
   stargazersCount?: number;
   forksCount?: number;
-}
-
-function formatCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return n.toString();
 }
 
 export default function ViewerLayout({

@@ -165,11 +165,11 @@ export function TrendingActionButtons({
   if (rateLimited) {
     starClasses = `${buttonBase} bg-accent text-muted-foreground border-gray-700/50 cursor-not-allowed`;
   } else if (statusLoading) {
-    starClasses = `${buttonBase} bg-chart-4/10 text-chart-4 border-chart-4//20 cursor-default pointer-events-none`;
+    starClasses = `${buttonBase} bg-chart-4/10 text-chart-4 border-chart-4/20 cursor-default pointer-events-none`;
   } else if (starred) {
-    starClasses = `${buttonBase} bg-chart-4/20 text-chart-4 border-chart-4//50 shadow-[0_0_12px_rgba(240,192,0,0.4)] hover:bg-chart-4/15 hover:border-chart-4//30 hover:shadow-none`;
+    starClasses = `${buttonBase} bg-chart-4/20 text-chart-4 border-chart-4/50 shadow-[0_0_12px_rgba(240,192,0,0.4)] hover:bg-chart-4/15 hover:border-chart-4/30 hover:shadow-none`;
   } else {
-    starClasses = `${buttonBase} bg-chart-4/10 text-chart-4 border-chart-4//20 hover:bg-chart-4/20 hover:border-chart-4//40 hover:shadow-[0_0_12px_rgba(240,192,0,0.3)]`;
+    starClasses = `${buttonBase} bg-chart-4/10 text-chart-4 border-chart-4/20 hover:bg-chart-4/20 hover:border-chart-4/40 hover:shadow-[0_0_12px_rgba(240,192,0,0.3)]`;
   }
 
   // Fork button classes
@@ -221,7 +221,7 @@ export function TrendingActionButtons({
         {/* Compare button */}
         <Link
           href={"/compare?add=" + encodeURIComponent(fullName)}
-          className={`${buttonBase} ml-auto bg-transparent text-muted-foreground border border-muted-foreground//30 hover:bg-muted-foreground/10 hover:text-foreground hover:border-muted-foreground//50`}
+          className={`${buttonBase} ml-auto bg-transparent text-muted-foreground border border-muted-foreground/30 hover:bg-muted-foreground/10 hover:text-foreground hover:border-muted-foreground/50`}
         >
           <Plus size={16} />
           Add to Compare

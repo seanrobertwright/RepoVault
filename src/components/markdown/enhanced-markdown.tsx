@@ -18,8 +18,10 @@ const ALERT_STYLES: Record<string, { color: string; label: string }> = {
 };
 
 // ---------------------------------------------------------------------------
-// Mermaid rendering component (dynamic import)
+// Mermaid rendering component (dynamic import, single init)
 // ---------------------------------------------------------------------------
+let mermaidInitialized = false;
+
 function MermaidBlock({ code }: { code: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -29,16 +31,19 @@ function MermaidBlock({ code }: { code: string }) {
     (async () => {
       try {
         const mermaid = (await import("mermaid")).default;
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: "dark",
-          themeVariables: {
-            primaryColor: "var(--card)",
-            primaryTextColor: "var(--foreground)",
-            primaryBorderColor: "var(--primary)",
-            lineColor: "var(--muted-foreground)",
-          },
-        });
+        if (!mermaidInitialized) {
+          mermaid.initialize({
+            startOnLoad: false,
+            theme: "dark",
+            themeVariables: {
+              primaryColor: "var(--card)",
+              primaryTextColor: "var(--foreground)",
+              primaryBorderColor: "var(--primary)",
+              lineColor: "var(--muted-foreground)",
+            },
+          });
+          mermaidInitialized = true;
+        }
 
         if (cancelled || !containerRef.current) return;
 

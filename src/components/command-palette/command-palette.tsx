@@ -24,7 +24,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       <VisuallyHidden><Dialog.Description>Search, navigate, or run commands</Dialog.Description></VisuallyHidden>
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
       <div className="fixed top-[15%] left-1/2 -translate-x-1/2 w-full max-w-xl z-50">
-        <div className="bg-card border border-border rounded-xl shadow-2xl shadow-primary//5 overflow-hidden">
+        <div className="bg-card border border-border rounded-xl shadow-2xl shadow-primary/5 overflow-hidden">
           <div className="flex items-center gap-3 px-4 border-b border-border">
             <Search size={18} className="text-muted-foreground" />
             <Command.Input value={query} onValueChange={setQuery}

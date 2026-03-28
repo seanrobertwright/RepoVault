@@ -15,6 +15,7 @@ import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { timeAgo } from "@/lib/format";
 
 interface ForYouRepo {
   githubId: number;
@@ -84,16 +85,6 @@ function recommendationToRepoCardData(repo: ForYouRepo | ExploreRepo): RepoCardD
     url: repo.url,
     tags: [],
   };
-}
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
 }
 
 export function TrendingClient() {
@@ -387,11 +378,11 @@ function TrendingClientInner() {
             <div className="grid grid-cols-1 gap-5">
               {sortedForYou.map(({ repo, card: cardData }) => {
                 return (
-                  <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
+                  <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 overflow-hidden hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
                     {/* AI Explanation Header */}
-                    <div className="bg-chart-1/5 px-5 py-4 rounded-t-xl flex gap-4">
+                    <div className="bg-chart-1/5 px-5 py-4 flex gap-4">
                       <Sparkles className="w-6 h-6 text-chart-1 shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -469,13 +460,15 @@ function TrendingClientInner() {
             <div className="grid grid-cols-1 gap-5">
               {sortedExplore.map(({ repo, card: cardData }) => {
                 return (
-                  <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
+                  <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 overflow-hidden hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
                     <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
                     {/* Why Trending Tag */}
-                    <div className="px-5 py-2.5 border-b border-primary/10 bg-primary/[3%] rounded-t-xl flex items-center gap-2">
-                      <Zap className="w-3 h-3 text-primary" />
-                      <span className="text-[10px] font-medium text-primary">{repo.whyTrending}</span>
+                    <div className="px-5 py-2.5 border-b border-primary/10 bg-primary/[3%] flex items-center gap-2">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium whitespace-nowrap">
+                        <Zap className="w-2.5 h-2.5 inline mr-0.5" />
+                        {repo.whyTrending}
+                      </span>
                     </div>
 
                     <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden h-full cursor-pointer" />

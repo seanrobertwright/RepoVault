@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { AlertCircle } from "lucide-react";
 import { IssueDetail } from "@/components/issues/issue-detail";
+import { timeAgo } from "@/lib/format";
 
 interface GitHubIssue {
   number: number;
@@ -18,22 +19,6 @@ interface IssuesTabProps {
   owner: string;
   name: string;
   onRateLimitUpdate?: (remaining: number, reset: number) => void;
-}
-
-function timeAgo(date: string): string {
-  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-  const intervals = [
-    { label: "y", seconds: 31536000 },
-    { label: "mo", seconds: 2592000 },
-    { label: "d", seconds: 86400 },
-    { label: "h", seconds: 3600 },
-    { label: "m", seconds: 60 },
-  ];
-  for (const { label, seconds: s } of intervals) {
-    const count = Math.floor(seconds / s);
-    if (count >= 1) return `${count}${label} ago`;
-  }
-  return "just now";
 }
 
 export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {

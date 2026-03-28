@@ -1,6 +1,7 @@
 {
   "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "HOOKMASTER_DEBUG": "1"
   },
   "hooks": {
     "SessionEnd": [
@@ -9,6 +10,30 @@
           {
             "type": "command",
             "command": "node \"C:/Projects/tp1/.rlm/hooks/rlm-session-end.js\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"E:\\Projects\\tp1\\.claude\\hooks\\hookmaster\\_runner\\hook-runner.sh\" \"block-destructive-cmds\" bash \"E:\\Projects\\tp1\\.claude\\hooks\\hookmaster\\block-destructive-cmds\\script.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"E:\\Projects\\tp1\\.claude\\hooks\\hookmaster\\_runner\\hook-runner.sh\" \"secret-scanner\" bash \"E:\\Projects\\tp1\\.claude\\hooks\\hookmaster\\secret-scanner\\script.sh\"",
+            "timeout": 30
           }
         ]
       }

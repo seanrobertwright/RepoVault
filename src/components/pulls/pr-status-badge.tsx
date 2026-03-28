@@ -34,7 +34,7 @@ export function PRStatusBadge({ state, merged, draft }: PRStatusBadgeProps) {
 
   if (draft) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted-foreground/15 border border-muted-foreground//30 text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted-foreground/15 border border-muted-foreground/30 text-muted-foreground">
         <GitPullRequestDraft className="w-3.5 h-3.5" />
         Draft
       </span>

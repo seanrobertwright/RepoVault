@@ -176,7 +176,7 @@ export function Sidebar() {
     if (session?.user) {
       fetchProjects();
     }
-  }, [session, fetchProjects, pathname]);
+  }, [session, fetchProjects]);
 
   // Refresh on window focus or when projects change via custom event
   useEffect(() => {
