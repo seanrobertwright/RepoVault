@@ -1,14 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-import { SessionWithToken } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
 
 // GET /api/collections — list all collections for the user
 export async function GET(_request: NextRequest) {
-  const session = (await auth()) as SessionWithToken;
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requireAuth();
 
   try {
     const collections = await prisma.collection.findMany({
@@ -39,10 +35,7 @@ export async function GET(_request: NextRequest) {
 
 // POST /api/collections — create a new collection
 export async function POST(request: NextRequest) {
-  const session = (await auth()) as SessionWithToken;
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requireAuth();
 
   try {
     const body = await request.json();
@@ -88,10 +81,7 @@ export async function POST(request: NextRequest) {
 
 // DELETE /api/collections — delete a collection by id
 export async function DELETE(request: NextRequest) {
-  const session = (await auth()) as SessionWithToken;
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requireAuth();
 
   try {
     const { searchParams } = new URL(request.url);
