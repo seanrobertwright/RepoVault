@@ -16,6 +16,7 @@ export async function GET() {
     syncInterval: settings?.syncInterval ?? 86400000,
     glowLevel: settings?.glowLevel ?? "medium",
     trendingRepoCount: settings?.trendingRepoCount ?? 10,
+    recommendedRepoCount: settings?.recommendedRepoCount ?? 10,
     scoutMinRepos: settings?.scoutMinRepos ?? 5,
     lastSyncedAt: settings?.lastSyncedAt?.toISOString() ?? null,
   });
@@ -29,7 +30,7 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; scoutMinRepos?: number } = {};
+    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number } = {};
 
     if (typeof body.syncInterval === "number") {
       update.syncInterval = body.syncInterval;
@@ -42,6 +43,9 @@ export async function PUT(request: NextRequest) {
     }
     if (typeof body.trendingRepoCount === "number" && [5, 10, 15, 20, 100].includes(body.trendingRepoCount)) {
       update.trendingRepoCount = body.trendingRepoCount;
+    }
+    if (typeof body.recommendedRepoCount === "number" && [5, 10, 15, 20, 30].includes(body.recommendedRepoCount)) {
+      update.recommendedRepoCount = body.recommendedRepoCount;
     }
     if (typeof body.scoutMinRepos === "number" && [3, 5, 10, 15, 20].includes(body.scoutMinRepos)) {
       update.scoutMinRepos = body.scoutMinRepos;
@@ -60,6 +64,7 @@ export async function PUT(request: NextRequest) {
       syncInterval: settings.syncInterval,
       glowLevel: settings.glowLevel,
       trendingRepoCount: settings.trendingRepoCount,
+      recommendedRepoCount: settings.recommendedRepoCount,
       scoutMinRepos: settings.scoutMinRepos,
       lastSyncedAt: settings.lastSyncedAt?.toISOString() ?? null,
     });
