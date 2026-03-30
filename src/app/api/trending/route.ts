@@ -77,6 +77,8 @@ export async function GET(request: NextRequest) {
     const refresh = url.searchParams.get("refresh") === "true";
     const limitParam = url.searchParams.get("limit");
     const limit = limitParam ? Math.min(Math.max(parseInt(limitParam, 10) || 50, 5), 100) : 50;
+    const recommendedLimitParam = url.searchParams.get("recommendedLimit");
+    const recommendedLimit = recommendedLimitParam ? Math.min(Math.max(parseInt(recommendedLimitParam, 10) || 10, 5), 30) : 10;
     const recentlyViewedParam = url.searchParams.get("recentlyViewed");
     const recentlyViewed = recentlyViewedParam
       ? recentlyViewedParam.split(",").filter(Boolean)
@@ -284,7 +286,7 @@ export async function GET(request: NextRequest) {
     const now = new Date().toISOString();
 
     const response: TrendingResponse = {
-      forYou: forYouFinal.map((r) => ({
+      forYou: forYouFinal.slice(0, recommendedLimit).map((r) => ({
         githubId: r.githubId,
         fullName: r.fullName,
         name: r.name,

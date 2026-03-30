@@ -341,11 +341,22 @@ const TRENDING_COUNT_OPTIONS = [
   { label: "30+", value: 100 },
 ];
 
+const RECOMMENDED_COUNT_OPTIONS = [
+  { label: "5", value: 5 },
+  { label: "10", value: 10 },
+  { label: "15", value: 15 },
+  { label: "20", value: 20 },
+  { label: "30", value: 30 },
+];
+
 function TrendingRepoCountCard() {
   const [trendingRepoCount, setTrendingRepoCount] = useState<number>(10);
+  const [recommendedRepoCount, setRecommendedRepoCount] = useState<number>(10);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savingTrending, setSavingTrending] = useState(false);
+  const [savingRecommended, setSavingRecommended] = useState(false);
+  const [savedTrending, setSavedTrending] = useState(false);
+  const [savedRecommended, setSavedRecommended] = useState(false);
 
   useEffect(() => {
     async function loadSettings() {
@@ -354,6 +365,7 @@ function TrendingRepoCountCard() {
         if (res.ok) {
           const data = await res.json();
           setTrendingRepoCount(data.trendingRepoCount ?? 10);
+          setRecommendedRepoCount(data.recommendedRepoCount ?? 10);
         }
       } catch {
         // Defaults are fine
@@ -364,10 +376,10 @@ function TrendingRepoCountCard() {
     loadSettings();
   }, []);
 
-  const handleChange = async (newValue: number) => {
+  const handleTrendingChange = async (newValue: number) => {
     setTrendingRepoCount(newValue);
-    setSaving(true);
-    setSaved(false);
+    setSavingTrending(true);
+    setSavedTrending(false);
     try {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
@@ -375,13 +387,34 @@ function TrendingRepoCountCard() {
         body: JSON.stringify({ trendingRepoCount: newValue }),
       });
       if (res.ok) {
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
+        setSavedTrending(true);
+        setTimeout(() => setSavedTrending(false), 2000);
       }
     } catch {
       setTrendingRepoCount(trendingRepoCount);
     } finally {
-      setSaving(false);
+      setSavingTrending(false);
+    }
+  };
+
+  const handleRecommendedChange = async (newValue: number) => {
+    setRecommendedRepoCount(newValue);
+    setSavingRecommended(true);
+    setSavedRecommended(false);
+    try {
+      const res = await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recommendedRepoCount: newValue }),
+      });
+      if (res.ok) {
+        setSavedRecommended(true);
+        setTimeout(() => setSavedRecommended(false), 2000);
+      }
+    } catch {
+      setRecommendedRepoCount(recommendedRepoCount);
+    } finally {
+      setSavingRecommended(false);
     }
   };
 
@@ -394,7 +427,7 @@ function TrendingRepoCountCard() {
           </div>
           <div>
             <CardTitle>Trending Repos</CardTitle>
-            <CardDescription>Configure how many trending repos to display</CardDescription>
+            <CardDescription>Configure how many trending and recommended repos to display</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -405,37 +438,74 @@ function TrendingRepoCountCard() {
             Loading settings...
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-4">
-              <label htmlFor="trending-count" className="text-sm font-medium text-foreground whitespace-nowrap">
-                Trending Repos to Display
-              </label>
-              <select
-                id="trending-count"
-                value={trendingRepoCount}
-                onChange={(e) => handleChange(Number(e.target.value))}
-                disabled={saving}
-                className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
-              >
-                {TRENDING_COUNT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              {saved && (
-                <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
-                  <Check className="w-4 h-4" />
-                  Saved
-                </span>
-              )}
-              {saving && (
-                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-              )}
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-4">
+                <label htmlFor="trending-count" className="text-sm font-medium text-foreground whitespace-nowrap">
+                  Trending Repos to Display
+                </label>
+                <select
+                  id="trending-count"
+                  value={trendingRepoCount}
+                  onChange={(e) => handleTrendingChange(Number(e.target.value))}
+                  disabled={savingTrending}
+                  className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+                >
+                  {TRENDING_COUNT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {savedTrending && (
+                  <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                    <Check className="w-4 h-4" />
+                    Saved
+                  </span>
+                )}
+                {savingTrending && (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Controls how many repos appear in the Explore section of the Trending page.
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Controls how many repos appear in the Explore section of the Trending page.
-            </p>
+
+            <div className="border-t border-border" />
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-4">
+                <label htmlFor="recommended-count" className="text-sm font-medium text-foreground whitespace-nowrap">
+                  Recommended Repos to Display
+                </label>
+                <select
+                  id="recommended-count"
+                  value={recommendedRepoCount}
+                  onChange={(e) => handleRecommendedChange(Number(e.target.value))}
+                  disabled={savingRecommended}
+                  className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+                >
+                  {RECOMMENDED_COUNT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {savedRecommended && (
+                  <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                    <Check className="w-4 h-4" />
+                    Saved
+                  </span>
+                )}
+                {savingRecommended && (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Controls how many repos appear in the Recommended for You section of the Trending page.
+              </p>
+            </div>
           </div>
         )}
       </CardContent>

@@ -11,7 +11,11 @@ import {
   Package,
   Bug,
   Search,
+  Info,
+  ShieldOff,
 } from "lucide-react";
+
+type FeatureStatus = "ok" | "not_enabled" | "no_access" | "error";
 
 interface DependabotAlert {
   number: number;
@@ -39,15 +43,21 @@ interface SbomPackage {
 
 interface SecurityResponse {
   dependabot: {
+    status: FeatureStatus;
+    message?: string;
     total: number;
     bySeverity: Record<string, number>;
     alerts: DependabotAlert[];
   };
   codeScanning: {
+    status: FeatureStatus;
+    message?: string;
     total: number;
     alerts: CodeScanningAlert[];
   };
   sbom: {
+    status: FeatureStatus;
+    message?: string;
     packages: SbomPackage[];
   } | null;
 }
@@ -58,23 +68,79 @@ interface SecurityTabProps {
   onRateLimitUpdate?: (remaining: number, reset: number) => void;
 }
 
-const SEVERITY_STYLES: Record<string, { bg: string; border: string; text: string }> = {
-  critical: { bg: "bg-destructive/15", border: "border-destructive/40", text: "text-destructive" },
-  high: { bg: "bg-chart-3/15", border: "border-chart-3/40", text: "text-chart-3" },
-  medium: { bg: "bg-chart-1/15", border: "border-chart-1/40", text: "text-chart-1" },
-  low: { bg: "bg-chart-2/15", border: "border-chart-2/40", text: "text-chart-2" },
+const SEVERITY_STYLES: Record<
+  string,
+  { bg: string; border: string; text: string }
+> = {
+  critical: {
+    bg: "bg-destructive/15",
+    border: "border-destructive/40",
+    text: "text-destructive",
+  },
+  high: {
+    bg: "bg-chart-3/15",
+    border: "border-chart-3/40",
+    text: "text-chart-3",
+  },
+  medium: {
+    bg: "bg-chart-1/15",
+    border: "border-chart-1/40",
+    text: "text-chart-1",
+  },
+  low: {
+    bg: "bg-chart-2/15",
+    border: "border-chart-2/40",
+    text: "text-chart-2",
+  },
 };
 
 function SeverityBadge({ severity }: { severity: string }) {
   const s = SEVERITY_STYLES[severity] || SEVERITY_STYLES.low;
   return (
-    <span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-medium ${s.bg} ${s.border} ${s.text}`}>
+    <span
+      className={`text-[10px] px-1.5 py-0.5 rounded-full border font-medium ${s.bg} ${s.border} ${s.text}`}
+    >
       {severity.charAt(0).toUpperCase() + severity.slice(1)}
     </span>
   );
 }
 
-export function SecurityTab({ owner, name, onRateLimitUpdate }: SecurityTabProps) {
+function FeatureNotEnabled({
+  feature,
+  message,
+  owner,
+  name,
+}: {
+  feature: string;
+  message?: string;
+  owner: string;
+  name: string;
+}) {
+  const settingsUrl = `https://github.com/${owner}/${name}/settings/security_analysis`;
+  return (
+    <div className="flex flex-col items-center gap-2 py-4 text-center">
+      <ShieldOff className="w-5 h-5 text-muted-foreground/50" />
+      <p className="text-xs text-muted-foreground">
+        {message || `${feature} is not enabled for this repository.`}
+      </p>
+      <a
+        href={settingsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+      >
+        Enable in GitHub Settings
+        <ExternalLink className="w-3 h-3" />
+      </a>
+    </div>
+  );
+}
+
+export function SecurityTab({
+  owner,
+  name,
+  onRateLimitUpdate,
+}: SecurityTabProps) {
   const [data, setData] = useState<SecurityResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,8 +159,12 @@ export function SecurityTab({ owner, name, onRateLimitUpdate }: SecurityTabProps
         );
 
         if (onRateLimitUpdate) {
-          const remaining = parseInt(res.headers.get("x-ratelimit-remaining") || "5000");
-          const reset = parseInt(res.headers.get("x-ratelimit-reset") || "0");
+          const remaining = parseInt(
+            res.headers.get("x-ratelimit-remaining") || "5000"
+          );
+          const reset = parseInt(
+            res.headers.get("x-ratelimit-reset") || "0"
+          );
           onRateLimitUpdate(remaining, reset);
         }
 
@@ -108,7 +178,9 @@ export function SecurityTab({ owner, name, onRateLimitUpdate }: SecurityTabProps
         }
       } catch (err: unknown) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load security data");
+          setError(
+            err instanceof Error ? err.message : "Failed to load security data"
+          );
         }
       } finally {
         if (!cancelled) {
@@ -118,14 +190,19 @@ export function SecurityTab({ owner, name, onRateLimitUpdate }: SecurityTabProps
     }
 
     fetchSecurity();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [owner, name, onRateLimitUpdate]);
 
   if (loading) {
     return (
       <div className="p-6 flex flex-col gap-4">
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="bg-card border border-border rounded-xl p-4 animate-pulse">
+          <div
+            key={i}
+            className="bg-card border border-border rounded-xl p-4 animate-pulse"
+          >
             <div className="h-5 bg-muted rounded w-1/4 mb-3" />
             <div className="flex flex-col gap-2">
               {[...Array(3)].map((_, j) => (
@@ -148,56 +225,120 @@ export function SecurityTab({ owner, name, onRateLimitUpdate }: SecurityTabProps
     );
   }
 
-  const isEmpty =
-    !data ||
-    (data.dependabot.total === 0 && data.codeScanning.total === 0 && !data.sbom?.packages.length);
-
-  if (isEmpty) {
+  if (!data) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
         <Shield className="w-10 h-10 mb-3 opacity-30" />
         <p className="text-sm font-medium">No security data available</p>
-        <p className="text-xs mt-1">This repository has no alerts or dependency data.</p>
       </div>
     );
   }
 
+  // Check if ALL features are unavailable (not just empty)
+  const allUnavailable =
+    data.dependabot.status !== "ok" &&
+    data.codeScanning.status !== "ok" &&
+    (!data.sbom || data.sbom.status !== "ok");
+
+  const allEmptyButOk =
+    data.dependabot.status === "ok" &&
+    data.dependabot.total === 0 &&
+    data.codeScanning.status === "ok" &&
+    data.codeScanning.total === 0 &&
+    (!data.sbom?.packages.length || data.sbom.status !== "ok");
+
   return (
     <div className="p-4 flex flex-col gap-4">
+      {/* Status banner when features aren't enabled */}
+      {allUnavailable && (
+        <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-chart-1/10 border border-chart-1/20">
+          <Info className="w-4 h-4 text-chart-1 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              Security features not configured
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Enable Dependabot alerts, code scanning, or the dependency graph
+              in your repository&apos;s{" "}
+              <a
+                href={`https://github.com/${owner}/${name}/settings/security_analysis`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                security settings
+              </a>{" "}
+              to see data here.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* All clean banner */}
+      {allEmptyButOk && (
+        <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-green-500/10 border border-green-500/20">
+          <Shield className="w-4 h-4 text-green-500 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              No security issues found
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Dependabot and code scanning are enabled with no open alerts.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Dependabot Alerts */}
       <CollapsibleSection
         title="Dependabot Alerts"
         icon={<AlertTriangle className="w-4 h-4" />}
-        count={data!.dependabot.total}
-        defaultExpanded={data!.dependabot.total > 0}
+        count={data.dependabot.total}
+        status={data.dependabot.status}
+        defaultExpanded={
+          data.dependabot.status !== "ok" || data.dependabot.total > 0
+        }
       >
-        {data!.dependabot.total === 0 ? (
-          <EmptySection message="No Dependabot alerts" />
+        {data.dependabot.status !== "ok" ? (
+          <FeatureNotEnabled
+            feature="Dependabot alerts"
+            message={data.dependabot.message}
+            owner={owner}
+            name={name}
+          />
+        ) : data.dependabot.total === 0 ? (
+          <EmptySection message="No open Dependabot alerts" />
         ) : (
           <>
             {/* Severity summary */}
             <div className="flex gap-2 mb-3 px-1">
-              {Object.entries(data!.dependabot.bySeverity)
+              {Object.entries(data.dependabot.bySeverity)
                 .filter(([, count]) => count > 0)
                 .map(([sev, count]) => (
                   <div key={sev} className="flex items-center gap-1">
                     <SeverityBadge severity={sev} />
-                    <span className="text-xs text-muted-foreground">{count}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {count}
+                    </span>
                   </div>
                 ))}
             </div>
             <div className="border border-border rounded-lg overflow-hidden">
-              {data!.dependabot.alerts.map((alert) => (
+              {data.dependabot.alerts.map((alert) => (
                 <div
                   key={alert.number}
                   className="flex items-start gap-3 px-3 py-2.5 border-b border-border/50 last:border-b-0 hover:bg-muted/10 transition-colors"
                 >
                   <SeverityBadge severity={alert.severity || "low"} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground leading-snug">{alert.summary}</p>
+                    <p className="text-sm text-foreground leading-snug">
+                      {alert.summary}
+                    </p>
                     <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                       {alert.package && (
-                        <span className="font-mono">{alert.package.name}</span>
+                        <span className="font-mono">
+                          {alert.package.name}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -222,21 +363,33 @@ export function SecurityTab({ owner, name, onRateLimitUpdate }: SecurityTabProps
       <CollapsibleSection
         title="Code Scanning"
         icon={<Bug className="w-4 h-4" />}
-        count={data!.codeScanning.total}
-        defaultExpanded={data!.codeScanning.total > 0}
+        count={data.codeScanning.total}
+        status={data.codeScanning.status}
+        defaultExpanded={
+          data.codeScanning.status !== "ok" || data.codeScanning.total > 0
+        }
       >
-        {data!.codeScanning.total === 0 ? (
-          <EmptySection message="Code scanning not enabled" />
+        {data.codeScanning.status !== "ok" ? (
+          <FeatureNotEnabled
+            feature="Code scanning"
+            message={data.codeScanning.message}
+            owner={owner}
+            name={name}
+          />
+        ) : data.codeScanning.total === 0 ? (
+          <EmptySection message="No open code scanning alerts" />
         ) : (
           <div className="border border-border rounded-lg overflow-hidden">
-            {data!.codeScanning.alerts.map((alert) => (
+            {data.codeScanning.alerts.map((alert) => (
               <div
                 key={alert.number}
                 className="flex items-start gap-3 px-3 py-2.5 border-b border-border/50 last:border-b-0 hover:bg-muted/10 transition-colors"
               >
                 <SeverityBadge severity={alert.severity || "low"} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-foreground leading-snug">{alert.rule}</p>
+                  <p className="text-sm text-foreground leading-snug">
+                    {alert.rule}
+                  </p>
                   <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                     {alert.tool && <span>{alert.tool}</span>}
                     <span
@@ -272,19 +425,29 @@ export function SecurityTab({ owner, name, onRateLimitUpdate }: SecurityTabProps
       <CollapsibleSection
         title="Dependency Analysis"
         icon={<Package className="w-4 h-4" />}
-        count={data!.sbom?.packages.length || 0}
+        count={data.sbom?.packages.length || 0}
+        status={data.sbom?.status || "not_enabled"}
         defaultExpanded={false}
       >
-        {!data!.sbom?.packages.length ? (
-          <EmptySection message="Dependency data unavailable" />
+        {data.sbom?.status !== "ok" ? (
+          <FeatureNotEnabled
+            feature="Dependency graph"
+            message={data.sbom?.message}
+            owner={owner}
+            name={name}
+          />
+        ) : !data.sbom?.packages.length ? (
+          <EmptySection message="No dependencies found" />
         ) : (
           <DependencyAnalysis
-            packages={data!.sbom.packages}
-            vulnerablePackages={new Set(
-              data!.dependabot.alerts
-                .map((a) => a.package?.name)
-                .filter(Boolean) as string[]
-            )}
+            packages={data.sbom.packages}
+            vulnerablePackages={
+              new Set(
+                data.dependabot.alerts
+                  .map((a) => a.package?.name)
+                  .filter(Boolean) as string[]
+              )
+            }
           />
         )}
       </CollapsibleSection>
@@ -296,12 +459,14 @@ function CollapsibleSection({
   title,
   icon,
   count,
+  status,
   defaultExpanded,
   children,
 }: {
   title: string;
   icon: React.ReactNode;
   count: number;
+  status: FeatureStatus;
   defaultExpanded: boolean;
   children: React.ReactNode;
 }) {
@@ -320,9 +485,15 @@ function CollapsibleSection({
         )}
         <span className="text-muted-foreground">{icon}</span>
         <span className="text-sm font-semibold text-foreground">{title}</span>
-        <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">
-          {count}
-        </span>
+        {status === "ok" ? (
+          <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">
+            {count}
+          </span>
+        ) : (
+          <span className="text-xs px-1.5 py-0.5 rounded-full bg-chart-1/10 border border-chart-1/20 text-chart-1">
+            not enabled
+          </span>
+        )}
       </button>
       {expanded && <div className="px-4 pb-4">{children}</div>}
     </div>
@@ -331,7 +502,9 @@ function CollapsibleSection({
 
 function EmptySection({ message }: { message: string }) {
   return (
-    <div className="text-center py-4 text-xs text-muted-foreground">{message}</div>
+    <div className="text-center py-4 text-xs text-muted-foreground">
+      {message}
+    </div>
   );
 }
 
@@ -396,9 +569,15 @@ function DependencyAnalysis({
         <table className="w-full text-xs">
           <thead>
             <tr className="bg-muted/30 border-b border-border">
-              <th className="text-left px-3 py-2 font-medium text-muted-foreground">Package</th>
-              <th className="text-left px-3 py-2 font-medium text-muted-foreground">Version</th>
-              <th className="text-left px-3 py-2 font-medium text-muted-foreground">Ecosystem</th>
+              <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                Package
+              </th>
+              <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                Version
+              </th>
+              <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                Ecosystem
+              </th>
               <th className="text-center px-3 py-2 font-medium text-muted-foreground w-8"></th>
             </tr>
           </thead>
@@ -415,8 +594,12 @@ function DependencyAnalysis({
                   <td className="px-3 py-1.5 font-mono text-foreground">
                     {pkg.name}
                   </td>
-                  <td className="px-3 py-1.5 text-muted-foreground">{pkg.version}</td>
-                  <td className="px-3 py-1.5 text-muted-foreground">{pkg.ecosystem}</td>
+                  <td className="px-3 py-1.5 text-muted-foreground">
+                    {pkg.version}
+                  </td>
+                  <td className="px-3 py-1.5 text-muted-foreground">
+                    {pkg.ecosystem}
+                  </td>
                   <td className="px-3 py-1.5 text-center">
                     {isVulnerable && (
                       <span title="Has known vulnerability">

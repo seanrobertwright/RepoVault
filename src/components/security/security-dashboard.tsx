@@ -5,6 +5,7 @@ import {
   Shield,
   ShieldCheck,
   ShieldAlert,
+  ShieldOff,
   AlertTriangle,
   RefreshCw,
   ArrowUpDown,
@@ -13,10 +14,13 @@ import {
   ExternalLink,
   Bug,
   Package,
+  Info,
 } from "lucide-react";
 import type { RepoSecurityData } from "@/app/(dashboard)/security/security-dashboard-client";
 
 // ---------- Types ----------
+
+type FeatureStatus = "ok" | "not_enabled" | "no_access" | "error";
 
 interface SecurityDashboardProps {
   repos: RepoSecurityData[];
@@ -36,6 +40,9 @@ interface AggregatedRepo {
   low: number;
   codeScanning: number;
   total: number;
+  dependabotStatus: FeatureStatus;
+  codeScanStatus: FeatureStatus;
+  scannable: boolean;
   error: string | null;
   loading: boolean;
 }
@@ -48,7 +55,14 @@ interface CriticalAlert {
   url: string;
 }
 
-type SortKey = "total" | "critical" | "high" | "medium" | "low" | "codeScanning" | "name";
+type SortKey =
+  | "total"
+  | "critical"
+  | "high"
+  | "medium"
+  | "low"
+  | "codeScanning"
+  | "name";
 type SortDir = "asc" | "desc";
 
 // ---------- Constants ----------
@@ -77,6 +91,16 @@ function aggregateRepos(repos: RepoSecurityData[]): AggregatedRepo[] {
     const medium = sev.medium ?? 0;
     const low = sev.low ?? 0;
     const cs = r.data?.codeScanning?.total ?? 0;
+
+    const dependabotStatus: FeatureStatus =
+      r.data?.dependabot?.status ?? "error";
+    const codeScanStatus: FeatureStatus =
+      r.data?.codeScanning?.status ?? "error";
+
+    // A repo is "scannable" if at least one security feature returned ok
+    const scannable =
+      dependabotStatus === "ok" || codeScanStatus === "ok";
+
     return {
       fullName: r.fullName,
       owner: r.owner,
@@ -87,6 +111,9 @@ function aggregateRepos(repos: RepoSecurityData[]): AggregatedRepo[] {
       low,
       codeScanning: cs,
       total: critical + high + medium + low + cs,
+      dependabotStatus,
+      codeScanStatus,
+      scannable,
       error: r.error,
       loading: r.loading,
     };
@@ -107,8 +134,16 @@ function collectCriticalAlerts(repos: RepoSecurityData[]): CriticalAlert[] {
       });
     }
   }
-  const severityOrder: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
-  alerts.sort((a, b) => (severityOrder[a.severity] ?? 4) - (severityOrder[b.severity] ?? 4));
+  const severityOrder: Record<string, number> = {
+    critical: 0,
+    high: 1,
+    medium: 2,
+    low: 3,
+  };
+  alerts.sort(
+    (a, b) =>
+      (severityOrder[a.severity] ?? 4) - (severityOrder[b.severity] ?? 4)
+  );
   return alerts.slice(0, 10);
 }
 
@@ -133,7 +168,10 @@ function SummaryCard({
         <Icon className="size-4" style={color ? { color } : undefined} />
         {label}
       </div>
-      <div className="text-2xl font-bold text-foreground" style={color ? { color } : undefined}>
+      <div
+        className="text-2xl font-bold text-foreground"
+        style={color ? { color } : undefined}
+      >
         {value}
       </div>
       {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
@@ -141,12 +179,18 @@ function SummaryCard({
   );
 }
 
-function SeverityBar({ counts }: { counts: { critical: number; high: number; medium: number; low: number } }) {
+function SeverityBar({
+  counts,
+}: {
+  counts: { critical: number; high: number; medium: number; low: number };
+}) {
   const total = counts.critical + counts.high + counts.medium + counts.low;
   if (total === 0) {
     return (
       <div className="bg-card border border-border rounded-xl p-4">
-        <h3 className="text-sm font-medium text-muted-foreground mb-3">Severity Distribution</h3>
+        <h3 className="text-sm font-medium text-muted-foreground mb-3">
+          Severity Distribution
+        </h3>
         <div className="flex items-center justify-center py-4 text-muted-foreground text-sm">
           <ShieldCheck className="size-5 mr-2 text-green-500" />
           No Dependabot alerts
@@ -168,12 +212,28 @@ function SeverityBar({ counts }: { counts: { critical: number; high: number; med
 
   return (
     <div className="bg-card border border-border rounded-xl p-4">
-      <h3 className="text-sm font-medium text-muted-foreground mb-3">Severity Distribution</h3>
-      <svg width="100%" height={barHeight} viewBox={`0 0 ${barWidth} ${barHeight}`} preserveAspectRatio="none" className="rounded-md overflow-hidden">
+      <h3 className="text-sm font-medium text-muted-foreground mb-3">
+        Severity Distribution
+      </h3>
+      <svg
+        width="100%"
+        height={barHeight}
+        viewBox={`0 0 ${barWidth} ${barHeight}`}
+        preserveAspectRatio="none"
+        className="rounded-md overflow-hidden"
+      >
         {segments.map((seg) => {
           const w = (seg.count / total) * barWidth;
           const rect = (
-            <rect key={seg.key} x={x} y={0} width={w} height={barHeight} fill={seg.color} rx={0} />
+            <rect
+              key={seg.key}
+              x={x}
+              y={0}
+              width={w}
+              height={barHeight}
+              fill={seg.color}
+              rx={0}
+            />
           );
           x += w;
           return rect;
@@ -182,7 +242,10 @@ function SeverityBar({ counts }: { counts: { critical: number; high: number; med
       <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
         {segments.map((seg) => (
           <div key={seg.key} className="flex items-center gap-1">
-            <div className="size-2.5 rounded-sm" style={{ backgroundColor: seg.color }} />
+            <div
+              className="size-2.5 rounded-sm"
+              style={{ backgroundColor: seg.color }}
+            />
             <span className="capitalize">{seg.key}</span>
             <span className="font-medium text-foreground">{seg.count}</span>
           </div>
@@ -213,11 +276,28 @@ function SortHeader({
     >
       {label}
       {isActive ? (
-        currentDir === "desc" ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />
+        currentDir === "desc" ? (
+          <ArrowDown className="size-3" />
+        ) : (
+          <ArrowUp className="size-3" />
+        )
       ) : (
         <ArrowUpDown className="size-3 opacity-40" />
       )}
     </button>
+  );
+}
+
+function StatusBadge({ status }: { status: FeatureStatus }) {
+  if (status === "ok") return null;
+  return (
+    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-chart-1/10 border border-chart-1/20 text-chart-1">
+      {status === "not_enabled"
+        ? "not enabled"
+        : status === "no_access"
+          ? "no access"
+          : "error"}
+    </span>
   );
 }
 
@@ -255,38 +335,90 @@ function RepoTable({
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <div className="p-4 border-b border-border">
-        <h3 className="text-sm font-medium text-muted-foreground">Per-Repo Breakdown</h3>
+        <h3 className="text-sm font-medium text-muted-foreground">
+          Per-Repo Breakdown
+        </h3>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border">
               <th className="text-left p-3 pl-4">
-                <SortHeader label="Repository" sortKey="name" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                <SortHeader
+                  label="Repository"
+                  sortKey="name"
+                  currentSort={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="text-center p-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Status
+                </span>
               </th>
               <th className="text-right p-3">
-                <SortHeader label="Critical" sortKey="critical" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                <SortHeader
+                  label="Critical"
+                  sortKey="critical"
+                  currentSort={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
               </th>
               <th className="text-right p-3">
-                <SortHeader label="High" sortKey="high" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                <SortHeader
+                  label="High"
+                  sortKey="high"
+                  currentSort={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
               </th>
               <th className="text-right p-3">
-                <SortHeader label="Medium" sortKey="medium" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                <SortHeader
+                  label="Medium"
+                  sortKey="medium"
+                  currentSort={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
               </th>
               <th className="text-right p-3">
-                <SortHeader label="Low" sortKey="low" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                <SortHeader
+                  label="Low"
+                  sortKey="low"
+                  currentSort={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
               </th>
               <th className="text-right p-3">
-                <SortHeader label="Code Scan" sortKey="codeScanning" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                <SortHeader
+                  label="Code Scan"
+                  sortKey="codeScanning"
+                  currentSort={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
               </th>
               <th className="text-right p-3 pr-4">
-                <SortHeader label="Total" sortKey="total" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                <SortHeader
+                  label="Total"
+                  sortKey="total"
+                  currentSort={sortKey}
+                  currentDir={sortDir}
+                  onSort={handleSort}
+                />
               </th>
             </tr>
           </thead>
           <tbody>
             {sorted.map((repo) => (
-              <tr key={repo.fullName} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+              <tr
+                key={repo.fullName}
+                className="border-b border-border/50 hover:bg-muted/30 transition-colors"
+              >
                 <td className="p-3 pl-4 font-medium text-foreground">
                   <div className="flex items-center gap-2">
                     {repo.error ? (
@@ -297,41 +429,98 @@ function RepoTable({
                       >
                         <RefreshCw className="size-3" />
                       </button>
-                    ) : repo.total === 0 && !repo.loading ? (
+                    ) : !repo.scannable && !repo.loading ? (
+                      <ShieldOff className="size-4 text-muted-foreground/40 shrink-0" />
+                    ) : repo.total === 0 && !repo.loading && repo.scannable ? (
                       <ShieldCheck className="size-4 text-green-500 shrink-0" />
+                    ) : repo.total > 0 ? (
+                      <ShieldAlert className="size-4 text-red-400 shrink-0" />
                     ) : null}
-                    <span className="truncate max-w-[200px]">{repo.fullName}</span>
+                    <span className="truncate max-w-[200px]">
+                      {repo.fullName}
+                    </span>
                     {repo.loading && (
-                      <span className="text-xs text-muted-foreground animate-pulse">scanning...</span>
+                      <span className="text-xs text-muted-foreground animate-pulse">
+                        scanning...
+                      </span>
                     )}
                     {repo.error && (
-                      <span className="text-xs text-destructive">Unable to scan</span>
+                      <span className="text-xs text-destructive">
+                        Unable to scan
+                      </span>
                     )}
                   </div>
                 </td>
-                <td className="text-right p-3">
-                  <SeverityCell count={repo.critical} severity="critical" />
-                </td>
-                <td className="text-right p-3">
-                  <SeverityCell count={repo.high} severity="high" />
-                </td>
-                <td className="text-right p-3">
-                  <SeverityCell count={repo.medium} severity="medium" />
-                </td>
-                <td className="text-right p-3">
-                  <SeverityCell count={repo.low} severity="low" />
-                </td>
-                <td className="text-right p-3">
-                  {repo.codeScanning > 0 ? (
-                    <span className="bg-purple-500/15 text-purple-400 px-2 py-0.5 rounded text-xs font-medium">
-                      {repo.codeScanning}
+                <td className="text-center p-3">
+                  {repo.loading ? (
+                    <span className="text-xs text-muted-foreground">...</span>
+                  ) : repo.error ? (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-destructive/10 border border-destructive/20 text-destructive">
+                      error
                     </span>
+                  ) : !repo.scannable ? (
+                    <div className="flex items-center justify-center gap-1">
+                      <StatusBadge status={repo.dependabotStatus} />
+                    </div>
                   ) : (
-                    <span className="text-muted-foreground/40">0</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-green-500/10 border border-green-500/20 text-green-500">
+                      scanned
+                    </span>
+                  )}
+                </td>
+                <td className="text-right p-3">
+                  {repo.scannable ? (
+                    <SeverityCell count={repo.critical} severity="critical" />
+                  ) : (
+                    <span className="text-muted-foreground/30">-</span>
+                  )}
+                </td>
+                <td className="text-right p-3">
+                  {repo.scannable ? (
+                    <SeverityCell count={repo.high} severity="high" />
+                  ) : (
+                    <span className="text-muted-foreground/30">-</span>
+                  )}
+                </td>
+                <td className="text-right p-3">
+                  {repo.scannable ? (
+                    <SeverityCell count={repo.medium} severity="medium" />
+                  ) : (
+                    <span className="text-muted-foreground/30">-</span>
+                  )}
+                </td>
+                <td className="text-right p-3">
+                  {repo.scannable ? (
+                    <SeverityCell count={repo.low} severity="low" />
+                  ) : (
+                    <span className="text-muted-foreground/30">-</span>
+                  )}
+                </td>
+                <td className="text-right p-3">
+                  {repo.scannable ? (
+                    repo.codeScanning > 0 ? (
+                      <span className="bg-purple-500/15 text-purple-400 px-2 py-0.5 rounded text-xs font-medium">
+                        {repo.codeScanning}
+                      </span>
+                    ) : repo.codeScanStatus === "ok" ? (
+                      <span className="text-muted-foreground/40">0</span>
+                    ) : (
+                      <span className="text-muted-foreground/30">-</span>
+                    )
+                  ) : (
+                    <span className="text-muted-foreground/30">-</span>
                   )}
                 </td>
                 <td className="text-right p-3 pr-4 font-bold text-foreground">
-                  {repo.total > 0 ? repo.total : <span className="text-muted-foreground/40">0</span>}
+                  {repo.scannable ? (
+                    repo.total > 0 ? (
+                      repo.total
+                    ) : (
+                      <span className="text-muted-foreground/40">0</span>
+                    )
+                  ) : (
+                    <span className="text-muted-foreground/30">-</span>
+                  )}
                 </td>
               </tr>
             ))}
@@ -342,7 +531,13 @@ function RepoTable({
   );
 }
 
-function SeverityCell({ count, severity }: { count: number; severity: string }) {
+function SeverityCell({
+  count,
+  severity,
+}: {
+  count: number;
+  severity: string;
+}) {
   if (count === 0) {
     return <span className="text-muted-foreground/40">0</span>;
   }
@@ -367,7 +562,10 @@ function CriticalAlertsList({ alerts }: { alerts: CriticalAlert[] }) {
       </div>
       <div className="divide-y divide-border/50">
         {alerts.map((alert, i) => (
-          <div key={`${alert.repo}-${i}`} className="p-3 px-4 flex items-start gap-3 hover:bg-muted/30 transition-colors">
+          <div
+            key={`${alert.repo}-${i}`}
+            className="p-3 px-4 flex items-start gap-3 hover:bg-muted/30 transition-colors"
+          >
             <div className="shrink-0 mt-0.5">
               {alert.severity === "critical" ? (
                 <ShieldAlert className="size-4 text-red-400" />
@@ -379,17 +577,25 @@ function CriticalAlertsList({ alerts }: { alerts: CriticalAlert[] }) {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
-                <span className={`text-xs px-1.5 py-0.5 rounded font-medium capitalize ${SEVERITY_BG[alert.severity] ?? "bg-muted text-foreground"}`}>
+                <span
+                  className={`text-xs px-1.5 py-0.5 rounded font-medium capitalize ${SEVERITY_BG[alert.severity] ?? "bg-muted text-foreground"}`}
+                >
                   {alert.severity}
                 </span>
-                <span className="text-xs text-muted-foreground truncate">{alert.repo}</span>
+                <span className="text-xs text-muted-foreground truncate">
+                  {alert.repo}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <Package className="size-3 text-muted-foreground shrink-0" />
-                <span className="text-sm font-medium text-foreground">{alert.packageName}</span>
+                <span className="text-sm font-medium text-foreground">
+                  {alert.packageName}
+                </span>
               </div>
               {alert.summary && (
-                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{alert.summary}</p>
+                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                  {alert.summary}
+                </p>
               )}
             </div>
             {alert.url && (
@@ -435,7 +641,6 @@ function ProgressRing({
           viewBox={`0 0 ${size} ${size}`}
           className="transform -rotate-90"
         >
-          {/* Background track */}
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -444,7 +649,6 @@ function ProgressRing({
             stroke="var(--muted)"
             strokeWidth={strokeWidth}
           />
-          {/* Active progress arc */}
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -461,7 +665,6 @@ function ProgressRing({
             }}
           />
         </svg>
-        {/* Center text */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-2xl font-bold text-foreground">{pct}%</span>
         </div>
@@ -491,7 +694,10 @@ function SkeletonTable() {
         <div className="h-4 w-32 bg-muted rounded" />
       </div>
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="p-3 px-4 border-b border-border/50 flex gap-4">
+        <div
+          key={i}
+          className="p-3 px-4 border-b border-border/50 flex gap-4"
+        >
           <div className="h-4 w-40 bg-muted rounded" />
           <div className="h-4 w-8 bg-muted rounded ml-auto" />
           <div className="h-4 w-8 bg-muted rounded" />
@@ -515,16 +721,28 @@ export function SecurityDashboard({
   const criticalAlerts = useMemo(() => collectCriticalAlerts(repos), [repos]);
 
   const totals = useMemo(() => {
-    let critical = 0, high = 0, medium = 0, low = 0, codeScanning = 0, clean = 0;
+    let critical = 0,
+      high = 0,
+      medium = 0,
+      low = 0,
+      codeScanning = 0,
+      clean = 0,
+      scannable = 0,
+      notScannable = 0;
     for (const r of aggregated) {
       critical += r.critical;
       high += r.high;
       medium += r.medium;
       low += r.low;
       codeScanning += r.codeScanning;
-      if (r.total === 0 && !r.error && !r.loading) clean++;
+      if (r.scannable) {
+        scannable++;
+        if (r.total === 0 && !r.error && !r.loading) clean++;
+      } else if (!r.loading && !r.error) {
+        notScannable++;
+      }
     }
-    return { critical, high, medium, low, codeScanning, clean };
+    return { critical, high, medium, low, codeScanning, clean, scannable, notScannable };
   }, [aggregated]);
 
   // Empty state (no repos at all)
@@ -532,8 +750,12 @@ export function SecurityDashboard({
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <ShieldCheck className="size-16 text-green-500/40 mb-4" />
-        <h2 className="text-lg font-medium text-foreground mb-1">No repos in your vault</h2>
-        <p className="text-sm text-muted-foreground">Add repos to your vault to see their security posture.</p>
+        <h2 className="text-lg font-medium text-foreground mb-1">
+          No repos in your vault
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Add repos to your vault to see their security posture.
+        </p>
       </div>
     );
   }
@@ -544,14 +766,22 @@ export function SecurityDashboard({
       <div className="flex flex-col gap-6">
         <ProgressRing scanned={0} total={totalRepos} />
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+          {Array.from({ length: 6 }).map((_, i) => (
+            <SkeletonCard key={i} />
+          ))}
         </div>
         <SkeletonTable />
       </div>
     );
   }
 
-  const allClean = totals.critical === 0 && totals.high === 0 && totals.medium === 0 && totals.low === 0 && totals.codeScanning === 0 && !isLoading;
+  const hasAlerts =
+    totals.critical > 0 ||
+    totals.high > 0 ||
+    totals.medium > 0 ||
+    totals.low > 0 ||
+    totals.codeScanning > 0;
+  const allClean = !hasAlerts && !isLoading;
 
   return (
     <div className="flex flex-col gap-6">
@@ -560,33 +790,117 @@ export function SecurityDashboard({
         <ProgressRing scanned={scannedCount} total={totalRepos} />
       )}
 
+      {/* Info banner about unscannable repos */}
+      {!isLoading && totals.notScannable > 0 && (
+        <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-chart-1/10 border border-chart-1/20">
+          <Info className="w-4 h-4 text-chart-1 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              {totals.notScannable} of {totalRepos} repos could not be scanned
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              These repos either don&apos;t have Dependabot/code scanning
+              enabled, or you don&apos;t have security alert access. Only repos
+              you own or have admin access to can be fully scanned. The counts
+              below reflect only the {totals.scannable} scannable repos.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4">
         <SummaryCard
           label="Repos Scanned"
-          value={isLoading ? `${scannedCount}/${totalRepos}` : String(totalRepos)}
+          value={
+            isLoading
+              ? `${scannedCount}/${totalRepos}`
+              : String(totalRepos)
+          }
           icon={Shield}
           sub={isLoading ? "in progress" : undefined}
         />
-        <SummaryCard label="Critical" value={totals.critical} icon={ShieldAlert} color={totals.critical > 0 ? SEVERITY_COLORS.critical : undefined} />
-        <SummaryCard label="High" value={totals.high} icon={AlertTriangle} color={totals.high > 0 ? SEVERITY_COLORS.high : undefined} />
-        <SummaryCard label="Medium" value={totals.medium} icon={AlertTriangle} color={totals.medium > 0 ? SEVERITY_COLORS.medium : undefined} />
-        <SummaryCard label="Low" value={totals.low} icon={Bug} color={totals.low > 0 ? SEVERITY_COLORS.low : undefined} />
-        <SummaryCard label="Clean Repos" value={totals.clean} icon={ShieldCheck} color={totals.clean > 0 ? "oklch(0.7 0.2 145)" : undefined} />
+        <SummaryCard
+          label="Scannable"
+          value={totals.scannable}
+          icon={ShieldCheck}
+          sub={`of ${totalRepos} repos`}
+          color={totals.scannable > 0 ? "oklch(0.7 0.2 145)" : undefined}
+        />
+        <SummaryCard
+          label="Critical"
+          value={totals.critical}
+          icon={ShieldAlert}
+          color={
+            totals.critical > 0 ? SEVERITY_COLORS.critical : undefined
+          }
+        />
+        <SummaryCard
+          label="High"
+          value={totals.high}
+          icon={AlertTriangle}
+          color={totals.high > 0 ? SEVERITY_COLORS.high : undefined}
+        />
+        <SummaryCard
+          label="Medium"
+          value={totals.medium}
+          icon={AlertTriangle}
+          color={totals.medium > 0 ? SEVERITY_COLORS.medium : undefined}
+        />
+        <SummaryCard
+          label="Low"
+          value={totals.low}
+          icon={Bug}
+          color={totals.low > 0 ? SEVERITY_COLORS.low : undefined}
+        />
+        <SummaryCard
+          label="Clean Repos"
+          value={totals.clean}
+          icon={ShieldCheck}
+          sub={totals.scannable > 0 ? `of ${totals.scannable} scannable` : undefined}
+          color={totals.clean > 0 ? "oklch(0.7 0.2 145)" : undefined}
+        />
       </div>
 
-      {/* Empty state after scan */}
-      {allClean && !isLoading && (
+      {/* All-clean banner (only if repos were actually scannable) */}
+      {allClean && totals.scannable > 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-center bg-card border border-border rounded-xl">
           <ShieldCheck className="size-12 text-green-500 mb-3" />
-          <h2 className="text-lg font-medium text-foreground mb-1">All Clear</h2>
-          <p className="text-sm text-muted-foreground">No security alerts found across your vault repos.</p>
+          <h2 className="text-lg font-medium text-foreground mb-1">
+            All Clear
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            No security alerts found across {totals.scannable} scannable
+            repos.
+          </p>
+        </div>
+      )}
+
+      {/* No scannable repos at all */}
+      {allClean && totals.scannable === 0 && (
+        <div className="flex flex-col items-center justify-center py-12 text-center bg-card border border-border rounded-xl">
+          <ShieldOff className="size-12 text-muted-foreground/40 mb-3" />
+          <h2 className="text-lg font-medium text-foreground mb-1">
+            No Scannable Repos
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-md">
+            None of your vault repos have Dependabot or code scanning enabled,
+            or you lack the access needed to view security alerts. Enable
+            security features on repos you own to see data here.
+          </p>
         </div>
       )}
 
       {/* Severity breakdown chart */}
-      {!allClean && (
-        <SeverityBar counts={{ critical: totals.critical, high: totals.high, medium: totals.medium, low: totals.low }} />
+      {hasAlerts && (
+        <SeverityBar
+          counts={{
+            critical: totals.critical,
+            high: totals.high,
+            medium: totals.medium,
+            low: totals.low,
+          }}
+        />
       )}
 
       {/* Most critical alerts */}

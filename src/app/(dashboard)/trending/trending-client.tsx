@@ -116,6 +116,7 @@ function TrendingClientInner() {
   const [rateLimited, setRateLimited] = useState(false);
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const [trendingLimit, setTrendingLimit] = useState<number>(10);
+  const [recommendedLimit, setRecommendedLimit] = useState<number>(10);
   const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
 
   // Derive available languages from loaded repos
@@ -148,7 +149,7 @@ function TrendingClientInner() {
     if (urlLang) setLanguage(urlLang);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false, repoLimit?: number) => {
+  const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false, repoLimit?: number, recLimit?: number) => {
     setLoading(true);
     setError(null);
     const params = new URLSearchParams();
@@ -158,6 +159,8 @@ function TrendingClientInner() {
     if (refresh) params.set('refresh', 'true');
     const effectiveLimit = repoLimit ?? trendingLimit;
     params.set('limit', String(effectiveLimit));
+    const effectiveRecLimit = recLimit ?? recommendedLimit;
+    params.set('recommendedLimit', String(effectiveRecLimit));
 
     // Send recently viewed repos for activity-weighted scoring
     const recentlyViewed = getRecentlyViewed();
@@ -191,12 +194,15 @@ function TrendingClientInner() {
   useEffect(() => {
     async function init() {
       let repoLimit = 10;
+      let recLimit = 10;
       try {
         const settingsRes = await fetch("/api/settings/sync");
         if (settingsRes.ok) {
           const settingsData = await settingsRes.json();
           repoLimit = settingsData.trendingRepoCount ?? 10;
+          recLimit = settingsData.recommendedRepoCount ?? 10;
           setTrendingLimit(repoLimit);
+          setRecommendedLimit(recLimit);
         }
       } catch {
         // Use default
@@ -206,7 +212,7 @@ function TrendingClientInner() {
         ? urlWindow as 'day' | 'week' | 'month'
         : 'week';
       const lang = searchParams.get('language') || null;
-      fetchTrending(tw, lang, false, repoLimit);
+      fetchTrending(tw, lang, false, repoLimit, recLimit);
     }
     init();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
