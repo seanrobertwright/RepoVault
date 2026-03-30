@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
     const limitParam = url.searchParams.get("limit");
     const limit = limitParam ? Math.min(Math.max(parseInt(limitParam, 10) || 50, 5), 100) : 50;
     const recommendedLimitParam = url.searchParams.get("recommendedLimit");
-    const recommendedLimit = recommendedLimitParam ? Math.min(Math.max(parseInt(recommendedLimitParam, 10) || 10, 5), 30) : 10;
+    const recommendedLimit = recommendedLimitParam ? Math.max(parseInt(recommendedLimitParam, 10) || 10, 5) : 10;
     const recentlyViewedParam = url.searchParams.get("recentlyViewed");
     const recentlyViewed = recentlyViewedParam
       ? recentlyViewedParam.split(",").filter(Boolean)
@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check cache (bypass if refresh=true)
-    const cacheKey = `${session.user.id}:${timeWindow}:${language || "all"}`;
+    const cacheKey = `${session.user.id}:${timeWindow}:${language || "all"}:${limit}:${recommendedLimit}`;
     if (!refresh) {
       const cached = trendingCache.get(cacheKey);
       if (cached && cached.expiresAt > Date.now()) {
@@ -138,10 +138,12 @@ export async function GET(request: NextRequest) {
     let metaSource: "ai-agent" | "fallback" = "fallback";
 
     // Fetch explore repos (general trending)
+    // Fetch enough repos to satisfy both the explore display and recommendation pool
+    const fetchLimit = Math.max(limit, recommendedLimit, 50);
     const exploreRaw = await fetchTrendingByTimeWindow(account.access_token, {
       timeWindow,
       language: language || undefined,
-      limit,
+      limit: fetchLimit,
     });
 
     try {
@@ -168,6 +170,7 @@ export async function GET(request: NextRequest) {
               description: r.description,
               language: r.language,
             })),
+            recommendedLimit,
           }),
           signal: controller.signal,
         }
@@ -194,6 +197,21 @@ export async function GET(request: NextRequest) {
         })
         .filter(Boolean) as Array<NormalizedRepo & { reason: string }>;
 
+      // Backfill with fallback-scored repos if AI returned fewer than requested
+      if (forYouRepos.length < recommendedLimit) {
+        const aiFullNames = new Set(forYouRepos.map((r) => r.fullName));
+        const backfill = exploreRaw
+          .filter((r) => !aiFullNames.has(r.fullName))
+          .map((repo) => {
+            const { score, reason } = calculateRelevanceScore(repo, userContext);
+            return { ...repo, reason, _score: score };
+          })
+          .sort((a, b) => b._score - a._score)
+          .slice(0, recommendedLimit - forYouRepos.length)
+          .map(({ _score, ...rest }) => rest) as Array<NormalizedRepo & { reason: string }>;
+        forYouRepos = [...forYouRepos, ...backfill];
+      }
+
       metaSource = "ai-agent";
     } catch (error: unknown) {
       // Fallback: use calculateRelevanceScore
@@ -211,7 +229,7 @@ export async function GET(request: NextRequest) {
           (a, b) =>
             (b as { _score: number })._score - (a as { _score: number })._score
         )
-        .slice(0, 15)
+        .slice(0, recommendedLimit)
         .map(({ _score, ...rest }) => rest) as Array<
         NormalizedRepo & { reason: string }
       >;
