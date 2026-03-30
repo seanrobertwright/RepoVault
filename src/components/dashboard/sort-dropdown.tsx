@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
@@ -20,6 +21,18 @@ interface SortDropdownProps {
 }
 
 export function SortDropdown({ value, onChange }: SortDropdownProps) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  if (!mounted) {
+    return (
+      <button className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border border-border bg-card text-foreground hover:bg-accent transition-colors">
+        Sort: {SORT_LABELS[value]}
+        <ChevronDown className="w-3.5 h-3.5 opacity-50" />
+      </button>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
