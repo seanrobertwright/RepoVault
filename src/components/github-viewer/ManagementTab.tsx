@@ -7,15 +7,22 @@ import {
   Users,
   Shield,
   AlertTriangle,
-  ExternalLink,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
+import { GeneralSettings } from "./settings/GeneralSettings";
+import { CollaboratorsSettings } from "./settings/CollaboratorsSettings";
+import { BranchRulesSettings } from "./settings/BranchRulesSettings";
+import { DangerZoneSettings } from "./settings/DangerZoneSettings";
 
 interface ManagementTabProps {
   owner: string;
   name: string;
   defaultBranch?: string;
   isOwner?: boolean;
+  isArchived?: boolean;
   onRateLimitUpdate?: (remaining: number, reset: number) => void;
+  onRepoDeleted?: () => void;
 }
 
 interface BranchItem {
@@ -23,16 +30,22 @@ interface BranchItem {
   protected: boolean;
 }
 
+type SettingsSection = "general" | "collaborators" | "branches" | "danger";
+
 export function ManagementTab({
   owner,
   name,
   defaultBranch,
   isOwner,
+  isArchived,
   onRateLimitUpdate,
+  onRepoDeleted,
 }: ManagementTabProps) {
   const [branches, setBranches] = useState<BranchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expandedSection, setExpandedSection] =
+    useState<SettingsSection | null>(null);
 
   const fetchBranches = useCallback(async () => {
     setLoading(true);
@@ -64,6 +77,10 @@ export function ManagementTab({
   useEffect(() => {
     fetchBranches();
   }, [owner, name]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleSection = (section: SettingsSection) => {
+    setExpandedSection((prev) => (prev === section ? null : section));
+  };
 
   // Loading skeleton
   if (loading) {
@@ -105,27 +122,22 @@ export function ManagementTab({
     );
   }
 
-  const settingsLinks = [
+  const settingsSections: {
+    id: SettingsSection;
+    icon: typeof Settings;
+    label: string;
+    danger: boolean;
+  }[] = [
+    { id: "general", icon: Settings, label: "General", danger: false },
     {
-      href: `https://github.com/${owner}/${name}/settings`,
-      icon: Settings,
-      label: "General",
-      danger: false,
-    },
-    {
-      href: `https://github.com/${owner}/${name}/settings/access`,
+      id: "collaborators",
       icon: Users,
       label: "Collaborators",
       danger: false,
     },
+    { id: "branches", icon: Shield, label: "Branch Rules", danger: false },
     {
-      href: `https://github.com/${owner}/${name}/settings/branches`,
-      icon: Shield,
-      label: "Branch Rules",
-      danger: false,
-    },
-    {
-      href: `https://github.com/${owner}/${name}/settings#danger-zone`,
+      id: "danger",
       icon: AlertTriangle,
       label: "Danger Zone",
       danger: true,
@@ -160,32 +172,64 @@ export function ManagementTab({
         ))}
       </div>
 
-      {/* Settings deep-links (only for repo owners) */}
+      {/* Settings sections (only for repo owners) */}
       {isOwner && (
         <>
           <h3 className="text-sm font-bold text-foreground mt-6 mb-3">
             Repository Settings
           </h3>
-          <div className="grid grid-cols-2 gap-2">
-            {settingsLinks.map((link) => {
-              const Icon = link.icon;
+          <div className="flex flex-col gap-2">
+            {settingsSections.map((section) => {
+              const Icon = section.icon;
+              const isExpanded = expandedSection === section.id;
               return (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center gap-2 px-4 py-3 rounded-lg bg-card/30 border border-destructive/10 hover:bg-card/60 hover:border-primary/30 transition-all"
-                >
-                  <Icon
-                    className={`w-4 h-4 ${
-                      link.danger
-                        ? "text-destructive"
-                        : "text-muted-foreground group-hover:text-primary transition-colors"
-                    }`}
-                  />
-                  <span className="text-sm text-foreground">{link.label}</span>
-                </a>
+                <div key={section.id}>
+                  <button
+                    onClick={() => toggleSection(section.id)}
+                    className="w-full group flex items-center gap-2 px-4 py-3 rounded-lg bg-card/30 border border-destructive/10 hover:bg-card/60 hover:border-primary/30 transition-all text-left"
+                  >
+                    <Icon
+                      className={`w-4 h-4 ${
+                        section.danger
+                          ? "text-destructive"
+                          : "text-muted-foreground group-hover:text-primary transition-colors"
+                      }`}
+                    />
+                    <span className="text-sm text-foreground flex-1">
+                      {section.label}
+                    </span>
+                    {isExpanded ? (
+                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    )}
+                  </button>
+                  {isExpanded && (
+                    <div className="mt-2 ml-2 mr-2 mb-2 p-4 rounded-lg bg-card/20 border border-destructive/10">
+                      {section.id === "general" && (
+                        <GeneralSettings owner={owner} name={name} />
+                      )}
+                      {section.id === "collaborators" && (
+                        <CollaboratorsSettings owner={owner} name={name} />
+                      )}
+                      {section.id === "branches" && (
+                        <BranchRulesSettings
+                          owner={owner}
+                          name={name}
+                          branches={branches}
+                        />
+                      )}
+                      {section.id === "danger" && (
+                        <DangerZoneSettings
+                          owner={owner}
+                          name={name}
+                          isArchived={isArchived}
+                          onRepoDeleted={onRepoDeleted}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>

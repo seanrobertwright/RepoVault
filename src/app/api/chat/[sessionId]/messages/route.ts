@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { searchGitHubRepos } from "@/lib/github";
 import {
   buildSearchQueries,
+  buildUserContext,
   generateScoutResponse,
   type RepoSuggestion,
   type UserContext,
@@ -67,40 +68,8 @@ export async function POST(
     });
     const scoutMinRepos = userSettings?.scoutMinRepos ?? 5;
 
-    // Fetch all user repos for context (no limit — scout needs full picture)
-    const userRepos = await prisma.repo.findMany({
-      where: { userId: session.user.id },
-      select: {
-        fullName: true,
-        language: true,
-        description: true,
-        source: true,
-        repoTags: {
-          include: { tag: { select: { name: true } } },
-        },
-      },
-    });
-
-    // Fetch user's feedback history
-    const feedbackRecords = await prisma.recommendationFeedback.findMany({
-      where: { userId: session.user.id },
-      select: { repoFullName: true, feedback: true },
-    });
-
-    // Build UserContext for AI
-    const userContext: UserContext = {
-      repos: userRepos.map((r) => ({
-        fullName: r.fullName,
-        language: r.language,
-        tags: r.repoTags.map((rt) => rt.tag.name),
-        source: r.source,
-      })),
-      feedback: feedbackRecords.map((f) => ({
-        repoFullName: f.repoFullName,
-        feedback: f.feedback as "up" | "down",
-      })),
-    };
-
+    // Fetch user repos + feedback and build UserContext
+    const { userContext, userRepos } = await buildUserContext(session.user.id);
     const userRepoFullNames = new Set(userRepos.map((r) => r.fullName));
 
     // Save user message

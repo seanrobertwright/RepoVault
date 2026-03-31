@@ -1,5 +1,6 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiFetch } from "./use-api";
 
 function actionsUrl(path: string, params: Record<string, string>) {
   const qs = new URLSearchParams(params).toString();
@@ -11,11 +12,7 @@ function actionsUrl(path: string, params: Record<string, string>) {
 export function useWorkflows(owner: string, repo: string) {
   return useQuery({
     queryKey: ["workflows", owner, repo],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl("workflows", { owner, repo }));
-      if (!res.ok) throw new Error("Failed to fetch workflows");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl("workflows", { owner, repo })),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -34,11 +31,7 @@ export function useWorkflowRuns(
 
   return useQuery({
     queryKey: ["workflow-runs", owner, repo, opts],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl("runs", params));
-      if (!res.ok) throw new Error("Failed to fetch runs");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl("runs", params)),
     staleTime: 30 * 1000,
   });
 }
@@ -46,15 +39,11 @@ export function useWorkflowRuns(
 export function useRun(owner: string, repo: string, runId: string) {
   return useQuery({
     queryKey: ["run", owner, repo, runId],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl(`runs/${runId}`, { owner, repo }));
-      if (!res.ok) throw new Error("Failed to fetch run");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl(`runs/${runId}`, { owner, repo })),
     refetchInterval: (query) => {
       const data = query.state.data;
       if (!data) return false;
-      if (data.status === "in_progress" || data.status === "queued") {
+      if ((data as { status: string }).status === "in_progress" || (data as { status: string }).status === "queued") {
         return document.visibilityState === "hidden" ? 30000 : 5000;
       }
       return false;
@@ -66,15 +55,11 @@ export function useRun(owner: string, repo: string, runId: string) {
 export function useRunJobs(owner: string, repo: string, runId: string) {
   return useQuery({
     queryKey: ["run-jobs", owner, repo, runId],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl(`runs/${runId}/jobs`, { owner, repo }));
-      if (!res.ok) throw new Error("Failed to fetch jobs");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl(`runs/${runId}/jobs`, { owner, repo })),
     refetchInterval: (query) => {
-      const jobs = query.state.data?.jobs;
+      const jobs = (query.state.data as { jobs?: Array<{ status: string }> })?.jobs;
       if (!jobs) return false;
-      const hasRunning = jobs.some((j: { status: string }) => j.status === "in_progress" || j.status === "queued");
+      const hasRunning = jobs.some((j) => j.status === "in_progress" || j.status === "queued");
       if (hasRunning) return document.visibilityState === "hidden" ? 30000 : 5000;
       return false;
     },
@@ -88,11 +73,7 @@ export function useJobLogs(owner: string, repo: string, jobId: string, tail?: nu
 
   return useQuery({
     queryKey: ["job-logs", owner, repo, jobId, tail],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl(`jobs/${jobId}/logs`, params));
-      if (!res.ok) throw new Error("Failed to fetch logs");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl(`jobs/${jobId}/logs`, params)),
     staleTime: 10 * 1000,
   });
 }
@@ -100,11 +81,7 @@ export function useJobLogs(owner: string, repo: string, jobId: string, tail?: nu
 export function useArtifacts(owner: string, repo: string, runId: string) {
   return useQuery({
     queryKey: ["artifacts", owner, repo, runId],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl(`runs/${runId}/artifacts`, { owner, repo }));
-      if (!res.ok) throw new Error("Failed to fetch artifacts");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl(`runs/${runId}/artifacts`, { owner, repo })),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -112,44 +89,28 @@ export function useArtifacts(owner: string, repo: string, runId: string) {
 export function useSecrets(owner: string, repo: string) {
   return useQuery({
     queryKey: ["secrets", owner, repo],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl("secrets", { owner, repo }));
-      if (!res.ok) throw new Error("Failed to fetch secrets");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl("secrets", { owner, repo })),
   });
 }
 
 export function useVariables(owner: string, repo: string) {
   return useQuery({
     queryKey: ["variables", owner, repo],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl("variables", { owner, repo }));
-      if (!res.ok) throw new Error("Failed to fetch variables");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl("variables", { owner, repo })),
   });
 }
 
 export function useEnvironments(owner: string, repo: string) {
   return useQuery({
     queryKey: ["environments", owner, repo],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl("environments", { owner, repo }));
-      if (!res.ok) throw new Error("Failed to fetch environments");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl("environments", { owner, repo })),
   });
 }
 
 export function useRunners(owner: string, repo: string) {
   return useQuery({
     queryKey: ["runners", owner, repo],
-    queryFn: async () => {
-      const res = await fetch(actionsUrl("runners", { owner, repo }));
-      if (!res.ok) throw new Error("Failed to fetch runners");
-      return res.json();
-    },
+    queryFn: () => apiFetch(actionsUrl("runners", { owner, repo })),
   });
 }
 
@@ -158,15 +119,11 @@ export function useRunners(owner: string, repo: string) {
 export function useDispatchWorkflow(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { workflow_id: string; ref: string; inputs?: Record<string, string> }) => {
-      const res = await fetch(actionsUrl("dispatch", {}), {
+    mutationFn: (data: { workflow_id: string; ref: string; inputs?: Record<string, string> }) =>
+      apiFetch(actionsUrl("dispatch", {}), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ owner, repo, ...data }),
-      });
-      if (!res.ok) throw new Error("Failed to dispatch workflow");
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workflow-runs", owner, repo] });
     },
@@ -176,15 +133,11 @@ export function useDispatchWorkflow(owner: string, repo: string) {
 export function useRerunWorkflow(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { runId: string; action?: "rerun" | "rerun-failed" }) => {
-      const res = await fetch(actionsUrl(`runs/${data.runId}`, { owner, repo }), {
+    mutationFn: (data: { runId: string; action?: "rerun" | "rerun-failed" }) =>
+      apiFetch(actionsUrl(`runs/${data.runId}`, { owner, repo }), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: data.action || "rerun" }),
-      });
-      if (!res.ok) throw new Error("Failed to re-run workflow");
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workflow-runs", owner, repo] });
     },
@@ -194,15 +147,11 @@ export function useRerunWorkflow(owner: string, repo: string) {
 export function useCancelWorkflowRun(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (runId: string) => {
-      const res = await fetch(actionsUrl(`runs/${runId}`, { owner, repo }), {
+    mutationFn: (runId: string) =>
+      apiFetch(actionsUrl(`runs/${runId}`, { owner, repo }), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "cancel" }),
-      });
-      if (!res.ok) throw new Error("Failed to cancel workflow run");
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workflow-runs", owner, repo] });
     },
@@ -212,15 +161,11 @@ export function useCancelWorkflowRun(owner: string, repo: string) {
 export function useCreateSecret(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string; value: string }) => {
-      const res = await fetch(actionsUrl("secrets", {}), {
+    mutationFn: (data: { name: string; value: string }) =>
+      apiFetch(actionsUrl("secrets", {}), {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ owner, repo, ...data }),
-      });
-      if (!res.ok) throw new Error("Failed to create secret");
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["secrets", owner, repo] });
     },
@@ -230,11 +175,8 @@ export function useCreateSecret(owner: string, repo: string) {
 export function useDeleteSecret(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (name: string) => {
-      const res = await fetch(actionsUrl("secrets", { owner, repo, name }), { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete secret");
-      return res.json();
-    },
+    mutationFn: (name: string) =>
+      apiFetch(actionsUrl("secrets", { owner, repo, name }), { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["secrets", owner, repo] });
     },
@@ -244,15 +186,11 @@ export function useDeleteSecret(owner: string, repo: string) {
 export function useCreateVariable(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string; value: string }) => {
-      const res = await fetch(actionsUrl("variables", {}), {
+    mutationFn: (data: { name: string; value: string }) =>
+      apiFetch(actionsUrl("variables", {}), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ owner, repo, ...data }),
-      });
-      if (!res.ok) throw new Error("Failed to create variable");
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["variables", owner, repo] });
     },
@@ -262,15 +200,11 @@ export function useCreateVariable(owner: string, repo: string) {
 export function useUpdateVariable(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string; value: string }) => {
-      const res = await fetch(actionsUrl("variables", {}), {
+    mutationFn: (data: { name: string; value: string }) =>
+      apiFetch(actionsUrl("variables", {}), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ owner, repo, ...data }),
-      });
-      if (!res.ok) throw new Error("Failed to update variable");
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["variables", owner, repo] });
     },
@@ -280,11 +214,8 @@ export function useUpdateVariable(owner: string, repo: string) {
 export function useDeleteVariable(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (name: string) => {
-      const res = await fetch(actionsUrl("variables", { owner, repo, name }), { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete variable");
-      return res.json();
-    },
+    mutationFn: (name: string) =>
+      apiFetch(actionsUrl("variables", { owner, repo, name }), { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["variables", owner, repo] });
     },

@@ -1,17 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test.describe("AI Settings Page", () => {
   test("loads settings page and shows provider dropdown", async ({ page }) => {
     await page.goto("/settings/ai");
-
+    await expect(page).not.toHaveURL(/login/);
     const heading = page.locator("h2", { hasText: "AI Settings" });
-    const loginRedirect = page.url().includes("login");
-
-    if (loginRedirect) {
-      test.skip(true, "Requires authenticated session");
-      return;
-    }
-
     await expect(heading).toBeVisible();
   });
 

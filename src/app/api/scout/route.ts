@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { searchGitHubRepos } from "@/lib/github";
 import {
   buildSearchQueries,
+  buildUserContext,
   generateScoutResponse,
   type UserContext,
 } from "@/lib/scout-ai";
@@ -54,37 +55,8 @@ export async function POST(request: NextRequest) {
     });
     const scoutMinRepos = userSettings?.scoutMinRepos ?? 5;
 
-    // Fetch user repos for context
-    const userRepos = await prisma.repo.findMany({
-      where: { userId: session.user.id },
-      select: {
-        fullName: true,
-        language: true,
-        description: true,
-        source: true,
-        repoTags: {
-          include: { tag: { select: { name: true } } },
-        },
-      },
-    });
-
-    const feedbackRecords = await prisma.recommendationFeedback.findMany({
-      where: { userId: session.user.id },
-      select: { repoFullName: true, feedback: true },
-    });
-
-    const userContext: UserContext = {
-      repos: userRepos.map((r) => ({
-        fullName: r.fullName,
-        language: r.language,
-        tags: r.repoTags.map((rt) => rt.tag.name),
-        source: r.source,
-      })),
-      feedback: feedbackRecords.map((f) => ({
-        repoFullName: f.repoFullName,
-        feedback: f.feedback as "up" | "down",
-      })),
-    };
+    // Fetch user repos + feedback and build UserContext
+    const { userContext, userRepos } = await buildUserContext(session.user.id);
 
     // Build enhanced message with refinements injected
     let enhancedMessage = message.trim();
