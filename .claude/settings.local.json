@@ -46,7 +46,10 @@
       "Bash(cargo metadata:*)",
       "Bash(python3 -c \"import json,sys; meta=json.load\\(sys.stdin\\); [print\\(p[''''name''''], p[''''version'''']\\) for p in meta[''''packages''''] if p[''''name'''']==''''sysinfo'''']\")",
       "Bash(find ~/.cargo/registry/src -name *.rs -path */sysinfo-0.32* -name system.rs)",
-      "Bash(cargo build:*)"
+      "Bash(cargo build:*)",
+      "mcp__plugin_claude-mem_mcp-search__search",
+      "mcp__plugin_claude-mem_mcp-search__timeline",
+      "mcp__plugin_claude-mem_mcp-search__get_observations"
     ]
   }
 }
