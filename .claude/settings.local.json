@@ -8,8 +8,7 @@
       "mcp__rlm-navigator__rlm_map",
       "mcp__rlm-navigator__rlm_repl_init",
       "mcp__rlm-navigator__rlm_repl_exec",
-      "mcp__rlm-navigator__rlm_repl_export",
-      "Bash(npx tsc:*)"
+      "mcp__rlm-navigator__rlm_repl_export"
     ]
   }
 }
