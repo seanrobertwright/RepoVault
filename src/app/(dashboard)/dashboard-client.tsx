@@ -97,6 +97,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   const { showToast } = useToast();
 
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
+  const [trendingRepoCount, setTrendingRepoCount] = useState(10);
   const [filters, setFilters] = useState<FilterChip[]>(() => parseFiltersFromURL(searchParams));
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const [checkedRepoIds, setCheckedRepoIds] = useState<Set<string>>(new Set());
@@ -132,6 +133,11 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         const res = await fetch("/api/settings/sync");
         if (!res.ok) return;
         const settings = await res.json();
+
+        // Update trendingRepoCount from settings
+        if (typeof settings.trendingRepoCount === "number") {
+          setTrendingRepoCount(settings.trendingRepoCount);
+        }
 
         // Skip if interval is "Never" (value 0 or negative)
         if (settings.syncInterval <= 0) return;
@@ -445,6 +451,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       {/* Stats */}
       <StatsBar
         {...stats}
+        trendingRepoCount={trendingRepoCount}
         activeFilters={activeFilters}
         onToggleOwned={handleToggleOwned}
         onToggleStarred={handleToggleStarred}

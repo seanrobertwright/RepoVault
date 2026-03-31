@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-# Install dependencies for ttyd and Node.js
+# Install dependencies for ttyd, Node.js, and GitHub CLI
 RUN apt-get update && apt-get install -y \
     curl \
     cmake \
@@ -8,6 +8,7 @@ RUN apt-get update && apt-get install -y \
     libjson-c-dev \
     libwebsockets-dev \
     build-essential \
+    gpg \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y nodejs \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
@@ -18,8 +19,17 @@ RUN git clone --depth=1 https://github.com/tsl0922/ttyd.git /tmp/ttyd \
     && cmake .. && make && make install \
     && rm -rf /tmp/ttyd
 
-# Install Claude CLI
-RUN npm install -g @anthropic-ai/claude-code
+# Install GitHub CLI
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    | gpg --dearmor -o /usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+    | tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
+    && apt-get update && apt-get install -y gh \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Install AI CLIs: Claude Code, Gemini CLI, Codex CLI
+RUN npm install -g @anthropic-ai/claude-code @google/gemini-cli @openai/codex \
+    && mkdir -p /root/.gemini
 
 # Set working directory
 WORKDIR /app
