@@ -13,7 +13,9 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "type-check": "tsc --noEmit",
+    "validate": "bun run type-check && bun run lint && bun run test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",

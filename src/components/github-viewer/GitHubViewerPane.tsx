@@ -524,6 +524,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               name={repo.name}
               defaultBranch={githubInfo?.defaultBranch}
               isOwner={githubInfo?.permissions?.admin === true}
+              isArchived={githubInfo?.isArchived}
               onRateLimitUpdate={handleRateLimitUpdate}
             />
           ) : (
