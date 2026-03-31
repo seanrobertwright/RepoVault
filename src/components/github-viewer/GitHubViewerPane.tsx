@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   X,
   Star,
@@ -26,6 +26,15 @@ import {
   GitCommit,
   AlertTriangle,
   Settings,
+  Play,
+  LayoutGrid,
+  Shield,
+  BarChart3,
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  Monitor,
+  Download,
 } from "lucide-react";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { ReadmeViewer } from "./ReadmeViewer";
@@ -34,9 +43,25 @@ import { IssuesTab } from "./IssuesTab";
 import { PullRequestsTab } from "./PullRequestsTab";
 import { CommitsTab } from "./CommitsTab";
 import { ManagementTab } from "./ManagementTab";
+import { WikiTab } from "./WikiTab";
+import { ActionsTab } from "./ActionsTab";
+import { ProjectsTab } from "./ProjectsTab";
+import { InsightsTab } from "./InsightsTab";
+import { AgentsTab } from "./AgentsTab";
+import { SecurityTab } from "./SecurityTab";
+import { FileContentPanel } from "./FileContentPanel";
 import { AddToCollectionButton } from "./AddToCollectionButton";
+import { FollowUserButton } from "@/components/user-vault/follow-user-button";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { formatCount } from "@/lib/format";
+import { useToast } from "@/components/ui/toast";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
-type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "management" | "about";
+type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
 
 interface GitHubInfo {
   fullName: string;
@@ -85,7 +110,9 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   const [githubInfo, setGithubInfo] = useState<GitHubInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [defaultBranchError, setDefaultBranchError] = useState<string | undefined>();
+  const [selectedFile, setSelectedFile] = useState<{ path: string } | null>(null);
+  const [treeInitialPath, setTreeInitialPath] = useState<string | undefined>(undefined);
   const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
   const [rateLimitReset, setRateLimitReset] = useState(0);
 
@@ -99,30 +126,8 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
     ? Math.max(1, Math.ceil((rateLimitReset * 1000 - Date.now()) / 60000))
     : 0;
 
-  // Slide-in animation + lock body scroll
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      setIsVisible(true);
-    });
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setIsVisible(false);
-    setTimeout(onClose, 300);
-  }, [onClose]);
-
-  // Close on Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleClose]);
+  // Reset file selection when repo changes
+  useEffect(() => { setSelectedFile(null); setTreeInitialPath(undefined); }, [repo.id]);
 
   // Fetch extended GitHub info
   useEffect(() => {
@@ -132,7 +137,16 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
       try {
         const res = await fetch(`/api/repos/${encodeURIComponent(repo.id)}/github-info`);
         if (!res.ok) {
+          // Classify the error for defaultBranchError
           const text = await res.text();
+          const isRateLimit = res.status === 403 || text.toLowerCase().includes("rate limit");
+          if (isRateLimit) {
+            setDefaultBranchError("Rate limit exceeded");
+          } else if (res.status === 404) {
+            setDefaultBranchError("Repository not found");
+          } else {
+            setDefaultBranchError(`Error ${res.status}`);
+          }
           try {
             const data = JSON.parse(text);
             throw new Error(data.error || `Error ${res.status}`);
@@ -143,6 +157,15 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         const data = await res.json();
         setGithubInfo(data);
       } catch (err: any) {
+        console.error("[GitHubViewerPane] Failed to fetch default branch:", err);
+        if (!defaultBranchError) {
+          // Classify network/fetch errors
+          if (err instanceof TypeError || err.message?.includes("fetch")) {
+            setDefaultBranchError("Network error");
+          } else if (!err.message?.startsWith("Error ")) {
+            setDefaultBranchError(err.message || "Unknown error");
+          }
+        }
         setError(err.message || "Failed to load repository info");
       } finally {
         setLoading(false);
@@ -154,31 +177,73 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "readme", label: "README", icon: <BookOpen className="w-4 h-4" /> },
     { id: "code", label: "Code", icon: <FolderCode className="w-4 h-4" /> },
-    { id: "issues" as Tab, label: "Issues", icon: <AlertCircle className="w-3.5 h-3.5" /> },
-    { id: "prs" as Tab, label: "Pull Requests", icon: <GitPullRequest className="w-3.5 h-3.5" /> },
-    { id: "commits" as Tab, label: "Commits", icon: <GitCommit className="w-3.5 h-3.5" /> },
-    { id: "management" as Tab, label: "Management", icon: <Settings className="w-3.5 h-3.5" /> },
+    { id: "issues", label: "Issues", icon: <AlertCircle className="w-3.5 h-3.5" /> },
+    { id: "prs", label: "Pull Requests", icon: <GitPullRequest className="w-3.5 h-3.5" /> },
+    { id: "commits", label: "Commits", icon: <GitCommit className="w-3.5 h-3.5" /> },
+    { id: "wiki", label: "Wiki", icon: <BookOpen className="w-3.5 h-3.5" /> },
+    { id: "actions", label: "Actions", icon: <Play className="w-3.5 h-3.5" /> },
+    { id: "projects", label: "Projects", icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+    { id: "security", label: "Security", icon: <Shield className="w-3.5 h-3.5" /> },
+    { id: "insights", label: "Insights", icon: <BarChart3 className="w-3.5 h-3.5" /> },
+    { id: "agents", label: "Agents", icon: <Bot className="w-3.5 h-3.5" /> },
+    { id: "management", label: "Management", icon: <Settings className="w-3.5 h-3.5" /> },
     { id: "about", label: "About", icon: <Info className="w-4 h-4" /> },
   ];
 
-  return (
-    <>
-      {/* Backdrop overlay */}
-      <div
-        className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
-          isVisible ? "opacity-100" : "opacity-0"
-        }`}
-        onClick={handleClose}
-      />
+  // Scrollable tab bar — uses CSS transform (not browser scroll) for reliability
+  const tabsTrackRef = useRef<HTMLDivElement>(null);
+  const tabsViewportRef = useRef<HTMLDivElement>(null);
+  const [tabOffset, setTabOffset] = useState(0);
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
 
-      {/* Panel */}
-      <div
-        className={`fixed top-0 right-0 z-50 h-full w-full md:w-[680px] lg:w-[780px] xl:w-[860px] bg-[#0a0a14] border-l border-[#ff2d95]/20 shadow-[−4px_0_40px_rgba(255,45,149,0.15)] flex flex-col transition-transform duration-300 ease-out ${
-          isVisible ? "translate-x-0" : "translate-x-full"
-        }`}
+  // Compute max offset directly from DOM (avoids stale closure issues)
+  const getMaxOffset = useCallback(() => {
+    const track = tabsTrackRef.current;
+    const viewport = tabsViewportRef.current;
+    if (!track || !viewport) return 0;
+    return Math.max(0, track.scrollWidth - viewport.clientWidth);
+  }, []);
+
+  // Update arrow visibility whenever layout or offset changes
+  useEffect(() => {
+    const update = () => {
+      const max = getMaxOffset();
+      setCanScroll({ left: tabOffset > 0, right: tabOffset < max });
+    };
+    update();
+    const track = tabsTrackRef.current;
+    const viewport = tabsViewportRef.current;
+    if (!track || !viewport) return;
+    const ro = new ResizeObserver(update);
+    ro.observe(track);
+    ro.observe(viewport);
+    return () => ro.disconnect();
+  }, [tabOffset, getMaxOffset]);
+
+  const scrollTabs = (direction: "left" | "right") => {
+    // Measure max directly from DOM every click — never stale
+    const max = getMaxOffset();
+    if (max <= 0) return;
+    setTabOffset((prev) => {
+      const step = 200;
+      const next = prev + (direction === "left" ? -step : step);
+      return Math.max(0, Math.min(next, max));
+    });
+  };
+
+  return (
+    <Sheet open onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+      <SheetContent
+        side="right"
+        className="sm:max-w-[75vw] w-full p-0 gap-0 flex flex-col border-l border-border"
       >
+        {/* Accessible title for screen readers */}
+        <SheetTitle className="sr-only">
+          {repo.owner}/{repo.name}
+        </SheetTitle>
+
         {/* Header */}
-        <div className="shrink-0 border-b border-[#ff2d95]/20 px-5 py-4">
+        <div className="shrink-0 border-b border-border px-5 py-4 overflow-visible">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1">
@@ -186,27 +251,28 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                   <img
                     src={githubInfo.owner.avatarUrl}
                     alt={repo.owner}
-                    className="w-6 h-6 rounded-full border border-[#ff2d95]/30"
+                    className="w-6 h-6 rounded-full border border-border"
                   />
                 )}
                 <a
                   href={`https://github.com/${repo.owner}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors"
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
                 >
                   {repo.owner}
                 </a>
-                <span className="text-[#8888aa]/50">/</span>
+                <FollowUserButton login={repo.owner} />
+                <span className="text-muted-foreground/50">/</span>
                 <h2
-                  className="text-lg font-bold text-[#e0e0ff] truncate"
-                  style={{ textShadow: "0 0 15px rgba(0, 240, 255, 0.3)" }}
+                  className="text-lg font-bold text-foreground truncate"
+                  style={{ textShadow: "var(--glow-muted)" }}
                 >
                   {repo.name}
                 </h2>
               </div>
               {repo.description && (
-                <p className="text-sm text-[#8888aa] line-clamp-2 mt-1">
+                <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                   {repo.description}
                 </p>
               )}
@@ -216,31 +282,31 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                 <StatBadge
                   icon={<Star className="w-3.5 h-3.5" />}
                   value={formatCount(githubInfo?.stargazersCount ?? repo.stargazersCount)}
-                  color="#ff2d95"
                   label="stars"
+                  className="text-primary"
                 />
                 <StatBadge
                   icon={<GitFork className="w-3.5 h-3.5" />}
                   value={formatCount(githubInfo?.forksCount ?? repo.forksCount)}
-                  color="#b44dff"
                   label="forks"
+                  className="text-chart-4"
                 />
                 {githubInfo && (
                   <StatBadge
                     icon={<Eye className="w-3.5 h-3.5" />}
                     value={formatCount(githubInfo.subscribersCount)}
-                    color="#00f0ff"
                     label="watchers"
+                    className="text-chart-5"
                   />
                 )}
                 {(githubInfo?.language || repo.language) && (
-                  <span className="inline-flex items-center gap-1.5 text-[#e0e0ff]/80">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#00f0ff]" />
+                  <span className="inline-flex items-center gap-1.5 text-foreground/80">
+                    <span className="w-2.5 h-2.5 rounded-full bg-primary" />
                     {githubInfo?.language || repo.language}
                   </span>
                 )}
                 {githubInfo?.license && (
-                  <span className="inline-flex items-center gap-1 text-[#8888aa]">
+                  <span className="inline-flex items-center gap-1 text-muted-foreground">
                     <Scale className="w-3.5 h-3.5" />
                     {githubInfo.license.spdxId || githubInfo.license.name}
                   </span>
@@ -253,7 +319,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                   {githubInfo.topics.map((topic) => (
                     <span
                       key={topic}
-                      className="text-xs px-2 py-0.5 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff]"
+                      className="text-xs px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary"
                     >
                       {topic}
                     </span>
@@ -262,24 +328,17 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               )}
             </div>
 
-            {/* Close + action buttons */}
+            {/* Action buttons (close handled by Sheet's built-in X) */}
             <div className="flex items-center gap-2 shrink-0">
               <a
                 href={`https://github.com/${repo.owner}/${repo.name}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors flex items-center gap-1.5"
+                className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open on GitHub
               </a>
-              <button
-                onClick={handleClose}
-                className="p-2 rounded-lg bg-[#16162a] border border-[#ff2d95]/20 text-[#8888aa] hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 hover:border-[#ff2d95]/40 transition-all"
-                title="Close panel"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
           </div>
 
@@ -288,35 +347,81 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <CloneOptions
               owner={repo.owner}
               name={repo.name}
+              fullName={repo.fullName}
               cloneUrl={githubInfo?.cloneUrl}
               sshUrl={githubInfo?.sshUrl}
               htmlUrl={repo.url}
+              defaultBranch={githubInfo?.defaultBranch}
             />
             <AddToCollectionButton repoId={repo.id} />
           </div>
 
-          {/* Tab navigation */}
-          <div className="flex gap-1 mt-4 -mb-4">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all ${
-                  activeTab === tab.id
-                    ? "text-[#00f0ff] border-[#00f0ff] bg-[#16162a]/50"
-                    : "text-[#8888aa] border-transparent hover:text-[#e0e0ff] hover:bg-[#16162a]/30"
-                }`}
+          {/* Tab navigation - transform-based scrolling (no browser scroll) */}
+          <div className="flex items-end mt-4 -mb-4">
+            {/* Left arrow */}
+            <button
+              onClick={() => scrollTabs("left")}
+              className={`shrink-0 flex items-center justify-center w-7 h-9 rounded-tl-lg border-b-2 border-transparent transition-colors ${
+                canScroll.left
+                  ? "text-muted-foreground hover:text-foreground hover:bg-card/30 cursor-pointer"
+                  : "text-muted-foreground/20 cursor-default"
+              }`}
+              aria-label="Scroll tabs left"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            {/* Viewport — clips the track; no overflow-x needed */}
+            <div
+              ref={tabsViewportRef}
+              style={{ flex: "1 1 0%", minWidth: 0, overflow: "hidden" }}
+            >
+              {/* Track — holds all tabs, translated by tabOffset */}
+              <div
+                ref={tabsTrackRef}
+                style={{
+                  display: "flex",
+                  gap: "0.25rem",
+                  width: "max-content",
+                  transform: `translateX(-${tabOffset}px)`,
+                  transition: "transform 0.25s ease-out",
+                }}
               >
-                {tab.icon}
-                {tab.label}
-              </button>
-            ))}
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? "text-primary border-primary bg-card/50"
+                        : "text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
+                    }`}
+                  >
+                    {tab.icon}
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Right arrow */}
+            <button
+              onClick={() => scrollTabs("right")}
+              className={`shrink-0 flex items-center justify-center w-7 h-9 rounded-tr-lg border-b-2 border-transparent transition-colors ${
+                canScroll.right
+                  ? "text-muted-foreground hover:text-foreground hover:bg-card/30 cursor-pointer"
+                  : "text-muted-foreground/20 cursor-default"
+              }`}
+              aria-label="Scroll tabs right"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
         {/* Rate limit warning banner */}
         {rateLimitLow && (
-          <div className="bg-[#ff6e27]/10 border border-[#ff6e27]/30 rounded-lg px-4 py-2 text-xs text-[#ff6e27] flex items-center gap-2 mx-4 mt-2">
+          <div className="bg-destructive/10 border border-destructive/30 rounded-lg px-4 py-2 text-xs text-destructive flex items-center gap-2 mx-4 mt-2">
             <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
             Rate limit low — data may be stale. Resets in {resetMinutes} min.
           </div>
@@ -326,14 +431,42 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         <div className="flex-1 overflow-y-auto">
           {error ? (
             <div className="p-6">
-              <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+              <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
                 {error}
               </div>
             </div>
           ) : activeTab === "readme" ? (
             <ReadmeViewer repoId={repo.id} owner={repo.owner} name={repo.name} />
           ) : activeTab === "code" ? (
-            <FileTreeBrowser repoId={repo.id} owner={repo.owner} name={repo.name} />
+            selectedFile ? (
+              <FileContentPanel
+                owner={repo.owner}
+                name={repo.name}
+                branch={githubInfo?.defaultBranch ?? "main"}
+                filePath={selectedFile.path}
+                onBack={() => {
+                  const dir = selectedFile.path.includes("/")
+                    ? selectedFile.path.substring(0, selectedFile.path.lastIndexOf("/"))
+                    : "";
+                  setTreeInitialPath(dir);
+                  setSelectedFile(null);
+                }}
+                onNavigateToDir={(dirPath) => {
+                  setTreeInitialPath(dirPath);
+                  setSelectedFile(null);
+                }}
+              />
+            ) : (
+              <FileTreeBrowser
+                repoId={repo.id}
+                owner={repo.owner}
+                name={repo.name}
+                defaultBranch={githubInfo?.defaultBranch}
+                defaultBranchError={defaultBranchError}
+                onFileSelect={(path) => setSelectedFile({ path })}
+                initialPath={treeInitialPath}
+              />
+            )
           ) : activeTab === "issues" ? (
             <IssuesTab
               owner={repo.owner}
@@ -352,20 +485,57 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               name={repo.name}
               onRateLimitUpdate={handleRateLimitUpdate}
             />
+          ) : activeTab === "projects" ? (
+            <ProjectsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "wiki" ? (
+            <WikiTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "insights" ? (
+            <InsightsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "agents" ? (
+            <AgentsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "security" ? (
+            <SecurityTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
+          ) : activeTab === "actions" ? (
+            <ActionsTab
+              owner={repo.owner}
+              name={repo.name}
+              onRateLimitUpdate={handleRateLimitUpdate}
+            />
           ) : activeTab === "management" ? (
             <ManagementTab
               owner={repo.owner}
               name={repo.name}
               defaultBranch={githubInfo?.defaultBranch}
               isOwner={githubInfo?.permissions?.admin === true}
+              isArchived={githubInfo?.isArchived}
               onRateLimitUpdate={handleRateLimitUpdate}
             />
           ) : (
             <AboutTab info={githubInfo} loading={loading} repo={repo} />
           )}
         </div>
-      </div>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -374,18 +544,26 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
 function CloneOptions({
   owner,
   name,
+  fullName,
   cloneUrl,
   sshUrl,
   htmlUrl,
+  defaultBranch,
 }: {
   owner: string;
   name: string;
+  fullName: string;
   cloneUrl?: string;
   sshUrl?: string;
   htmlUrl: string;
+  defaultBranch?: string;
 }) {
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [forked, setForked] = useState(false);
+  const [forkLoading, setForkLoading] = useState(false);
+  const [showForkConfirm, setShowForkConfirm] = useState(false);
 
   const httpsUrl = cloneUrl || `https://github.com/${owner}/${name}.git`;
   const ssh = sshUrl || `git@github.com:${owner}/${name}.git`;
@@ -397,33 +575,102 @@ function CloneOptions({
     setTimeout(() => setCopied(null), 2000);
   };
 
+  const handleForkConfirm = async () => {
+    setForkLoading(true);
+    try {
+      const res = await fetch("/api/github/fork", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName }),
+      });
+      if (res.ok) {
+        setForked(true);
+        setShowForkConfirm(false);
+        showToast({ type: "success", message: `Successfully forked ${fullName} to your account.` });
+      } else {
+        const data = await res.json();
+        if (data.reauth) {
+          showToast({
+            type: "warning",
+            message: "Additional permissions required to fork.",
+            action: { label: "Re-authorize", href: "/api/auth/signin/github" },
+          });
+        } else {
+          showToast({ type: "error", message: data.error || "Failed to fork repository." });
+        }
+        setShowForkConfirm(false);
+      }
+    } catch {
+      showToast({ type: "error", message: "Failed to fork repository." });
+      setShowForkConfirm(false);
+    } finally {
+      setForkLoading(false);
+    }
+  };
+
   return (
     <div className="relative">
       <div className="flex gap-2">
         <button
           onClick={() => setOpen(!open)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/20 transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-chart-5/10 border border-chart-5/30 text-chart-5 hover:bg-chart-5/20 transition-all"
         >
           <Terminal className="w-3.5 h-3.5" />
           Clone
           <ChevronDown className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
-        <a
-          href={`${htmlUrl}/fork`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#b44dff]/10 border border-[#b44dff]/30 text-[#b44dff] hover:bg-[#b44dff]/20 transition-all"
+        <button
+          onClick={() => !forked && setShowForkConfirm(true)}
+          disabled={forked}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+            forked
+              ? "bg-ring/20 border border-ring/50 text-ring shadow-[var(--glow-muted)] cursor-default"
+              : "bg-ring/10 border border-ring/30 text-ring hover:bg-ring/20"
+          }`}
         >
-          <GitFork className="w-3.5 h-3.5" />
-          Fork
-        </a>
+          {forked ? <Check className="w-3.5 h-3.5" /> : <GitFork className="w-3.5 h-3.5" />}
+          {forked ? "Forked" : "Fork"}
+        </button>
       </div>
 
+      <ConfirmDialog
+        open={showForkConfirm}
+        onConfirm={handleForkConfirm}
+        onCancel={() => setShowForkConfirm(false)}
+        title="Fork this repository?"
+        description={`This will create a fork of ${fullName} in your GitHub account.`}
+        confirmLabel="Fork Repository"
+        cancelLabel="Never Mind"
+        confirmLoading={forkLoading}
+        confirmLoadingLabel="Forking..."
+        variant="cyan"
+      />
+
       {open && (
-        <div className="absolute top-full left-0 mt-2 w-80 bg-[#16162a] border border-[#ff2d95]/20 rounded-xl p-3 shadow-[0_0_30px_rgba(0,0,0,0.5)] z-10">
-          <CloneRow label="HTTPS" value={httpsUrl} copied={copied} onCopy={handleCopy} />
-          <CloneRow label="SSH" value={ssh} copied={copied} onCopy={handleCopy} />
-          <CloneRow label="GitHub CLI" value={ghCli} copied={copied} onCopy={handleCopy} />
+        <div className="absolute top-full left-0 mt-2 w-96 bg-card border border-border rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] z-50 overflow-hidden">
+          <div className="p-3 space-y-2">
+            <CloneRow label="HTTPS" value={httpsUrl} copied={copied} onCopy={handleCopy} />
+            <CloneRow label="SSH" value={ssh} copied={copied} onCopy={handleCopy} />
+            <CloneRow label="GitHub CLI" value={ghCli} copied={copied} onCopy={handleCopy} />
+          </div>
+          <div className="border-t border-border px-3 py-2.5 space-y-1.5">
+            <a
+              href={`x-github-client://openRepo/${htmlUrl}`}
+              className="flex items-center gap-2 w-full px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/50 transition-colors"
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              Open with GitHub Desktop
+            </a>
+            <a
+              href={`${htmlUrl}/archive/refs/heads/${defaultBranch || "main"}.zip`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 w-full px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/50 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download ZIP
+            </a>
+          </div>
         </div>
       )}
     </div>
@@ -442,24 +689,24 @@ function CloneRow({
   onCopy: (text: string, label: string) => void;
 }) {
   return (
-    <div className="mb-2 last:mb-0">
-      <label className="text-[10px] uppercase tracking-wider text-[#8888aa] mb-1 block">
+    <div>
+      <label className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block">
         {label}
       </label>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <input
           readOnly
           value={value}
-          className="flex-1 bg-[#0a0a14] border border-[#ff2d95]/15 rounded-lg px-3 py-1.5 text-xs text-[#e0e0ff] font-mono outline-none focus:border-[#00f0ff]/40"
+          className="flex-1 min-w-0 bg-background border border-border rounded-md px-2.5 py-1.5 text-xs text-foreground font-mono outline-none focus:border-primary/40 truncate"
           onClick={(e) => (e.target as HTMLInputElement).select()}
         />
         <button
           onClick={() => onCopy(value, label)}
-          className="p-1.5 rounded-lg border border-[#ff2d95]/15 text-[#8888aa] hover:text-[#00f0ff] hover:border-[#00f0ff]/30 transition-all"
+          className="shrink-0 p-1.5 rounded-md border border-border text-muted-foreground hover:text-primary hover:border-primary/30 transition-all"
           title={`Copy ${label}`}
         >
           {copied === label ? (
-            <Check className="w-3.5 h-3.5 text-[#39ff14]" />
+            <Check className="w-3.5 h-3.5 text-chart-5" />
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )}
@@ -484,7 +731,7 @@ function AboutTab({
     return (
       <div className="p-6 flex flex-col gap-4">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="h-5 bg-[#16162a] rounded animate-pulse" style={{ width: `${60 + Math.random() * 30}%` }} />
+          <div key={i} className="h-5 bg-card rounded animate-pulse" style={{ width: `${60 + Math.random() * 30}%` }} />
         ))}
       </div>
     );
@@ -492,7 +739,7 @@ function AboutTab({
 
   if (!info) {
     return (
-      <div className="p-6 text-[#8888aa] text-sm">
+      <div className="p-6 text-muted-foreground text-sm">
         Could not load repository details.
       </div>
     );
@@ -503,8 +750,8 @@ function AboutTab({
       {/* Description */}
       {info.description && (
         <div>
-          <h3 className="text-xs uppercase tracking-wider text-[#8888aa] mb-2">About</h3>
-          <p className="text-sm text-[#e0e0ff]/90 leading-relaxed">{info.description}</p>
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-2">About</h3>
+          <p className="text-sm text-foreground/90 leading-relaxed">{info.description}</p>
         </div>
       )}
 
@@ -515,7 +762,7 @@ function AboutTab({
             href={info.homepage}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm text-[#00f0ff] hover:text-[#00f0ff]/80 transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
           >
             <Globe className="w-4 h-4" />
             {info.homepage}
@@ -525,7 +772,7 @@ function AboutTab({
           href={info.htmlUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 text-sm text-[#00f0ff] hover:text-[#00f0ff]/80 transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
         >
           <ExternalLink className="w-4 h-4" />
           View on GitHub
@@ -534,32 +781,32 @@ function AboutTab({
 
       {/* Metadata grid */}
       <div className="grid grid-cols-2 gap-3">
-        <MetaCard icon={<Star className="w-4 h-4" />} label="Stars" value={info.stargazersCount.toLocaleString()} color="#ff2d95" />
-        <MetaCard icon={<GitFork className="w-4 h-4" />} label="Forks" value={info.forksCount.toLocaleString()} color="#b44dff" />
-        <MetaCard icon={<Eye className="w-4 h-4" />} label="Watchers" value={info.subscribersCount.toLocaleString()} color="#00f0ff" />
-        <MetaCard icon={<HardDrive className="w-4 h-4" />} label="Size" value={formatSize(info.size)} color="#39ff14" />
-        <MetaCard icon={<GitBranch className="w-4 h-4" />} label="Default Branch" value={info.defaultBranch} color="#00f0ff" />
+        <MetaCard icon={<Star className="w-4 h-4" />} label="Stars" value={info.stargazersCount.toLocaleString()} className="text-primary" />
+        <MetaCard icon={<GitFork className="w-4 h-4" />} label="Forks" value={info.forksCount.toLocaleString()} className="text-chart-4" />
+        <MetaCard icon={<Eye className="w-4 h-4" />} label="Watchers" value={info.subscribersCount.toLocaleString()} className="text-chart-5" />
+        <MetaCard icon={<HardDrive className="w-4 h-4" />} label="Size" value={formatSize(info.size)} className="text-chart-2" />
+        <MetaCard icon={<GitBranch className="w-4 h-4" />} label="Default Branch" value={info.defaultBranch} className="text-chart-5" />
         {info.license && (
-          <MetaCard icon={<Scale className="w-4 h-4" />} label="License" value={info.license.name} color="#ff6e27" />
+          <MetaCard icon={<Scale className="w-4 h-4" />} label="License" value={info.license.name} className="text-chart-3" />
         )}
         <MetaCard
           icon={<Calendar className="w-4 h-4" />}
           label="Created"
           value={new Date(info.createdAt).toLocaleDateString()}
-          color="#8888aa"
+          className="text-muted-foreground"
         />
         <MetaCard
           icon={<Calendar className="w-4 h-4" />}
           label="Last Push"
           value={new Date(info.pushedAt).toLocaleDateString()}
-          color="#8888aa"
+          className="text-muted-foreground"
         />
       </div>
 
       {/* Topics */}
       {info.topics.length > 0 && (
         <div>
-          <h3 className="text-xs uppercase tracking-wider text-[#8888aa] mb-2 flex items-center gap-1.5">
+          <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
             <Tag className="w-3.5 h-3.5" />
             Topics
           </h3>
@@ -570,7 +817,7 @@ function AboutTab({
                 href={`https://github.com/topics/${topic}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs px-2.5 py-1 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-all"
+                className="text-xs px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-all"
               >
                 {topic}
               </a>
@@ -582,27 +829,27 @@ function AboutTab({
       {/* Flags */}
       <div className="flex flex-wrap gap-2">
         {info.isArchived && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#ff6e27]/10 border border-[#ff6e27]/20 text-[#ff6e27]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-destructive/10 border border-destructive/20 text-destructive">
             Archived
           </span>
         )}
         {info.isFork && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#b44dff]/10 border border-[#b44dff]/20 text-[#b44dff]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-ring/10 border border-ring/20 text-ring">
             Fork
           </span>
         )}
         {info.isTemplate && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#39ff14]/10 border border-[#39ff14]/20 text-[#39ff14]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-chart-5/10 border border-chart-5/20 text-chart-5">
             Template
           </span>
         )}
         {info.hasWiki && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#8888aa]/10 border border-[#8888aa]/20 text-[#8888aa]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-muted/50 border border-border text-muted-foreground">
             Wiki
           </span>
         )}
         {info.hasPages && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#8888aa]/10 border border-[#8888aa]/20 text-[#8888aa]">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-muted/50 border border-border text-muted-foreground">
             Pages
           </span>
         )}
@@ -615,33 +862,25 @@ function MetaCard({
   icon,
   label,
   value,
-  color,
+  className: colorClassName,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
-  color: string;
+  className: string;
 }) {
   return (
-    <div
-      className="bg-[#16162a] border rounded-xl p-3 transition-all"
-      style={{ borderColor: `${color}20` }}
-    >
-      <div className="flex items-center gap-2 mb-1" style={{ color }}>
+    <div className="bg-card border border-border rounded-xl p-3 transition-all">
+      <div className={`flex items-center gap-2 mb-1 ${colorClassName}`}>
         {icon}
-        <span className="text-[10px] uppercase tracking-wider text-[#8888aa]">{label}</span>
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
       </div>
-      <p className="text-sm font-semibold text-[#e0e0ff] truncate">{value}</p>
+      <p className="text-sm font-semibold text-foreground truncate">{value}</p>
     </div>
   );
 }
 
 /* ---------- Helpers ---------- */
-
-function formatCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return n.toString();
-}
 
 function formatSize(kb: number): string {
   if (kb >= 1024 * 1024) return `${(kb / (1024 * 1024)).toFixed(1)} GB`;
@@ -652,18 +891,17 @@ function formatSize(kb: number): string {
 function StatBadge({
   icon,
   value,
-  color,
+  className: colorClassName,
   label,
 }: {
   icon: React.ReactNode;
   value: string;
-  color: string;
+  className: string;
   label: string;
 }) {
   return (
     <span
-      className="inline-flex items-center gap-1"
-      style={{ color }}
+      className={`inline-flex items-center gap-1 ${colorClassName}`}
       title={label}
     >
       {icon}

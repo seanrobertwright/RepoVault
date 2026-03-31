@@ -54,7 +54,7 @@ export function TechStackBar({ repos, maxItems = 10 }: TechStackBarProps) {
 
   if (combined.length === 0) {
     return (
-      <p className="text-sm text-[#8888aa] italic">No tech stack detected</p>
+      <p className="text-sm text-muted-foreground italic">No tech stack detected</p>
     );
   }
 
@@ -66,13 +66,13 @@ export function TechStackBar({ repos, maxItems = 10 }: TechStackBarProps) {
       {visible.map((item) => (
         <span
           key={item}
-          className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#1a1a2e] text-[#8888aa] border border-[#2a2a3e]"
+          className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-card text-muted-foreground border border-border"
         >
           {item}
         </span>
       ))}
       {overflow > 0 && (
-        <span className="text-xs text-[#666680]">+{overflow} more</span>
+        <span className="text-xs text-muted-foreground">+{overflow} more</span>
       )}
     </div>
   );

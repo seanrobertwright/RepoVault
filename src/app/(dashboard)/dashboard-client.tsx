@@ -7,12 +7,20 @@ import { RepoCard } from "@/components/dashboard/repo-card";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
+import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
+import { sortRepos } from "@/lib/sort-repos";
+import { useDashboardStore } from "@/stores/dashboard-store";
+import { useToast } from "@/components/ui/toast";
+import { timeAgo } from "@/lib/format";
+import { Loader2, RefreshCw } from "lucide-react";
+import { FollowedUsersSection } from "@/components/user-vault/followed-users-section";
 
 function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
   const chips: FilterChip[] = [];
+  if (params.get("owned") === "1") chips.push({ id: "source-own", label: "own", type: "source" });
   if (params.get("starred") === "1") chips.push({ id: "source-star", label: "star", type: "source" });
   if (params.get("forked") === "1") chips.push({ id: "source-fork", label: "fork", type: "source" });
   const lang = params.get("language");
@@ -28,6 +36,7 @@ function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
 
 function serializeFiltersToURL(filters: FilterChip[], search: string, pathname: string): string {
   const params = new URLSearchParams();
+  if (filters.some(f => f.type === "source" && f.label === "own")) params.set("owned", "1");
   if (filters.some(f => f.type === "source" && f.label === "star")) params.set("starred", "1");
   if (filters.some(f => f.type === "source" && f.label === "fork")) params.set("forked", "1");
   const lang = filters.find(f => f.type === "language");
@@ -61,6 +70,16 @@ function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
   return Array.from(byFullName.values());
 }
 
+function formatAbsoluteDate(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[] }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -68,7 +87,17 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   const isInitialMount = useRef(true);
   const isProgrammaticNav = useRef(false);
 
+  const sortPreference = useDashboardStore((s) => s.sortPreference);
+  const setSortPreference = useDashboardStore((s) => s.setSortPreference);
+  const isSyncing = useDashboardStore((s) => s.isSyncing);
+  const setIsSyncing = useDashboardStore((s) => s.setIsSyncing);
+  const lastSyncedAt = useDashboardStore((s) => s.lastSyncedAt);
+  const setLastSyncedAt = useDashboardStore((s) => s.setLastSyncedAt);
+
+  const { showToast } = useToast();
+
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
+  const [trendingRepoCount, setTrendingRepoCount] = useState(10);
   const [filters, setFilters] = useState<FilterChip[]>(() => parseFiltersFromURL(searchParams));
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const [checkedRepoIds, setCheckedRepoIds] = useState<Set<string>>(new Set());
@@ -96,6 +125,72 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       .catch(() => {});
   }, []);
 
+  // Auto-sync on mount when data is stale
+  useEffect(() => {
+    let cancelled = false;
+    async function checkAndSync() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (!res.ok) return;
+        const settings = await res.json();
+
+        // Update trendingRepoCount from settings
+        if (typeof settings.trendingRepoCount === "number") {
+          setTrendingRepoCount(settings.trendingRepoCount);
+        }
+
+        // Skip if interval is "Never" (value 0 or negative)
+        if (settings.syncInterval <= 0) return;
+
+        // Update local lastSyncedAt from DB
+        if (settings.lastSyncedAt) {
+          setLastSyncedAt(settings.lastSyncedAt);
+        }
+
+        // Check staleness
+        const lastSynced = settings.lastSyncedAt ? new Date(settings.lastSyncedAt).getTime() : 0;
+        if (Date.now() - lastSynced < settings.syncInterval) return;
+
+        // Already syncing (e.g., user clicked manual sync)
+        if (useDashboardStore.getState().isSyncing) return;
+
+        // Trigger sync
+        setIsSyncing(true);
+
+        await Promise.all([
+          fetch("/api/import/owned", { method: "POST" }),
+          fetch("/api/import/stars", { method: "POST" }),
+          fetch("/api/import/forks", { method: "POST" }),
+        ]);
+        if (cancelled) return;
+        await fetch("/api/import/releases", { method: "POST" });
+        if (cancelled) return;
+
+        const now = new Date().toISOString();
+        await fetch("/api/settings/sync", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lastSyncedAt: now }),
+        });
+        setLastSyncedAt(now);
+        router.refresh();
+      } catch (err) {
+        if (!cancelled) {
+          try {
+            showToast({ type: "warning", message: "Sync failed, showing cached data" });
+          } catch {
+            console.error("Sync failed:", err);
+          }
+        }
+      } finally {
+        if (!cancelled) setIsSyncing(false);
+      }
+    }
+    checkAndSync();
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const toggleRepoCheck = useCallback((repoId: string) => {
     setCheckedRepoIds((prev) => {
       const next = new Set(prev);
@@ -103,6 +198,37 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       else next.add(repoId);
       return next;
     });
+  }, []);
+
+  const handleResync = useCallback(async () => {
+    if (useDashboardStore.getState().isSyncing) return;
+    setIsSyncing(true);
+    try {
+      await Promise.all([
+        fetch("/api/import/owned", { method: "POST" }),
+        fetch("/api/import/stars", { method: "POST" }),
+        fetch("/api/import/forks", { method: "POST" }),
+      ]);
+      await fetch("/api/import/releases", { method: "POST" });
+
+      const now = new Date().toISOString();
+      await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lastSyncedAt: now }),
+      });
+      setLastSyncedAt(now);
+      router.refresh();
+    } catch (err) {
+      try {
+        showToast({ type: "warning", message: "Sync failed, showing cached data" });
+      } catch {
+        console.error("Re-sync failed:", err);
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleViewerOpen = useCallback((repo: RepoCardData) => {
@@ -136,11 +262,15 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     const tagFilters = filters.filter((f) => f.type === "tag");
 
     // Apply source filters as OR (union): repo matches ANY active source
-    // Repos with source "both" match either starred or forked filters
+    // Repos with source "both" match starred or forked filters (but not "own")
+    // "own" filter excludes forks — only repos the user created (not forked)
     if (sourceFilters.length > 0) {
       result = result.filter((r) =>
         sourceFilters.some(
-          (f) => r.source.toLowerCase() === f.label.toLowerCase() || r.source === "both"
+          (f) =>
+            (f.label === "own" ? r.source === "own" && !r.isFork : false) ||
+            (f.label !== "own" && r.source.toLowerCase() === f.label.toLowerCase()) ||
+            (r.source === "both" && (f.label === "star" || f.label === "fork"))
         )
       );
     }
@@ -166,6 +296,11 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     return result;
   }, [search, filters, dedupedRepos]);
 
+  const sortedRepos = useMemo(
+    () => sortRepos(filteredRepos, sortPreference),
+    [filteredRepos, sortPreference]
+  );
+
   // Compute stats from all repos (not filtered), accounting for dedup
   const stats = useMemo(() => {
     const languages = new Set(
@@ -173,6 +308,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     );
     return {
       totalRepos: dedupedRepos.length,
+      ownedCount: dedupedRepos.filter((r) => r.source === "own" && !r.isFork).length,
       starredCount: dedupedRepos.filter((r) => r.source === "star" || r.source === "both").length,
       forkedCount: dedupedRepos.filter((r) => r.source === "fork" || r.source === "both").length,
       languageCount: languages.size,
@@ -192,12 +328,22 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       .sort((a, b) => b.count - a.count);
   }, [dedupedRepos]);
 
-  // Derive active filter state from filters array
   const activeFilters = useMemo(() => ({
+    owned: filters.some(f => f.type === "source" && f.label === "own"),
     starred: filters.some(f => f.type === "source" && f.label === "star"),
     forked: filters.some(f => f.type === "source" && f.label === "fork"),
     language: filters.find(f => f.type === "language")?.label || null,
   }), [filters]);
+
+  const handleToggleOwned = useCallback(() => {
+    setFilters(prev => {
+      const existing = prev.find(f => f.type === "source" && f.label === "own");
+      if (existing) {
+        return prev.filter(f => f.id !== existing.id);
+      }
+      return [...prev, { id: "source-own", label: "own", type: "source" as const }];
+    });
+  }, []);
 
   const handleToggleStarred = useCallback(() => {
     setFilters(prev => {
@@ -266,31 +412,62 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       <div className="flex items-start justify-between">
         <div>
           <h1
-            className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-            style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+            className="text-3xl font-bold text-primary tracking-tight"
+            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
           >
             Dashboard
           </h1>
-          <p className="text-sm text-[#8888aa] mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Your repository vault at a glance
           </p>
         </div>
-        <ImportButton />
+        <div className="flex flex-col items-end gap-1.5">
+          <div className="flex items-center gap-3">
+            {isSyncing && (
+              <span className="flex items-center gap-1.5 text-sm text-muted-foreground animate-pulse">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Syncing...
+              </span>
+            )}
+            <ImportButton />
+          </div>
+          {lastSyncedAt && (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>Last synced: {timeAgo(new Date(lastSyncedAt))}</span>
+              <button
+                onClick={handleResync}
+                disabled={isSyncing}
+                className="p-0.5 rounded hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Re-sync now"
+              >
+                <RefreshCw className={`w-3 h-3 ${isSyncing ? "animate-spin" : ""}`} />
+              </button>
+              <span className="text-muted-foreground/60">{formatAbsoluteDate(lastSyncedAt)}</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Stats */}
       <StatsBar
         {...stats}
+        trendingRepoCount={trendingRepoCount}
         activeFilters={activeFilters}
+        onToggleOwned={handleToggleOwned}
         onToggleStarred={handleToggleStarred}
         onToggleForked={handleToggleForked}
         onLanguageChange={handleLanguageChange}
         languages={languages}
       />
 
-      {/* Search + Filters */}
+      {/* Search + Sort + Filters */}
       <div className="flex flex-col gap-3">
-        <SearchBar value={search} onChange={setSearch} />
+        <div className="flex items-center gap-3">
+          <div className="flex-1">
+            <SearchBar value={search} onChange={setSearch} />
+          </div>
+          <SortDropdown value={sortPreference} onChange={setSortPreference} />
+        </div>
         <FilterChips
           filters={filters}
           onRemove={handleRemoveFilter}
@@ -299,15 +476,23 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       </div>
 
       {/* Repo Grid or Empty State */}
-      {filteredRepos.length === 0 && (filters.length > 0 || search) ? (
+      {sortedRepos.length === 0 && (filters.length > 0 || search) ? (
         <div className="text-center py-12">
-          <p className="text-lg font-bold text-[#e0e0ff]">No repos match these filters</p>
-          <p className="text-sm text-[#8888aa] mt-2">Try removing a filter to see more results.</p>
+          <p className="text-lg font-bold text-foreground">
+            {activeFilters.owned && filters.length === 1 && !search
+              ? "You don't own any repos yet."
+              : "No repos match these filters"}
+          </p>
+          <p className="text-sm text-muted-foreground mt-2">
+            {activeFilters.owned && filters.length === 1 && !search
+              ? "Import your owned repositories to see them here."
+              : "Try removing a filter to see more results."}
+          </p>
         </div>
       ) : (
         <div className="relative">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredRepos.map((repo) => (
+            {sortedRepos.map((repo) => (
               <div key={repo.id} className="relative group/card">
                 {/* Checkbox for bulk selection */}
                 <div className="absolute top-2 left-2 z-20">
@@ -316,7 +501,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
                     checked={checkedRepoIds.has(repo.id)}
                     onChange={() => toggleRepoCheck(repo.id)}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-4 h-4 rounded border-[#b44dff]/40 bg-[#0a0a14] text-[#b44dff] focus:ring-[#b44dff]/30 cursor-pointer opacity-0 group-hover/card:opacity-100 transition-opacity"
+                    className="w-4 h-4 rounded border-ring/40 bg-background text-ring focus:ring-ring/30 cursor-pointer opacity-0 group-hover/card:opacity-100 transition-opacity"
                     style={checkedRepoIds.has(repo.id) ? { opacity: 1 } : undefined}
                   />
                 </div>
@@ -336,8 +521,8 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
           {/* Bulk action bar */}
           {checkedRepoIds.size > 0 && (
-            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 px-5 py-3 bg-[#16162a]/95 backdrop-blur-sm border border-[#b44dff]/40 rounded-xl shadow-[0_0_30px_rgba(180,77,255,0.2)]">
-              <span className="text-sm text-[#e0e0ff] font-medium">
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 px-5 py-3 bg-card/95 backdrop-blur-sm border border-ring/40 rounded-xl shadow-[var(--glow)]">
+              <span className="text-sm text-foreground font-medium">
                 {checkedRepoIds.size} selected
               </span>
               <AddToProjectButton
@@ -348,7 +533,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
               />
               <button
                 onClick={() => setCheckedRepoIds(new Set())}
-                className="text-xs text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 Clear
               </button>
@@ -356,6 +541,9 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
           )}
         </div>
       )}
+
+      {/* User Vault - Following Section */}
+      <FollowedUsersSection onViewerOpen={handleViewerOpen} />
 
       {/* Repo Viewer Pane */}
       {selectedRepo && (

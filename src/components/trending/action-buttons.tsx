@@ -85,6 +85,11 @@ export function TrendingActionButtons({
             ? "Failed to unstar repository. Please try again."
             : "Failed to star repository. Please try again.",
         });
+      } else {
+        showToast({
+          type: "success",
+          message: wasStarred ? "Repository unstarred." : "Repository starred.",
+        });
       }
     } catch {
       // Revert on network error
@@ -158,30 +163,30 @@ export function TrendingActionButtons({
   // Star button classes
   let starClasses: string;
   if (rateLimited) {
-    starClasses = `${buttonBase} bg-[#22223a] text-[#8888aa] border-gray-700/50 cursor-not-allowed`;
+    starClasses = `${buttonBase} bg-accent text-muted-foreground border-gray-700/50 cursor-not-allowed`;
   } else if (statusLoading) {
-    starClasses = `${buttonBase} bg-[#f0c000]/10 text-[#f0c000] border-[#f0c000]/20 cursor-default pointer-events-none`;
+    starClasses = `${buttonBase} bg-chart-4/10 text-chart-4 border-chart-4/20 cursor-default pointer-events-none`;
   } else if (starred) {
-    starClasses = `${buttonBase} bg-[#f0c000]/20 text-[#f0c000] border-[#f0c000]/50 shadow-[0_0_12px_rgba(240,192,0,0.4)] hover:bg-[#f0c000]/15 hover:border-[#f0c000]/30 hover:shadow-none`;
+    starClasses = `${buttonBase} bg-chart-4/20 text-chart-4 border-chart-4/50 shadow-[0_0_12px_rgba(240,192,0,0.4)] hover:bg-chart-4/15 hover:border-chart-4/30 hover:shadow-none`;
   } else {
-    starClasses = `${buttonBase} bg-[#f0c000]/10 text-[#f0c000] border-[#f0c000]/20 hover:bg-[#f0c000]/20 hover:border-[#f0c000]/40 hover:shadow-[0_0_12px_rgba(240,192,0,0.3)]`;
+    starClasses = `${buttonBase} bg-chart-4/10 text-chart-4 border-chart-4/20 hover:bg-chart-4/20 hover:border-chart-4/40 hover:shadow-[0_0_12px_rgba(240,192,0,0.3)]`;
   }
 
   // Fork button classes
   let forkClasses: string;
   if (rateLimited) {
-    forkClasses = `${buttonBase} bg-[#22223a] text-[#8888aa] border-gray-700/50 cursor-not-allowed`;
+    forkClasses = `${buttonBase} bg-accent text-muted-foreground border-gray-700/50 cursor-not-allowed`;
   } else if (statusLoading) {
-    forkClasses = `${buttonBase} bg-[#00f0ff]/10 text-[#00f0ff] border-[#00f0ff]/20 cursor-default pointer-events-none`;
+    forkClasses = `${buttonBase} bg-primary/10 text-primary border-primary/20 cursor-default pointer-events-none`;
   } else if (forked) {
-    forkClasses = `${buttonBase} bg-[#00f0ff]/20 text-[#00f0ff] border-[#00f0ff]/50 shadow-[0_0_12px_rgba(0,240,255,0.4)] cursor-default pointer-events-none`;
+    forkClasses = `${buttonBase} bg-primary/20 text-primary border-primary/50 shadow-[var(--glow-muted)] cursor-default pointer-events-none`;
   } else {
-    forkClasses = `${buttonBase} bg-[#00f0ff]/10 text-[#00f0ff] border-[#00f0ff]/20 hover:bg-[#00f0ff]/20 hover:border-[#00f0ff]/40 hover:shadow-[0_0_12px_rgba(0,240,255,0.3)]`;
+    forkClasses = `${buttonBase} bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 hover:border-primary/40 hover:shadow-[var(--glow-muted)]`;
   }
 
   return (
     <>
-      <div className="flex items-center gap-2 px-5 py-3 border-t border-gray-700/30">
+      <div className="flex items-center gap-2">
         {/* Star button */}
         <button
           onClick={handleStarToggle}
@@ -216,7 +221,7 @@ export function TrendingActionButtons({
         {/* Compare button */}
         <Link
           href={"/compare?add=" + encodeURIComponent(fullName)}
-          className={`${buttonBase} ml-auto bg-transparent text-[#8888aa] border border-[#8888aa]/30 hover:bg-[#8888aa]/10 hover:text-[#e0e0ff] hover:border-[#8888aa]/50`}
+          className={`${buttonBase} ml-auto bg-transparent text-muted-foreground border border-muted-foreground/30 hover:bg-muted-foreground/10 hover:text-foreground hover:border-muted-foreground/50`}
         >
           <Plus size={16} />
           Add to Compare

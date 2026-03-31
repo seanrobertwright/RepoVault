@@ -1,57 +1,259 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <img src="public/Readme.jpg" alt="RepoVault" width="800" />
+</p>
 
-## Getting Started
+<h1 align="center">RepoVault</h1>
 
-### 1. Install dependencies
+<p align="center">
+  Your personal GitHub repository manager — organize starred, forked, and owned repos by purpose and tech, with context you add yourself.
+</p>
 
-```bash
-npm install
-```
+---
 
-### 2. Set up environment variables
+## Overview
 
-Copy the example env file and fill in your values:
+RepoVault is a self-hosted web app that pulls in your GitHub repositories and gives you the tools to actually make sense of them. If you've ever starred hundreds of repos and then completely forgotten why, this is for you.
 
-```bash
-cp .env.example .env
-```
+It's built with **Next.js 15** on the frontend and a **Python AI agent** on the backend for smart repo recommendations. You can group repos into collections, tag them, compare them side-by-side, track trending projects, and let the AI Scout suggest new repos based on your interests — all from a single dashboard with a slick cyberpunk-inspired UI.
 
-See `.env.example` for the required variables (database URL, NextAuth config, GitHub OAuth credentials).
+![Dashboard](public/screenshots/dashboard.png)
 
-### 3. Set up the database
+## Installation
 
-Generate the Prisma client and apply migrations:
+### Prerequisites
 
-```bash
-npx prisma generate
-npx prisma db push
-```
+- **Node.js** 18+ and **npm**
+- **Python 3.9+** (for the AI Scout agent)
+- A **GitHub account** with an OAuth App configured
 
-### 4. Run the development server
+### Setup
 
-```bash
-npm run dev:all
-```
+1. **Clone the repo**
 
-This starts both the Next.js server and the Python agent concurrently.
+   ```bash
+   git clone https://github.com/your-username/repovault.git
+   cd repovault
+   ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. **Install dependencies**
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   ```bash
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. **Configure environment variables**
 
-## Learn More
+   ```bash
+   cp .env.example .env
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+   Open `.env` and fill in your values. See the [Configuration](#configuration) section for details on each variable.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. **Set up the database**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npx prisma generate
+   npx prisma db push
+   ```
 
-## Deploy on Vercel
+5. **Start the development server**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   npm run dev:all
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   This starts both the Next.js server and the Python AI agent concurrently.
+
+6. **Open the app**
+
+   Navigate to [http://localhost:3000](http://localhost:3000) in your browser. Sign in with GitHub OAuth to get started.
+
+## Usage
+
+RepoVault is organized into several feature areas, each accessible from the sidebar navigation. Here's what each one does and how to get the most out of it.
+
+### Dashboard
+
+The dashboard is your home base. It shows all your saved GitHub repos at a glance — starred, forked, and your own — with live stats and quick filters. Think of it as your repo command center.
+
+![Dashboard View](public/screenshots/dashboard.png)
+
+- **Filter chips** let you toggle between starred, forked, and your own repos
+- **Search bar** for finding repos by name or description
+- **Sort dropdown** to order by stars, name, date updated, or date added
+- **Auto-sync** keeps your repo data fresh on a configurable interval
+- **Last synced** timestamp shows when data was last pulled from GitHub
+
+### Trending
+
+Discover what's hot on GitHub without leaving the app. The Trending page has two modes: **For You** (personalized based on your interests) and **Explore** (general trending repos across GitHub).
+
+![Trending](public/screenshots/trending.png)
+
+- Browse trending repos with star counts, descriptions, and language breakdowns
+- **Sort options** to filter by different time ranges and criteria
+- **Inline save** — star or add repos to collections right from the trending feed
+- Personalized recommendations learn from your existing starred repos
+
+### Collections
+
+Collections let you group repos into themed buckets — think "ML Tools", "Design Inspiration", or "Weekend Projects". Each collection gets a color-coded label so you can spot them at a glance.
+
+![Collections](public/screenshots/collections.png)
+
+- **Create collections** with custom names and color labels
+- **Drag-and-drop** to reorder repos within a collection
+- **Add/remove repos** from any collection via the repo detail view
+- Color-coded labels make it easy to visually distinguish between collections
+
+### Projects
+
+Projects are similar to collections but designed for grouping repos that are part of a larger initiative. If you're building something that spans multiple repos, Projects keeps them organized together.
+
+![Projects](public/screenshots/projects.png)
+
+- **Create project groups** to organize related repositories
+- **Drag-and-drop reorder** to arrange repos in the order that makes sense to you
+- **Per-project repo management** — add, remove, and rearrange repos within each project
+
+### Tags
+
+Tags give you a lightweight way to categorize repos. Some tags are auto-generated based on repo metadata (language, topics), and you can add your own custom tags too.
+
+![Tags](public/screenshots/tags.png)
+
+- **Auto-generated tags** from repo languages and GitHub topics
+- **Custom tags** you create with your own color choices
+- **Filter by tag** to quickly narrow down your repo list
+- Color-coded for visual scanning
+
+### AI Scout
+
+The AI Scout is your personal repo discovery assistant. It's powered by a Python AI agent that analyzes your interests and suggests repos you might not have found on your own. Chat with it like you would any AI assistant.
+
+![AI Scout](public/screenshots/scout.png)
+
+- **Chat interface** — describe what you're looking for and get tailored suggestions
+- **Smart recommendations** based on your starred repos and interests
+- **Save suggestions** directly to your repo list or collections
+- Responses include repo descriptions, star counts, and why the AI thinks you'd like them
+
+### All Repos
+
+A straightforward flat list of every repo you've saved. No grouping, no hierarchy — just a searchable, sortable list of everything in your vault.
+
+![All Repos](public/screenshots/all-repos.png)
+
+- **Complete flat list** of all saved repos in one view
+- **Search** by name, description, or language
+- **Sort** by stars, name, date updated, or date added
+
+### Compare
+
+Want to evaluate two or more repos side-by-side? The Compare page lets you stack them up across key metrics so you can make informed decisions about which library or tool to use.
+
+![Compare](public/screenshots/compare.png)
+
+- **Side-by-side comparison** of selected repos
+- Metrics include stars, forks, language breakdown, and recent activity
+- Add or remove repos from the comparison at any time
+
+### Settings
+
+The Settings page is where you configure your RepoVault experience. Adjust sync behavior, pick your theme, and dial in the glow intensity.
+
+![Settings](public/screenshots/settings.png)
+
+- **GitHub sync interval** — set how often RepoVault pulls fresh data from GitHub
+- **Theme selection** — choose from 6 cyberpunk-inspired themes (see [Themes & Customization](#themes--customization))
+- **Glow intensity** — control how much the UI glows (Off, Light, Medium, Heavy)
+
+## Tech Stack
+
+| Technology | Purpose |
+|------------|---------|
+| [Next.js 15](https://nextjs.org/) (App Router) | Full-stack React framework |
+| [React 19](https://react.dev/) | UI library |
+| [TypeScript](https://www.typescriptlang.org/) | Type safety |
+| [Prisma ORM](https://www.prisma.io/) | Database access (SQLite / libsql) |
+| [shadcn/ui](https://ui.shadcn.com/) + [TheGridCN](https://thegrid.cn/) | Component system with cyberpunk theming |
+| [Tailwind CSS v4](https://tailwindcss.com/) | Utility-first styling |
+| [Shiki](https://shiki.matsu.io/) | Syntax highlighting for code views |
+| [react-markdown](https://github.com/remarkjs/react-markdown) | Markdown rendering |
+| [Zustand](https://zustand-demo.pmnd.rs/) | Client-side state management |
+| [NextAuth.js](https://next-auth.js.org/) | GitHub OAuth authentication |
+| Python AI Agent | AI-powered repo recommendations (Scout) |
+
+## Configuration
+
+RepoVault uses environment variables for configuration. Copy `.env.example` to `.env` and fill in the values:
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `DATABASE_URL` | Database connection string. Defaults to `file:./dev.db` (local SQLite). | Yes |
+| `NEXTAUTH_URL` | The base URL of your app (e.g., `http://localhost:6809`). | Yes |
+| `NEXTAUTH_SECRET` | A random secret string for signing auth tokens. Generate one with `openssl rand -base64 32`. | Yes |
+| `AUTH_TRUST_HOST` | Set to `true` for local development. | Yes |
+| `GITHUB_ID` | Your GitHub OAuth App Client ID. | Yes |
+| `GITHUB_SECRET` | Your GitHub OAuth App Client Secret. | Yes |
+
+<details>
+<summary><strong>Setting up GitHub OAuth</strong></summary>
+
+1. Go to [GitHub Developer Settings](https://github.com/settings/developers)
+2. Click **New OAuth App**
+3. Set the **Authorization callback URL** to `http://localhost:6809/api/auth/callback/github`
+4. Copy the **Client ID** and **Client Secret** into your `.env` file
+
+</details>
+
+The **sync interval** (how often RepoVault fetches fresh data from GitHub) is configurable in-app via the Settings page — no environment variable needed.
+
+## Themes & Customization
+
+RepoVault ships with 6 cyberpunk-inspired themes, each built on the oklch color space for perceptual uniformity. Switch themes from the sidebar.
+
+| Theme | Color | Vibe |
+|-------|-------|------|
+| **Tron** | Cyan | The default — clean, techy, electric |
+| **Ares** | Red | Bold and aggressive |
+| **Clu** | Amber | Warm, golden, retro-futuristic |
+| **Athena** | Emerald | Calm, natural, focused |
+| **Aphrodite** | Pink | Soft, playful, vibrant |
+| **Poseidon** | Blue | Deep, oceanic, professional |
+
+![Themes](public/screenshots/themes.png)
+
+### Glow Intensity
+
+The UI features a signature neon glow effect on cards, buttons, and interactive elements. You can control the intensity from the sidebar:
+
+| Level | Effect |
+|-------|--------|
+| **Off** | No glow — clean and minimal |
+| **Light** | Subtle glow on hover only |
+| **Medium** | Default — visible glow at rest, stronger on hover |
+| **Heavy** | Maximum glow — full cyberpunk mode |
+
+Both theme and glow preferences are saved to your account and persist across sessions.
+
+## Contributing
+
+Contributions are welcome! Here's how to get started:
+
+1. **Fork** the repository
+2. **Create a branch** for your feature or fix:
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+3. **Make your changes** and verify they build:
+   ```bash
+   npm run build
+   ```
+4. **Submit a pull request** with a clear description of what you changed and why
+
+Please make sure your code builds successfully before submitting a PR — the build will catch TypeScript errors and any other issues.
+
+## License
+
+This project is released under the [MIT License](https://opensource.org/licenses/MIT).

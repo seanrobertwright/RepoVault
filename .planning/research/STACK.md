@@ -1,96 +1,150 @@
 # Stack Research
 
-**Domain:** GitHub repository dashboard — v1.0 Polishing milestone additions
-**Researched:** 2026-03-15
-**Confidence:** HIGH (for new additions), HIGH (existing stack validated by codebase)
+**Domain:** RepoVault — in-app syntax-highlighted file viewer with cyberpunk theme
+**Researched:** 2026-03-22
+**Confidence:** HIGH
 
 ---
 
-## Context: What Already Exists
+## Context: Already Installed and Working
 
-The following are in `package.json` and working — do NOT re-evaluate or re-install:
+Do NOT re-evaluate or re-install these. They are confirmed present in `package.json` and
+have working implementations in the codebase:
 
 | Technology | Version | Role |
 |------------|---------|------|
 | Next.js | 16.1.6 | App Router framework |
 | React / React DOM | 19.2.3 | UI layer |
 | TypeScript | ^5 | Type safety |
-| Tailwind CSS | ^4.2.1 | Styling |
-| Prisma + @prisma/client | ^7.4.1 | ORM |
-| @libsql/client | ^0.17.0 | SQLite driver |
-| NextAuth | ^5.0.0-beta.30 | GitHub OAuth + session |
-| @auth/prisma-adapter | ^2.11.1 | NextAuth <-> Prisma bridge |
-| lucide-react | ^0.575.0 | Icons |
-| react-markdown | ^10.1.0 | Markdown rendering |
-| remark-gfm | ^4.0.1 | GFM tables/tasks in markdown |
-| rehype-raw | ^7.0.0 | Raw HTML pass-through |
-| rehype-sanitize | ^6.0.0 | XSS-safe HTML in markdown |
+| Tailwind CSS | ^4.2.1 | Styling (v4, no tailwind.config.ts — inline theme via `@theme`) |
+| `@monaco-editor/react` | ^4.7.0 | Code editor (Phase 3 — read/write editing) |
+| `shiki` | ^4.0.2 | Syntax highlighting (ALREADY INSTALLED — see `src/lib/shiki.ts`) |
+| `react-markdown` | ^10.1.0 | Markdown rendering |
+| `react-resizable-panels` | ^4.7.3 | Panel layouts |
+| `lucide-react` | ^0.575.0 | Icons |
+| `@tanstack/react-virtual` | ^3.13.23 | Virtualization |
 
-**GitHub API access pattern already established:** All GitHub API calls proxy through Next.js Route Handlers using the session's `accessToken` from NextAuth. This pattern is working for contents, readme, star, fork, github-info, and trending endpoints. The `lib/github.ts` utility handles pagination, error normalization, and rate limit headers.
+**Critically: Shiki is already installed AND already has a working implementation.** The
+file `src/lib/shiki.ts` exports `getHighlighter()` and `getLanguageFromPath()`. The blob
+page at `src/app/(viewer)/[owner]/[repo]/blob/[[...path]]/page.tsx` already calls
+`highlighter.codeToHtml()` server-side and passes the resulting HTML to `BlobContent`.
+The component `src/components/viewer/code-view.tsx` renders it with line numbers and
+URL-hash-based line highlighting (`#L42`, `#L10-L20`).
 
----
-
-## New Capabilities Required for v1.0 Polishing
-
-The milestone adds three new capability categories:
-1. **Embedded GitHub views** — issues/PRs list, commit history, file content viewing with syntax highlighting
-2. **Dashboard filters** — starred/forked toggles and language selector (purely client-side, no new libs needed)
-3. **Trending actions** — star/fork buttons on trending page (API routes already exist at `/api/repos/[id]/star` and `/api/repos/[id]/fork`; trending repos are not tracked in DB, so these need a different pattern)
+**No new packages are required for the core file viewer.** The question is how to
+configure what exists better.
 
 ---
 
-## Recommended Stack Additions
+## The Core Question: Monaco vs Shiki for Read-Only Viewing
 
-### Core Addition: Syntax Highlighting
+**Decision: Use Shiki (already in use). Do not switch to Monaco for read-only viewing.**
 
-| Library | Version | Purpose | Why |
-|---------|---------|---------|-----|
-| `shiki` | ^4.0.2 | Code syntax highlighting in file viewer | VS Code-quality highlighting using TextMate grammars. Runs as a server-side async function in Next.js Route Handlers — zero client bundle impact. The file content API endpoint (`/api/repos/[id]/contents`) can return pre-highlighted HTML. Confirmed current version 4.0.2 on npm registry. |
+### Why not Monaco for read-only viewing
 
-**Why shiki over alternatives:**
+Monaco (`@monaco-editor/react`) is already installed for the Phase 3 editor. However:
 
-- `react-syntax-highlighter` — ships its entire grammar bundle to the client (adds ~800KB). Since file viewing is triggered from a client component, all highlighting work must stay server-side to avoid this. Shiki runs in the Route Handler, client gets HTML.
-- `prismjs` — client-side only without extra effort; theming requires loading CSS; not optimized for server rendering.
-- `highlight.js` — same client-side limitation; language detection is automatic but grammar quality is lower than shiki's VS Code engine.
+1. **Bundle weight**: Monaco loads ~2MB of JavaScript even for a read-only instance.
+   It is appropriate for the editor because editing justifies that cost. A file viewer
+   does not — users open many files while browsing a repo, and paying Monaco's boot cost
+   on every file view degrades perceived performance.
 
-**Shiki in this project's pattern:** The existing `/api/repos/[id]/contents` route already fetches file content from GitHub and decodes base64. Add shiki highlighting there — detect language from file extension, return `{ content: string, highlighted: string | null }`. The client renders pre-highlighted HTML when available, falls back to plain `<pre>` for unsupported types (images, binaries).
+2. **Hydration complexity**: Monaco requires `"use client"` and cannot run server-side.
+   The current architecture runs Shiki on the server (in the Next.js page component
+   which is a Server Component), returning pre-rendered HTML. This means the page is
+   immediately readable with no JavaScript execution required on the client — the correct
+   pattern for a viewer.
 
-**Integration note:** Shiki 4.x works in Next.js Route Handlers without any `next.config.ts` changes. The warning about Edge Runtime does not apply — this project uses Node.js serverless runtime. Confidence: HIGH (verified via npm, shiki.style docs, and Next.js compatibility confirmation).
+3. **Already solved**: The Shiki implementation is already working. Replacing it with
+   Monaco would be a regression in performance, not an improvement.
+
+4. **Monaco read-only mode exists but is wasteful**: Setting `readOnly: true` in Monaco
+   Options removes editing but does not reduce bundle size or runtime overhead. The full
+   Monaco runtime still loads.
+
+**Verdict: Keep Shiki for the file viewer. Keep Monaco for the editor. They coexist.**
 
 ---
 
-### No Additional Libraries Needed for These Features
+## Recommended Stack for New Milestone Work
 
-#### Dashboard Filters (starred/forked/language)
+### No New Packages Needed
 
-The filter infrastructure already exists:
-- `FilterChip` type already has `"source"` type (handles starred/forked — repos have `source: "star" | "fork"` field)
-- `FilterChip` type already has `"language"` type
-- `DashboardClient` already applies both filter types in `useMemo`
-- `FilterChips` component renders and removes chips
+All required libraries are already installed. The milestone work is configuration and
+component changes, not dependency additions.
 
-What is MISSING is the UI to add these filters — a filter selector component. This is pure React with Tailwind, no new library needed. The language list comes from the repo data already loaded on the page (`initialRepos.map(r => r.language).filter(Boolean)`).
+### Theme: Switch from `github-dark` to `synthwave-84`
 
-#### Issues / PR / Commit History Views
+The current `src/lib/shiki.ts` uses `theme: "github-dark"`. This does not match the
+app's cyberpunk/synthwave aesthetic.
 
-New GitHub API endpoints needed (all Route Handlers, same pattern as existing):
-- `GET /api/repos/[id]/issues` — proxies `GET /repos/{owner}/{repo}/issues`
-- `GET /api/repos/[id]/pulls` — proxies `GET /repos/{owner}/{repo}/pulls`
-- `GET /api/repos/[id]/commits` — proxies `GET /repos/{owner}/{repo}/commits`
+**`synthwave-84` is bundled in Shiki v4 and is already available without any install.**
 
-GitHub REST API version `2022-11-28` is what the project already uses. A newer version `2026-03-10` exists but introduces breaking changes — do not adopt it. Stick with `2022-11-28` for consistency. Confidence: HIGH (verified from GitHub Docs and changelog).
+Colors in `synthwave-84` that align with the app's neon palette:
 
-No library needed for rendering: issues and PRs are JSON lists rendered as custom styled cards. Commit history is a list of objects. React Markdown (already installed) handles issue/PR body rendering if needed.
+| Token Type | synthwave-84 Color | App Neon Variable | Match |
+|------------|-------------------|-------------------|-------|
+| Functions / methods | `#36f9f6` (cyan) | `--neon-cyan: #00f0ff` | Good — same cyan family |
+| Variables | `#ff7edb` (magenta) | `--neon-pink: #ff2d95` | Good — same pink family |
+| Keywords | `#fede5d` (gold) | `--neon-yellow: #f0ff00` | Good — both neon yellow |
+| Strings | `#ff8b39` (orange) | `--neon-orange: #ff6e27` | Good — same orange family |
+| HTML tags | `#72f1b8` (mint) | `--neon-green: #39ff14` | Good — both neon greens |
+| Comments | `#848bbd` (muted blue) | `--foreground-muted: #8888aa` | Good match |
+| Background | `#262335` (dark purple) | `--background: #0a0a14` | Mismatch — see below |
 
-#### Trending Star/Fork Buttons
+**Background mismatch**: `synthwave-84` uses `#262335` (medium dark purple). The app
+uses `#0a0a14` (near-black). The Shiki-generated `<pre>` background will clash with
+the surrounding dark panels.
 
-Trending repos are fetched from GitHub's search API and are NOT stored in the local SQLite DB. The existing star/fork API routes (`/api/repos/[id]/star`, `/api/repos/[id]/fork`) require a DB `id`.
+**Fix**: Override the background color using Shiki's `colorReplacements` option, which
+is available in Shiki v4 and does not require any package changes:
 
-For trending repos, implement direct-to-GitHub API proxy routes that accept `owner` and `name` params instead of a DB `id`:
-- `POST /api/github/star` with body `{ owner, name, starred: boolean }`
-- `POST /api/github/fork` with body `{ owner, name }`
+```typescript
+// src/lib/shiki.ts
+html = highlighter.codeToHtml(decoded, {
+  lang: language,
+  theme: "synthwave-84",
+  colorReplacements: {
+    // Override the theme background to match app's --background-card
+    "#262335": "#16162a",
+  },
+});
+```
 
-No new libraries needed — same `fetch` + session token pattern.
+This keeps synthwave-84's full token color scheme while matching the container background.
+The value `#16162a` is the app's `--background-card` CSS variable, which is the color
+used by file viewer panels.
+
+Confidence: HIGH — `colorReplacements` is documented in the official Shiki theme-colors
+guide and confirmed present in Shiki v4. The synthwave-84 background `#262335` was
+verified from the theme's source JSON in `shikijs/textmate-grammars-themes`.
+
+### Alternative: Custom Cyberpunk Theme JSON
+
+If `synthwave-84` token colors need further tuning (e.g., to use the exact app neon
+values), Shiki v4 supports loading a custom TextMate-format theme object:
+
+```typescript
+import type { ThemeInput } from "shiki";
+
+const cyberpunkTheme: ThemeInput = {
+  name: "repovault-cyberpunk",
+  settings: [
+    { settings: { background: "#16162a", foreground: "#e0e0ff" } },
+    { scope: ["keyword", "storage"], settings: { foreground: "#f0ff00" } },
+    { scope: ["string"], settings: { foreground: "#ff6e27" } },
+    { scope: ["entity.name.function"], settings: { foreground: "#00f0ff" } },
+    { scope: ["variable"], settings: { foreground: "#ff2d95" } },
+    { scope: ["comment"], settings: { foreground: "#555577", fontStyle: "italic" } },
+    { scope: ["constant"], settings: { foreground: "#b44dff" } },
+    { scope: ["entity.name.tag"], settings: { foreground: "#39ff14" } },
+  ],
+};
+```
+
+This is more maintenance burden than using `synthwave-84` with `colorReplacements`.
+**Recommendation: Start with `synthwave-84` + background override. Only move to a custom
+theme if the token colors need significant adjustment after visual review.**
 
 ---
 
@@ -98,98 +152,124 @@ No new libraries needed — same `fetch` + session token pattern.
 
 | Avoid | Why | Use Instead |
 |-------|-----|-------------|
-| `@octokit/rest` or `@octokit/core` | Adds a dependency for something the project already does manually with typed fetch wrappers in `lib/github.ts`. The existing pattern is simpler and avoids a large package with its own version lifecycle. | The existing `githubFetch()` utility in `lib/github.ts` — extend it |
-| `react-syntax-highlighter` | Sends the entire grammar + theme bundle to the client (~800KB+). Defeats the purpose of using Next.js server patterns. | `shiki` in Route Handlers (server-only) |
-| `react-query` / `swr` / `@tanstack/query` | Overkill for a local-only personal tool with simple fetch patterns. The project currently uses `useEffect` + `useState` for data fetching, which is adequate for the scope. | Native `fetch` with `useEffect` |
-| Virtualization (`react-virtuoso`, `@tanstack/react-virtual`) | Commit history and issues lists will be paginated (30 items per page — GitHub API default). No infinite scroll needed for a personal tool managing 50-200 repos. | GitHub API pagination — load next page on button click |
-| `iframe` embeds of GitHub pages | The old web terminal was an iframe; it was dead code and is being removed. Issues/PRs/commits must use the GitHub API + custom UI, not iframes. Iframes break the cyberpunk theme, have CSP issues, and have no value in a local app. | Custom UI with GitHub REST API |
-| GraphQL / GitHub GraphQL API | The project uses REST exclusively. GraphQL would require a different client and response parsing strategy. REST supports all needed endpoints for this milestone. | GitHub REST API v3 |
+| `react-syntax-highlighter` | Sends entire grammar bundle to client (~800KB+). Defeats server rendering pattern. | `shiki` (already installed, server-side) |
+| `prismjs` | Client-side by default; theming requires separate CSS import; grammar quality lower than Shiki's VS Code engine. | `shiki` |
+| `highlight.js` | Same client-side limitation; auto-detection is imprecise for TypeScript/TSX. | `shiki` |
+| Monaco in read-only mode | ~2MB JS load for every file view. Hydration required. No advantage over pre-rendered Shiki HTML for viewing. | `shiki` (already working) |
+| `@shikijs/monaco` integration | Adds Shiki tokenization inside Monaco. Appropriate only when Monaco is the primary display. Not needed here. | N/A — separate concerns |
+| Any syntax highlighter package | Shiki is already installed and working. Adding another creates redundancy and version conflicts. | `shiki@^4.0.2` (installed) |
 
 ---
 
 ## Installation
 
 ```bash
-# Only new package needed
-npm install shiki
+# Nothing to install.
+# shiki@4.0.2 is already in package.json and node_modules.
 ```
 
-Everything else for the milestone features is achievable with existing dependencies + new Route Handlers and React components.
+The theme change (`synthwave-84` + `colorReplacements`) is a pure code change in
+`src/lib/shiki.ts`.
+
+---
+
+## Integration Points for the New Milestone
+
+### 1. Theme Update — `src/lib/shiki.ts`
+
+Change `theme: "github-dark"` to `theme: "synthwave-84"` in `getHighlighter()` and in
+the `codeToHtml()` call. Add `colorReplacements` to override the background.
+
+The `getHighlighter()` singleton must include `"synthwave-84"` in its `themes` array:
+
+```typescript
+highlighterPromise = createHighlighter({
+  themes: ["synthwave-84"],  // remove "github-dark"
+  langs: [ /* existing list unchanged */ ],
+});
+```
+
+### 2. Shiki HTML Background CSS Override
+
+Shiki emits a `<pre style="background-color:#262335">`. Even with `colorReplacements`,
+confirm the pre's background is overridden. Add a CSS rule as a safety net:
+
+```css
+/* In globals.css or the code-view component */
+.shiki {
+  background-color: transparent !important;
+}
+```
+
+This ensures the surrounding panel's `bg-[#16162a]` shows through regardless of what
+Shiki emits.
+
+### 3. `code-view.tsx` — No Changes Needed Unless UI Consistency Required
+
+The current `CodeView` component already implements line numbers, line highlighting via
+URL hash (`#L42`, `#L10-L20`), hover states in neon colors, and scroll-to-line. The
+cyberpunk colors (`text-[#555577]`, `hover:text-[#00f0ff]`, `bg-[#1a1a3a]`) are already
+present. Only the Shiki theme output changes; the wrapper UI is already consistent.
+
+### 4. Monaco Editor — Separate, Unchanged
+
+The Monaco editor (used in the Phase 3 code editing flow) is unaffected. It uses its
+own theme system (`vs-dark` or a custom Monaco theme). The file viewer (Shiki) and the
+code editor (Monaco) render in different routes and do not interact.
+
+---
+
+## Shiki v4 API Reference (Confirmed)
+
+These are the APIs the codebase already uses, confirmed against Shiki v4 docs:
+
+```typescript
+import { createHighlighter, type Highlighter } from "shiki";
+
+// Singleton initialization
+const highlighter = await createHighlighter({
+  themes: ["synthwave-84"],
+  langs: ["typescript", "javascript", /* ... */],
+});
+
+// Rendering with color override
+const html = highlighter.codeToHtml(code, {
+  lang: "typescript",
+  theme: "synthwave-84",
+  colorReplacements: {
+    "#262335": "#16162a",  // match --background-card
+  },
+});
+```
+
+Shiki v4 requires Node.js >= 20. This project runs on Node.js serverless runtime in
+Next.js, not Edge Runtime. No `next.config.ts` changes are needed.
 
 ---
 
 ## Version Compatibility
 
-| Package | Compatible With | Notes |
-|---------|-----------------|-------|
-| `shiki@^4.0.2` | Next.js 16, Node.js runtime | Works in Route Handlers. Do NOT use in Edge Runtime. No next.config.ts changes needed. |
-| GitHub REST API `2022-11-28` | All new endpoints | New `2026-03-10` API version exists but introduces breaking changes — avoid for this milestone. |
-
----
-
-## GitHub API Endpoints for New Features
-
-All use existing auth pattern: `Authorization: Bearer ${session.accessToken}`, `X-GitHub-Api-Version: 2022-11-28`.
-
-| Feature | GitHub Endpoint | Params |
-|---------|----------------|--------|
-| Issues list | `GET /repos/{owner}/{repo}/issues` | `state=open\|closed\|all`, `per_page=30`, `page=N` |
-| Pull requests list | `GET /repos/{owner}/{repo}/pulls` | `state=open\|closed\|all`, `per_page=30`, `page=N` |
-| Commit list | `GET /repos/{owner}/{repo}/commits` | `per_page=30`, `page=N` |
-| File content (raw) | `GET /repos/{owner}/{repo}/contents/{path}` | Already proxied; add shiki on response |
-| Star a repo (by name) | `PUT /user/starred/{owner}/{repo}` | No body |
-| Unstar a repo (by name) | `DELETE /user/starred/{owner}/{repo}` | No body |
-| Fork a repo (by name) | `POST /repos/{owner}/{repo}/forks` | No body required |
-
-Rate limits: 5,000 requests/hour for authenticated users (the OAuth token from NextAuth). Cache aggressively — issues and commit lists can be cached for 5 minutes in-memory or via `next: { revalidate: 300 }` on fetch calls.
-
----
-
-## Shiki Integration Pattern
-
-```typescript
-// In /api/repos/[id]/contents/route.ts — extend the existing handler
-import { codeToHtml } from "shiki";
-
-// After fetching file content from GitHub and decoding base64:
-const ext = path.split(".").pop()?.toLowerCase() ?? "";
-const langMap: Record<string, string> = {
-  ts: "typescript", tsx: "tsx", js: "javascript", jsx: "jsx",
-  py: "python", rs: "rust", go: "go", md: "markdown",
-  json: "json", yml: "yaml", yaml: "yaml", css: "css",
-  html: "html", sh: "bash", toml: "toml",
-};
-const lang = langMap[ext] ?? "text";
-
-let highlighted: string | null = null;
-if (lang !== "text") {
-  highlighted = await codeToHtml(rawContent, {
-    lang,
-    theme: "github-dark", // or a custom theme matching cyberpunk palette
-  });
-}
-
-return NextResponse.json({ content: rawContent, highlighted, lang });
-```
-
-The client component renders `<div dangerouslySetInnerHTML={{ __html: highlighted }} />` when `highlighted` is present, otherwise falls back to `<pre>{content}</pre>`. Shiki produces self-contained HTML with inline styles — no CSS file needed.
-
-**Custom cyberpunk theme option:** Shiki supports custom themes via JSON (same format as VS Code theme files). A one-time `cyberpunk.json` theme can be created using the neon palette (`#ff2d95`, `#00f0ff`, `#b44dff`, `#39ff14`) for a fully on-brand code viewing experience. This is optional polish, not a dependency change.
+| Package | Version | Compatible With | Notes |
+|---------|---------|-----------------|-------|
+| `shiki` | 4.0.2 | Next.js 16, Node.js >= 20 | Works in Server Components and Route Handlers. Not compatible with Edge Runtime. |
+| `synthwave-84` theme | bundled in shiki 4.0.2 | Confirmed present in installed `node_modules/shiki/dist/themes.mjs` | No separate install |
+| `@monaco-editor/react` | 4.7.0 | React 19, Next.js 16 | Used for editing only. Do not use for viewing. |
 
 ---
 
 ## Sources
 
-- npm registry — `npm show shiki version` confirmed 4.0.2 (HIGH confidence, direct registry query)
-- [Shiki Next.js guide](https://shiki.style/packages/next) — server component pattern, Edge Runtime warning (HIGH confidence, official docs)
-- [GitHub REST API — Issues](https://docs.github.com/en/rest/issues/issues) — endpoint structure (HIGH confidence, official docs)
-- [GitHub REST API — Pull Requests](https://docs.github.com/en/rest/pulls/pulls) — endpoint structure (HIGH confidence, official docs)
-- [GitHub REST API — Commits](https://docs.github.com/en/rest/commits/commits) — endpoint structure (HIGH confidence, official docs)
-- [GitHub REST API — Rate Limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) — 5,000 req/hr authenticated (HIGH confidence, official docs)
-- [GitHub REST API 2026-03-10 changelog](https://github.blog/changelog/2026-03-12-rest-api-version-2026-03-10-is-now-available/) — new version exists with breaking changes (HIGH confidence, official changelog)
-- [npm trends — shiki vs prism vs highlight.js](https://npmtrends.com/highlight.js-vs-prismjs-vs-shiki) — download comparison (MEDIUM confidence, third-party trends)
-- [npm-compare — syntax highlighters](https://npm-compare.com/highlight.js,prismjs,react-syntax-highlighter,shiki) — bundle size and performance comparison (MEDIUM confidence)
+- `node_modules/shiki/dist/themes.mjs` — confirmed `"synthwave-84"` is bundled (HIGH confidence, direct inspection of installed package)
+- `node_modules/shiki/package.json` — confirmed version 4.0.2 (HIGH confidence, direct inspection)
+- `src/lib/shiki.ts`, `src/components/viewer/code-view.tsx` — confirmed existing implementation pattern (HIGH confidence, codebase)
+- [Shiki v4 blog post](https://shiki.style/blog/v4) — breaking changes: Node >= 20 required, `createdBundledHighlighter` renamed; new features ship in minors (HIGH confidence, official docs)
+- [Shiki Theme Colors guide](https://shiki.style/guide/theme-colors) — `colorReplacements` API verified for v4 (HIGH confidence, official docs)
+- [Shiki Load Custom Theme guide](https://shiki.style/guide/load-theme) — `ThemeInput` type and custom theme object format (HIGH confidence, official docs)
+- [synthwave-84 theme JSON source](https://github.com/shikijs/textmate-grammars-themes/blob/main/packages/tm-themes/themes/synthwave-84.json) — background `#262335`, token colors verified (HIGH confidence, official source repo)
+- `src/app/globals.css` — app CSS variable palette confirmed: `--background: #0a0a14`, `--background-card: #16162a`, `--neon-cyan: #00f0ff`, `--neon-pink: #ff2d95`, etc. (HIGH confidence, codebase)
 
 ---
-*Stack research for: RepoVault v1.0 Polishing — embedded GitHub views and dashboard filters*
-*Researched: 2026-03-15*
+
+*Stack research for: RepoVault — in-app syntax-highlighted file viewer, cyberpunk theme alignment*
+*Researched: 2026-03-22*
+*Previous milestone stack research: 2026-03-15 (remains valid for existing packages)*

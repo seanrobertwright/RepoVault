@@ -1,14 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { DownloadCloud, Loader2 } from "lucide-react";
+import { useDashboardStore } from "@/stores/dashboard-store";
 
 export function ImportButton() {
-  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const isSyncing = useDashboardStore((s) => s.isSyncing);
+  const setIsSyncing = useDashboardStore((s) => s.setIsSyncing);
+  const setLastSyncedAt = useDashboardStore((s) => s.setLastSyncedAt);
   const [status, setStatus] = useState<string | null>(null);
 
   const handleImport = async () => {
-    setLoading(true);
+    setIsSyncing(true);
     setStatus("Importing your repos...");
 
     try {
@@ -38,36 +43,45 @@ export function ImportButton() {
       if (!res.ok) throw new Error("Failed to sync releases");
       const releaseData = await res.json();
 
+      // Update lastSyncedAt in store and database
+      const now = new Date().toISOString();
+      setLastSyncedAt(now);
+      await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lastSyncedAt: now }),
+      });
+
       setStatus(`Done! Own: ${ownedData.stats?.created + ownedData.stats?.updated}, Stars: ${data.stats?.created + data.stats?.updated}, Forks: ${forkData.stats?.created + forkData.stats?.updated}, Releases: ${releaseData.stats?.updated}`);
-      
-      // Auto-clear status and refresh the page
+
+      // Auto-clear status and refresh data
       setTimeout(() => {
         setStatus(null);
-        window.location.reload();
+        router.refresh();
       }, 3000);
-      
+
     } catch (error: any) {
       console.error(error);
       setStatus(error.message || "Import failed");
       setTimeout(() => setStatus(null), 3000);
     } finally {
-      setLoading(false);
+      setIsSyncing(false);
     }
   };
 
   return (
     <div className="flex items-center gap-4">
       {status && (
-        <span className="text-sm font-medium text-[#00f0ff] animate-pulse">
+        <span className="text-sm font-medium text-primary animate-pulse">
           {status}
         </span>
       )}
       <button
         onClick={handleImport}
-        disabled={loading}
-        className="flex items-center gap-2 px-4 py-2 bg-[#ff2d95]/10 hover:bg-[#ff2d95]/20 text-[#ff2d95] border border-[#ff2d95]/30 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_10px_rgba(255,45,149,0.15)] hover:shadow-[0_0_15px_rgba(255,45,149,0.25)]"
+        disabled={isSyncing}
+        className="flex items-center gap-2 px-4 py-2 bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/30 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[var(--glow-muted)] hover:shadow-[var(--glow-muted)]"
       >
-        {loading ? (
+        {isSyncing ? (
           <Loader2 className="w-4 h-4 animate-spin" />
         ) : (
           <DownloadCloud className="w-4 h-4" />

@@ -57,15 +57,15 @@ export function ExportProjectDialog({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-[#16162a] border border-[#b44dff]/30 rounded-xl shadow-[0_0_40px_rgba(180,77,255,0.15)] w-full max-w-sm mx-4">
+      <div className="bg-card border border-ring/30 rounded-xl shadow-[var(--glow-muted)] w-full max-w-sm mx-4">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#b44dff]/10">
-          <h2 className="text-sm font-semibold text-[#e0e0ff]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-ring/10">
+          <h2 className="text-sm font-semibold text-foreground">
             Export Project
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-md text-[#8888aa] hover:text-[#ff2d95] hover:bg-[#ff2d95]/10 transition-colors"
+            className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -76,31 +76,31 @@ export function ExportProjectDialog({
           <button
             onClick={() => handleExport("markdown")}
             disabled={loading !== null}
-            className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border border-[#2a2a3e] hover:border-[#b44dff]/40 hover:bg-[#b44dff]/5 transition-all disabled:opacity-50"
+            className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-ring/40 hover:bg-ring/5 transition-all disabled:opacity-50"
           >
             {loading === "markdown" ? (
-              <Loader2 className="w-6 h-6 text-[#b44dff] animate-spin" />
+              <Loader2 className="w-6 h-6 text-ring animate-spin" />
             ) : (
-              <FileText className="w-6 h-6 text-[#b44dff]" />
+              <FileText className="w-6 h-6 text-ring" />
             )}
-            <span className="text-xs font-medium text-[#e0e0ff]">
+            <span className="text-xs font-medium text-foreground">
               Markdown
             </span>
-            <span className="text-[10px] text-[#8888aa]">.md</span>
+            <span className="text-[10px] text-muted-foreground">.md</span>
           </button>
 
           <button
             onClick={() => handleExport("json")}
             disabled={loading !== null}
-            className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border border-[#2a2a3e] hover:border-[#b44dff]/40 hover:bg-[#b44dff]/5 transition-all disabled:opacity-50"
+            className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-ring/40 hover:bg-ring/5 transition-all disabled:opacity-50"
           >
             {loading === "json" ? (
-              <Loader2 className="w-6 h-6 text-[#b44dff] animate-spin" />
+              <Loader2 className="w-6 h-6 text-ring animate-spin" />
             ) : (
-              <Braces className="w-6 h-6 text-[#b44dff]" />
+              <Braces className="w-6 h-6 text-ring" />
             )}
-            <span className="text-xs font-medium text-[#e0e0ff]">JSON</span>
-            <span className="text-[10px] text-[#8888aa]">.json</span>
+            <span className="text-xs font-medium text-foreground">JSON</span>
+            <span className="text-[10px] text-muted-foreground">.json</span>
           </button>
         </div>
       </div>

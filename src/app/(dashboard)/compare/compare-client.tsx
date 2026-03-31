@@ -19,7 +19,7 @@ import { ComparisonCharts } from "@/components/compare/comparison-charts";
 import { ActivityTimeline } from "@/components/compare/activity-timeline";
 
 // Color assignment for compared repos
-const REPO_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#39ff14"];
+const REPO_COLORS = ["var(--primary)", "var(--destructive)", "var(--ring)", "var(--chart-4)"];
 
 export function CompareClient({
   allRepos: initialRepos,
@@ -87,7 +87,10 @@ export function CompareClient({
         return res.json();
       })
       .then((repo: CompareRepoData) => {
-        setAllRepos((prev) => [...prev, repo]);
+        setAllRepos((prev) => {
+          if (prev.some((r) => r.id === repo.id)) return prev;
+          return [...prev, repo];
+        });
         setSelectedRepoIds((prev) => {
           if (prev.includes(repo.id)) return prev;
           if (prev.length >= 4) return prev;
@@ -227,13 +230,13 @@ export function CompareClient({
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
           <h1
-            className="text-3xl font-bold text-[#e0e0ff] tracking-tight flex items-center gap-3"
-            style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+            className="text-3xl font-bold text-primary tracking-tight flex items-center gap-3"
+            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
           >
-            <GitCompareArrows className="w-8 h-8 text-[#00f0ff]" />
+            <GitCompareArrows className="w-8 h-8 text-primary" />
             Repo Comparison
           </h1>
-          <p className="text-sm text-[#8888aa] mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Select 2-4 repositories to compare side-by-side
           </p>
         </div>
@@ -244,14 +247,14 @@ export function CompareClient({
             onClick={() => setShowHistory(!showHistory)}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all duration-200 ${
               showHistory
-                ? "border-[#b44dff]/50 text-[#b44dff] bg-[#b44dff]/10"
-                : "border-[#ff2d95]/20 text-[#8888aa] hover:text-[#e0e0ff] hover:border-[#ff2d95]/40"
+                ? "border-ring/50 text-ring bg-ring/10"
+                : "border-destructive/20 text-muted-foreground hover:text-foreground hover:border-destructive/40"
             }`}
           >
             <History className="w-4 h-4" />
             History
             {savedComparisons.length > 0 && (
-              <span className="text-xs bg-[#b44dff]/20 text-[#b44dff] px-1.5 py-0.5 rounded-full">
+              <span className="text-xs bg-ring/20 text-ring px-1.5 py-0.5 rounded-full">
                 {savedComparisons.length}
               </span>
             )}
@@ -261,7 +264,7 @@ export function CompareClient({
           {selectedRepos.length >= 2 && (
             <button
               onClick={handleSaveComparison}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#39ff14]/20 text-[#39ff14] hover:bg-[#39ff14]/10 hover:border-[#39ff14]/40 text-sm font-medium transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-chart-5/20 text-chart-5 hover:bg-chart-5/10 hover:border-chart-5/40 text-sm font-medium transition-all duration-200"
             >
               {saveFeedback ? (
                 <Check className="w-4 h-4" />
@@ -277,7 +280,7 @@ export function CompareClient({
             <>
               <button
                 onClick={handleCopyUrl}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#00f0ff]/20 text-[#00f0ff] hover:bg-[#00f0ff]/10 hover:border-[#00f0ff]/40 text-sm font-medium transition-all duration-200"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/20 text-primary hover:bg-primary/10 hover:border-primary/40 text-sm font-medium transition-all duration-200"
                 title="Copy shareable URL"
               >
                 {copyFeedback ? (
@@ -289,7 +292,7 @@ export function CompareClient({
               </button>
               <button
                 onClick={handleCopySummary}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#ff2d95]/20 text-[#ff2d95] hover:bg-[#ff2d95]/10 hover:border-[#ff2d95]/40 text-sm font-medium transition-all duration-200"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-destructive/20 text-destructive hover:bg-destructive/10 hover:border-destructive/40 text-sm font-medium transition-all duration-200"
                 title="Copy comparison summary"
               >
                 <Clipboard className="w-4 h-4" />
@@ -302,34 +305,34 @@ export function CompareClient({
 
       {/* Saved comparisons history panel */}
       {showHistory && (
-        <div className="bg-[#16162a] border border-[#b44dff]/30 rounded-xl p-4">
-          <h3 className="text-sm font-semibold text-[#b44dff] mb-3 flex items-center gap-2">
+        <div className="bg-card border border-ring/30 rounded-xl p-4">
+          <h3 className="text-sm font-semibold text-ring mb-3 flex items-center gap-2">
             <History className="w-4 h-4" />
             Recent Comparisons
           </h3>
           {savedComparisons.length === 0 ? (
-            <p className="text-sm text-[#8888aa]">No saved comparisons yet.</p>
+            <p className="text-sm text-muted-foreground">No saved comparisons yet.</p>
           ) : (
             <div className="flex flex-col gap-2">
               {savedComparisons.map((comp) => (
                 <div
                   key={comp.id}
-                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[#ff2d95]/10 hover:border-[#b44dff]/30 transition-colors group"
+                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-destructive/10 hover:border-ring/30 transition-colors group"
                 >
                   <button
                     onClick={() => handleLoadComparison(comp)}
                     className="flex-1 text-left"
                   >
-                    <span className="text-sm text-[#e0e0ff] font-medium">
+                    <span className="text-sm text-foreground font-medium">
                       {comp.title || comp.repos.map((r) => r.name).join(" vs ")}
                     </span>
-                    <span className="text-xs text-[#8888aa] ml-3">
+                    <span className="text-xs text-muted-foreground ml-3">
                       {new Date(comp.createdAt).toLocaleDateString()}
                     </span>
                   </button>
                   <button
                     onClick={() => handleDeleteComparison(comp.id)}
-                    className="opacity-0 group-hover:opacity-100 p-1 text-[#8888aa] hover:text-[#ff2d95] transition-all"
+                    className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-all"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -365,12 +368,12 @@ export function CompareClient({
       ) : (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <GitCompareArrows
-            className="w-16 h-16 text-[#8888aa]/30 mb-4"
+            className="w-16 h-16 text-muted-foreground/30 mb-4"
           />
-          <p className="text-[#8888aa] text-lg">
+          <p className="text-muted-foreground text-lg">
             Select at least 2 repositories to start comparing
           </p>
-          <p className="text-[#8888aa]/60 text-sm mt-1">
+          <p className="text-muted-foreground/60 text-sm mt-1">
             You can compare up to 4 repos side-by-side
           </p>
         </div>

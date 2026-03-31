@@ -27,8 +27,8 @@ export function ChatMessageBubble({
       <div
         className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
           isUser
-            ? "bg-[#ff2d95]/10 border-[#ff2d95]/30"
-            : "bg-[#00f0ff]/10 border-[#00f0ff]/30"
+            ? "bg-destructive/10 border-destructive/30"
+            : "bg-primary/10 border-primary/30"
         }`}
         style={{
           boxShadow: isUser
@@ -37,9 +37,9 @@ export function ChatMessageBubble({
         }}
       >
         {isUser ? (
-          <User className="w-4 h-4 text-[#ff2d95]" />
+          <User className="w-4 h-4 text-destructive" />
         ) : (
-          <Bot className="w-4 h-4 text-[#00f0ff]" />
+          <Bot className="w-4 h-4 text-primary" />
         )}
       </div>
 
@@ -47,8 +47,8 @@ export function ChatMessageBubble({
       <div
         className={`max-w-[80%] rounded-xl px-4 py-3 ${
           isUser
-            ? "bg-[#ff2d95]/10 border border-[#ff2d95]/20"
-            : "bg-[#16162a] border border-[#00f0ff]/20"
+            ? "bg-destructive/10 border border-destructive/20"
+            : "bg-card border border-primary/20"
         }`}
         style={{
           boxShadow: isUser
@@ -56,12 +56,12 @@ export function ChatMessageBubble({
             : "0 0 12px rgba(0,240,255,0.08)",
         }}
       >
-        <div className="text-sm text-[#e0e0ff] leading-relaxed whitespace-pre-wrap">
+        <div className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
           {content}
         </div>
         <div
           className={`text-[10px] mt-2 ${
-            isUser ? "text-[#ff2d95]/50 text-right" : "text-[#00f0ff]/50"
+            isUser ? "text-destructive/50 text-right" : "text-primary/50"
           }`}
         >
           {time}

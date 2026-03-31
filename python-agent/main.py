@@ -12,6 +12,7 @@ app = FastAPI()
 class RepoContext(BaseModel):
     userInterests: List[Dict[str, Any]]
     trendingRepos: List[Dict[str, Any]]
+    recommendedLimit: int = 5
 
 import asyncio
 
@@ -90,7 +91,7 @@ async def generate_recommendations(context: RepoContext):
     # We explicitly supply the Pydantic schema to the AI to enforce structure
     schema_json = json.dumps(RecommendationList.model_json_schema(), indent=2)
 
-    prompt = f"""I have a list of my current GitHub repositories and their tags/descriptions. Based on my interests, I want you to recommend 3-5 repositories from a list of currently trending repositories.
+    prompt = f"""I have a list of my current GitHub repositories and their tags/descriptions. Based on my interests, I want you to recommend exactly {context.recommendedLimit} repositories from a list of currently trending repositories.
 Please return ONLY a JSON response that conforms to the following JSON Schema. Do not include markdown formatting or extra text.
 
 SCHEMA:

@@ -1,30 +1,44 @@
 # Feature Research
 
-**Domain:** GitHub repository dashboard — personal vault with embedded browsing, filtering, comparison, and trending actions
-**Researched:** 2026-03-15
-**Confidence:** HIGH (codebase audit) / MEDIUM (ecosystem patterns via WebSearch)
+**Domain:** In-app file viewer and unified repo viewing — consistent code browsing across all dashboard pages
+**Researched:** 2026-03-22
+**Confidence:** HIGH (codebase audit — all viewer components read directly) / MEDIUM (ecosystem patterns via WebSearch + GitHub engineering blog)
 
 ---
 
-## Context: What Already Exists
+## Context: The Existing Viewer Ecosystem
 
-Before categorizing new features, note what the codebase already ships:
+RepoVault has two distinct viewer systems that evolved independently and are now inconsistent:
 
-- Dashboard with search, filter chips (language/source/tag types), stats bar, repo grid
-- Side-panel viewer (`RepoViewerPane`) with Code (file tree) and README tabs
-- `RepoActions` bar: star/unstar (with live GitHub API sync), fork, clone dropdown, open on GitHub, ZIP download
-- Comparison page: selector, side-by-side metrics table (8 metrics, winner highlighting), bar/radar charts, activity timeline, save/share/copy
-- Trending page: AI-curated recommendations with AI explanation header, refresh, external link only (no inline star/fork)
-- FilterChips component: renders active filters with remove/clear-all — but no UI to _add_ starred/forked/language filters from the dashboard itself
-- Stats bar: shows counts (total, starred, forked, languages) — currently static display, not clickable to filter
+### System A: Slide-in pane (GitHubViewerPane + FileTreeBrowser)
+Used by: Dashboard, All Repos, Collections, Trending
+- `GitHubViewerPane` — full-featured 7-tab side panel (README, Code, Issues, PRs, Commits, Management, About)
+- `FileTreeBrowser` — tree with inline directory expansion, but **file clicks open GitHub in new tab** (line 330: `window.open(https://github.com/...)`)
+- `InlineGitHubViewer` — same 6-tab logic embedded in Projects page (no slide-in, no About tab)
+- Both use the same tab set and child components (`ReadmeViewer`, `IssuesTab`, etc.) — good
 
-**Gap summary for v1.0 Polishing:**
-1. Stats bar star/fork counts are not clickable to set a filter
-2. Language filter has no dropdown/picker on the dashboard — filter chips exist but no mechanism to add them
-3. Trending repo cards have no inline star/fork buttons (only "View on GitHub")
-4. Comparison UX has rough edges (no loading states on data freshness, no empty-state guidance, selector search is limited)
-5. Embedded viewer only has Code + README tabs — no Issues, PRs, Commits, or management tabs
-6. Web terminal page exists and must be deleted
+### System B: Full-page viewer (viewer route group)
+Used by: Direct navigation to `/{owner}/{repo}/*`
+- Separate route group at `src/app/(viewer)/[owner]/[repo]/`
+- Full-page layout with GitHub-style navigation tabs (Overview, Code, Issues, PRs, Actions)
+- `BlobPage` — server-side Shiki syntax highlighting, line numbers, line-click highlighting, download, edit mode with Monaco, delete, diff, commit dialog
+- `FileHeader` — file metadata bar (size, line count, language badge, history link, download, open-on-GitHub)
+- `CodeView` — table-based line rendering with `#L{n}` URL hash support, click-to-highlight
+- `BlobContent` — wraps CodeView + Monaco editor + commit/delete dialogs
+
+### The Inconsistency Map
+
+| Page | Repo Card Click | File Click in Tree |
+|------|----------------|-------------------|
+| Dashboard | `GitHubViewerPane` slide-in | Opens GitHub.com |
+| All Repos | `GitHubViewerPane` slide-in | Opens GitHub.com |
+| Collections | `GitHubViewerPane` slide-in | Opens GitHub.com |
+| Trending | `GitHubViewerPane` slide-in | Opens GitHub.com |
+| Projects | `InlineGitHubViewer` embedded | Opens GitHub.com |
+| Scout | No viewer (chat only) | N/A |
+| `/owner/repo` routes | Full-page viewer | In-app `BlobPage` |
+
+**Root cause:** `FileTreeBrowser.tsx` line 330 unconditionally calls `window.open()` for all file clicks. The full-page `BlobPage` exists and works but is only reachable via direct URL, not from the dashboard file tree.
 
 ---
 
@@ -32,128 +46,113 @@ Before categorizing new features, note what the codebase already ships:
 
 ### Table Stakes (Users Expect These)
 
-Features users assume exist in any repo management dashboard. Missing these = product feels broken or half-built.
+Features that any code browser viewer must provide. Missing these = product feels broken.
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| Filter by starred/forked via stats bar click | Stats bar shows counts — clicking a number and filtering is the standard pattern in every list dashboard (Gmail label counts, GitHub search filters) | LOW | Stats bar and FilterChips infrastructure already exist; wire `onClick` on starred/forked stat cards to add a source filter chip |
-| Language filter picker | Language is the primary organizational axis for dev tooling; users expect to click a language and see only those repos | LOW | Languages are already computed in `dashboard-client.tsx`; needs a dropdown or filter pill in the search area populated from `initialRepos` language set |
-| Inline star action on trending cards | Star/fork actions in `RepoActions` already exist for the main viewer; trending cards showing a repo with no action feels like a read-only newspaper — users expect to act | LOW | The `POST /api/repos/[id]/star` and GitHub API infrastructure already exists; trending cards just need a star button wired to the same API pattern as `RepoActions` |
-| Inline fork action on trending cards | Same reasoning as star | LOW | `POST /api/repos/[id]/fork` already exists; fork is async on GitHub's side, so show loading state and open result in new tab (same pattern as existing fork button) |
-| Issues tab in embedded viewer | The side-panel viewer sells itself as an embedded GitHub experience; issues are the most-visited secondary page on any repo after the code | MEDIUM | GitHub REST API: `GET /repos/{owner}/{repo}/issues` (paginated, label/state filters); render as a list with state badge, title, number, author, label chips |
-| PR tab in embedded viewer | Pull requests are the primary signal of a repo's health and activity; power users check PRs to evaluate if a project is actively maintained | MEDIUM | `GET /repos/{owner}/{repo}/pulls`; same list pattern as issues; link to GitHub for individual PR details |
-| Commits tab in embedded viewer | Commit history is how developers gauge recent activity pace — more meaningful than "last pushed" timestamp | MEDIUM | `GET /repos/{owner}/{repo}/commits`; show SHA (short), message, author, date; link out to GitHub for diff |
-| Remove web terminal | Dead code from Docker-era; the page exists at `/terminal`, wastes nav space and confuses users | LOW | Delete `src/app/(dashboard)/terminal/` directory and remove nav link — straightforward cleanup |
-| Comparison: data freshness signal | Users who save a comparison and reload it days later cannot tell if the metrics are stale; every analytics dashboard shows "last updated" | LOW | Show a "Data as of: [date]" label on the comparison table header; the data comes from the DB which was last synced on import |
+| In-app file content display | Clicking a file in a file tree must show the file content in-app. Opening GitHub is a broken pattern — users opened the viewer specifically to stay in-app. Every code browser (GitLab, Gitea, Sourcegraph, Forgejo) renders file content natively | LOW | Wire `FileTreeBrowser` file clicks to show content in a panel below/beside the tree, or navigate to the existing `BlobPage`. The Shiki highlighter and `CodeView` component already exist — just need to connect them. |
+| Syntax highlighting | Developers identify tokens (keywords, strings, types) by color; monospace unstyled text feels unfinished and is harder to read | LOW | Already fully built in `BlobPage` via server-side Shiki (`getHighlighter` + `codeToHtml`). Needs to be wired into the slide-in pane context, which requires a fetch to the existing `/api/repos/[id]/contents` route and a `CodeView` render. |
+| Line numbers | Line numbers are how developers communicate about code ("look at line 47"); a viewer without them feels like a textarea, not a code viewer | LOW | Already built in `CodeView` — the table-based renderer with `data-line-num` attributes. Available immediately once file content is fetched. |
+| Back navigation from file to tree | After viewing a file, user must be able to return to the directory listing. Dead ends (no back button) = broken UX | LOW | `FileTree` (old system in `repos/file-tree.tsx`) already has an "ArrowLeft Back" button. `FileTreeBrowser` needs the same state when displaying file content. |
+| File type detection and icons | Different file types warrant visual differentiation; `FileJson` vs `FileCode` vs `FileImage` sets user expectations before they click | LOW | Already implemented in both `FileTree` and `FileTreeBrowser` with `getFileIcon()`. Consistent, no work needed. |
+| Breadcrumb navigation | Path context tells users where they are in a deep directory structure. Essential when navigating monorepos or large codebases | LOW | Both tree systems have breadcrumbs. `FileTreeBrowser` shows `owner/repo > dir > subdir`. `viewer/breadcrumbs.tsx` exists for the full-page viewer. Only needs consistent styling. |
+| Binary file graceful handling | Large binaries (images, fonts, compiled artifacts) cannot be rendered as text; the viewer must detect and handle them without crashing | LOW | `BlobPage` already handles images (renders `<img>`) and binary files (shows size + download link). Logic is `if (!fileData.content)`. This pattern needs to be replicated in the slide-in pane file viewer. |
+| Image file preview | SVG, PNG, JPG are common in repos (logos, screenshots, diagrams); text rendering an image file is a hard failure | LOW | `BlobPage` detects image extensions (`IMAGE_EXTENSIONS` set) and renders `<img src={download_url}>`. Same approach works in the pane context since GitHub's raw download URLs are public. |
+| Consistent viewer behavior across all pages | A user who opens the viewer on Dashboard expects the same experience on Collections. Currently, all pages open the same `GitHubViewerPane` but file clicks all go to GitHub — the inconsistency is internal to the pane, not between pages | LOW | The fix is in `FileTreeBrowser` (shared across all pane contexts). Fix it once, all pages get consistent behavior. |
+| Copy file content button | Developers frequently copy file contents to paste elsewhere (docs, tickets, AI prompts). A copy button on the file view header is the pattern on GitHub, Sourcegraph, GitLab | LOW | Add a clipboard button to the file content view within the pane. `navigator.clipboard.writeText(content)` — the decoded text content is already available from the API response. The copy-with-confirmation pattern (icon swap to checkmark for 2s) already exists in `CloneOptions` in `GitHubViewerPane`. |
 
 ### Differentiators (Competitive Advantage)
 
-Features that go beyond what comparable tools (Astral, Star Manager, github-stars-dashboard) offer. These align with RepoVault's core value: an organized, visually striking hub that replaces GitHub stars + bookmarks + mental notes.
+Features that go beyond GitHub's own viewer and add RepoVault-specific value.
 
 | Feature | Value Proposition | Complexity | Notes |
 |---------|-------------------|------------|-------|
-| Cyberpunk-styled issues/PR list with state badges | Competitors link out to github.com for everything; a styled in-app issues view with neon state badges (open = cyan, closed = magenta, merged = purple) makes the embedded experience feel native rather than bolted on | MEDIUM | State badge component reusable across issues and PRs; color-code open/closed with the existing neon palette |
-| "Add to comparison" quick action from trending | Trending repos are discovery tools; letting users immediately compare a trending repo against one they already track (without leaving the trending page) is a workflow no competitor offers | LOW | Add a "Compare" button on trending cards that navigates to `/compare?repos=[existingId],[trendingFullName]`; requires the comparison page to accept full GitHub names, not just DB IDs |
-| Filter persistence across navigation | Most dashboard tools reset filters on page reload; persisting active filters in the URL query string means users can bookmark a filtered view (e.g., all TypeScript starred repos) | LOW | Replace `useState` filters with `useSearchParams` — Next.js App Router supports this natively; no backend changes needed |
-| Comparison: add repo from GitHub (not just vault) | The comparison selector currently only shows repos in the local DB; power users want to compare a repo they haven't imported yet against one they have | HIGH | Requires a GitHub repo search input calling `GET /search/repositories`; adds a new code path; defer unless comparison is a focus feature |
-| Repo management tab (branch list, settings link) | A "Management" tab in the side panel showing branch names, default branch, visibility, and deep links to GitHub settings/collaborators covers the "quick glance before doing something" use case without trying to replicate GitHub's settings UI | LOW | `GET /repos/{owner}/{repo}/branches` for branch list; all management operations link out to GitHub (`/settings`, `/branches`, `/graphs/contributors`) — hybrid model per project spec |
+| Unified viewer: same experience in pane and full-page | Competitors (Astral, GitStar) link to GitHub for everything. Having the identical experience whether you click a repo from Dashboard or navigate to `/{owner}/{repo}` is a UX coherence differentiator | MEDIUM | The viewer components (`CodeView`, `FileHeader`) are already shared between the slide-in pane (`BlobPage`) and the full-page viewer. The gap is the pane's `FileTreeBrowser` not using them for file display. |
+| Neon cyberpunk file viewer styling | GitHub's code viewer is neutral grey. A file viewer with the RepoVault neon palette (cyan line numbers, pink highlights on selected lines, dark background with glow) creates a distinctive experience users will notice and remember | LOW | `CodeView` already applies `bg-[#0d0d1a]`, `text-[#555577]` (muted line numbers), and `bg-[#1a1a3a]` (highlighted line background). Consistent application in the pane context just requires rendering the same `CodeView` component. |
+| Line-range highlighting via `#L{n}-L{m}` URL hash | Developers share specific code sections; GitHub supports `#L10-L20`. The `CodeView` component already parses `#L{n}` hashes and scrolls to the line. In the full-page viewer this is addressable via URL. In the pane context, hash-based linking is blocked by the overlay nature — but copy-to-GitHub-permalink is a viable escape hatch | LOW (full-page, already done) / MEDIUM (pane context — no URL hash available) | Full-page viewer already has this. For the pane, offer a "Copy permalink" button that links to `github.com/{owner}/{repo}/blob/{branch}/{path}#L{line}` — the standard GitHub permalink format. |
+| Unified card styling across repo list contexts | Dashboard cards vs Collection cards vs Trending cards vs Project cards have slight visual inconsistencies (border colors, stat display order, action button presence). Unifying the card component reduces cognitive load as users navigate between pages | MEDIUM | Currently: `repo-card.tsx` (dashboard), `project-repo-card.tsx` (projects), trending cards (inline in `trending-client.tsx`). Standardizing means one canonical card component with variant props. This is a styling/component consolidation, not a feature addition. |
+| File history quick-link in pane | Seeing a file's commit history without leaving the pane adds value GitHub's own mobile app lacks. The `FileHeader` already has a `History` icon linking to `/{owner}/{repo}/commits?path={filePath}` — expose this in the pane file view | LOW | The `FileHeader` component is used in `BlobPage`. For the pane file view, include file metadata (name, size, language) and a history link (opens full-page commits view). |
 
 ### Anti-Features (Commonly Requested, Often Problematic)
 
-Features to deliberately not build in v1.0, with rationale.
-
 | Feature | Why Requested | Why Problematic | Alternative |
 |---------|---------------|-----------------|-------------|
-| Full inline issue/PR creation | Users see issues listed and want to file one without leaving | GitHub's issue creation UI has label pickers, assignees, milestones, markdown preview — replicating it is weeks of work and will always feel worse than GitHub itself | Link to `github.com/{owner}/{repo}/issues/new` — opens in new tab, no scope creep |
-| Real-time activity feed / webhooks | Developers want live commit/PR notifications | Requires webhook registration per repo, a webhook receiver endpoint, persistent connections or polling — massive scope for a local personal tool; rate limits compound the problem | On-demand refresh button (already exists pattern in trending; copy for repo viewer tabs) |
-| Full GitHub code editor | Code browsing in the viewer is useful; editing sounds like a logical next step | github.dev / VS Code in browser solve this already; building an editor is a project unto itself | Link to `github.dev/{owner}/{repo}` from the Code tab header — one line of code, massive value |
-| Diff viewer for commits | Users who click a commit want to see the diff | GitHub's diff renderer handles syntax highlighting, large files, and binary detection; replicating it takes weeks | Link individual commits to `github.com/{owner}/{repo}/commit/{sha}` — already the pattern for "View on GitHub" buttons |
-| iFrame embed of github.com pages | The temptation to just iframe github.com for the embedded experience | github.com sends `X-Frame-Options: DENY` and `frame-ancestors 'none'` CSP — iframes are blocked by browsers entirely; this approach will not work | Use the GitHub REST API to fetch data and render with custom cyberpunk UI (the existing approach in `FileTree`, `ReadmeViewer`) |
-| Multi-account GitHub support | Power users have work and personal GitHub accounts | NextAuth.js sessions are single-account per session; multi-account requires session switching, credential management, and separate API token scoping — far outside personal tool scope | Document that users can run two instances on different ports if needed |
-| Sorting in comparison table | Users might want to sort repos by a metric within the comparison | The comparison table is intentionally a fixed metric list, not a data grid; adding sorting adds complexity (sort state, sort indicators) for minimal gain since users pick repos intentionally | Winner trophy highlighting already draws attention to the best value per metric |
+| Inline file editing in the slide-in pane | Users see file content and want to edit it; the full-page viewer already has Monaco editing | The slide-in pane is constrained width (~780px max) and overlays the page; Monaco editor needs focus management and Ctrl+S handling that conflicts with the pane's Escape-to-close behavior. The full-page viewer already solves editing correctly. | In the pane file view, add an "Edit" button that navigates to `/{owner}/{repo}/blob/{branch}/{path}` (the full-page editor). One click, no pane complexity. |
+| Virtual file tree (expand-all / collapse-all) | Power users want to see the whole tree at once | GitHub's own API does offer a recursive tree (`GET /repos/{owner}/{repo}/git/trees/{sha}?recursive=1`) but repos can have thousands of files; rendering all at once causes layout jank and overwhelming DOM. Large repos return `truncated: true`. | The existing two-level expand-on-click pattern in `FileTreeBrowser` is correct. Show a "View full tree" link that opens the full-page tree view for large repos. |
+| Diff view between any two commits in pane | Commit history lists are visible; users want to click two commits and see a diff | Diff rendering is a significant surface area: GitHub-style split/unified views, large file handling, binary detection. The full-page `BlobContent` already has diff mode but only for edit comparison (original vs modified), not commit-to-commit. | Link individual commits to `github.com/{owner}/{repo}/commit/{sha}` — the diff is rich and correct on GitHub. Don't replicate it. |
+| File search across repo | Users familiar with VS Code Cmd+P want fuzzy file search | Requires indexing the full tree (API rate limit: recursive tree fetch for large repos is heavy) and a search UI; GitHub's own fuzzy finder is backed by a dedicated search service | Link to `github.com/{owner}/{repo}/find/{branch}` which opens GitHub's built-in fuzzy finder — already the standard |
+| Tabs remembered across repo changes | When user opens a different repo, stay on the same tab (e.g., stay on Issues) | Different repos have different data freshness; switching repos and landing on a stale Issues tab from the previous repo's context causes confusion | Default to README tab on each new repo open — the most universally applicable starting point |
 
 ---
 
 ## Feature Dependencies
 
 ```
-Dashboard Filter: Starred/Forked (stats bar click)
-    └──requires──> FilterChips add mechanism (currently missing from DashboardClient)
-                       └──already exists──> FilterChips render component
+In-pane file content display
+    └──requires──> File content fetch (GET /api/repos/[id]/contents?path=)
+                       └──already exists──> Returns base64 content, size, sha, download_url
+    └──requires──> Syntax highlighting in pane context
+                       └──option A──> Server-side: call existing /api/repos/[id]/file-highlight (need to create)
+                       └──option B──> Client-side: fetch raw text, use shiki in browser (adds ~2MB bundle)
+                       └──option C──> Shiki already runs server-side in BlobPage; add a new API route
+                                         that returns pre-highlighted HTML for pane use
+    └──requires──> CodeView component (already exists in viewer/code-view.tsx)
+    └──requires──> Binary/image detection (already in BlobPage — extract to shared utility)
+    └──enhances──> Copy file content button (needs decoded text, available from fetch)
+    └──enhances──> File history link (needs owner/repo/branch/path — all available in pane context)
 
-Dashboard Filter: Language dropdown
-    └──requires──> Language list computed from initialRepos (already in DashboardClient)
-    └──requires──> UI trigger (dropdown or button — needs to be added near SearchBar)
+Back navigation from file to tree
+    └──requires──> File view state in FileTreeBrowser (currently state machine only has tree view)
+    └──requires──> "Back" button renders when viewingFile !== null
 
-Trending: Inline Star button
-    └──requires──> Repo exists in local DB (trending repos may not be in DB yet)
-    └──depends on──> Import or inline-add flow for trending repos not yet in vault
+Unified card styling
+    └──requires──> Audit of all card components (repo-card, project-repo-card, trending card)
+    └──conflicts──> Project card has drag-handle for sortable — cannot be fully unified
+    └──approach──> Extract shared visual tokens (border colors, stat display) not full component merge
 
-Trending: Inline Fork button
-    └──same dependency as star above──> repo must be in DB OR fork via direct GitHub API call
-
-Embedded Viewer: Issues tab
-    └──requires──> GitHub API session token (already available via NextAuth session)
-    └──requires──> Rate limit budget (5,000 req/hr authenticated; each tab load = ~1 request)
-    └──enhances──> Commits tab (same panel infrastructure)
-
-Embedded Viewer: PRs tab
-    └──requires──> Same as Issues tab
-
-Embedded Viewer: Commits tab
-    └──requires──> Same as Issues tab
-
-Embedded Viewer: Management tab
-    └──requires──> `GET /repos/{owner}/{repo}/branches` API call
-    └──no conflicts with other tabs (read-only data)
-
-Comparison: Data freshness signal
-    └──requires──> Knowing when data was last synced (already stored as `updatedAt` in DB)
-    └──no new infrastructure needed
-
-Remove web terminal
-    └──conflicts with──> nothing (pure deletion)
-    └──requires──> Nav link removal in layout
+Consistent viewer behavior across pages
+    └──requires──> Fix FileTreeBrowser file clicks (single change, all pages benefit)
+    └──no new infrastructure──> All pages already use FileTreeBrowser via GitHubViewerPane
 ```
 
 ### Dependency Notes
 
-- **Trending star/fork requires repo-in-DB:** The existing `RepoActions` star button uses `repoId` (local DB ID). Trending recommendations may show repos not yet in the vault. Two options: (a) import the repo first then star/fork, or (b) call the GitHub API directly with `owner/repo` rather than going through the local DB route. Option (b) is simpler for trending; option (a) gives the user the repo in their vault which may actually be desired behavior.
+- **Syntax highlighting in pane context is the key architectural decision:** The full-page `BlobPage` runs Shiki server-side because it is a Server Component. The slide-in pane `GitHubViewerPane` is a Client Component — Shiki cannot run in it directly. The cleanest solution is a new API route (`GET /api/repos/[id]/highlight?path=&branch=`) that returns pre-highlighted HTML, letting the pane render `CodeView` the same way `BlobPage` does. This keeps the bundle small and reuses the existing `getHighlighter()` singleton.
 
-- **Rate limits are not a blocking concern for v1.0:** The embedded viewer fetches data on tab click, not on page load. With 5,000 requests/hr authenticated, a personal tool user browsing repos will never approach the limit. Cache responses in component state (already the pattern in `FileTree`/`ReadmeViewer`).
+- **Fixing FileTreeBrowser fixes all pages simultaneously:** Because `GitHubViewerPane` (used on Dashboard, All Repos, Collections, Trending) and `InlineGitHubViewer` (used on Projects) both import and render `FileTreeBrowser`, fixing the file click behavior in `FileTreeBrowser` alone propagates the fix to all contexts with zero changes to the page-level components.
 
-- **Issues/PRs/Commits tabs share the same panel infrastructure:** They are additive tabs inside `RepoViewerPane` — the tab bar already handles `Tab = "code" | "readme"` as a union type. Expanding it to include `"issues" | "prs" | "commits" | "management"` is the only structural change.
+- **Card unification is independent:** Card styling unification has no dependency on the file viewer work. It can proceed in parallel or be scheduled after viewer work is stable.
 
 ---
 
-## MVP Definition (for v1.0 Polishing milestone)
+## MVP Definition (for Viewer Consistency + In-App File Viewing milestone)
 
-This is a polish milestone, not a greenfield build. MVP means: what's the minimum set that delivers the milestone goal?
+### Launch With (v1)
 
-### Launch With (v1.0)
+Core viewer gap closure — the features that justify the milestone:
 
-- [x] Dashboard filter: starred toggle (stats bar click adds source:star filter chip)
-- [x] Dashboard filter: forked toggle (stats bar click adds source:fork filter chip)
-- [x] Dashboard filter: language picker (dropdown near search, populated from repo language list)
-- [x] Trending: inline star button (with optimistic update + revert on error)
-- [x] Trending: inline fork button (opens fork result in new tab)
-- [x] Remove web terminal (delete `/terminal` route and nav link)
-- [x] Comparison: data freshness timestamp on table header
-- [x] Embedded viewer: Issues tab (list with open/closed badge, title, number, link out)
-- [x] Embedded viewer: PRs tab (list with state badge, title, number, link out)
-- [x] Embedded viewer: Commits tab (SHA, message, author, date, link out)
+- [ ] In-pane file content display with syntax highlighting — replace `window.open()` with in-pane file view
+- [ ] Back navigation from file view to directory listing
+- [ ] Binary file handling in pane (show size + download link, not a crash or empty view)
+- [ ] Image file preview in pane (render `<img>` for png/jpg/gif/svg/webp/ico)
+- [ ] Copy file content button on pane file view
+- [ ] Consistent file viewer behavior across Dashboard, All Repos, Collections, Trending, Projects
 
 ### Add After Validation (v1.x)
 
-- [ ] Filter persistence in URL query string — add when users report losing filter state on navigation
-- [ ] Embedded viewer: Management tab (branches, settings links) — add after Issues/PRs/Commits prove value
-- [ ] "Add to comparison" button on trending cards — add if comparison usage picks up
-- [ ] Link to `github.dev` from Code tab — trivially low effort, high value, can be a one-liner addition
+Value-adds once the core is working:
+
+- [ ] File history quick-link from pane file view header
+- [ ] Copy GitHub permalink button (for line-range sharing from pane context)
+- [ ] Unified card styling — standardize border colors, stat order across repo-card variants
 
 ### Future Consideration (v2+)
 
-- [ ] Comparison: search GitHub repos not in vault — significant scope increase; validate demand first
-- [ ] Issue/PR label filtering in embedded viewer — adds complexity; link to GitHub with pre-filtered URL as interim
+Deferred because they require significant scope or architectural work:
+
+- [ ] In-pane file editing (navigate to full-page editor instead — cleaner UX boundary)
+- [ ] Fuzzy file search across repo (GitHub's finder is better; link to it)
+- [ ] Recursive tree view for large repos (API rate cost + DOM performance risk)
 
 ---
 
@@ -161,81 +160,105 @@ This is a polish milestone, not a greenfield build. MVP means: what's the minimu
 
 | Feature | User Value | Implementation Cost | Priority |
 |---------|------------|---------------------|----------|
-| Remove web terminal | MEDIUM (cleanup) | LOW | P1 |
-| Dashboard filter: starred/forked | HIGH | LOW | P1 |
-| Dashboard filter: language picker | HIGH | LOW | P1 |
-| Trending inline star button | HIGH | LOW | P1 |
-| Trending inline fork button | MEDIUM | LOW | P1 |
-| Comparison data freshness label | MEDIUM | LOW | P1 |
-| Embedded viewer: Issues tab | HIGH | MEDIUM | P1 |
-| Embedded viewer: PRs tab | HIGH | MEDIUM | P1 |
-| Embedded viewer: Commits tab | MEDIUM | MEDIUM | P2 |
-| Embedded viewer: Management tab | LOW | LOW | P2 |
-| Filter persistence in URL | MEDIUM | LOW | P2 |
-| "Add to comparison" from trending | MEDIUM | LOW | P2 |
-| Link to github.dev from Code tab | HIGH | LOW | P1 (one-liner) |
+| In-pane file content display | HIGH | MEDIUM | P1 |
+| Syntax highlighting in pane | HIGH | MEDIUM | P1 |
+| Back navigation in pane file view | HIGH | LOW | P1 |
+| Binary/image handling in pane | HIGH | LOW | P1 |
+| Copy file content button | MEDIUM | LOW | P1 |
+| Consistent behavior all pages | HIGH | LOW (single fix in FileTreeBrowser) | P1 |
+| File history link in pane | MEDIUM | LOW | P2 |
+| Copy GitHub permalink | MEDIUM | LOW | P2 |
+| Unified card styling | LOW | MEDIUM | P2 |
+| In-pane file editing | LOW | HIGH | P3 (anti-feature) |
+| Fuzzy file search in pane | LOW | HIGH | P3 (anti-feature) |
 
 **Priority key:**
-- P1: Must have for v1.0 milestone
-- P2: Should have, add when core is done or in v1.x
-- P3: Nice to have, future consideration
+- P1: Required for milestone to be meaningful
+- P2: Good to have; add when P1 is complete
+- P3: Deliberately deferred or anti-feature
 
 ---
 
 ## Competitor Feature Analysis
 
-| Feature | Astral | github-stars-dashboard | RepoVault (current) | RepoVault (v1.0 target) |
-|---------|--------|----------------------|---------------------|--------------------------|
-| Language filter | Smart filter rules (complex) | Basic | Filter chips exist, no picker UI | Dropdown language picker |
-| Starred/forked toggle | Tag-based only | None | Filter chips exist, no trigger | Stats bar click |
-| Inline star/fork action | None (link to GitHub) | None | In repo viewer pane | Also in trending cards |
-| Embedded code browser | None | None | File tree + README | File tree + README (existing) |
-| Issues/PR view | None (link out) | None | None | Issues + PRs tabs in viewer |
-| Commit history | None | None | None | Commits tab in viewer |
-| Repo comparison | None | Basic | Full (metrics, charts, timeline) | + data freshness label |
-| AI recommendations | None | None | Trending page | Trending page + inline actions |
-| Cyberpunk theme | No | No | Yes | Yes |
+| Feature | GitHub.com | Sourcegraph | GitLab | RepoVault (current) | RepoVault (target) |
+|---------|------------|-------------|--------|---------------------|--------------------|
+| In-app file display | Yes (full page) | Yes (full page) | Yes (full page) | Full-page only; pane opens GitHub | In-pane + full-page |
+| Syntax highlighting | Shiki (server) | CodeMirror | Rouge | Server-side Shiki (full-page only) | Shiki in both contexts |
+| Line numbers | Yes, clickable | Yes | Yes | Yes (full-page only) | Both contexts |
+| Line-range highlighting | Yes (#L10-L20) | Yes | Yes | Full-page only | Full-page (existing) + permalink copy in pane |
+| Copy content button | Yes | Yes | Yes | Not in pane file view | Add to pane file view |
+| Binary/image handling | Yes | Yes | Yes | Full-page only | Both contexts |
+| Back to tree navigation | Breadcrumbs | Breadcrumbs | Breadcrumbs | Only in full-page | Both contexts |
+| Edit in-browser | github.dev link | No | Yes (Web IDE) | Monaco (full-page) | Link to full-page editor from pane |
+| Consistent cross-page behavior | N/A (one surface) | N/A | N/A | Inconsistent | Consistent |
 
-**Key observation:** No competitor offers an embedded issues/PR view or inline actions on trending repos. These are genuine differentiators. The iFrame approach is technically impossible (GitHub blocks it via CSP), so the custom API-based rendering approach is the only viable path and is already the established pattern in the codebase.
+**Key observation:** All professional code hosting platforms show file content in-app. The current behavior of opening GitHub.com for every file click is unique to RepoVault's pane context and is the most visible quality gap. The fix is medium complexity (new API route + state machine addition to FileTreeBrowser) with high visibility impact.
 
 ---
 
-## Implementation Notes for Each Feature
+## Implementation Notes
 
-### Dashboard Filters (starred/forked/language)
-The `StatsBar` component renders stat cards. Each starred/forked card needs an `onClick` prop that calls a new `onFilterBySource(source: "star" | "fork")` callback in `DashboardClient`. This adds a `FilterChip` of type `"source"`. For language, a new `LanguagePicker` component (a dropdown or button group) rendered in the search row uses the language list computed from `initialRepos`. Clicking a language adds a `FilterChip` of type `"language"`.
+### The Core Fix: FileTreeBrowser File Clicks
 
-### Trending Inline Actions
-The `TrendingClient` renders recommendation cards. Each card needs a star button (same pattern as `RepoActions.toggleStar`) and a fork button. The complication: trending repos may not have a local DB ID. The cleanest approach is to call the GitHub API directly from a new API route `/api/github/star` and `/api/github/fork` that accept `owner` and `repo` params rather than a local DB ID. This avoids requiring import before acting.
+`FileTreeBrowser.tsx` `FileRow.handleClick()` currently:
+```typescript
+// line 325-335
+const handleClick = () => {
+  if (isDir) {
+    onToggleDir(item.path);
+  } else {
+    // Open file on GitHub
+    window.open(
+      `https://github.com/${owner}/${repoName}/blob/HEAD/${item.path}`,
+      "_blank"
+    );
+  }
+};
+```
 
-### Embedded Viewer: Issues/PRs/Commits Tabs
-The `RepoViewerPane` tab union type extends to include `"issues" | "prs" | "commits"`. Each new tab renders a new component (`IssuesList`, `PRList`, `CommitsList`) that fetches from a new Next.js API route:
-- `GET /api/repos/[id]/issues` → proxies to `GET /repos/{owner}/{repo}/issues`
-- `GET /api/repos/[id]/pulls` → proxies to `GET /repos/{owner}/{repo}/pulls`
-- `GET /api/repos/[id]/commits` → proxies to `GET /repos/{owner}/{repo}/commits`
+Target behavior: when a file is clicked, fetch and display content in a new view state within `FileTreeBrowser`. The component already manages `currentPath` state for directory navigation. Add a parallel `viewingFile: { path, content, highlightedHtml, size, language } | null` state. File click sets `viewingFile`; a back button clears it.
 
-Each list component uses the same pattern as the existing `FileTree` and `ReadmeViewer` (fetch on mount, loading state, error state). GitHub rate limit for authenticated users is 5,000 req/hr — no concern for a personal tool.
+### API Route for Highlighted Content
 
-### Comparison Data Freshness
-The `ComparisonTable` header adds a subtitle: "Data synced: [date]". The date comes from the `updatedAt` field on the repos passed in, using `Math.min` across all selected repos' `updatedAt` timestamps to show the oldest sync date (most conservative).
+A new route `GET /api/repos/[id]/file-content?path=&branch=` should:
+1. Fetch file from GitHub API (content + metadata)
+2. Decode base64 content
+3. Run Shiki `codeToHtml()` server-side
+4. Return `{ content, highlightedHtml, size, lineCount, language, downloadUrl, sha }`
 
-### Remove Web Terminal
-Delete `src/app/(dashboard)/terminal/` directory. Remove the terminal nav link from the layout sidebar. Verify no other files import from this path.
+This mirrors what `BlobPage` does inline but as a JSON API, making it consumable by the client-side `FileTreeBrowser`.
+
+### Pane File View Component
+
+Once `FileTreeBrowser` receives highlighted content, render:
+- File name + path breadcrumb
+- Back button (ArrowLeft, returns to directory listing)
+- File metadata row: size, line count, language badge, copy button, open-on-GitHub link
+- `CodeView` component (already exists at `components/viewer/code-view.tsx`) with the `highlightedHtml` and `lineCount` props
+
+The `CodeView` component is already designed for this: it accepts `{ html, lineCount }` and renders the table-based syntax-highlighted view with clickable line numbers.
+
+### Card Styling Unification Approach
+
+The three repo card contexts have these visual differences:
+- `repo-card.tsx`: neon-pink border, stars+forks+language+tags, `GitHubViewerPane` on click
+- `project-repo-card.tsx`: purple border, drag handle, notes button, no viewer on click
+- Trending cards: orange-tinted, no local DB id, reason text
+
+Unification approach: extract a `RepoCardBase` with shared tokens (background, stat display, description clamp) and allow each context to pass an `actions` slot and `borderColor`. Do not force project cards into the same component since the drag handle behavior is fundamentally different.
 
 ---
 
 ## Sources
 
-- Codebase audit: `/c/Projects/tp1/src/` — HIGH confidence on what exists vs what's missing
-- [Astral GitHub stars organizer](https://github.com/astralapp/astral) — competitor feature reference
-- [GitHub REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) — 5,000 req/hr authenticated, MEDIUM confidence (official docs)
-- [GitHub REST API: Starring](https://docs.github.com/en/rest/activity/starring) — `PUT /user/starred/{owner}/{repo}` to star, `DELETE` to unstar, HIGH confidence
-- [GitHub REST API: Forks](https://docs.github.com/en/rest/repos/forks) — `POST /repos/{owner}/{repo}/forks` to fork, HIGH confidence
-- [X-Frame-Options / CSP frame-ancestors](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options) — confirms github.com cannot be iframed, HIGH confidence
-- [NN/g Comparison Tables](https://www.nngroup.com/articles/comparison-tables/) — winner highlighting and tooltip UX patterns, MEDIUM confidence
-- [Smashing Magazine: Feature Comparison Table Design](https://www.smashingmagazine.com/2017/08/designing-perfect-feature-comparison-table/) — comparison UX patterns
+- Codebase audit: `E:/Projects/tp1/src/` — HIGH confidence; all viewer components read directly
+- [GitHub Blog: Crafting a better, faster code view](https://github.blog/engineering/architecture-optimization/crafting-a-better-faster-code-view/) — GitHub's own architecture rationale for their code viewer; MEDIUM confidence
+- [GitHub Docs: Creating permanent links to code snippets](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-a-permanent-link-to-a-code-snippet) — permalink format `#L{n}-L{m}`; HIGH confidence (official docs)
+- [Monaco Editor](https://microsoft.github.io/monaco-editor/) — confirmed read-only mode available; editing deferred from pane to full-page; HIGH confidence
+- [Shiki](https://github.com/microsoft/monaco-editor) — server-side highlighting; already in use in the codebase via `lib/shiki.ts`; HIGH confidence (direct codebase inspection)
 
 ---
 
-*Feature research for: RepoVault v1.0 Polishing — embedded GitHub views, dashboard filters, trending actions, comparison improvements*
-*Researched: 2026-03-15*
+*Feature research for: RepoVault — in-app file viewer and unified repo viewing consistency*
+*Researched: 2026-03-22*

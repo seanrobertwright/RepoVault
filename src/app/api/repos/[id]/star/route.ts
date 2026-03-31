@@ -14,7 +14,7 @@ export async function GET(
     }
 
     const { id } = await params;
-    const repo = await prisma.repo.findUnique({ where: { id } });
+    const repo = await prisma.repo.findUnique({ where: { id }, select: { owner: true, name: true } });
     if (!repo) {
       return NextResponse.json({ error: "Repo not found" }, { status: 404 });
     }
@@ -52,7 +52,7 @@ export async function POST(
     }
 
     const { id } = await params;
-    const repo = await prisma.repo.findUnique({ where: { id } });
+    const repo = await prisma.repo.findUnique({ where: { id }, select: { owner: true, name: true } });
     if (!repo) {
       return NextResponse.json({ error: "Repo not found" }, { status: 404 });
     }

@@ -51,6 +51,8 @@ model User {
   comparisons   Comparison[]
   recommendationFeedback RecommendationFeedback[]
   dismissedRepos         DismissedRepo[]
+  userSettings           UserSettings?
+  followedUsers          FollowedUser[]
 }
 
 model VerificationToken {
@@ -224,4 +226,76 @@ model ProjectRepo {
   updatedAt DateTime @updatedAt
 
   @@unique([projectId, repoId])
+}
+
+// User Vault - followed GitHub users
+model FollowedUser {
+  id         String   @id @default(cuid())
+  userId     String
+  login      String   // GitHub username
+  followedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, login])
+  @@index([userId])
+}
+
+// GitHub API Cache (persistent across restarts)
+model GithubCache {
+  url       String   @id
+  etag      String?
+  data      String
+  userId    String
+  fetchedAt DateTime
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model UserSettings {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  syncInterval Int       @default(86400000) // milliseconds, default 1 day
+  glowLevel         String    @default("medium")
+  trendingRepoCount     Int       @default(10)
+  recommendedRepoCount  Int       @default(10)
+  scoutMinRepos         Int       @default(5)
+  lastSyncedAt      DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt    DateTime  @updatedAt
+}
+
+model AISettings {
+  id          Int      @id @default(1)
+  provider    String   @default("none")
+  apiKey      String   @default("")
+  model       String   @default("")
+  endpointUrl String   @default("")
+  features    String   @default("{}")
+  updatedAt   DateTime @updatedAt
+}
+
+model AIUsage {
+  id           Int      @id @default(autoincrement())
+  feature      String
+  provider     String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  costEstimate Float
+  createdAt    DateTime @default(now())
+}
+
+model Embedding {
+  id           Int      @id @default(autoincrement())
+  repoFullName String
+  contentType  String
+  contentId    String
+  embedding    Bytes
+  model        String
+  createdAt    DateTime @default(now())
+
+  @@unique([repoFullName, contentType, contentId])
+  @@index([repoFullName, contentType])
 }

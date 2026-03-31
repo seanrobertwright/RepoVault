@@ -44,8 +44,8 @@ export function FeedbackButtons({ repoFullName, initialFeedback = null }: Feedba
         aria-label="This is relevant"
         className={`p-1.5 rounded-md border transition-all ${
           feedback === 'up'
-            ? 'text-[#39ff14] bg-[#39ff14]/10 border-[#39ff14]/30 shadow-[0_0_8px_rgba(57,255,20,0.3)]'
-            : 'text-[#8888aa] bg-transparent border-[#8888aa]/20 hover:text-[#39ff14] hover:border-[#39ff14]/20'
+            ? 'text-chart-5 bg-chart-5/10 border-chart-5/30 shadow-[var(--glow-muted)]'
+            : 'text-muted-foreground bg-transparent border-muted-foreground/20 hover:text-chart-5 hover:border-chart-5/20'
         }`}
       >
         <ThumbsUp className="w-4 h-4" />
@@ -55,8 +55,8 @@ export function FeedbackButtons({ repoFullName, initialFeedback = null }: Feedba
         aria-label="This is not relevant"
         className={`p-1.5 rounded-md border transition-all ${
           feedback === 'down'
-            ? 'text-[#ff2d95] bg-[#ff2d95]/10 border-[#ff2d95]/30 shadow-[0_0_8px_rgba(255,45,149,0.3)]'
-            : 'text-[#8888aa] bg-transparent border-[#8888aa]/20 hover:text-[#ff2d95] hover:border-[#ff2d95]/20'
+            ? 'text-destructive bg-destructive/10 border-destructive/30 shadow-[var(--glow-muted)]'
+            : 'text-muted-foreground bg-transparent border-muted-foreground/20 hover:text-destructive hover:border-destructive/20'
         }`}
       >
         <ThumbsDown className="w-4 h-4" />

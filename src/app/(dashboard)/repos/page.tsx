@@ -9,7 +9,7 @@ export default async function AllReposPage() {
   if (!session?.user?.id) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
-        <p className="text-[#8888aa]">Please login to view your repositories.</p>
+        <p className="text-muted-foreground">Please login to view your repositories.</p>
       </div>
     );
   }

@@ -2,15 +2,20 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Sparkles, ExternalLink, RefreshCw, AlertCircle, TrendingUp } from "lucide-react";
+import { Sparkles, ExternalLink, RefreshCw, AlertCircle, TrendingUp, Zap } from "lucide-react";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { TrendingActionButtons } from "@/components/trending/action-buttons";
 import { TrendingFilters } from "@/components/trending/trending-filters";
+import { TrendingRefresh } from "@/components/trending/trending-refresh";
 import { FeedbackButtons } from "@/components/trending/feedback-buttons";
 import { DismissButton } from "@/components/trending/dismiss-button";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
-import type { RepoCardData } from "@/components/dashboard/repo-card";
+import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
+import { SortDropdown } from "@/components/dashboard/sort-dropdown";
+import { sortRepos } from "@/lib/sort-repos";
+import { useDashboardStore } from "@/stores/dashboard-store";
+import { timeAgo } from "@/lib/format";
 
 interface ForYouRepo {
   githubId: number;
@@ -24,6 +29,8 @@ interface ForYouRepo {
   forksCount: number;
   reason: string;
   topics: string[];
+  personalScore: number;
+  whyTrending: string;
 }
 
 interface ExploreRepo {
@@ -37,6 +44,7 @@ interface ExploreRepo {
   stargazersCount: number;
   forksCount: number;
   topics: string[];
+  whyTrending: string;
 }
 
 // Helper: read recently viewed repos from sessionStorage
@@ -79,16 +87,6 @@ function recommendationToRepoCardData(repo: ForYouRepo | ExploreRepo): RepoCardD
   };
 }
 
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
-
 export function TrendingClient() {
   return (
     <ToastProvider>
@@ -101,12 +99,14 @@ function TrendingClientInner() {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { sortPreference, setSortPreference } = useDashboardStore();
 
   const [forYou, setForYou] = useState<ForYouRepo[]>([]);
   const [explore, setExplore] = useState<ExploreRepo[]>([]);
   const [timeWindow, setTimeWindow] = useState<'day' | 'week' | 'month'>('week');
   const [language, setLanguage] = useState<string | null>(null);
-  const [meta, setMeta] = useState<{ source: 'ai-agent' | 'fallback'; cachedAt?: string } | null>(null);
+  const [sortMode, setSortMode] = useState<'personalized' | 'trending'>('personalized');
+  const [meta, setMeta] = useState<{ source: 'ai-agent' | 'fallback'; cachedAt?: string; refreshedAt?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -115,6 +115,8 @@ function TrendingClientInner() {
   const [statusLoading, setStatusLoading] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
+  const [trendingLimit, setTrendingLimit] = useState<number>(10);
+  const [recommendedLimit, setRecommendedLimit] = useState<number>(10);
   const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
 
   // Derive available languages from loaded repos
@@ -123,6 +125,19 @@ function TrendingClientInner() {
     [...forYou, ...explore].forEach(r => { if (r.language) langs.add(r.language); });
     return Array.from(langs).sort();
   }, [forYou, explore]);
+
+  // Sort each section by converting to RepoCardData, sorting, then mapping back to original repos
+  const sortedForYou = useMemo(() => {
+    const cardPairs = forYou.map((repo) => ({ repo, card: recommendationToRepoCardData(repo) }));
+    const sortedCards = sortRepos(cardPairs.map((p) => p.card), sortPreference);
+    return sortedCards.map((card) => cardPairs.find((p) => p.card.fullName === card.fullName)!);
+  }, [forYou, sortPreference]);
+
+  const sortedExplore = useMemo(() => {
+    const cardPairs = explore.map((repo) => ({ repo, card: recommendationToRepoCardData(repo) }));
+    const sortedCards = sortRepos(cardPairs.map((p) => p.card), sortPreference);
+    return sortedCards.map((card) => cardPairs.find((p) => p.card.fullName === card.fullName)!);
+  }, [explore, sortPreference]);
 
   // Initialize from URL params on mount
   useEffect(() => {
@@ -134,12 +149,18 @@ function TrendingClientInner() {
     if (urlLang) setLanguage(urlLang);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language) => {
+  const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false, repoLimit?: number, recLimit?: number) => {
     setLoading(true);
     setError(null);
     const params = new URLSearchParams();
     params.set('window', tw);
     if (lang) params.set('language', lang);
+    params.set('sort', sortMode);
+    if (refresh) params.set('refresh', 'true');
+    const effectiveLimit = repoLimit ?? trendingLimit;
+    params.set('limit', String(effectiveLimit));
+    const effectiveRecLimit = recLimit ?? recommendedLimit;
+    params.set('recommendedLimit', String(effectiveRecLimit));
 
     // Send recently viewed repos for activity-weighted scoring
     const recentlyViewed = getRecentlyViewed();
@@ -167,16 +188,33 @@ function TrendingClientInner() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, sortMode, trendingLimit]);
 
-  // Initial fetch
+  // Load user's trending repo count setting, then initial fetch
   useEffect(() => {
-    const urlWindow = searchParams.get('window');
-    const tw = (urlWindow && ['day', 'week', 'month'].includes(urlWindow))
-      ? urlWindow as 'day' | 'week' | 'month'
-      : 'week';
-    const lang = searchParams.get('language') || null;
-    fetchTrending(tw, lang);
+    async function init() {
+      let repoLimit = 10;
+      let recLimit = 10;
+      try {
+        const settingsRes = await fetch("/api/settings/sync");
+        if (settingsRes.ok) {
+          const settingsData = await settingsRes.json();
+          repoLimit = settingsData.trendingRepoCount ?? 10;
+          recLimit = settingsData.recommendedRepoCount ?? 10;
+          setTrendingLimit(repoLimit);
+          setRecommendedLimit(recLimit);
+        }
+      } catch {
+        // Use default
+      }
+      const urlWindow = searchParams.get('window');
+      const tw = (urlWindow && ['day', 'week', 'month'].includes(urlWindow))
+        ? urlWindow as 'day' | 'week' | 'month'
+        : 'week';
+      const lang = searchParams.get('language') || null;
+      fetchTrending(tw, lang, false, repoLimit, recLimit);
+    }
+    init();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch star/fork status after repos load
@@ -240,18 +278,18 @@ function TrendingClientInner() {
     });
   }, [showToast, timeWindow, language, fetchTrending]);
 
-  const handleCardClick = useCallback((repo: ForYouRepo | ExploreRepo) => {
-    trackRepoView(repo.fullName); // Track activity for weighted context
-    setSelectedRepo(recommendationToRepoCardData(repo));
+  const handleCardClick = useCallback((repo: RepoCardData) => {
+    trackRepoView(repo.fullName);
+    setSelectedRepo(repo);
   }, []);
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-6 bg-[#16162a] rounded-xl border border-[#ff8c00]/20 shadow-[0_0_30px_rgba(255,140,0,0.05)]">
-        <RefreshCw className="w-12 h-12 text-[#ff8c00] animate-spin" style={{ filter: "drop-shadow(0 0 10px rgba(255,140,0,0.5))" }} />
+      <div className="flex flex-col items-center justify-center py-32 gap-6 bg-card rounded-xl border border-chart-1/20 shadow-[var(--glow-muted)]">
+        <RefreshCw className="w-12 h-12 text-chart-1 animate-spin" style={{ filter: "drop-shadow(0 0 10px rgba(255,140,0,0.5))" }} />
         <div className="text-center">
-          <h3 className="text-lg font-medium text-[#e0e0ff] mb-2">Analyzing your interests...</h3>
-          <p className="text-sm text-[#8888aa] max-w-sm">
+          <h3 className="text-lg font-medium text-foreground mb-2">Analyzing your interests...</h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
             Claude is reviewing your existing repositories and matching them against the top trending projects on GitHub right now. This usually takes 10-15 seconds.
           </p>
         </div>
@@ -261,7 +299,7 @@ function TrendingClientInner() {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-4 bg-[#16162a] rounded-xl border border-red-500/30">
+      <div className="flex flex-col items-center justify-center py-20 gap-4 bg-card rounded-xl border border-red-500/30">
         <AlertCircle className="w-10 h-10 text-red-400" />
         <p className="text-red-400 font-medium">{error}</p>
         <button
@@ -279,102 +317,100 @@ function TrendingClientInner() {
       <div className="flex flex-col gap-6">
         {/* Filter Bar */}
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <TrendingFilters
-            timeWindow={timeWindow}
-            language={language}
-            languages={availableLanguages}
-            onTimeWindowChange={handleTimeWindowChange}
-            onLanguageChange={handleLanguageChange}
-          />
           <div className="flex items-center gap-3">
-            {meta?.cachedAt && (
-              <span className="text-[10px] text-[#8888aa]">
-                Updated {timeAgo(meta.cachedAt)}
-              </span>
-            )}
-            <button
-              onClick={() => fetchTrending(timeWindow, language)}
-              className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-[#ff8c00]/10 text-[#ff8c00] hover:bg-[#ff8c00]/20 rounded-lg transition-colors border border-[#ff8c00]/20"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Refresh Matches
-            </button>
+            <TrendingFilters
+              timeWindow={timeWindow}
+              language={language}
+              languages={availableLanguages}
+              onTimeWindowChange={handleTimeWindowChange}
+              onLanguageChange={handleLanguageChange}
+            />
+            {/* Personalized / All Trending toggle */}
+            <div className="flex items-center rounded-lg border border-primary/20 overflow-hidden">
+              <button
+                onClick={() => { setSortMode('personalized'); }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
+                  sortMode === 'personalized'
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
+                }`}
+              >
+                <Sparkles className="w-3 h-3" />
+                Personalized
+              </button>
+              <button
+                onClick={() => { setSortMode('trending'); }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors border-l border-primary/20 ${
+                  sortMode === 'trending'
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
+                }`}
+              >
+                <TrendingUp className="w-3 h-3" />
+                All Trending
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <SortDropdown value={sortPreference} onChange={setSortPreference} />
+            <TrendingRefresh
+              lastRefreshedAt={meta?.refreshedAt || meta?.cachedAt || null}
+              onRefresh={async () => { await fetchTrending(timeWindow, language, true); }}
+            />
           </div>
         </div>
 
         {/* Source Badge */}
         {meta && (
-          <span className="text-[10px] text-[#8888aa]">
+          <span className="text-[10px] text-muted-foreground">
             {meta.source === 'ai-agent' ? 'Ranked by Claude' : 'Ranked by relevance'}
           </span>
         )}
 
         {/* "Recommended for You" Section */}
         <section>
-          <h2 className="text-sm text-[#8888aa] flex items-center gap-2 mb-4">
-            <Sparkles className="w-4 h-4 text-[#ff8c00]" />
+          <h2 className="text-sm text-muted-foreground flex items-center gap-2 mb-4">
+            <Sparkles className="w-4 h-4 text-chart-1" />
             Recommended for You
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#ff8c00]/10 text-[#ff8c00] border border-[#ff8c00]/20">{forYou.length}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-chart-1/10 text-chart-1 border border-chart-1/20">{forYou.length}</span>
           </h2>
           {forYou.length === 0 ? (
-            <div className="bg-[#16162a] rounded-xl border border-[#ff8c00]/20 py-16 text-center">
-              <Sparkles className="w-10 h-10 text-[#ff8c00] mx-auto mb-4" style={{ filter: "drop-shadow(0 0 15px rgba(255,140,0,0.4))" }} />
-              <h3 className="text-[#e0e0ff] font-medium mb-2">No personalized recommendations yet</h3>
-              <p className="text-sm text-[#8888aa] max-w-sm mx-auto">Star and fork some repos to help Claude learn your interests. Check out what&apos;s trending below.</p>
+            <div className="bg-card rounded-xl border border-chart-1/20 py-16 text-center">
+              <Sparkles className="w-10 h-10 text-chart-1 mx-auto mb-4" style={{ filter: "drop-shadow(0 0 15px rgba(255,140,0,0.4))" }} />
+              <h3 className="text-foreground font-medium mb-2">No personalized recommendations yet</h3>
+              <p className="text-sm text-muted-foreground max-w-sm mx-auto">Star and fork some repos to help Claude learn your interests. Check out what&apos;s trending below.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
-              {forYou.map(repo => (
-                <div key={repo.githubId} className="relative group">
-                  <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
-                  <div
-                    onClick={() => handleCardClick(repo)}
-                    className="flex flex-col bg-[#16162a] border border-[#ff8c00]/20 rounded-xl overflow-hidden hover:border-[#ff8c00]/50 transition-colors shadow-[0_4px_20px_rgba(0,0,0,0.2)] cursor-pointer"
-                  >
+              {sortedForYou.map(({ repo, card: cardData }) => {
+                return (
+                  <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 overflow-hidden hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
+                    <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
+
                     {/* AI Explanation Header */}
-                    <div className="bg-[#ff8c00]/5 px-5 py-4 border-b border-[#ff8c00]/10 flex gap-4">
-                      <Sparkles className="w-6 h-6 text-[#ff8c00] shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
-                      <div>
-                        <h4 className="text-xs font-bold text-[#ff8c00] uppercase tracking-wider mb-1">Why Claude Recommends This</h4>
-                        <p className="text-[#e0e0ff] text-sm leading-relaxed">{repo.reason}</p>
-                      </div>
-                    </div>
-
-                    {/* Repo Info */}
-                    <div className="p-5 flex flex-col gap-4">
-                      <div className="flex-1">
-                        <a
-                          href={repo.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group/link flex items-center gap-2"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <h3 className="text-xl font-bold text-[#e0e0ff] group-hover/link:text-[#00f0ff] transition-colors">
-                            {repo.fullName}
-                          </h3>
-                          <ExternalLink className="w-4 h-4 text-[#8888aa] group-hover/link:text-[#00f0ff] opacity-0 group-hover/link:opacity-100 transition-all" />
-                        </a>
-
-                        {repo.description && (
-                          <p className="text-[#8888aa] text-sm mt-2 line-clamp-2">
-                            {repo.description}
-                          </p>
-                        )}
-
-                        {repo.language && (
-                          <div className="flex items-center gap-4 mt-4 text-xs font-medium text-[#8888aa]">
-                            <span className="flex items-center gap-1.5 px-2 py-1 bg-[#22223a] rounded-md border border-gray-700/50">
-                              <span className="w-2 h-2 rounded-full bg-[#00f0ff]"></span>
-                              {repo.language}
+                    <div className="bg-chart-1/5 px-5 py-4 flex gap-4">
+                      <Sparkles className="w-6 h-6 text-chart-1 shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                          <h4 className="text-xs font-bold text-chart-1 uppercase tracking-wider">Why Claude Recommends This</h4>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium whitespace-nowrap">
+                            <Zap className="w-2.5 h-2.5 inline mr-0.5" />
+                            {repo.whyTrending}
+                          </span>
+                          {sortMode === 'personalized' && repo.personalScore > 0 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-chart-4/10 text-chart-4 border border-chart-4/20 font-bold">
+                              {repo.personalScore}/10
                             </span>
-                          </div>
-                        )}
+                          )}
+                        </div>
+                        <p className="text-foreground text-sm leading-relaxed">{repo.reason}</p>
                       </div>
                     </div>
+
+                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden cursor-pointer" />
 
                     {/* Action Buttons + Feedback */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-[#ff8c00]/10">
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-primary/10 rounded-b-xl bg-card">
                       <div className="flex items-center gap-2">
                         <TrendingActionButtons
                           fullName={repo.fullName}
@@ -391,12 +427,21 @@ function TrendingClientInner() {
                           repoFullName={repo.fullName}
                           variant="icon"
                         />
+                        <a
+                          href={repo.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-primary transition-colors"
+                          title="Open on GitHub"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
                       </div>
                       <FeedbackButtons repoFullName={repo.fullName} />
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -406,61 +451,36 @@ function TrendingClientInner() {
 
         {/* "Trending on GitHub" Section */}
         <section>
-          <h2 className="text-sm text-[#8888aa] flex items-center gap-2 mb-4">
-            <TrendingUp className="w-4 h-4 text-[#00f0ff]" />
+          <h2 className="text-sm text-muted-foreground flex items-center gap-2 mb-4">
+            <TrendingUp className="w-4 h-4 text-primary" />
             Trending on GitHub
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/20">{explore.length}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">{explore.length}</span>
           </h2>
           {explore.length === 0 ? (
-            <div className="bg-[#16162a] rounded-xl border border-gray-700/50 py-16 text-center">
-              <AlertCircle className="w-10 h-10 text-[#8888aa] mx-auto mb-4" />
-              <h3 className="text-[#e0e0ff] font-medium mb-2">No trending repos found</h3>
-              <p className="text-sm text-[#8888aa] max-w-sm mx-auto">GitHub&apos;s trending data is temporarily unavailable. Try refreshing in a few minutes.</p>
+            <div className="bg-card rounded-xl border border-gray-700/50 py-16 text-center">
+              <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-foreground font-medium mb-2">No trending repos found</h3>
+              <p className="text-sm text-muted-foreground max-w-sm mx-auto">GitHub&apos;s trending data is temporarily unavailable. Try refreshing in a few minutes.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
-              {explore.map(repo => (
-                <div key={repo.githubId} className="relative group">
-                  <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
-                  <div
-                    onClick={() => handleCardClick(repo)}
-                    className="flex flex-col bg-[#16162a] border border-[#00f0ff]/10 rounded-xl overflow-hidden hover:border-[#00f0ff]/30 transition-colors shadow-[0_4px_20px_rgba(0,0,0,0.2)] cursor-pointer"
-                  >
-                    {/* Repo Info */}
-                    <div className="p-5 flex flex-col gap-4">
-                      <div className="flex-1">
-                        <a
-                          href={repo.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group/link flex items-center gap-2"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <h3 className="text-xl font-bold text-[#e0e0ff] group-hover/link:text-[#00f0ff] transition-colors">
-                            {repo.fullName}
-                          </h3>
-                          <ExternalLink className="w-4 h-4 text-[#8888aa] group-hover/link:text-[#00f0ff] opacity-0 group-hover/link:opacity-100 transition-all" />
-                        </a>
+              {sortedExplore.map(({ repo, card: cardData }) => {
+                return (
+                  <div key={repo.githubId} className="relative group rounded-xl border border-primary/30 overflow-hidden hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
+                    <DismissButton repoFullName={repo.fullName} onDismiss={handleDismiss} />
 
-                        {repo.description && (
-                          <p className="text-[#8888aa] text-sm mt-2 line-clamp-2">
-                            {repo.description}
-                          </p>
-                        )}
-
-                        {repo.language && (
-                          <div className="flex items-center gap-4 mt-4 text-xs font-medium text-[#8888aa]">
-                            <span className="flex items-center gap-1.5 px-2 py-1 bg-[#22223a] rounded-md border border-gray-700/50">
-                              <span className="w-2 h-2 rounded-full bg-[#00f0ff]"></span>
-                              {repo.language}
-                            </span>
-                          </div>
-                        )}
-                      </div>
+                    {/* Why Trending Tag */}
+                    <div className="px-5 py-2.5 border-b border-primary/10 bg-primary/[3%] flex items-center gap-2">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium whitespace-nowrap">
+                        <Zap className="w-2.5 h-2.5 inline mr-0.5" />
+                        {repo.whyTrending}
+                      </span>
                     </div>
 
+                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden h-full cursor-pointer" />
+
                     {/* Action Buttons */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border-t border-[#00f0ff]/10">
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border-t border-primary/10 rounded-b-xl bg-card">
                       <TrendingActionButtons
                         fullName={repo.fullName}
                         initialStarCount={repo.stargazersCount}
@@ -476,10 +496,19 @@ function TrendingClientInner() {
                         repoFullName={repo.fullName}
                         variant="icon"
                       />
+                      <a
+                        href={repo.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-primary transition-colors"
+                        title="Open on GitHub"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

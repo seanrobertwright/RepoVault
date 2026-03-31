@@ -2,42 +2,44 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchTrendingByTimeWindow } from "@/lib/github";
-import { calculateRelevanceScore, UserContext } from "@/lib/scout-ai";
+import { buildUserContext, calculateRelevanceScore, UserContext } from "@/lib/scout-ai";
 import type { NormalizedRepo } from "@/lib/github";
 
+interface TrendingRepoBase {
+  githubId: number;
+  fullName: string;
+  name: string;
+  owner: string;
+  description: string | null;
+  url: string;
+  language: string | null;
+  stargazersCount: number;
+  forksCount: number;
+  topics: string[];
+}
+
+interface ForYouRepo extends TrendingRepoBase {
+  reason: string;
+  personalScore: number;
+  whyTrending: string;
+}
+
+interface ExploreRepo extends TrendingRepoBase {
+  whyTrending: string;
+}
+
 interface TrendingResponse {
-  forYou: Array<{
-    githubId: number;
-    fullName: string;
-    name: string;
-    owner: string;
-    description: string | null;
-    url: string;
-    language: string | null;
-    stargazersCount: number;
-    forksCount: number;
-    reason: string;
-    topics: string[];
-  }>;
-  explore: Array<{
-    githubId: number;
-    fullName: string;
-    name: string;
-    owner: string;
-    description: string | null;
-    url: string;
-    language: string | null;
-    stargazersCount: number;
-    forksCount: number;
-    topics: string[];
-  }>;
+  forYou: ForYouRepo[];
+  explore: ExploreRepo[];
   filters: {
     timeWindow: "day" | "week" | "month";
     language: string | null;
+    sort: "personalized" | "trending";
   };
   meta: {
     source: "ai-agent" | "fallback";
     cachedAt?: string;
+    refreshedAt: string;
   };
 }
 
@@ -71,6 +73,12 @@ export async function GET(request: NextRequest) {
       | "week"
       | "month";
     const language = url.searchParams.get("language") || null;
+    const sortMode = (url.searchParams.get("sort") || "personalized") as "personalized" | "trending";
+    const refresh = url.searchParams.get("refresh") === "true";
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam ? Math.min(Math.max(parseInt(limitParam, 10) || 50, 5), 100) : 50;
+    const recommendedLimitParam = url.searchParams.get("recommendedLimit");
+    const recommendedLimit = recommendedLimitParam ? Math.max(parseInt(recommendedLimitParam, 10) || 10, 5) : 10;
     const recentlyViewedParam = url.searchParams.get("recentlyViewed");
     const recentlyViewed = recentlyViewedParam
       ? recentlyViewedParam.split(",").filter(Boolean)
@@ -84,26 +92,25 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Check cache
-    const cacheKey = `${session.user.id}:${timeWindow}:${language || "all"}`;
-    const cached = trendingCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      return NextResponse.json({
-        ...cached.data,
-        meta: { ...cached.data.meta, cachedAt: new Date(cached.expiresAt - 5 * 60 * 1000).toISOString() },
-      });
+    // Check cache (bypass if refresh=true)
+    const cacheKey = `${session.user.id}:${timeWindow}:${language || "all"}:${limit}:${recommendedLimit}`;
+    if (!refresh) {
+      const cached = trendingCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return NextResponse.json({
+          ...cached.data,
+          filters: { ...cached.data.filters, sort: sortMode },
+          meta: { ...cached.data.meta, cachedAt: new Date(cached.expiresAt - 5 * 60 * 1000).toISOString() },
+        });
+      }
+    } else {
+      // Clear cache for this key on refresh
+      trendingCache.delete(cacheKey);
     }
 
-    // Fetch ALL user repos for context
-    const userRepos = await prisma.repo.findMany({
-      where: { userId: session.user.id },
-      select: {
-        fullName: true,
-        language: true,
-        description: true,
-        source: true,
-        repoTags: { include: { tag: true } },
-      },
+    // Fetch user repos + feedback and build UserContext
+    const { userContext, userRepos } = await buildUserContext(session.user.id, {
+      includeRecentlyViewed: recentlyViewed,
     });
 
     // Fetch dismissed repos
@@ -112,26 +119,6 @@ export async function GET(request: NextRequest) {
       select: { repoFullName: true },
     });
     const dismissedSet = new Set(dismissedRecords.map((d) => d.repoFullName));
-
-    // Fetch feedback
-    const feedbackRecords = await prisma.recommendationFeedback.findMany({
-      where: { userId: session.user.id },
-    });
-
-    // Build UserContext
-    const userContext: UserContext = {
-      repos: userRepos.map((r) => ({
-        fullName: r.fullName,
-        language: r.language,
-        tags: r.repoTags.map((rt) => rt.tag.name),
-        source: r.source,
-      })),
-      feedback: feedbackRecords.map((f) => ({
-        repoFullName: f.repoFullName,
-        feedback: f.feedback as "up" | "down",
-      })),
-      recentlyViewed,
-    };
 
     // Extract top languages and tags for personalized queries
     const langCounts = new Map<string, number>();
@@ -151,10 +138,12 @@ export async function GET(request: NextRequest) {
     let metaSource: "ai-agent" | "fallback" = "fallback";
 
     // Fetch explore repos (general trending)
+    // Fetch enough repos to satisfy both the explore display and recommendation pool
+    const fetchLimit = Math.max(limit, recommendedLimit, 50);
     const exploreRaw = await fetchTrendingByTimeWindow(account.access_token, {
       timeWindow,
       language: language || undefined,
-      limit: 50,
+      limit: fetchLimit,
     });
 
     try {
@@ -170,7 +159,7 @@ export async function GET(request: NextRequest) {
       }));
 
       const pythonRes = await fetch(
-        "http://localhost:8010/api/recommendations",
+        `${process.env.PYTHON_AGENT_URL}/api/recommendations`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -181,6 +170,7 @@ export async function GET(request: NextRequest) {
               description: r.description,
               language: r.language,
             })),
+            recommendedLimit,
           }),
           signal: controller.signal,
         }
@@ -207,6 +197,21 @@ export async function GET(request: NextRequest) {
         })
         .filter(Boolean) as Array<NormalizedRepo & { reason: string }>;
 
+      // Backfill with fallback-scored repos if AI returned fewer than requested
+      if (forYouRepos.length < recommendedLimit) {
+        const aiFullNames = new Set(forYouRepos.map((r) => r.fullName));
+        const backfill = exploreRaw
+          .filter((r) => !aiFullNames.has(r.fullName))
+          .map((repo) => {
+            const { score, reason } = calculateRelevanceScore(repo, userContext);
+            return { ...repo, reason, _score: score };
+          })
+          .sort((a, b) => b._score - a._score)
+          .slice(0, recommendedLimit - forYouRepos.length)
+          .map(({ _score, ...rest }) => rest) as Array<NormalizedRepo & { reason: string }>;
+        forYouRepos = [...forYouRepos, ...backfill];
+      }
+
       metaSource = "ai-agent";
     } catch (error: unknown) {
       // Fallback: use calculateRelevanceScore
@@ -224,12 +229,62 @@ export async function GET(request: NextRequest) {
           (a, b) =>
             (b as { _score: number })._score - (a as { _score: number })._score
         )
-        .slice(0, 15)
+        .slice(0, recommendedLimit)
         .map(({ _score, ...rest }) => rest) as Array<
         NormalizedRepo & { reason: string }
       >;
 
       metaSource = "fallback";
+    }
+
+    // Build personalization scores for forYou repos
+    // Extract user interest signals for personalization
+    const userTopics = new Set(userRepos.flatMap(r => r.repoTags.map(rt => rt.tag.name.toLowerCase())));
+    const userLanguages = new Set(userRepos.map(r => r.language?.toLowerCase()).filter(Boolean) as string[]);
+
+    function computePersonalScore(repo: NormalizedRepo): number {
+      let score = 0;
+      // Language overlap (weight 0.3, max 3 points)
+      if (repo.language && userLanguages.has(repo.language.toLowerCase())) {
+        score += 3;
+      }
+      // Topic/tag overlap (weight 0.3, max 3 points)
+      const repoTopics = repo.topics.map(t => t.toLowerCase());
+      const topicOverlap = repoTopics.filter(t => userTopics.has(t)).length;
+      score += Math.min(topicOverlap, 3);
+      // Community signals (weight 0.2, max 2 points)
+      if (repo.stargazersCount > 5000) score += 2;
+      else if (repo.stargazersCount > 500) score += 1;
+      // Recency / activity (weight 0.2, max 2 points)
+      if (repo.lastActivityAt) {
+        const daysSince = (Date.now() - new Date(repo.lastActivityAt).getTime()) / 86400000;
+        if (daysSince < 7) score += 2;
+        else if (daysSince < 30) score += 1;
+      }
+      return Math.min(score, 10);
+    }
+
+    function generateWhyTrending(repo: NormalizedRepo, personal: boolean): string {
+      const signals: string[] = [];
+      if (repo.stargazersCount > 1000) {
+        signals.push(`${repo.stargazersCount.toLocaleString()} stars`);
+      }
+      if (repo.language && personal && userLanguages.has(repo.language.toLowerCase())) {
+        signals.push(`Matches your ${repo.language} repos`);
+      } else if (repo.language) {
+        signals.push(`Trending in ${repo.language}`);
+      }
+      if (repo.topics.length > 0) {
+        const matchedTopics = repo.topics.filter(t => userTopics.has(t.toLowerCase()));
+        if (matchedTopics.length > 0) {
+          signals.push(`Matches your interests: ${matchedTopics.slice(0, 2).join(", ")}`);
+        }
+      }
+      if (repo.lastActivityAt) {
+        const daysSince = (Date.now() - new Date(repo.lastActivityAt).getTime()) / 86400000;
+        if (daysSince < 3) signals.push("Active in last 3 days");
+      }
+      return signals.length > 0 ? signals[0] : "Trending on GitHub";
     }
 
     // Dedup: remove from explore any repos in forYou
@@ -246,8 +301,10 @@ export async function GET(request: NextRequest) {
       (r) => !dismissedSet.has(r.fullName)
     );
 
+    const now = new Date().toISOString();
+
     const response: TrendingResponse = {
-      forYou: forYouFinal.map((r) => ({
+      forYou: forYouFinal.slice(0, recommendedLimit).map((r) => ({
         githubId: r.githubId,
         fullName: r.fullName,
         name: r.name,
@@ -259,8 +316,10 @@ export async function GET(request: NextRequest) {
         forksCount: r.forksCount,
         reason: r.reason,
         topics: r.topics,
+        personalScore: computePersonalScore(r),
+        whyTrending: generateWhyTrending(r, true),
       })),
-      explore: exploreFinal.slice(0, 30).map((r) => ({
+      explore: exploreFinal.slice(0, limit).map((r) => ({
         githubId: r.githubId,
         fullName: r.fullName,
         name: r.name,
@@ -271,13 +330,16 @@ export async function GET(request: NextRequest) {
         stargazersCount: r.stargazersCount,
         forksCount: r.forksCount,
         topics: r.topics,
+        whyTrending: generateWhyTrending(r, false),
       })),
       filters: {
         timeWindow,
         language,
+        sort: sortMode,
       },
       meta: {
         source: metaSource,
+        refreshedAt: now,
       },
     };
 

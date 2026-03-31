@@ -58,18 +58,18 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
       <div className="flex items-center justify-between">
         <div>
           <h1
-            className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-            style={{ textShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+            className="text-3xl font-bold text-primary tracking-tight"
+            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
           >
             Collections
           </h1>
-          <p className="text-sm text-[#8888aa] mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Organize repos into themed groups
           </p>
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#ff2d95]/15 border border-[#ff2d95]/40 text-[#ff2d95] text-sm font-semibold hover:bg-[#ff2d95]/25 hover:shadow-[0_0_20px_rgba(255,45,149,0.3)] transition-all duration-300"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/25 hover:shadow-[var(--glow)] transition-all duration-300"
         >
           <Plus className="w-4 h-4" />
           New Collection
@@ -79,13 +79,13 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
       {/* Grid */}
       {collections.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="w-16 h-16 mb-4 rounded-full bg-[#16162a] border border-[#ff2d95]/20 flex items-center justify-center text-2xl">
+          <div className="w-16 h-16 mb-4 rounded-full bg-card border border-destructive/20 flex items-center justify-center text-2xl">
             📁
           </div>
-          <h3 className="text-[#e0e0ff] font-semibold text-lg mb-1">
+          <h3 className="text-foreground font-semibold text-lg mb-1">
             No collections yet
           </h3>
-          <p className="text-[#8888aa] text-sm max-w-xs">
+          <p className="text-muted-foreground text-sm max-w-xs">
             Create a collection to start organizing your repositories.
           </p>
         </div>

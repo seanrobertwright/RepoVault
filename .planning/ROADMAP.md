@@ -1,146 +1,176 @@
-# Roadmap: RepoVault v1.0 Polishing
+# Roadmap: RepoVault
 
-## Overview
+## Milestones
 
-This milestone closes the UX gaps in an already-functional RepoVault: dashboard filters that were never wired up, trending cards that are read-only when they should support inline actions, a dead web terminal cluttering the nav, a comparison table missing data freshness context, and an embedded GitHub viewer missing its Issues, PRs, and Commits tabs. Four phases deliver these in dependency order — cleanup first to establish a clean baseline, then trending actions to validate OAuth scope, then the high-complexity embedded viewer expansion, then the final polish additions.
+- v1.0 Polishing -- Phases 1-6 (shipped 2026-03-22)
+- v1.1 UI Consistency -- Phases 7-9 (in progress)
 
 ## Phases
 
-**Phase Numbering:**
-- Integer phases (1, 2, 3): Planned milestone work
-- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+<details>
+<summary>v1.0 Polishing (Phases 1-6) -- SHIPPED 2026-03-22</summary>
 
-Decimal phases appear between their surrounding integers in numeric order.
+- [x] Phase 1: Cleanup and Quick Wins (3/3 plans) -- completed 2026-03-16
+- [x] Phase 2: Trending Inline Actions (3/3 plans) -- completed 2026-03-16
+- [x] Phase 3: Embedded GitHub Views (3/3 plans) -- completed 2026-03-16
+- [x] Phase 4: Polish and Viewer Completion (3/3 plans) -- completed 2026-03-16
+- [x] Phase 5: Update Trending Repos and AI Scout (4/4 plans) -- completed 2026-03-16
+- [x] Phase 6: Repo Shopping Cart (6/6 plans) -- completed 2026-03-17
 
-- [ ] **Phase 1: Cleanup and Quick Wins** - Remove dead terminal code, wire up dashboard filters, add comparison freshness timestamp
-- [x] **Phase 2: Trending Inline Actions** - Add inline star/fork buttons to trending cards with optimistic update and error revert (completed 2026-03-16)
-- [x] **Phase 3: Embedded GitHub Views** - Extend viewer with Issues, PRs, Commits tabs and server-side API caching (completed 2026-03-16)
-- [ ] **Phase 4: Polish and Viewer Completion** - Add filter URL persistence, Management tab, github.dev link, and comparison shortcut from trending
-- [x] **Phase 5: Update Trending Repos and AI Scout** - Enhanced trending discovery with time windows, language filters, personalized sections, feedback, and improved scout chat (completed 2026-03-16)
-- [x] **Phase 6: Repo Shopping Cart** - Project-based knowledgebase system with curated repos, status tracking, notes, tech stack summaries, and split view
+Full details: `.planning/milestones/v1.0-ROADMAP.md`
+
+</details>
+
+### v1.1 UI Consistency (In Progress)
+
+**Milestone Goal:** Unify the repo viewing experience across all pages, add an in-app syntax-highlighted file viewer, fix pre-existing build errors, and standardize card styling.
+
+- [x] **Phase 7: Infrastructure Fixes** - Resolve build errors, harden Shiki singleton, propagate defaultBranch, apply synthwave-84 theme
+- [x] **Phase 8: In-Pane File Viewer** - Replace window.open() with in-pane syntax-highlighted file content display
+- [x] **Phase 9: Viewer Consistency and Card Styling** - Ensure slide-in pane everywhere, remove dead code, unify card tokens
 
 ## Phase Details
 
-### Phase 1: Cleanup and Quick Wins
-**Goal**: The nav is clean, dashboard filters work, and the comparison table shows data freshness
-**Depends on**: Nothing (first phase)
-**Requirements**: CLEAN-01, FILT-01, FILT-02, FILT-03, COMP-01
+### Phase 7: Infrastructure Fixes
+**Goal**: Build errors are resolved, Shiki singleton survives hot reloads, and default branch is correctly propagated to the file tree
+**Depends on**: Phase 6 (v1.0 complete)
+**Requirements**: INFRA-01, INFRA-02, INFRA-03, INFRA-04
 **Success Criteria** (what must be TRUE):
-  1. The web terminal no longer appears in navigation and the route returns nothing
-  2. User can click the starred count in the stats bar to filter the repo list to starred repos only
-  3. User can click the forked count in the stats bar to filter the repo list to forked repos only
-  4. User can pick a language from a dropdown to narrow the repo list to that language
-  5. The comparison table displays a "Data as of: [date]" label showing when the data was last fetched
-**Plans:** 2 plans
+  1. `npm run build` completes with zero type errors (StatsBarProps mismatch and prisma/adapter-libsql resolved)
+  2. Shiki highlighter uses `globalThis` pattern and does not accumulate instances across hot reloads in dev mode
+  3. FileTreeBrowser receives `defaultBranch` from its parent pane -- repos with `master` or `develop` as default branch render correctly in the code tab
+  4. Synthwave-84 theme with cyberpunk background color replacement is configured in `shiki.ts`
+**Plans**: 2 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Terminal cleanup and comparison freshness timestamp
-- [ ] 01-02-PLAN.md — Dashboard stats bar filter controls (starred, forked, language)
+- [x] 07-01-PLAN.md — Shiki globalThis singleton + synthwave-84 theme + build verification
+- [x] 07-02-PLAN.md — defaultBranch propagation to FileTreeBrowser
 
-### Phase 2: Trending Inline Actions
-**Goal**: Users can star and fork trending repos without leaving RepoVault, and add them to comparison
-**Depends on**: Phase 1
-**Requirements**: TREND-01, TREND-02, TREND-03
+### Phase 8: In-Pane File Viewer
+**Goal**: Clicking a file in the code browser displays syntax-highlighted content inside the pane instead of opening GitHub
+**Depends on**: Phase 7 (Shiki singleton, defaultBranch, theme ready)
+**Requirements**: FILE-01, FILE-02, FILE-03, FILE-04, FILE-05, VIEW-11
 **Success Criteria** (what must be TRUE):
-  1. User can click a star button on a trending card and the star count updates immediately with a revert if the API call fails
-  2. User can click a fork button on a trending card and is confirmed the fork was created on GitHub
-  3. User can click "Add to comparison" on a trending card and is taken to the comparison page with that repo pre-loaded
-**Plans:** 3/3 plans complete
+  1. Clicking a file in FileTreeBrowser on any page renders syntax-highlighted content with line numbers inside the pane -- no browser navigation occurs
+  2. File viewer uses synthwave-84 theme with cyberpunk background colors matching the app palette
+  3. A breadcrumb bar above the file content shows the file path and allows navigating back to the directory tree
+  4. Binary files show a type indicator and download link; image files render an inline preview
+  5. Files exceeding 2000 lines display a truncation notice with a "View on GitHub" link
+**Plans**: 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- API routes (star, fork, status) and shared UI components (Toast, ConfirmDialog)
-- [ ] 02-02-PLAN.md -- TrendingActionButtons component and trending card integration
-- [ ] 02-03-PLAN.md -- Comparison page add-from-trending flow
+- [x] 08-01-PLAN.md — Enhanced useFileContent hook with Shiki highlighting + shared file utilities
+- [x] 08-02-PLAN.md — FileContentPanel component (code view, image preview, binary, breadcrumbs, loading/error)
+- [x] 08-03-PLAN.md — Wire FileContentPanel into GitHubViewerPane and InlineGitHubViewer
 
-### Phase 3: Embedded GitHub Views
-**Goal**: Users can browse issues, PRs, and commits for any repo from inside RepoVault without exhausting API rate limits
-**Depends on**: Phase 2
-**Requirements**: VIEW-01, VIEW-02, VIEW-03, VIEW-06, VIEW-07
+### Phase 9: Viewer Consistency and Card Styling
+**Goal**: Every repo card on every page opens the slide-in viewer pane, dead viewer code is removed, and card styling uses shared visual tokens
+**Depends on**: Phase 8 (file viewer functional)
+**Requirements**: VIEW-10, VIEW-12, CARD-01
 **Success Criteria** (what must be TRUE):
-  1. User can open the Issues tab for a repo they own and see a list of issues with open/closed state badges
-  2. User can open the Pull Requests tab and see PRs with state badges; write operations link out to GitHub
-  3. User can open the Commits tab and see commit SHA, message, author, and date for recent commits
-  4. GitHub API responses are cached with ETag conditional requests so repeated tab opens do not burn rate-limit quota
-  5. For a starred external repo the user does not own, the viewer shows a "View on GitHub" fallback instead of a broken empty list
-**Plans:** 3/3 plans complete
+  1. Clicking any repo card on dashboard, trending, projects, scout, and all-repos pages opens the slide-in GitHubViewerPane -- no full-page viewer routes used for card clicks
+  2. RepoViewerPane component is deleted from the codebase with zero remaining imports
+  3. Repo cards across dashboard, trending, projects, and scout share consistent color tokens, spacing, and border styling
+**Plans**: 2 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — ETag caching utility and GitHub API routes (issues, pulls, commits)
-- [ ] 03-02-PLAN.md — IssuesTab, PullRequestsTab, and CommitsTab components
-- [ ] 03-03-PLAN.md — GitHubViewerPane integration, rate limit banner, and verification
-
-### Phase 4: Polish and Viewer Completion
-**Goal**: Filtered dashboard views are bookmarkable and the viewer has branch/settings access and a github.dev shortcut
-**Depends on**: Phase 3
-**Requirements**: FILT-04, VIEW-04, VIEW-05
-**Success Criteria** (what must be TRUE):
-  1. User can copy the URL of a filtered dashboard view and share or bookmark it — the filters restore on load
-  2. User can open the Management tab to see the branch list with deep-links to GitHub settings and collaborator pages
-  3. User can click "Open in github.dev" from the Code tab and land in the browser-based editor for that repo
-**Plans:** 3 plans
-
-Plans:
-- [x] 04-01-PLAN.md — Management tab (branches + settings deep-links) and github.dev shortcut
-- [ ] 04-02-PLAN.md — Dashboard URL filter persistence and repo deduplication
-- [ ] 04-03-PLAN.md — GitHubViewerPane wiring to All Repos, Collections, and Trending pages
-
-### Phase 5: Update Trending Repos and AI Scout
-**Goal**: Trending discovery is personalized with time windows, language filters, and two-section layout; AI Scout chat provides richer recommendations with collection awareness and inline actions
-**Depends on:** Phase 4
-**Requirements**: TREND-04, TREND-05, TREND-06, TREND-07, TREND-08, TREND-09, TREND-10, TREND-11, TREND-12, TREND-13, TREND-14, TREND-15, SCOUT-01, SCOUT-02, SCOUT-03, SCOUT-04, SCOUT-05
-**Success Criteria** (what must be TRUE):
-  1. User can select time windows (Today, This Week, This Month) to change trending results
-  2. User can filter trending by language
-  3. Trending page shows "Recommended for You" and "Trending on GitHub" as separate sections
-  4. Fallback scoring works when Python agent is unavailable (multi-factor: language, topics, stars, recency)
-  5. Python agent timeout is 45 seconds, not 10 minutes
-  6. User can thumbs up/down recommendations and feedback persists
-  7. User can dismiss repos from trending, dismissed repos don't reappear
-  8. Scout chat sends full user context (all repos, tags, feedback) to AI
-  9. Scout suggestion cards show "In Your Collection" or "Discover on GitHub" badges
-  10. Scout suggestion cards have star and compare action buttons
-**Plans:** 4/4 plans complete
-
-Plans:
-- [ ] 05-01-PLAN.md — Backend: Prisma schema, GitHub search functions, fallback scoring, trending API, feedback/dismissed routes
-- [ ] 05-02-PLAN.md — Scout chat context enrichment and suggestion card badges/actions
-- [ ] 05-03-PLAN.md — Trending UI: filters, two-section layout, feedback buttons, dismiss
-- [ ] 05-04-PLAN.md — Scout chat wiring and end-to-end verification checkpoint
-
-### Phase 6: Repo Shopping Cart
-**Goal**: Users can create named projects as curated knowledgebases of repos with per-repo status tracking, markdown notes, auto-derived tech stack summaries, split view browsing, drag-and-drop reordering, and export
-**Depends on:** Phase 5
-**Success Criteria** (what must be TRUE):
-  1. User can create, edit, pin, archive, and delete projects
-  2. User can add repos to projects from dashboard, trending, scout, and project page via two-step dropdown
-  3. Each repo in a project has a required status tag and optional markdown notes
-  4. Project detail page shows auto-derived tech stack bar from repo languages/topics
-  5. Clicking a repo opens a resizable split view with inline GitHub viewer
-  6. User can drag-and-drop to reorder repos within a project and projects in sidebar
-  7. User can export a project as Markdown or JSON
-  8. Archived projects are read-only
-  9. Sidebar shows expandable Projects section with project names and counts
-  10. Multi-project badge shows "In N projects" on repos belonging to multiple projects
-**Plans:** 6 plans
-
-Plans:
-- [ ] 06-01-PLAN.md — Prisma schema (Project + ProjectRepo models) and all API routes
-- [ ] 06-02-PLAN.md — Projects list page (card grid, create modal) and sidebar section
-- [ ] 06-03-PLAN.md — Project detail page (repo cards, notes editor, tech stack bar)
-- [ ] 06-04-PLAN.md — AddToProject dropdown and integration across all surfaces
-- [ ] 06-05-PLAN.md — Split view with resizable panels and drag-and-drop reordering
-- [ ] 06-06-PLAN.md — Polish (README preview, export, archive mode) and verification
+- [x] 09-01-PLAN.md — Unified RepoCard with neon-cyan styling + wire all pages to GitHubViewerPane
+- [x] 09-02-PLAN.md — Dead code removal and visual verification
 
 ## Progress
 
-**Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
+**Execution Order:** 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15
 
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. Cleanup and Quick Wins | 0/2 | Not started | - |
-| 2. Trending Inline Actions | 3/3 | Complete   | 2026-03-16 |
-| 3. Embedded GitHub Views | 3/3 | Complete   | 2026-03-16 |
-| 4. Polish and Viewer Completion | 1/3 | In progress | - |
-| 5. Update Trending Repos and AI Scout | 4/4 | Complete   | 2026-03-16 |
-| 6. Repo Shopping Cart | 6/6 | Complete   | 2026-03-17 |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Cleanup and Quick Wins | v1.0 | 3/3 | Complete | 2026-03-16 |
+| 2. Trending Inline Actions | v1.0 | 3/3 | Complete | 2026-03-16 |
+| 3. Embedded GitHub Views | v1.0 | 3/3 | Complete | 2026-03-16 |
+| 4. Polish and Viewer Completion | v1.0 | 3/3 | Complete | 2026-03-16 |
+| 5. Update Trending Repos and AI Scout | v1.0 | 4/4 | Complete | 2026-03-16 |
+| 6. Repo Shopping Cart | v1.0 | 6/6 | Complete | 2026-03-17 |
+| 7. Infrastructure Fixes | v1.1 | 2/2 | Complete | 2026-03-22 |
+| 8. In-Pane File Viewer | v1.1 | 3/3 | Complete | 2026-03-22 |
+| 9. Viewer Consistency and Card Styling | v1.1 | 2/2 | Complete | 2026-03-23 |
+| 10. TheGridCN UI Refactor and Theming | v1.1 | 6/6 | Complete | 2026-03-24 |
+| 11. Sorting and Auto GitHub Sync | v1.2 | 4/4 | Complete | 2026-03-24 |
+| 12. Configurable Glow Intensity | v1.2 | 2/2 | Complete | 2026-03-24 |
+| 13. Robust Documentation | v1.2 | 3/3 | Complete | 2026-03-25 |
+| 14. Login Screen Refactor | v1.2 | 3/3 | Complete | 2026-03-25 |
+| 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.3 | 0/10 | Planned | - |
+
+### Phase 10: TheGridCN UI Refactor and Theming
+
+**Goal:** Full-app reskin with TheGridCN components, multi-color theme switching, sidebar upgrade, Sheet-based viewer pane, dialog replacements, theme-aware card glow, My Repos filter, and systematic color token migration
+**Depends on:** Phase 9
+**Plans:** 6 plans
+
+Plans:
+- [x] 10-01-PLAN.md — Bootstrap shadcn/ui + TheGridCN + ThemeProvider + theme switcher
+- [x] 10-02-PLAN.md — Sidebar upgrade to TheGridCN Sidebar component
+- [x] 10-03-PLAN.md — Viewer pane Sheet + Dialog/AlertDialog replacements
+- [x] 10-04-PLAN.md — Hardcoded color token migration across all components
+- [x] 10-05-PLAN.md — Theme-aware card glow + My Repos filter chip
+- [x] 10-06-PLAN.md — Settings theme switcher + remaining migration + visual verification
+
+### Phase 11: Sorting and Auto GitHub Sync
+
+**Goal:** Add sorting controls for Dashboard / All Repos / Trending / Projects (A-Z, Z-A, Stars, Forks, Activity) and auto GitHub sync on dashboard load (re-sync if data older than user-configurable threshold, default 1 day; track and display last-synced date/time below re-sync button)
+**Depends on:** Phase 10
+**Plans:** 4 plans
+
+Plans:
+- [x] 11-01-PLAN.md — SortDropdown component + sort utility + Zustand persistence + wire Dashboard and All Repos
+- [x] 11-02-PLAN.md — Wire sort dropdown into Trending, Projects, and Scout pages
+- [x] 11-03-PLAN.md — UserSettings Prisma model + sync API + Settings page sync interval + global ToastProvider
+- [x] 11-04-PLAN.md — Auto-sync on dashboard load + shared sync state + last-synced display + re-sync button
+
+### Phase 12: Configurable Glow Intensity
+
+**Goal:** Add configurable glow intensity (Off / Light / Medium / Heavy) to all bordered/elevated UI elements via CSS variable overrides, controlled by a sidebar footer button row, with localStorage + DB persistence and flash-free page loads
+**Depends on:** Phase 11
+**Plans:** 2 plans
+
+Plans:
+- [x] 12-01-PLAN.md — CSS glow variable system + GlowProvider + blocking script + schema + API
+- [x] 12-02-PLAN.md — GlowSelector UI component + sidebar integration + visual verification
+
+### Phase 13: Robust Documentation
+
+**Goal:** Comprehensive README.md with friendly per-feature walkthroughs plus an in-app help modal with sidebar TOC navigation, theme-aware rendering, and image lightbox -- all with real screenshots
+**Depends on:** Phase 12
+**Plans:** 3 plans
+
+Plans:
+- [x] 13-01-PLAN.md — Comprehensive README.md with all sections and per-feature usage walkthroughs
+- [x] 13-02-PLAN.md — Help content data + help modal with TOC sidebar + app-shell integration
+- [x] 13-03-PLAN.md — Real screenshot capture and visual documentation verification
+
+### Phase 14: Login Screen Refactor
+
+**Goal:** Restyle the login page with TheGridCN design system: split-panel layout, atmospheric effects (grid, particles, glow orbs), hero-sized RepoVault logo, cinematic entrance animations, mini theme picker, mobile responsiveness, and complete migration from destructive to primary color tokens
+**Depends on:** Phase 13
+**Plans:** 3 plans
+
+Plans:
+- [x] 14-01-PLAN.md — Atmospheric effect components (grid overlay, particle field, glow orbs)
+- [x] 14-02-PLAN.md — Login card, theme picker, and login button color migration
+- [x] 14-03-PLAN.md — Split-panel layout, hero panel, entrance animations, page wiring
+
+### Phase 15: Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout
+
+**Goal:** Expand the GitHub viewer from 7 to 13 tabs (adding Wiki, Actions, Projects, Security, Insights, Agents), convert Issue/PR/Commit tabs from link-outs to inline detail views with full interaction, create a User Vault for following GitHub users within the Dashboard, improve Trending personalization and AI Scout conversational refinement, and add a cross-repo Security dashboard
+**Depends on:** Phase 14
+**Plans:** 10 plans
+
+Plans:
+- [ ] 15-01-PLAN.md — Scrollable tab bar + Issue detail inline view with full interaction
+- [ ] 15-02-PLAN.md — PR detail inline view with timeline, diff, reviews, and merge
+- [ ] 15-03-PLAN.md — Commit detail inline view with syntax-highlighted file-by-file diffs
+- [ ] 15-04-PLAN.md — Wiki tab (full page render) + Actions tab (workflow runs with re-run/cancel)
+- [ ] 15-05-PLAN.md — Projects v2 tab (GraphQL) + Security tab (Dependabot, code scanning, dependencies)
+- [ ] 15-06-PLAN.md — Insights tab (contributor stats, charts) + Agents tab (Copilot info)
+- [ ] 15-07-PLAN.md — User Vault: DB model, API, search, profile panels, Dashboard integration
+- [ ] 15-08-PLAN.md — Enhanced Trending personalization + AI Scout conversational refinement
+- [ ] 15-09-PLAN.md — Cross-repo Security dashboard with sidebar navigation
+- [ ] 15-10-PLAN.md — Build verification + full visual/functional verification checkpoint
