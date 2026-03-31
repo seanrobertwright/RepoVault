@@ -20,13 +20,13 @@ It's built with **Next.js 15** on the frontend and a **Python AI agent** on the 
 
 ## Installation
 
-### Prerequisites
+### Prerequisites (all methods)
 
-- **Node.js** 18+ and **npm**
-- **Python 3.9+** (for the AI Scout agent)
-- A **GitHub account** with an OAuth App configured
+- A **GitHub account** with an OAuth App configured (see [Configuration](#configuration))
 
-### Setup
+### Option 1 — Local Development (npm)
+
+**Requirements:** Node.js 20+, npm, Python 3.9+
 
 1. **Clone the repo**
 
@@ -35,38 +35,92 @@ It's built with **Next.js 15** on the frontend and a **Python AI agent** on the 
    cd repovault
    ```
 
-2. **Install dependencies**
+2. **Install Node dependencies**
 
    ```bash
    npm install
    ```
 
-3. **Configure environment variables**
+3. **Install Python dependencies** (for the AI Scout agent)
+
+   ```bash
+   cd python-agent
+   pip install -r requirements.txt
+   cd ..
+   ```
+
+4. **Configure environment variables**
 
    ```bash
    cp .env.example .env
    ```
 
-   Open `.env` and fill in your values. See the [Configuration](#configuration) section for details on each variable.
+   Open `.env` and fill in your `GITHUB_ID`, `GITHUB_SECRET`, and `NEXTAUTH_SECRET`. See [Configuration](#configuration) for details.
 
-4. **Set up the database**
+5. **Set up the database**
 
    ```bash
    npx prisma generate
    npx prisma db push
    ```
 
-5. **Start the development server**
+6. **Start the development server**
 
    ```bash
    npm run dev:all
    ```
 
-   This starts both the Next.js server and the Python AI agent concurrently.
+   This starts both the Next.js dev server (port 6809) and the Python AI agent concurrently.
 
-6. **Open the app**
+7. **Open the app**
 
-   Navigate to [http://localhost:3000](http://localhost:3000) in your browser. Sign in with GitHub OAuth to get started.
+   Navigate to [http://localhost:6809](http://localhost:6809) and sign in with GitHub.
+
+### Option 2 — Docker
+
+**Requirements:** Docker and Docker Compose
+
+1. **Clone the repo**
+
+   ```bash
+   git clone https://github.com/your-username/repovault.git
+   cd repovault
+   ```
+
+2. **Configure environment variables**
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Fill in `GITHUB_ID`, `GITHUB_SECRET`, and `NEXTAUTH_SECRET` in `.env`. The Docker Compose file reads these automatically.
+
+3. **Build and start the containers**
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+   This starts two services:
+
+   | Service | Container | Port | Description |
+   |---------|-----------|------|-------------|
+   | **app** | `Repo-Vault` | `6809` | Next.js production server |
+   | **agent** | `Repo-Vault-Agent` | `8008` | Python AI Scout API |
+
+   The database is persisted in a Docker volume (`db_data`), so your data survives container restarts.
+
+4. **Open the app**
+
+   Navigate to [http://localhost:6809](http://localhost:6809) and sign in with GitHub.
+
+5. **View logs / stop**
+
+   ```bash
+   docker compose logs -f        # follow logs
+   docker compose down            # stop containers
+   docker compose down -v         # stop and delete volumes (resets database)
+   ```
 
 ## Usage
 
