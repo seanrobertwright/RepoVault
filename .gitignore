@@ -54,6 +54,7 @@ prisma/dev.db-journal
 # Claude Code worktrees
 .claude/worktrees/
 .superpowers/
+.claude/settings.local.json
 
 # Claude Code temp files
 *.tmp.*
