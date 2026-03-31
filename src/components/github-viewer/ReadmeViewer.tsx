@@ -66,13 +66,13 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
     return (
       <div className="p-6">
         <div className="flex items-center gap-2 mb-6">
-          <div className="w-5 h-5 bg-[#16162a] rounded animate-pulse" />
-          <div className="h-5 w-32 bg-[#16162a] rounded animate-pulse" />
+          <div className="w-5 h-5 bg-card rounded animate-pulse" />
+          <div className="h-5 w-32 bg-card rounded animate-pulse" />
         </div>
         {[...Array(12)].map((_, i) => (
           <div
             key={i}
-            className="h-4 bg-[#16162a] rounded animate-pulse mb-3"
+            className="h-4 bg-card rounded animate-pulse mb-3"
             style={{ width: `${40 + Math.random() * 55}%`, animationDelay: `${i * 0.05}s` }}
           />
         ))}
@@ -83,7 +83,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
   if (error) {
     return (
       <div className="p-6">
-        <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           {error}
         </div>
       </div>
@@ -93,19 +93,19 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
   if (!content) {
     return (
       <div className="p-6 flex flex-col items-center justify-center py-20 text-center">
-        <FileText className="w-10 h-10 text-[#8888aa]/40 mb-3" />
-        <p className="text-[#8888aa] text-sm">No README found for this repository.</p>
+        <FileText className="w-10 h-10 text-muted-foreground/40 mb-3" />
+        <p className="text-muted-foreground text-sm">No README found for this repository.</p>
       </div>
     );
   }
 
   return (
     <div className="p-6">
-      <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
+      <div className="bg-card border border-destructive/20 rounded-xl overflow-hidden">
         {/* README header bar */}
-        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[#ff2d95]/15 bg-[#16162a]">
-          <FileText className="w-4 h-4 text-[#8888aa]" />
-          <span className="text-sm font-medium text-[#e0e0ff]">README.md</span>
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-destructive/15 bg-card">
+          <FileText className="w-4 h-4 text-muted-foreground" />
+          <span className="text-sm font-medium text-foreground">README.md</span>
         </div>
 
         {/* Markdown content */}
@@ -115,37 +115,37 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
             rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
             components={{
               h1: ({ children }) => (
-                <h1 className="text-2xl font-bold text-[#e0e0ff] mb-4 mt-6 first:mt-0 pb-2 border-b border-[#ff2d95]/15" style={{ textShadow: "0 0 12px rgba(0, 240, 255, 0.2)" }}>
+                <h1 className="text-2xl font-bold text-foreground mb-4 mt-6 first:mt-0 pb-2 border-b border-destructive/15" style={{ textShadow: "var(--glow-muted)" }}>
                   {children}
                 </h1>
               ),
               h2: ({ children }) => (
-                <h2 className="text-xl font-bold text-[#e0e0ff] mb-3 mt-6 pb-2 border-b border-[#ff2d95]/10" style={{ textShadow: "0 0 10px rgba(0, 240, 255, 0.15)" }}>
+                <h2 className="text-xl font-bold text-foreground mb-3 mt-6 pb-2 border-b border-destructive/10" style={{ textShadow: "var(--glow-muted)" }}>
                   {children}
                 </h2>
               ),
               h3: ({ children }) => (
-                <h3 className="text-lg font-semibold text-[#e0e0ff] mb-2 mt-5">
+                <h3 className="text-lg font-semibold text-foreground mb-2 mt-5">
                   {children}
                 </h3>
               ),
               h4: ({ children }) => (
-                <h4 className="text-base font-semibold text-[#e0e0ff] mb-2 mt-4">
+                <h4 className="text-base font-semibold text-foreground mb-2 mt-4">
                   {children}
                 </h4>
               ),
               h5: ({ children }) => (
-                <h5 className="text-sm font-semibold text-[#e0e0ff] mb-1 mt-3">
+                <h5 className="text-sm font-semibold text-foreground mb-1 mt-3">
                   {children}
                 </h5>
               ),
               h6: ({ children }) => (
-                <h6 className="text-sm font-medium text-[#8888aa] mb-1 mt-3">
+                <h6 className="text-sm font-medium text-muted-foreground mb-1 mt-3">
                   {children}
                 </h6>
               ),
               p: ({ children }) => (
-                <p className="text-sm text-[#e0e0ff]/85 leading-relaxed mb-4">
+                <p className="text-sm text-foreground/85 leading-relaxed mb-4">
                   {children}
                 </p>
               ),
@@ -160,7 +160,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
                     href={resolvedHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#00f0ff] hover:text-[#00f0ff]/80 underline underline-offset-2 transition-colors"
+                    className="text-primary hover:text-primary/80 underline underline-offset-2 transition-colors"
                   >
                     {children}
                   </a>
@@ -175,7 +175,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
                   <img
                     src={resolvedSrc}
                     alt={alt || ""}
-                    className="max-w-full rounded-lg border border-[#ff2d95]/15 my-3"
+                    className="max-w-full rounded-lg border border-destructive/15 my-3"
                     loading="lazy"
                   />
                 );
@@ -184,7 +184,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
                 const isInline = !className;
                 if (isInline) {
                   return (
-                    <code className="px-1.5 py-0.5 bg-[#0a0a14] border border-[#ff2d95]/15 rounded text-xs font-mono text-[#ff2d95]">
+                    <code className="px-1.5 py-0.5 bg-background border border-destructive/15 rounded text-xs font-mono text-destructive">
                       {children}
                     </code>
                   );
@@ -196,22 +196,22 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
                 );
               },
               pre: ({ children }) => (
-                <pre className="bg-[#0a0a14] border border-[#ff2d95]/15 rounded-lg p-4 mb-4 overflow-x-auto text-sm font-mono text-[#e0e0ff]/90">
+                <pre className="bg-background border border-destructive/15 rounded-lg p-4 mb-4 overflow-x-auto text-sm font-mono text-foreground/90">
                   {children}
                 </pre>
               ),
               blockquote: ({ children }) => (
-                <blockquote className="border-l-3 border-[#00f0ff]/40 pl-4 my-4 text-[#8888aa] italic">
+                <blockquote className="border-l-3 border-primary/40 pl-4 my-4 text-muted-foreground italic">
                   {children}
                 </blockquote>
               ),
               ul: ({ children }) => (
-                <ul className="list-disc list-inside mb-4 text-sm text-[#e0e0ff]/85 space-y-1.5 ml-2">
+                <ul className="list-disc list-inside mb-4 text-sm text-foreground/85 space-y-1.5 ml-2">
                   {children}
                 </ul>
               ),
               ol: ({ children }) => (
-                <ol className="list-decimal list-inside mb-4 text-sm text-[#e0e0ff]/85 space-y-1.5 ml-2">
+                <ol className="list-decimal list-inside mb-4 text-sm text-foreground/85 space-y-1.5 ml-2">
                   {children}
                 </ol>
               ),
@@ -226,20 +226,20 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
                 </div>
               ),
               thead: ({ children }) => (
-                <thead className="bg-[#0a0a14]">{children}</thead>
+                <thead className="bg-background">{children}</thead>
               ),
               th: ({ children }) => (
-                <th className="border border-[#ff2d95]/15 px-3 py-2 text-left text-xs uppercase tracking-wider text-[#8888aa] font-semibold">
+                <th className="border border-destructive/15 px-3 py-2 text-left text-xs uppercase tracking-wider text-muted-foreground font-semibold">
                   {children}
                 </th>
               ),
               td: ({ children }) => (
-                <td className="border border-[#ff2d95]/15 px-3 py-2 text-[#e0e0ff]/85">
+                <td className="border border-destructive/15 px-3 py-2 text-foreground/85">
                   {children}
                 </td>
               ),
               hr: () => (
-                <hr className="border-0 h-px bg-gradient-to-r from-transparent via-[#ff2d95]/30 to-transparent my-6" />
+                <hr className="border-0 h-px bg-gradient-to-r from-transparent via-destructive/30 to-transparent my-6" />
               ),
               input: ({ type, checked, ...props }) => {
                 if (type === "checkbox") {
@@ -248,7 +248,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
                       type="checkbox"
                       checked={checked}
                       readOnly
-                      className="mr-2 accent-[#00f0ff]"
+                      className="mr-2 accent-primary"
                       {...props}
                     />
                   );

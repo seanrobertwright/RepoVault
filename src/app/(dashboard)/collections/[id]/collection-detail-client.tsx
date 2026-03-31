@@ -31,7 +31,7 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
         {/* Back link */}
         <Link
           href="/collections"
-          className="inline-flex items-center gap-1.5 text-sm text-[#8888aa] hover:text-[#00f0ff] transition-colors w-fit"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors w-fit"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Collections
@@ -41,7 +41,7 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
         <div className="flex items-center gap-4">
           <div
             className="flex items-center justify-center w-14 h-14 rounded-xl shrink-0"
-            style={{ backgroundColor: `${collection.color}15` }}
+            style={{ backgroundColor: `${collection.color}20` }}
           >
             {collection.icon ? (
               <span className="text-2xl">{collection.icon}</span>
@@ -57,15 +57,15 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
           </div>
           <div>
             <h1
-              className="text-3xl font-bold text-[#e0e0ff] tracking-tight"
-              style={{ textShadow: `0 0 20px ${collection.color}40` }}
+              className="text-3xl font-bold text-primary tracking-tight"
+              style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
             >
               {collection.name}
             </h1>
             {collection.description && (
-              <p className="text-sm text-[#8888aa] mt-1">{collection.description}</p>
+              <p className="text-sm text-muted-foreground mt-1">{collection.description}</p>
             )}
-            <p className="text-xs text-[#8888aa] mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {collection.repoCount} {collection.repoCount === 1 ? "repository" : "repositories"}
             </p>
           </div>
@@ -76,7 +76,7 @@ export function CollectionDetailClient({ collection, repos }: CollectionDetailCl
           <RepoGrid repos={repos} onViewerOpen={handleViewerOpen} />
         ) : (
           <div className="text-center py-12">
-            <p className="text-[#8888aa]">No repositories in this collection yet.</p>
+            <p className="text-muted-foreground">No repositories in this collection yet.</p>
           </div>
         )}
       </div>

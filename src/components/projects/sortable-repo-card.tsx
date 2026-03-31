@@ -35,7 +35,7 @@ export function SortableRepoCard({ id, children }: SortableRepoCardProps) {
         className="absolute left-0 top-0 bottom-0 w-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing z-10 rounded-l-xl"
         title="Drag to reorder"
       >
-        <GripVertical className="w-4 h-4 text-[#8888aa]" />
+        <GripVertical className="w-4 h-4 text-muted-foreground" />
       </button>
       <div className={isDragging ? "pointer-events-none" : ""}>
         {children}

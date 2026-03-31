@@ -3,22 +3,7 @@
 import { useState, useMemo } from "react";
 import { Search, X, Star, GitFork, Check } from "lucide-react";
 import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
-
-const languageColors: Record<string, string> = {
-  TypeScript: "#3178c6",
-  JavaScript: "#f1e05a",
-  Python: "#3572A5",
-  Rust: "#dea584",
-  Go: "#00ADD8",
-  Java: "#b07219",
-  "C++": "#f34b7d",
-  C: "#555555",
-  Ruby: "#701516",
-  Swift: "#F05138",
-  Kotlin: "#A97BFF",
-  PHP: "#4F5D95",
-  Shell: "#89e051",
-};
+import { languageColors } from "@/lib/language-colors";
 
 interface RepoSelectorProps {
   allRepos: CompareRepoData[];
@@ -70,7 +55,7 @@ export function RepoSelector({
             return (
               <div
                 key={repo.id}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border bg-[#16162a]"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border bg-card"
                 style={{
                   borderColor: `${color}50`,
                   boxShadow: `0 0 10px ${color}20`,
@@ -88,15 +73,15 @@ export function RepoSelector({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{
                       backgroundColor:
-                        languageColors[repo.language] || "#8888aa",
+                        languageColors[repo.language] || "var(--muted-foreground)",
                     }}
                   />
                 )}
                 <button
                   onClick={() => onRemoveRepo(repo.id)}
-                  className="p-0.5 rounded hover:bg-[#ff2d95]/20 transition-colors ml-1"
+                  className="p-0.5 rounded hover:bg-destructive/20 transition-colors ml-1"
                 >
-                  <X className="w-3.5 h-3.5 text-[#8888aa] hover:text-[#ff2d95]" />
+                  <X className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
                 </button>
               </div>
             );
@@ -104,7 +89,7 @@ export function RepoSelector({
           {selectedRepos.length > 0 && (
             <button
               onClick={onClearAll}
-              className="text-xs text-[#8888aa] hover:text-[#ff2d95] px-2 py-1 transition-colors"
+              className="text-xs text-muted-foreground hover:text-destructive px-2 py-1 transition-colors"
             >
               Clear all
             </button>
@@ -115,10 +100,10 @@ export function RepoSelector({
       {/* Search / Dropdown */}
       <div className="relative">
         <div
-          className="flex items-center gap-2 bg-[#16162a] border border-[#ff2d95]/20 rounded-xl px-4 py-3 focus-within:border-[#00f0ff]/50 focus-within:shadow-[0_0_15px_rgba(0,240,255,0.15)] transition-all duration-300 cursor-text"
+          className="flex items-center gap-2 bg-card border border-destructive/20 rounded-xl px-4 py-3 focus-within:border-primary/50 focus-within:shadow-[var(--glow-muted)] transition-all duration-300 cursor-text"
           onClick={() => setIsOpen(true)}
         >
-          <Search className="w-4 h-4 text-[#8888aa] shrink-0" />
+          <Search className="w-4 h-4 text-muted-foreground shrink-0" />
           <input
             type="text"
             placeholder={
@@ -133,9 +118,9 @@ export function RepoSelector({
             }}
             onFocus={() => setIsOpen(true)}
             disabled={selectedRepoIds.length >= 4}
-            className="bg-transparent flex-1 text-sm text-[#e0e0ff] placeholder-[#8888aa] outline-none disabled:opacity-50"
+            className="bg-transparent flex-1 text-sm text-foreground placeholder-muted-foreground outline-none disabled:opacity-50"
           />
-          <span className="text-xs text-[#8888aa] shrink-0">
+          <span className="text-xs text-muted-foreground shrink-0">
             {selectedRepoIds.length}/4 selected
           </span>
         </div>
@@ -148,9 +133,9 @@ export function RepoSelector({
               className="fixed inset-0 z-10"
               onClick={() => setIsOpen(false)}
             />
-            <div className="absolute top-full left-0 right-0 mt-2 z-20 bg-[#16162a] border border-[#ff2d95]/30 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] max-h-64 overflow-y-auto">
+            <div className="absolute top-full left-0 right-0 mt-2 z-20 bg-card border border-destructive/30 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] max-h-64 overflow-y-auto">
               {filteredRepos.length === 0 ? (
-                <div className="px-4 py-3 text-sm text-[#8888aa]">
+                <div className="px-4 py-3 text-sm text-muted-foreground">
                   No repos found
                 </div>
               ) : (
@@ -166,29 +151,29 @@ export function RepoSelector({
                       }}
                       className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
                         isSelected
-                          ? "bg-[#00f0ff]/5"
-                          : "hover:bg-[#e0e0ff]/5"
+                          ? "bg-primary/5"
+                          : "hover:bg-foreground/5"
                       }`}
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-[#e0e0ff] truncate">
+                          <span className="text-sm font-medium text-foreground truncate">
                             {repo.fullName}
                           </span>
                           {repo.language && (
-                            <span className="flex items-center gap-1 text-xs text-[#8888aa]">
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
                               <span
                                 className="w-2 h-2 rounded-full"
                                 style={{
                                   backgroundColor:
-                                    languageColors[repo.language] || "#8888aa",
+                                    languageColors[repo.language] || "var(--muted-foreground)",
                                 }}
                               />
                               {repo.language}
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-[#8888aa] mt-0.5">
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
                           <span className="flex items-center gap-1">
                             <Star className="w-3 h-3" />
                             {repo.stargazersCount.toLocaleString()}

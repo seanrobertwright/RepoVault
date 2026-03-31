@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { searchGitHubRepos } from "@/lib/github";
 import {
   buildSearchQueries,
+  buildUserContext,
   generateScoutResponse,
   type RepoSuggestion,
   type UserContext,
@@ -22,7 +23,10 @@ export async function POST(
 
     const { sessionId } = await params;
     const body = await request.json();
-    const { content } = body;
+    const { content, refinements = [] } = body as {
+      content: string;
+      refinements?: Array<{ type: "more" | "less"; signal: string }>;
+    };
 
     if (!content || typeof content !== "string" || content.trim().length === 0) {
       return NextResponse.json(
@@ -57,40 +61,15 @@ export async function POST(
       );
     }
 
-    // Fetch all user repos for context (no limit — scout needs full picture)
-    const userRepos = await prisma.repo.findMany({
+    // Fetch user settings for scoutMinRepos
+    const userSettings = await prisma.userSettings.findUnique({
       where: { userId: session.user.id },
-      select: {
-        fullName: true,
-        language: true,
-        description: true,
-        source: true,
-        repoTags: {
-          include: { tag: { select: { name: true } } },
-        },
-      },
+      select: { scoutMinRepos: true },
     });
+    const scoutMinRepos = userSettings?.scoutMinRepos ?? 5;
 
-    // Fetch user's feedback history
-    const feedbackRecords = await prisma.recommendationFeedback.findMany({
-      where: { userId: session.user.id },
-      select: { repoFullName: true, feedback: true },
-    });
-
-    // Build UserContext for AI
-    const userContext: UserContext = {
-      repos: userRepos.map((r) => ({
-        fullName: r.fullName,
-        language: r.language,
-        tags: r.repoTags.map((rt) => rt.tag.name),
-        source: r.source,
-      })),
-      feedback: feedbackRecords.map((f) => ({
-        repoFullName: f.repoFullName,
-        feedback: f.feedback as "up" | "down",
-      })),
-    };
-
+    // Fetch user repos + feedback and build UserContext
+    const { userContext, userRepos } = await buildUserContext(session.user.id);
     const userRepoFullNames = new Set(userRepos.map((r) => r.fullName));
 
     // Save user message
@@ -114,8 +93,19 @@ export async function POST(
       content: m.content,
     }));
 
+    // Enhance the query with refinements if present
+    let enhancedContent = content;
+    if (refinements.length > 0) {
+      const moreSignals = refinements.filter((r) => r.type === "more").map((r) => r.signal);
+      const lessSignals = refinements.filter((r) => r.type === "less").map((r) => r.signal);
+      const parts: string[] = [];
+      if (moreSignals.length > 0) parts.push(`User wants MORE of: ${moreSignals.join(", ")}`);
+      if (lessSignals.length > 0) parts.push(`User wants LESS of: ${lessSignals.join(", ")}`);
+      enhancedContent += `\n\n[Refinement context: ${parts.join(". ")}]`;
+    }
+
     // Build search queries from user's message
-    const queries = buildSearchQueries(content);
+    const queries = buildSearchQueries(enhancedContent);
 
     // Search GitHub with multiple queries for breadth
     const allRepos = new Map<number, any>();
@@ -124,7 +114,7 @@ export async function POST(
         const results = await searchGitHubRepos(
           account.access_token,
           query,
-          8
+          30
         );
         for (const repo of results) {
           if (!allRepos.has(repo.githubId)) {
@@ -138,12 +128,13 @@ export async function POST(
 
     const uniqueRepos = Array.from(allRepos.values());
 
-    // Generate AI response
+    // Generate AI response (using enhanced content with refinements)
     const scoutResponse = await generateScoutResponse(
-      content,
+      enhancedContent,
       uniqueRepos,
       conversationHistory,
-      userContext
+      userContext,
+      scoutMinRepos
     );
 
     // Build the assistant message content

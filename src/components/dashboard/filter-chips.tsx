@@ -15,10 +15,10 @@ interface FilterChipsProps {
 }
 
 const typeColors: Record<FilterChip["type"], string> = {
-  language: "#39ff14",
-  source: "#ff2d95",
-  tag: "#b44dff",
-  collection: "#00f0ff",
+  language: "var(--chart-4)",
+  source: "var(--destructive)",
+  tag: "var(--ring)",
+  collection: "var(--primary)",
 };
 
 export function FilterChips({ filters, onRemove, onClearAll }: FilterChipsProps) {
@@ -26,13 +26,13 @@ export function FilterChips({ filters, onRemove, onClearAll }: FilterChipsProps)
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-xs text-[#8888aa] mr-1">Filters:</span>
+      <span className="text-xs text-muted-foreground mr-1">Filters:</span>
       {filters.map((filter) => {
         const color = typeColors[filter.type];
         return (
           <span
             key={filter.id}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all duration-200 hover:shadow-[0_0_10px_rgba(0,240,255,0.2)]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all duration-200 hover:shadow-[var(--glow-muted)]"
             style={{
               borderColor: `${color}40`,
               color: color,
@@ -56,7 +56,7 @@ export function FilterChips({ filters, onRemove, onClearAll }: FilterChipsProps)
       {filters.length > 1 && (
         <button
           onClick={onClearAll}
-          className="text-xs text-[#8888aa] hover:text-[#ff2d95] transition-colors ml-1"
+          className="text-xs text-muted-foreground hover:text-destructive transition-colors ml-1"
         >
           Clear all
         </button>

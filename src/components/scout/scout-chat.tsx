@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Bot,
   Send,
@@ -12,9 +12,26 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
+  Star,
+  GitFork,
+  ExternalLink,
+  BookmarkPlus,
+  Check,
+  ChevronDown,
+  Sparkles,
+  X,
+  ThumbsUp,
+  ThumbsDown,
+  RotateCcw,
 } from "lucide-react";
 import { ChatMessageBubble } from "./chat-message";
-import { RepoSuggestionCard } from "./repo-suggestion-card";
+import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
+import { suggestionToCardData } from "@/lib/card-adapters";
+import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
+import { AddToProjectButton } from "@/components/projects/add-to-project-button";
+import { SortDropdown } from "@/components/dashboard/sort-dropdown";
+import { useDashboardStore } from "@/stores/dashboard-store";
+import type { SortOption } from "@/lib/sort-repos";
 
 interface ChatSession {
   id: string;
@@ -49,6 +66,45 @@ interface ChatMessage {
   createdAt: string;
 }
 
+interface Collection {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface Refinement {
+  type: "more" | "less";
+  signal: string;
+}
+
+const REFINEMENT_PRESETS = [
+  { type: "less" as const, signal: "frontend", label: "Less frontend" },
+  { type: "more" as const, signal: "backend", label: "More backend" },
+  { type: "more" as const, signal: "ML/AI", label: "More ML" },
+  { type: "less" as const, signal: "JavaScript", label: "Less JavaScript" },
+  { type: "more" as const, signal: "Rust", label: "More Rust" },
+  { type: "more" as const, signal: "Python", label: "More Python" },
+];
+
+/** Sort RepoSuggestion[] by the current sort preference using repo fields directly */
+function sortSuggestions(suggestions: RepoSuggestion[], sort: SortOption): RepoSuggestion[] {
+  return [...suggestions].sort((a, b) => {
+    switch (sort) {
+      case "name-asc":
+        return a.repo.name.localeCompare(b.repo.name);
+      case "name-desc":
+        return b.repo.name.localeCompare(a.repo.name);
+      case "stars":
+        return b.repo.stargazersCount - a.repo.stargazersCount;
+      case "forks":
+        return b.repo.forksCount - a.repo.forksCount;
+      case "activity":
+        // Suggestions don't have lastActivityAt, fall back to name sort
+        return a.repo.name.localeCompare(b.repo.name);
+    }
+  });
+}
+
 export function ScoutChat() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -59,8 +115,33 @@ export function ScoutChat() {
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [userRepoFullNames, setUserRepoFullNames] = useState<Set<string>>(new Set());
+  const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
+  const [refinements, setRefinements] = useState<Refinement[]>([]);
+  const { sortPreference, setSortPreference } = useDashboardStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
+
+  const handleCardClick = useCallback((repo: RepoCardData) => {
+    setSelectedRepo(repo);
+  }, []);
+
+  const addRefinement = useCallback((refinement: Refinement) => {
+    setRefinements((prev) => {
+      // Avoid duplicates
+      if (prev.some((r) => r.type === refinement.type && r.signal === refinement.signal)) return prev;
+      return [...prev, refinement];
+    });
+  }, []);
+
+  const removeRefinement = useCallback((index: number) => {
+    setRefinements((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const clearRefinements = useCallback(() => {
+    setRefinements([]);
+  }, []);
 
   // Scroll to bottom when messages change
   const scrollToBottom = useCallback(() => {
@@ -205,7 +286,7 @@ export function ScoutChat() {
       const res = await fetch(`/api/chat/${sessionId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: userContent }),
+        body: JSON.stringify({ content: userContent, refinements }),
       });
 
       if (!res.ok) {
@@ -260,14 +341,14 @@ export function ScoutChat() {
       <div
         className={`${
           sidebarOpen ? "w-72" : "w-0"
-        } transition-all duration-300 overflow-hidden border-r border-[#ff2d95]/20 bg-[#12121f] flex flex-col shrink-0`}
+        } transition-all duration-300 overflow-hidden border-r border-destructive/20 bg-secondary flex flex-col shrink-0`}
       >
-        <div className="p-3 border-b border-[#ff2d95]/20">
+        <div className="p-3 border-b border-destructive/20">
           <button
             onClick={createSession}
-            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg bg-[#ff2d95]/10 hover:bg-[#ff2d95]/20 border border-[#ff2d95]/30 text-[#ff2d95] text-sm font-medium transition-all"
+            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg bg-destructive/10 hover:bg-destructive/20 border border-destructive/30 text-destructive text-sm font-medium transition-all"
             style={{
-              boxShadow: "0 0 15px rgba(255, 45, 149, 0.1)",
+              boxShadow: "0 0 15px oklch(from var(--destructive) l c h / 0.1)",
             }}
           >
             <Plus className="w-4 h-4" />
@@ -277,7 +358,7 @@ export function ScoutChat() {
 
         <div className="flex-1 overflow-y-auto py-2">
           {sessions.length === 0 ? (
-            <div className="px-4 py-8 text-center text-[#8888aa] text-xs">
+            <div className="px-4 py-8 text-center text-muted-foreground text-xs">
               No chat history yet.
               <br />
               Start a new conversation!
@@ -288,8 +369,8 @@ export function ScoutChat() {
                 key={s.id}
                 className={`group flex items-center gap-2 mx-2 mb-1 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-200 ${
                   activeSessionId === s.id
-                    ? "bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff]"
-                    : "border border-transparent text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/5 hover:border-[#e0e0ff]/10"
+                    ? "bg-primary/10 border border-primary/30 text-primary"
+                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/5 hover:border-foreground/10"
                 }`}
                 onClick={() => loadSession(s.id)}
               >
@@ -300,7 +381,7 @@ export function ScoutChat() {
                     e.stopPropagation();
                     deleteSession(s.id);
                   }}
-                  className="opacity-0 group-hover:opacity-100 p-1 hover:text-[#ff2d95] transition-all"
+                  className="opacity-0 group-hover:opacity-100 p-1 hover:text-destructive transition-all"
                   title="Delete chat"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -314,10 +395,10 @@ export function ScoutChat() {
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-w-0 relative">
         {/* Chat Header */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#ff2d95]/20 bg-[#12121f]/80 backdrop-blur-sm shrink-0">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-destructive/20 bg-secondary/80 backdrop-blur-sm shrink-0">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 text-[#8888aa] hover:text-[#e0e0ff] hover:bg-[#e0e0ff]/10 rounded-md transition-colors"
+            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-md transition-colors"
             title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
           >
             {sidebarOpen ? (
@@ -328,20 +409,64 @@ export function ScoutChat() {
           </button>
           <div className="flex items-center gap-2">
             <Bot
-              className="w-6 h-6 text-[#00f0ff]"
+              className="w-6 h-6 text-primary"
               style={{ filter: "drop-shadow(0 0 8px rgba(0,240,255,0.5))" }}
             />
             <h1
-              className="text-lg font-bold text-[#00f0ff] tracking-wide"
-              style={{ textShadow: "0 0 12px rgba(0, 240, 255, 0.4)" }}
+              className="text-lg font-bold text-primary tracking-wide"
+              style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
             >
               AI Repo Scout
             </h1>
           </div>
-          <span className="text-xs text-[#8888aa] ml-2">
+          <span className="text-xs text-muted-foreground ml-2">
             Describe what you want to build
           </span>
+          {messages.some((m) => m.role === "assistant" && Array.isArray(m.repoResults) && m.repoResults.length > 0) && (
+            <div className="ml-auto">
+              <SortDropdown value={sortPreference} onChange={setSortPreference} />
+            </div>
+          )}
         </div>
+
+        {/* Active Refinements Bar */}
+        {refinements.length > 0 && (
+          <div className="flex items-center gap-2 px-4 py-2 border-b border-destructive/10 bg-secondary/50 flex-wrap shrink-0">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider shrink-0">
+              Active Refinements:
+            </span>
+            {refinements.map((r, i) => (
+              <span
+                key={`${r.type}-${r.signal}-${i}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
+                  r.type === "more"
+                    ? "bg-chart-4/10 text-chart-4 border-chart-4/20"
+                    : "bg-destructive/10 text-destructive border-destructive/20"
+                }`}
+              >
+                {r.type === "more" ? (
+                  <ThumbsUp className="w-3 h-3" />
+                ) : (
+                  <ThumbsDown className="w-3 h-3" />
+                )}
+                {r.signal}
+                <button
+                  onClick={() => removeRefinement(i)}
+                  className="ml-0.5 p-0.5 rounded-full hover:bg-foreground/10 transition-colors"
+                >
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              </span>
+            ))}
+            <button
+              onClick={clearRefinements}
+              className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-foreground/5 transition-colors"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Clear all
+            </button>
+          </div>
+        )}
 
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto px-4 py-6">
@@ -352,7 +477,7 @@ export function ScoutChat() {
             }} />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader2 className="w-8 h-8 text-[#00f0ff] animate-spin" />
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
             </div>
           ) : (
             <div className="max-w-4xl mx-auto flex flex-col gap-6">
@@ -368,12 +493,14 @@ export function ScoutChat() {
                     Array.isArray(msg.repoResults) &&
                     msg.repoResults.length > 0 && (
                       <div className="ml-10 mt-3 flex flex-col gap-3">
-                        {(msg.repoResults as RepoSuggestion[]).map(
+                        {sortSuggestions(msg.repoResults as RepoSuggestion[], sortPreference).map(
                           (suggestion, idx) => (
-                            <RepoSuggestionCard
+                            <ScoutSuggestionWrapper
                               key={`${msg.id}-repo-${idx}`}
                               suggestion={suggestion}
                               isInCollection={userRepoFullNames.has(suggestion.repo.fullName)}
+                              onViewerOpen={handleCardClick}
+                              onAddRefinement={addRefinement}
                             />
                           )
                         )}
@@ -385,26 +512,26 @@ export function ScoutChat() {
               {isSending && (
                 <div className="flex items-start gap-3 ml-1">
                   <div
-                    className="w-8 h-8 rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 flex items-center justify-center shrink-0"
+                    className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center shrink-0"
                   >
-                    <Bot className="w-4 h-4 text-[#00f0ff]" />
+                    <Bot className="w-4 h-4 text-primary" />
                   </div>
-                  <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#16162a] border border-[#00f0ff]/20">
+                  <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-card border border-primary/20">
                     <div className="flex gap-1.5">
                       <span
-                        className="w-2 h-2 rounded-full bg-[#00f0ff] animate-bounce"
+                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
                         style={{ animationDelay: "0ms" }}
                       />
                       <span
-                        className="w-2 h-2 rounded-full bg-[#00f0ff] animate-bounce"
+                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
                         style={{ animationDelay: "150ms" }}
                       />
                       <span
-                        className="w-2 h-2 rounded-full bg-[#00f0ff] animate-bounce"
+                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
                         style={{ animationDelay: "300ms" }}
                       />
                     </div>
-                    <span className="text-sm text-[#8888aa] ml-2">
+                    <span className="text-sm text-muted-foreground ml-2">
                       Searching GitHub and analyzing repos...
                     </span>
                   </div>
@@ -431,7 +558,7 @@ export function ScoutChat() {
         )}
 
         {/* Input Area */}
-        <div className="px-4 pb-4 pt-2 border-t border-[#ff2d95]/10 bg-[#0a0a14] shrink-0">
+        <div className="px-4 pb-4 pt-2 border-t border-destructive/10 bg-background shrink-0">
           <div className="max-w-4xl mx-auto flex gap-3">
             <div className="flex-1 relative">
               <textarea
@@ -441,7 +568,7 @@ export function ScoutChat() {
                 onKeyDown={handleKeyDown}
                 placeholder="Describe what you want to build... (e.g., 'I want to build a real-time dashboard using React and WebSockets')"
                 rows={1}
-                className="w-full resize-none rounded-xl bg-[#16162a] border border-[#b44dff]/30 text-[#e0e0ff] placeholder-[#8888aa]/60 px-4 py-3 pr-12 text-sm focus:outline-none focus:border-[#00f0ff]/60 focus:shadow-[0_0_15px_rgba(0,240,255,0.15)] transition-all"
+                className="w-full resize-none rounded-xl bg-card border border-ring/30 text-foreground placeholder-muted-foreground/60 px-4 py-3 pr-12 text-sm focus:outline-none focus:border-primary/60 focus:shadow-[var(--glow-muted)] transition-all"
                 style={{
                   minHeight: "44px",
                   maxHeight: "120px",
@@ -457,7 +584,7 @@ export function ScoutChat() {
             <button
               onClick={sendMessage}
               disabled={!inputValue.trim() || isSending}
-              className="px-4 py-3 rounded-xl bg-[#00f0ff]/10 hover:bg-[#00f0ff]/20 border border-[#00f0ff]/30 text-[#00f0ff] disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
+              className="px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
               style={{
                 boxShadow: inputValue.trim()
                   ? "0 0 15px rgba(0,240,255,0.15)"
@@ -472,6 +599,278 @@ export function ScoutChat() {
               )}
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* GitHubViewerPane slide-in */}
+      {selectedRepo && <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />}
+    </div>
+  );
+}
+
+/** Wrapper that shows AI recommendation context above the unified RepoCard and action buttons below */
+function ScoutSuggestionWrapper({
+  suggestion,
+  isInCollection,
+  onViewerOpen,
+  onAddRefinement,
+}: {
+  suggestion: RepoSuggestion;
+  isInCollection?: boolean;
+  onViewerOpen: (repo: RepoCardData) => void;
+  onAddRefinement?: (refinement: Refinement) => void;
+}) {
+  const { repo, why, relevanceScore, relevantFeatures } = suggestion;
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [starred, setStarred] = useState(false);
+  const [starCount, setStarCount] = useState(repo.stargazersCount);
+  const [showCollections, setShowCollections] = useState(false);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [loadingCollections, setLoadingCollections] = useState(false);
+
+  const cardData = suggestionToCardData(suggestion);
+
+  // Score color
+  const scoreColor =
+    relevanceScore >= 8
+      ? "var(--chart-4)"
+      : relevanceScore >= 5
+      ? "var(--primary)"
+      : "var(--chart-1)";
+
+  async function fetchCollections() {
+    if (collections.length > 0) return;
+    setLoadingCollections(true);
+    try {
+      const res = await fetch("/api/collections");
+      if (res.ok) {
+        const data = await res.json();
+        setCollections(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch collections:", err);
+    } finally {
+      setLoadingCollections(false);
+    }
+  }
+
+  async function saveRepo(collectionId?: string) {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/chat/save-repo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...repo,
+          collectionId,
+        }),
+      });
+      if (res.ok) {
+        setSaved(true);
+        setShowCollections(false);
+      }
+    } catch (err) {
+      console.error("Failed to save repo:", err);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleStar() {
+    const wasStarred = starred;
+    const prevCount = starCount;
+    setStarred(!wasStarred);
+    setStarCount(wasStarred ? prevCount - 1 : prevCount + 1);
+    try {
+      const res = await fetch(`/api/github/star`, {
+        method: wasStarred ? "DELETE" : "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName: repo.fullName }),
+      });
+      if (!res.ok) {
+        setStarred(wasStarred);
+        setStarCount(prevCount);
+      }
+    } catch {
+      setStarred(wasStarred);
+      setStarCount(prevCount);
+    }
+  }
+
+  return (
+    <div className="rounded-xl overflow-hidden border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow-muted)] transition-[border-color,box-shadow] duration-300">
+      {/* Why This Repo header */}
+      <div className="bg-chart-5/5 px-4 py-3 rounded-t-xl flex gap-3">
+        <Sparkles
+          className="w-4 h-4 text-chart-5 shrink-0 mt-0.5"
+          style={{ filter: "drop-shadow(0 0 6px rgba(57,255,20,0.6))" }}
+        />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-[10px] font-bold text-chart-5 uppercase tracking-wider">
+              Why This Repo
+            </span>
+            <span
+              className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+              style={{
+                color: scoreColor,
+                backgroundColor: `${scoreColor}15`,
+                border: `1px solid ${scoreColor}30`,
+              }}
+            >
+              {relevanceScore}/10
+            </span>
+            {isInCollection ? (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-ring/10 text-ring border border-ring/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
+                In Your Collection
+              </span>
+            ) : (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold uppercase tracking-wider whitespace-nowrap ml-auto">
+                Discover on GitHub
+              </span>
+            )}
+          </div>
+          <p className="text-foreground text-xs leading-relaxed">{why}</p>
+          {relevantFeatures.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {relevantFeatures.map((feature, i) => (
+                <span
+                  key={i}
+                  className="text-[10px] px-2 py-0.5 rounded-full bg-chart-5/10 text-chart-5/80 border border-chart-5/15"
+                >
+                  {feature}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Unified RepoCard */}
+      <RepoCard repo={cardData} onViewerOpen={onViewerOpen} className="block group relative overflow-hidden cursor-pointer" />
+
+      {/* Refinement Chips */}
+      {onAddRefinement && (
+        <div onClick={(e) => e.stopPropagation()} className="px-4 py-2 border-t border-primary/5 bg-card/50 flex items-center gap-1.5 flex-wrap">
+          <button
+            onClick={() => onAddRefinement({ type: "more", signal: `similar to ${repo.fullName}` })}
+            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full bg-chart-4/10 text-chart-4 border border-chart-4/15 hover:bg-chart-4/20 transition-colors"
+          >
+            <ThumbsUp className="w-2.5 h-2.5" />
+            More like this
+          </button>
+          {REFINEMENT_PRESETS.slice(0, 4).map((preset) => (
+            <button
+              key={`${preset.type}-${preset.signal}`}
+              onClick={() => onAddRefinement({ type: preset.type, signal: preset.signal })}
+              className={`flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full border transition-colors ${
+                preset.type === "more"
+                  ? "bg-chart-4/5 text-chart-4/70 border-chart-4/10 hover:bg-chart-4/15"
+                  : "bg-destructive/5 text-destructive/70 border-destructive/10 hover:bg-destructive/15"
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Action Buttons */}
+      <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-primary/10 rounded-b-xl bg-card flex items-center gap-2">
+        {/* Star Button */}
+        <button
+          onClick={(e) => { e.stopPropagation(); handleStar(); }}
+          className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${starred ? "bg-chart-4/20 text-chart-4 border-chart-4/40 shadow-[0_0_8px_rgba(240,192,0,0.3)]" : "bg-chart-4/10 text-chart-4 border-chart-4/20 hover:bg-chart-4/20"}`}
+        >
+          <Star className="w-3.5 h-3.5" fill={starred ? "currentColor" : "none"} />
+          {starred ? "Starred" : "Star"}
+        </button>
+
+        {/* Compare Link */}
+        <a
+          href={`/compare?add=${encodeURIComponent(repo.fullName)}`}
+          onClick={(e) => e.stopPropagation()}
+          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-muted-foreground/10 text-muted-foreground border border-muted-foreground/20 hover:bg-muted-foreground/20 transition-colors"
+        >
+          <GitFork className="w-3.5 h-3.5" />
+          Compare
+        </a>
+
+        {/* Add to Project */}
+        <AddToProjectButton
+          repoId={`github:${repo.fullName}`}
+          repoFullName={repo.fullName}
+          variant="icon"
+        />
+
+        {/* Save Button (pushed right) */}
+        <div className="relative shrink-0 ml-auto">
+          {saved ? (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-chart-5/10 border border-chart-5/30 text-chart-5 text-xs font-medium">
+              <Check className="w-3.5 h-3.5" />
+              Saved
+            </div>
+          ) : (
+            <div className="flex items-center gap-0.5">
+              <button
+                onClick={(e) => { e.stopPropagation(); saveRepo(); }}
+                disabled={saving}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-l-lg bg-ring/10 hover:bg-ring/20 border border-ring/30 text-ring text-xs font-medium transition-all disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <BookmarkPlus className="w-3.5 h-3.5" />
+                )}
+                Save
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowCollections(!showCollections);
+                  fetchCollections();
+                }}
+                className="px-1.5 py-1.5 rounded-r-lg bg-ring/10 hover:bg-ring/20 border border-l-0 border-ring/30 text-ring transition-all"
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Collection Dropdown */}
+          {showCollections && (
+            <div className="absolute right-0 top-full mt-1 w-48 py-1 rounded-lg bg-card border border-ring/30 shadow-xl z-10">
+              {loadingCollections ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground text-center">
+                  Loading...
+                </div>
+              ) : collections.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground text-center">
+                  No collections yet
+                </div>
+              ) : (
+                <>
+                  <div className="px-3 py-1.5 text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
+                    Save to Collection
+                  </div>
+                  {collections.map((col) => (
+                    <button
+                      key={col.id}
+                      onClick={() => saveRepo(col.id)}
+                      className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-ring/10 transition-colors flex items-center gap-2"
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: col.color }}
+                      />
+                      {col.name}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -501,21 +900,21 @@ function WelcomeScreen({ onExampleClick }: { onExampleClick: (text: string) => v
   return (
     <div className="flex flex-col items-center justify-center h-full max-w-2xl mx-auto text-center px-4">
       <div
-        className="w-16 h-16 rounded-2xl bg-[#00f0ff]/10 border border-[#00f0ff]/30 flex items-center justify-center mb-6"
+        className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center mb-6"
         style={{ boxShadow: "0 0 30px rgba(0,240,255,0.15)" }}
       >
         <Search
-          className="w-8 h-8 text-[#00f0ff]"
+          className="w-8 h-8 text-primary"
           style={{ filter: "drop-shadow(0 0 8px rgba(0,240,255,0.6))" }}
         />
       </div>
       <h2
-        className="text-2xl font-bold text-[#e0e0ff] mb-3"
+        className="text-2xl font-bold text-foreground mb-3"
         style={{ textShadow: "0 0 20px rgba(0,240,255,0.2)" }}
       >
         AI Repo Scout
       </h2>
-      <p className="text-[#8888aa] text-sm mb-8 max-w-md leading-relaxed">
+      <p className="text-muted-foreground text-sm mb-8 max-w-md leading-relaxed">
         Describe what you want to build and I will search GitHub for repositories
         that provide background, examples, or starter code. I will explain
         exactly why each repo is relevant to your project.
@@ -526,10 +925,10 @@ function WelcomeScreen({ onExampleClick }: { onExampleClick: (text: string) => v
           <button
             key={i}
             onClick={() => onExampleClick(ex.text)}
-            className="text-left px-4 py-3 rounded-xl bg-[#16162a] border border-[#b44dff]/20 text-[#e0e0ff] text-sm hover:border-[#00f0ff]/40 hover:bg-[#16162a]/80 hover:shadow-[0_0_15px_rgba(0,240,255,0.08)] transition-all group"
+            className="text-left px-4 py-3 rounded-xl bg-card border border-ring/20 text-foreground text-sm hover:border-primary/40 hover:bg-card/80 hover:shadow-[var(--glow-muted)] transition-all group"
           >
             <span className="mr-2">{ex.icon}</span>
-            <span className="text-[#8888aa] group-hover:text-[#e0e0ff] transition-colors">
+            <span className="text-muted-foreground group-hover:text-foreground transition-colors">
               {ex.text}
             </span>
           </button>

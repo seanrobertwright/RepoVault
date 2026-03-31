@@ -4,20 +4,20 @@ import { RepoCard, type RepoCardData } from "./repo-card";
 
 interface RepoGridProps {
   repos: RepoCardData[];
-  onViewerOpen?: (repo: RepoCardData) => void;
+  onViewerOpen: (repo: RepoCardData) => void;
 }
 
 export function RepoGrid({ repos, onViewerOpen }: RepoGridProps) {
   if (repos.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="w-16 h-16 mb-4 rounded-full bg-[#16162a] border border-[#ff2d95]/20 flex items-center justify-center">
+        <div className="w-16 h-16 mb-4 rounded-full bg-card border border-destructive/20 flex items-center justify-center">
           <span className="text-2xl">0</span>
         </div>
-        <h3 className="text-[#e0e0ff] font-semibold text-lg mb-1">
+        <h3 className="text-foreground font-semibold text-lg mb-1">
           No repos found
         </h3>
-        <p className="text-[#8888aa] text-sm max-w-xs">
+        <p className="text-muted-foreground text-sm max-w-xs">
           Try adjusting your search or filters to find what you are looking for.
         </p>
       </div>

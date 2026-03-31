@@ -1,68 +1,60 @@
-# Requirements: RepoVault v1.0 Polishing
+# Requirements: RepoVault v1.1 UI Consistency
 
-**Defined:** 2026-03-15
+**Defined:** 2026-03-22
 **Core Value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
 
-## v1 Requirements
+## v1.1 Requirements
 
-Requirements for v1.0 Polishing milestone. Each maps to roadmap phases.
+Requirements for v1.1 UI Consistency milestone. Each maps to roadmap phases.
 
-### Dashboard Filtering
+### Viewer Consistency
 
-- [x] **FILT-01**: User can click starred count in stats bar to filter repos by starred status
-- [x] **FILT-02**: User can click forked count in stats bar to filter repos by forked status
-- [x] **FILT-03**: User can select a language from a dropdown to filter repos by language
-- [x] **FILT-04**: Active filters persist in URL query string for bookmarkable filtered views
+- [ ] **VIEW-10**: Clicking any repo card on any page opens the slide-in GitHubViewerPane (no full-page views)
+- [ ] **VIEW-11**: No click action on any page navigates to GitHub unless an explicit "Open in GitHub" button is pressed
+- [ ] **VIEW-12**: Dead RepoViewerPane component removed from codebase
 
-### Trending Actions
+### In-App File Viewer
 
-- [x] **TREND-01**: User can star a trending repo with a color-styled button (optimistic update + revert on error)
-- [x] **TREND-02**: User can fork a trending repo with a color-styled button
-- [x] **TREND-03**: User can add a trending repo to comparison directly from trending page
+- [ ] **FILE-01**: Clicking a file in the code browser shows syntax-highlighted content in the pane with line numbers
+- [ ] **FILE-02**: File viewer uses cyberpunk-themed syntax highlighting (synthwave-84 with app background colors)
+- [ ] **FILE-03**: Breadcrumb navigation allows returning from file view to directory tree
+- [ ] **FILE-04**: Binary files and images are detected and shown with appropriate UI (download link, image preview)
+- [ ] **FILE-05**: Files over 2000 lines are truncated with a "View on GitHub" link for full content
 
-### Cleanup
+### Infrastructure
 
-- [x] **CLEAN-01**: Web terminal feature and all related code removed (route, nav link, Docker refs)
+- [x] **INFRA-01**: Shiki singleton uses globalThis pattern to prevent hot-reload memory leaks
+- [x] **INFRA-02**: defaultBranch is passed from viewer pane to FileTreeBrowser (no hardcoded "main")
+- [x] **INFRA-03**: StatsBarProps type mismatch in dashboard-client.tsx is resolved
+- [x] **INFRA-04**: @prisma/adapter-libsql build failure is resolved or removed
 
-### Comparison
+### Card Styling
 
-- [x] **COMP-01**: Comparison table shows data freshness timestamp ("Data as of: [date]")
-
-### Embedded GitHub Viewer
-
-- [x] **VIEW-01**: User can view a list of issues with open/closed state badges in the repo viewer
-- [x] **VIEW-02**: User can view a list of pull requests with state badges in the repo viewer
-- [x] **VIEW-03**: User can view commit history (SHA, message, author, date) in the repo viewer
-- [x] **VIEW-04**: User can view branches and access repo settings via deep-links in a Management tab
-- [x] **VIEW-05**: User can open repo in github.dev editor from the Code tab
-- [x] **VIEW-06**: Viewer uses hybrid approach — custom cyberpunk UI for reads, links out to GitHub for writes/complex operations
-- [x] **VIEW-07**: GitHub API responses are cached with ETag conditional requests to manage rate limits
+- [ ] **CARD-01**: Repo cards share consistent visual tokens (colors, spacing, borders) across dashboard, trending, projects, and scout
 
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
 
-### Comparison
+### File Viewer Enhancements
 
-- **COMP-02**: User can search and add GitHub repos not in vault to comparison
-- **COMP-03**: User can filter issues/PRs by label in embedded viewer
+- **FILE-06**: File history/blame view in pane
+- **FILE-07**: GitHub permalink copy from file viewer
+- **FILE-08**: Server-side highlight route for zero cold-start
 
-### Viewer
+### Viewer Enhancements
 
-- **VIEW-08**: User can create issues/PRs inline without leaving RepoVault
-- **VIEW-09**: User can view commit diffs inline with syntax highlighting
+- **VIEW-13**: Search page gets viewer integration
+- **VIEW-14**: In-pane file editing (Monaco) from file viewer
 
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
-| iFrame embeds of github.com | GitHub sets X-Frame-Options: DENY — technically impossible |
-| Full inline issue/PR creation | GitHub's creation UI is too complex to replicate well; link out instead |
-| Real-time activity feed / webhooks | Massive scope for a personal local tool; on-demand refresh sufficient |
-| Full code editor | github.dev already solves this; link to it instead |
-| Multi-account GitHub support | Outside personal tool scope; run two instances if needed |
-| Comparison table sorting | Fixed metric list with winner highlighting sufficient; sorting adds complexity for minimal gain |
-| Mobile app | Web-first, desktop browser target |
+| Monaco editor in file viewer | Read-only view only -- Monaco adds 2MB bundle to all pages |
+| Full-page repo viewer route | Slide-in pane is the unified pattern per user decision |
+| In-pane file editing | Editing stays on the /blob/ route with Monaco; pane is read-only |
+| Card component merge | Cards have different contexts (drag handles in projects, action buttons in trending) -- share tokens, not components |
 
 ## Traceability
 
@@ -70,28 +62,25 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FILT-01 | Phase 1 | Complete |
-| FILT-02 | Phase 1 | Complete |
-| FILT-03 | Phase 1 | Complete |
-| FILT-04 | Phase 4 | Complete |
-| TREND-01 | Phase 2 | Complete |
-| TREND-02 | Phase 2 | Complete |
-| TREND-03 | Phase 2 | Complete |
-| CLEAN-01 | Phase 1 | Complete |
-| COMP-01 | Phase 1 | Complete |
-| VIEW-01 | Phase 3 | Complete |
-| VIEW-02 | Phase 3 | Complete |
-| VIEW-03 | Phase 3 | Complete |
-| VIEW-04 | Phase 4 | Complete |
-| VIEW-05 | Phase 4 | Complete |
-| VIEW-06 | Phase 3 | Complete |
-| VIEW-07 | Phase 3 | Complete |
+| VIEW-10 | Phase 9 | Pending |
+| VIEW-11 | Phase 8 | Pending |
+| VIEW-12 | Phase 9 | Pending |
+| FILE-01 | Phase 8 | Pending |
+| FILE-02 | Phase 8 | Pending |
+| FILE-03 | Phase 8 | Pending |
+| FILE-04 | Phase 8 | Pending |
+| FILE-05 | Phase 8 | Pending |
+| INFRA-01 | Phase 7 | Done |
+| INFRA-02 | Phase 7 | Done |
+| INFRA-03 | Phase 7 | Done |
+| INFRA-04 | Phase 7 | Done |
+| CARD-01 | Phase 9 | Pending |
 
 **Coverage:**
-- v1 requirements: 16 total
-- Mapped to phases: 16
+- v1.1 requirements: 13 total
+- Mapped to phases: 13
 - Unmapped: 0
 
 ---
-*Requirements defined: 2026-03-15*
-*Last updated: 2026-03-15 — traceability filled after roadmap creation*
+*Requirements defined: 2026-03-22*
+*Last updated: 2026-03-22 after roadmap creation*

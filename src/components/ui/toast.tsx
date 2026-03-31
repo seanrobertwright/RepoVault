@@ -46,16 +46,16 @@ export function useToast() {
 
 const ICON_MAP = {
   error: <AlertCircle size={20} className="text-red-400 shrink-0" />,
-  success: <Check size={20} className="text-[#00f0ff] shrink-0" />,
-  warning: <AlertCircle size={20} className="text-[#f0c000] shrink-0" />,
-  info: <Info size={20} className="text-[#8888aa] shrink-0" />,
+  success: <Check size={20} className="text-primary shrink-0" />,
+  warning: <AlertCircle size={20} className="text-chart-4 shrink-0" />,
+  info: <Info size={20} className="text-muted-foreground shrink-0" />,
 };
 
 const BORDER_MAP = {
   error: "border-red-500/50",
-  success: "border-[#00f0ff]/30",
-  warning: "border-[#f0c000]/30",
-  info: "border-[#8888aa]/30",
+  success: "border-primary/30",
+  warning: "border-chart-4/30",
+  info: "border-muted-foreground/30",
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -146,7 +146,7 @@ function ToastContainer({
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`max-w-[420px] w-auto px-4 py-3 rounded-lg border flex items-center gap-3 bg-[#16162a] ${
+          className={`max-w-[420px] w-auto px-4 py-3 rounded-lg border flex items-center gap-3 bg-card ${
             BORDER_MAP[toast.type]
           } ${
             toast.removing
@@ -155,11 +155,11 @@ function ToastContainer({
           }`}
         >
           {ICON_MAP[toast.type]}
-          <span className="text-sm text-[#e0e0ff]">{toast.message}</span>
+          <span className="text-sm text-foreground">{toast.message}</span>
           {toast.action && toast.action.href && (
             <a
               href={toast.action.href}
-              className="text-sm font-medium text-[#00f0ff] hover:text-[#00f0ff]/80 underline underline-offset-2 whitespace-nowrap"
+              className="text-sm font-medium text-primary hover:text-primary/80 underline underline-offset-2 whitespace-nowrap"
             >
               {toast.action.label}
             </a>
@@ -167,14 +167,14 @@ function ToastContainer({
           {toast.action && toast.action.onClick && (
             <button
               onClick={toast.action.onClick}
-              className="text-sm font-medium text-[#00f0ff] hover:text-[#00f0ff]/80 underline underline-offset-2 whitespace-nowrap"
+              className="text-sm font-medium text-primary hover:text-primary/80 underline underline-offset-2 whitespace-nowrap"
             >
               {toast.action.label}
             </button>
           )}
           <button
             onClick={() => onDismiss(toast.id)}
-            className="ml-auto text-[#8888aa] hover:text-[#e0e0ff] transition-colors"
+            className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
           >
             <X size={16} />
           </button>

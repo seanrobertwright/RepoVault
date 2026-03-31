@@ -30,7 +30,7 @@ export function TagBadge({
     <span
       className={`inline-flex items-center rounded-full border transition-all duration-200 ${sizeClasses} ${
         onClick
-          ? "cursor-pointer hover:shadow-[0_0_12px_rgba(0,240,255,0.2)]"
+          ? "cursor-pointer hover:shadow-[var(--glow-muted)]"
           : ""
       }`}
       style={{

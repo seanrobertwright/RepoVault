@@ -64,13 +64,13 @@ export function ActivityTimeline({
   }
 
   return (
-    <div className="bg-[#16162a] border border-[#ff2d95]/20 rounded-xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-[#ff2d95]/20">
+    <div className="bg-card border border-destructive/20 rounded-xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-destructive/20">
         <h2
-          className="text-lg font-bold text-[#e0e0ff] flex items-center gap-2"
-          style={{ textShadow: "0 0 10px rgba(0, 240, 255, 0.2)" }}
+          className="text-lg font-bold text-foreground flex items-center gap-2"
+          style={{ textShadow: "var(--glow-muted)" }}
         >
-          <Clock className="w-5 h-5 text-[#00f0ff]" />
+          <Clock className="w-5 h-5 text-primary" />
           Activity Timeline
         </h2>
       </div>
@@ -83,7 +83,7 @@ export function ActivityTimeline({
             {yearMarkers.map((m) => (
               <span
                 key={m.year}
-                className="absolute text-[10px] text-[#8888aa] -translate-x-1/2"
+                className="absolute text-[10px] text-muted-foreground -translate-x-1/2"
                 style={{ left: `${m.position}%` }}
               >
                 {m.year}
@@ -108,14 +108,14 @@ export function ActivityTimeline({
                 <div className="flex-1 relative h-6">
                   {/* Background track */}
                   <div className="absolute inset-y-0 left-0 right-0 flex items-center">
-                    <div className="w-full h-[2px] bg-[#8888aa]/10 rounded" />
+                    <div className="w-full h-[2px] bg-muted-foreground/10 rounded" />
                   </div>
 
                   {/* Year grid lines */}
                   {yearMarkers.map((m) => (
                     <div
                       key={m.year}
-                      className="absolute top-0 bottom-0 w-[1px] bg-[#8888aa]/10"
+                      className="absolute top-0 bottom-0 w-[1px] bg-muted-foreground/10"
                       style={{ left: `${m.position}%` }}
                     />
                   ))}
@@ -140,7 +140,7 @@ export function ActivityTimeline({
                       style={{
                         left: `${createdPos}%`,
                         borderColor: repoColors[idx],
-                        backgroundColor: "#16162a",
+                        backgroundColor: "var(--card)",
                         boxShadow: `0 0 6px ${repoColors[idx]}60`,
                       }}
                       title={`Created: ${formatDate(repo.createdAt)}`}
@@ -179,16 +179,16 @@ export function ActivityTimeline({
 
           {/* Legend */}
           <div className="flex items-center gap-6 mt-4 pl-[108px]">
-            <div className="flex items-center gap-1.5 text-[10px] text-[#8888aa]">
-              <div className="w-2.5 h-2.5 rounded-full border-2 border-[#8888aa]" />
+            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <div className="w-2.5 h-2.5 rounded-full border-2 border-muted-foreground" />
               Created
             </div>
-            <div className="flex items-center gap-1.5 text-[10px] text-[#8888aa]">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#8888aa]" />
+            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <div className="w-2.5 h-2.5 rounded-full bg-muted-foreground" />
               Last Activity
             </div>
-            <div className="flex items-center gap-1.5 text-[10px] text-[#8888aa]">
-              <div className="w-2.5 h-2.5 rounded-sm rotate-45 bg-[#8888aa]" />
+            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <div className="w-2.5 h-2.5 rounded-sm rotate-45 bg-muted-foreground" />
               Release
             </div>
           </div>
@@ -199,7 +199,7 @@ export function ActivityTimeline({
           {repos.map((repo, idx) => (
             <div
               key={repo.id}
-              className="bg-[#0a0a14] rounded-lg p-3 border"
+              className="bg-background rounded-lg p-3 border"
               style={{ borderColor: `${repoColors[idx]}20` }}
             >
               <div className="flex items-center gap-2 mb-2">
@@ -216,39 +216,39 @@ export function ActivityTimeline({
               </div>
               <div className="flex flex-col gap-1.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#8888aa] flex items-center gap-1">
+                  <span className="text-muted-foreground flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
                     Created
                   </span>
-                  <span className="text-[#e0e0ff]">
+                  <span className="text-foreground">
                     {formatDate(repo.createdAt)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#8888aa] flex items-center gap-1">
+                  <span className="text-muted-foreground flex items-center gap-1">
                     <Clock className="w-3 h-3" />
                     Last Active
                   </span>
-                  <span className="text-[#e0e0ff]">
+                  <span className="text-foreground">
                     {daysAgo(repo.lastActivityAt)}
                   </span>
                 </div>
                 {repo.latestRelease && (
                   <div className="flex items-center justify-between">
-                    <span className="text-[#8888aa] flex items-center gap-1">
+                    <span className="text-muted-foreground flex items-center gap-1">
                       <Package className="w-3 h-3" />
                       Release
                     </span>
-                    <span className="text-[#39ff14] font-medium">
+                    <span className="text-chart-5 font-medium">
                       {repo.latestRelease}
                     </span>
                   </div>
                 )}
                 <div className="flex items-center justify-between">
-                  <span className="text-[#8888aa]">Status</span>
+                  <span className="text-muted-foreground">Status</span>
                   <span
                     className={
-                      repo.isArchived ? "text-[#ff6e27]" : "text-[#39ff14]"
+                      repo.isArchived ? "text-destructive" : "text-chart-5"
                     }
                   >
                     {repo.isArchived ? "Archived" : "Active"}

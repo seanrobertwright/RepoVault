@@ -1,115 +1,183 @@
 # Pitfalls Research
 
-**Domain:** GitHub dashboard app — embedded views, dashboard filters, comparison UX, feature removal (Next.js App Router)
-**Researched:** 2026-03-15
-**Confidence:** HIGH (most findings verified against codebase + official docs)
+**Domain:** In-app file viewer addition and viewer pattern unification (Next.js, Shiki, Monaco, GitHub Contents API)
+**Researched:** 2026-03-22
+**Confidence:** HIGH (findings grounded in direct codebase inspection + official docs; integration pitfalls verified against actual project source)
 
 ---
 
 ## Critical Pitfalls
 
-### Pitfall 1: GitHub API Rate Limit Exhaustion from Uncached Contents Requests
+### Pitfall 1: FileTreeBrowser Hardcodes `HEAD` — In-App Link Breaks for Non-Default Branches
 
 **What goes wrong:**
-The existing `/api/repos/[id]/contents` route proxies every request directly to `api.github.com` with no caching. Each file tree navigation click — opening a folder, clicking back, switching repos in the pane — fires a fresh authenticated request. When adding Issues/PRs/Commits tabs to the embedded viewer, each tab switch will fire additional requests. With 5,000 requests/hour per authenticated user and directory listings counted individually, a user spending 10 minutes browsing code, issues, and commits can exhaust the quota or hit secondary rate limits (900 points/minute).
+`FileTreeBrowser` currently calls `window.open("https://github.com/${owner}/${repoName}/blob/HEAD/${item.path}", "_blank")` when a file is clicked. Changing this to link to the in-app viewer (`/[owner]/[repo]/blob/[[...path]]`) requires the branch as the first path segment — e.g., `/octocat/hello-world/blob/main/README.md`. The component has no knowledge of the current branch; it hardcodes `branch="main"` even in its own `BranchSelector` display. If a repo's default branch is `master`, `develop`, or anything other than `main`, the in-app viewer will return "File Not Found" on every click.
 
 **Why it happens:**
-The contents route was built as a thin proxy without response caching because it worked fine for the initial feature. Adding three more data-heavy tabs (issues, PRs, commits) multiplies request volume without adding caching infrastructure.
+The pane-based `FileTreeBrowser` was built as a browser that links out to GitHub. GitHub uses `HEAD` as a symbolic ref that resolves dynamically. The in-app viewer page resolves the branch from the URL segment directly with Octokit — it does not resolve `HEAD` as a special token.
 
 **How to avoid:**
-Cache GitHub API responses in-process or in SQLite keyed by `(owner/repo/path/etag)`. Use GitHub's conditional request mechanism: send `If-None-Match: <etag>` on repeat fetches; a 304 response costs minimal rate limit. For issues and PRs, cache paginated results with a TTL (5–15 minutes is appropriate for a personal tool). Add `X-RateLimit-Remaining` header inspection to all proxy routes and return a friendly error before hitting zero.
+Pass `defaultBranch` as a prop into `FileTreeBrowser` from `GitHubViewerPane` and `InlineGitHubViewer`, which already fetch `githubInfo.defaultBranch` via the `github-info` API route. Use that value as the branch segment in the internal link: `/${owner}/${name}/blob/${defaultBranch}/${item.path}`. Also update the `BranchSelector` in `FileTreeBrowser` to receive and use the actual default branch rather than hardcoding `"main"`.
 
 **Warning signs:**
-- `429` or `403` responses appearing in browser network tab during code browsing
-- Rate limit headers showing rapid decline during normal use
-- Users see spinner forever when switching between multiple repos in the pane
+- File viewer shows "File Not Found" consistently for repos with non-`main` default branches
+- Test against a known `master`-branch repo — if it fails and `main`-branch repos succeed, this is the cause
+- `BranchSelector` displays "main" even when the repo's default branch is something else
 
 **Phase to address:**
-Phase building embedded GitHub views (Issues/PRs/Commits tabs) — implement caching before adding the new tabs, not after.
+The phase that wires `FileTreeBrowser` file clicks to the in-app viewer — do not ship the change without passing `defaultBranch` from the parent.
 
 ---
 
-### Pitfall 2: OAuth Scope Insufficient for Trending Repo Star/Fork Actions
+### Pitfall 2: Shiki Singleton Accumulates Instances on Hot Reload in Development
 
 **What goes wrong:**
-The app currently requests `scope: "read:user repo"`. The `repo` scope covers private repos. Starring a public repo requires `public_repo` scope. Forking works under `repo` scope. If the scope was ever changed or a user re-authenticates with different scope, the star action silently fails or returns a 403. The trend feature adds star/fork buttons — if the token scope doesn't cover starring, the button appears functional but the action fails with no clear error shown to the user.
+The existing `src/lib/shiki.ts` uses a module-level promise singleton (`let highlighterPromise: Promise<Highlighter> | null = null`). During Next.js development hot reloads, module state is re-evaluated but the previous `Highlighter` instance is never disposed. Shiki highlighters cannot be garbage-collected automatically — `dispose()` must be called explicitly. After several saves during development, multiple Highlighter instances accumulate in memory, causing dev server slowdowns and occasionally OOM crashes that are hard to diagnose.
 
 **Why it happens:**
-GitHub's scope model is not granular — you can't request "star only" without `public_repo`. The current scope `repo` actually does include `public_repo` as a superset, so this may be fine today. The risk is if scope is ever tightened or the star endpoint returns a different error code that the UI doesn't handle gracefully.
+Shiki's official docs explicitly warn: "When you no longer need a highlighter instance, call `dispose()` to release resources — it cannot be GC-ed automatically." Next.js module-level state is re-initialized on hot reload but the old VM context's instances are not cleaned up by the GC.
 
 **How to avoid:**
-Verify the star endpoint returns a clear error that the UI surfaces (not silently swallows). The current `toggleStar` in `repo-actions.tsx` already reverts optimistic state on error — apply the same pattern to the trending star/fork buttons. Add a scope check on the settings page showing which GitHub permissions are active.
+Add a `dispose` call before re-initializing in `shiki.ts`. A documented pattern is using `globalThis` to persist the instance across hot reloads in dev mode while avoiding the accumulation problem:
+
+```typescript
+// src/lib/shiki.ts
+declare global { var __shikiHighlighter: Promise<Highlighter> | undefined; }
+export function getHighlighter(): Promise<Highlighter> {
+  if (!globalThis.__shikiHighlighter) {
+    globalThis.__shikiHighlighter = createHighlighter({ themes: [...], langs: [...] });
+  }
+  return globalThis.__shikiHighlighter;
+}
+```
+
+Using `globalThis` persists the single instance across hot reloads without creating duplicates.
 
 **Warning signs:**
-- Star button appears to toggle but count doesn't change on GitHub
-- Fork button spins then silently resets
-- No error message displayed to user on API failure
+- Dev server gets progressively slower after saving files repeatedly
+- Memory usage climbs steadily during development sessions
+- Highlight requests noticeably lag after 20+ hot reloads in a session
 
 **Phase to address:**
-Phase adding trending repo action buttons — test star/fork against the actual OAuth token before shipping.
+Immediately — before shipping the file viewer to any user. Fix the singleton pattern in `shiki.ts` as one of the first steps of the viewer phase, not as a later polish item.
 
 ---
 
-### Pitfall 3: Incomplete Terminal Removal Leaving Dead References
+### Pitfall 3: Files Between 1 MB and 100 MB Return Empty `content` — Silently Treated as Binary
 
 **What goes wrong:**
-The terminal feature exists in four places: `src/app/(dashboard)/terminal/page.tsx` (the route), `src/components/layout/sidebar.tsx` (nav link + `Terminal` icon import), `src/lib/scout-ai.ts` (possible reference), and potentially any middleware or auth guards that treat `/terminal` as a protected route. Deleting only the page file leaves a broken nav link, a dangling import, and potentially a TypeScript error if the `Terminal` icon import is now unused.
+The GitHub Contents API returns an empty `content` field with `encoding: "none"` for files between 1 MB and 100 MB when using the default JSON media type. The current blob page (`/[owner]/[repo]/blob/[[...path]]`) checks `if (!fileData.content)` and renders a "Binary file (X KB) — Download" message. This means a 2 MB TypeScript or Python source file appears as "binary" with no viewable content — a confusing and incorrect result for the user.
 
 **Why it happens:**
-Features in Next.js App Router are distributed across route files, layout components, and navigation — deletion requires touching all of them. Developers often delete the page and miss the sidebar, or miss that the icon import needs to be cleaned up.
+The `octokit.rest.repos.getContent()` call in the blob page does not set `Accept: application/vnd.github.raw+json`. Without this header, GitHub returns base64-encoded `content` only for files ≤1 MB. The blob page was written for typical source files and the 1 MB edge case was not handled.
 
 **How to avoid:**
-Delete in this order: (1) remove `{ href: "/terminal", label: "Terminal", icon: Terminal }` from `navItems` in `sidebar.tsx`, (2) remove the `Terminal` icon import if unused, (3) delete `src/app/(dashboard)/terminal/` directory entirely, (4) run `tsc --noEmit` to catch any remaining references, (5) search codebase for the string "terminal" and "7681" to catch any leftover references.
+For files between 1 MB and 100 MB, use the raw media type endpoint. After detecting that `fileData.content` is empty and `fileData.size > 0` (meaning it's not actually a binary but a large text file), make a second fetch with `Accept: application/vnd.github.raw+json` to retrieve the raw text. Apply a hard cap (e.g., 500 KB decoded) before passing content to Shiki — very large files highlighted line-by-line in the table DOM will cause browser jank. For files over 100 MB, keep the download-only UI.
 
 **Warning signs:**
-- TypeScript build passes but sidebar still shows "Terminal" link
-- `grep -r "terminal"` finds hits in files you didn't touch
-- Build succeeds locally but a nav item 404s
+- Large source files (lock files, generated code, minified JS bundles) in the tree show "Binary file"
+- `fileData.size` shows a value like 1.2 MB but `fileData.content` is an empty string
+- User reports they cannot view a file that is clearly text on GitHub
 
 **Phase to address:**
-Feature removal phase — treat this as a mini-checklist, not a single file delete.
+File viewer implementation phase — add the large-file fallback fetch and the size-cap on rendering before the feature ships.
 
 ---
 
-### Pitfall 4: Filter State Not Wired to the Filter Trigger UI
+### Pitfall 4: Shiki Rendering Very Large Files Locks the Browser Tab
 
 **What goes wrong:**
-The `FilterChips` component in `dashboard-client.tsx` renders active filters and allows removing them. The `filteredRepos` logic correctly handles `language`, `source`, and `tag` filter types. However, there is currently no UI that adds filters to the state — the chips can only be removed, not added. If the new filter controls (starred toggle, forked toggle, language dropdown) add filters using a `type` value that doesn't match the switch cases in `filteredRepos`, filtering silently does nothing and the chip shows but no repos are filtered.
+The `CodeView` component renders highlighted code as an HTML table with one `<tr>` per line. Files with 5,000+ lines (common for minified output, lock files, generated code, or large configs) create DOM tables with thousands of rows. React's reconciliation for a 5,000-row table is expensive on initial mount and catastrophic on any update. The browser tab will freeze for several seconds or crash on mobile.
 
 **Why it happens:**
-The filter system was partially scaffolded — the chip display and removal logic exists, but the input controls were deferred. Adding new controls requires understanding the exact `type` string values the filtering logic expects.
+Shiki server-side highlighting is fast. The bottleneck is client-side DOM — React renders every `<tr>` as a real DOM node. A 10,000-line file produces 10,000 table rows, each with two cells. This works fine in a GitHub-like app with virtualization; without it, it causes jank on any hardware.
 
 **How to avoid:**
-Before adding filter controls, audit `dashboard-client.tsx`'s `filteredRepos` logic and confirm the exact type strings it handles (`"language"`, `"source"`, `"tag"`). Starred repos are `source === "star"` and forked repos are `source === "fork"` — the filter controls must emit `{ type: "source", label: "star" }` and `{ type: "source", label: "fork" }` respectively to match. Do not add a new type like `"starred"` — it would not match any existing case.
+Add a line count threshold before the viewer: if `lineCount > 2000`, render only the first 2000 lines with a "Showing first 2000 of N lines — download to view full file" notice. This avoids the DOM bloat without requiring virtualization infrastructure. The threshold should be configurable as a constant, not hardcoded across the component tree.
+
+Alternatively, implement windowed rendering using CSS `content-visibility: auto` on table rows — a CSS-only approach that does not require a virtualization library and degrades gracefully.
 
 **Warning signs:**
-- Filter chip appears when clicking "Starred" but repo count doesn't change
-- Multiple filters of the same type stack instead of replace
-- "Clear all" button disappears when only one filter is active (existing logic: `filters.length > 1` gate)
+- Browser tab freezes when opening `package-lock.json` or similar large files
+- Performance profiler shows React render taking >1 second for a file open
+- `lineCount` reported in `FileHeader` is over 3,000 for files the user clicks
 
 **Phase to address:**
-Dashboard filters phase — read the filtering logic before writing any filter control component.
+File viewer phase — establish the line truncation constant before the feature ships. Do not defer this to polish; it will affect first-time user experience.
 
 ---
 
-### Pitfall 5: GitHub Issues/PRs for Private Repos Return 404 (Not 403)
+### Pitfall 5: Viewer Pattern Divergence — Four Dashboard Pages Each Pass Different Props
 
 **What goes wrong:**
-When building Issues/PRs tabs in the embedded viewer, developers test against their own public repos and it works. When users load a private repo they own, GitHub returns `404 Not Found` (not `403 Forbidden`) for unauthenticated or insufficiently-scoped requests to private resources — this is intentional GitHub security behavior to not confirm resource existence. The error message "Failed to load" looks the same whether the API call failed due to a scope issue or a genuine 404.
+`GitHubViewerPane` is used on 4 pages (dashboard, all-repos, collections, trending) and `InlineGitHubViewer` is used on projects — a total of 5 entry points. Each page passes `RepoCardData` or custom props with slightly different shapes. If a unified change is made to `FileTreeBrowser` (e.g., adding `defaultBranch` prop), it must be plumbed through all 5 call sites. Missing even one causes a TypeScript prop error or — if `defaultBranch` has a default value — a silent wrong-branch bug for repos on that page.
 
 **Why it happens:**
-GitHub deliberately returns 404 for private resources when scope is insufficient. The current `repo` OAuth scope should cover this user's own private repos, but issues/PRs on repos they've starred (but don't own) will 404 with no helpful error.
+`GitHubViewerPane` is a large component that composes many sub-components. Its props are the union of all sub-component needs. When one sub-component gains a new required prop, the change ripples from the sub-component → `GitHubViewerPane` (or `InlineGitHubViewer`) → each page that renders the pane. This is a prop-drilling refactor, not an isolated component change.
 
 **How to avoid:**
-In the Issues/PRs tab implementation, distinguish between repos the user owns vs repos they're tracking. For non-owned repos, link directly to GitHub issues page rather than proxying the API (this aligns with the hybrid approach in the PROJECT.md). Only proxy issues/PRs for repos where `repo.owner === session.user.githubUsername`.
+When adding `defaultBranch` (or any new prop) to `FileTreeBrowser`, add it as an optional prop with a fallback to `"main"` during the transition, then immediately update all 5 call sites in the same commit. Run TypeScript build (`tsc --noEmit`) after to confirm all sites are satisfied. The call sites are:
+
+1. `dashboard-client.tsx` → `GitHubViewerPane`
+2. `all-repos-client.tsx` → `GitHubViewerPane`
+3. `collections/[id]/collection-detail-client.tsx` → `GitHubViewerPane`
+4. `trending/trending-client.tsx` → `GitHubViewerPane`
+5. `projects/[id]/project-detail-client.tsx` → `InlineGitHubViewer`
+
+`GitHubViewerPane` already fetches `githubInfo` (which includes `defaultBranch`) on mount — pass it down once resolved, rendering the `FileTreeBrowser` only after `githubInfo` is available (it currently waits for the info fetch anyway).
 
 **Warning signs:**
-- Issues tab shows "No issues found" for repos that clearly have open issues
-- Network tab shows 404 from the proxy route on a starred external repo
-- Users report PRs working on their own repos but not on starred repos
+- TypeScript reports no errors but some pages open the file viewer with `main` hardcoded while others correctly use the actual default branch
+- `InlineGitHubViewer` (projects page) is forgotten when updating the pane-based viewer — it has a different component tree
+- New prop works on dashboard but not on collections page
 
 **Phase to address:**
-Embedded GitHub views phase — design the hybrid scope (own vs external repos) before implementing the API routes.
+Viewer unification phase — treat the 5 call sites as a required checklist, not optional follow-up.
+
+---
+
+### Pitfall 6: Monaco and Shiki Load on the Same Page — Bundle Collision
+
+**What goes wrong:**
+The full-page viewer (`/[owner]/[repo]/blob/...`) already uses both Shiki (server-side, for read view) and Monaco (client-side, for edit mode via `dynamic(() => import("@monaco-editor/react"), { ssr: false })`). Monaco's dynamic import is correctly deferred, but both the Monaco bundle (~2 MB) and the Shiki output HTML (which can be large for big files) are loaded on the same page. If the viewer is extended to also load Monaco in the pane context (e.g., adding edit support to the pane's code tab), Monaco's 2 MB bundle will be pulled into dashboard pages that previously had none of it.
+
+**Why it happens:**
+`BlobContent` is a client component that imports `CodeEditor` which imports Monaco dynamically. This is currently isolated to the `(viewer)` route group. If `BlobContent` or an equivalent is moved or duplicated into the pane, Monaco will follow it into the dashboard bundle.
+
+**How to avoid:**
+Keep Monaco imports strictly within the `(viewer)` route group (`src/app/(viewer)/`). Do not use `BlobContent` from `components/viewer/` inside the pane-based viewer — instead create a separate read-only view component for the pane that uses only the Shiki HTML. The pane is a read-only viewer; Monaco edit capability belongs only in the full-page route. The two viewers serve different purposes and should share Shiki highlighting logic but NOT Monaco.
+
+If in-pane editing is ever needed, it must be gated with `next/dynamic` with `ssr: false` at the pane level, not imported transitively through shared components.
+
+**Warning signs:**
+- Dashboard page bundle size increases significantly (>500 KB) after adding file viewing to the pane
+- Network tab on dashboard shows `monaco-editor-core.js` loading even before the viewer pane is opened
+- Lighthouse performance score drops on the dashboard after adding pane file viewing
+
+**Phase to address:**
+Viewer unification phase — maintain a strict boundary: read-only view in the pane (Shiki HTML only), full editor in the `/blob/` route only.
+
+---
+
+### Pitfall 7: `dangerouslySetInnerHTML` with Shiki Output on Untrusted File Content
+
+**What goes wrong:**
+`CodeView` renders highlighted HTML with `dangerouslySetInnerHTML={{ __html: lineHtml }}`. Shiki produces HTML from file content fetched via the GitHub API. A malicious repo could contain a file with content specifically crafted to escape Shiki's HTML escaping and inject script tags. While Shiki escapes code content for display, its output is HTML and rendering it unsanitized creates an XSS risk if Shiki's escaping has any edge cases.
+
+**Why it happens:**
+Shiki is trusted to escape code content correctly. In practice, Shiki's HTML output wraps tokens in `<span>` tags with inline styles — it does escape `<` and `>` inside code tokens. However, the trust surface is: GitHub API response → base64 decode → Shiki → HTML → `dangerouslySetInnerHTML`. Any bug in that chain (or a future Shiki version with a regression) bypasses React's built-in XSS protections.
+
+**How to avoid:**
+This risk is LOW for a personal single-user tool where the user controls which repos are in their vault. Document the trust model clearly: the viewer renders content from repos the authenticated user has access to. If the app ever adds shared vaults or public viewer modes, add DOMPurify sanitization to `CodeView` before rendering.
+
+For now: do NOT add `DOMPurify` as unnecessary complexity for a personal tool. Instead, ensure the blob page Server Component only fetches content for authenticated users' accessible repos — already enforced by the NextAuth session guard (`redirect("/login")` if no session).
+
+**Warning signs:**
+- Feature proposal to add public-access or shared-vault file viewing — this changes the trust model and requires sanitization
+- Any use of `dangerouslySetInnerHTML` with non-Shiki-processed content (raw GitHub file content directly)
+
+**Phase to address:**
+Viewer implementation phase — document the trust model in a code comment. Revisit if viewer is ever exposed to unauthenticated users.
 
 ---
 
@@ -117,11 +185,11 @@ Embedded GitHub views phase — design the hybrid scope (own vs external repos) 
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|----------------|-----------------|
-| No response caching on `/api/repos/[id]/contents` | Simple proxy, easy to reason about | Rate limit exhaustion as more tabs hit the API | Not acceptable once Issues/PRs/Commits tabs are added |
-| Hardcoded `main` branch in download URL (`repo-actions.tsx` line 86) | Simple implementation | ZIP download 404s for repos with `master` or other default branches | Fix when polishing repo actions |
-| `try { } catch { /* ignore */ }` in compare client | Avoids error UI complexity | Silent failures — users don't know why save/share didn't work | Acceptable for MVP, add feedback for polish phase |
-| `exec`/`execAsync` in trending API route | Allows Claude CLI subprocess calls | Security risk if any user input reaches the exec call | Audit carefully — never interpolate user data into shell commands |
-| Filter chips allow duplicate type+label combinations | Simpler add logic | Two "language: TypeScript" chips both active but only one needed | Fix when adding filter controls |
+| `FileTreeBrowser` links to GitHub.com for file content | Feature already works; no viewer to link to | Every file click opens a new tab outside the app; breaks the unified in-app experience | Not acceptable for this milestone — the whole point is in-app viewing |
+| `branch="main"` hardcoded in `FileTreeBrowser` | Simple code | Wrong branch for any repo with a non-`main` default; files not found | Not acceptable after unification |
+| No line count cap in `CodeView` | Simpler implementation; no truncation UX to design | Browser freeze on large files; poor first impression for any user who opens a lock file | Not acceptable — add the cap before shipping |
+| Module-level shiki singleton (current implementation) | Simple; avoids re-creation | Memory accumulation in dev mode after repeated hot reloads; OOM risk in long sessions | Acceptable only if the `globalThis` pattern is used instead |
+| Sharing `BlobContent` component between pane and full-page viewer | Code reuse | Pulls Monaco into dashboard bundle; increases dashboard page weight by ~2 MB | Never acceptable — the pane needs a read-only-only variant |
 
 ---
 
@@ -129,11 +197,11 @@ Embedded GitHub views phase — design the hybrid scope (own vs external repos) 
 
 | Integration | Common Mistake | Correct Approach |
 |-------------|----------------|------------------|
-| GitHub Contents API | Fetching file content and directory listing with the same endpoint — the response shape is completely different (object vs array) | Check `Array.isArray(data)` before processing; the existing `file-tree.tsx` does this correctly — preserve this pattern in new routes |
-| GitHub Issues API | Assuming `state=open` is the only useful filter; not paginating — GitHub returns max 30 issues by default | Add `per_page=100` and implement pagination or link-out for repos with many issues |
-| GitHub Commits API | `GET /repos/{owner}/{repo}/commits` returns author info as a nested object that can be `null` for commits by deleted accounts | Always null-check `commit.author`, `commit.committer` before rendering |
-| NextAuth session | Accessing `session.accessToken` in client components — it is not exposed to the client by default; only server-side `auth()` returns the extended `SessionWithToken` | Always proxy GitHub API calls through Next.js API routes, never call GitHub from client components with the token |
-| Prisma SQLite | Running migrations while `npm run dev` is active on Windows — file lock errors | Stop dev server before running `prisma migrate dev` |
+| GitHub Contents API for files >1 MB | Treating `content: ""` as a binary file indicator | Check `size` — if size > 0 and `content` is empty, it's a large text file needing `Accept: application/vnd.github.raw+json`; only treat as binary if extension is in a known binary extension list |
+| Shiki `codeToHtml` output in `CodeView` | Assuming Shiki always produces `<span class="line">` wrappers | Shiki 4.x uses `transformerMetaHighlight` and other transformers that change output structure; test the line-parsing regex against the actual Shiki version in use, not documentation examples |
+| `octokit.rest.repos.getContent()` for the viewer | Not handling the `Array.isArray(data)` case — calling the blob viewer page for a directory path | The blob page already redirects to the tree page for directories — preserve this redirect when adding new path handling |
+| `InlineGitHubViewer` in projects page | Only updating `GitHubViewerPane` but forgetting the parallel `InlineGitHubViewer` component | Both are separate implementations of the same concept; any feature added to one must be added to both or they diverge further |
+| Monaco `dynamic` import in `BlobContent` | Importing `BlobContent` from a shared `components/viewer/` location into the pane | Monaco loads with the first import, even behind `dynamic()`, if the parent component is not also dynamically imported; keep `BlobContent` in the `(viewer)` route only |
 
 ---
 
@@ -141,10 +209,10 @@ Embedded GitHub views phase — design the hybrid scope (own vs external repos) 
 
 | Trap | Symptoms | Prevention | When It Breaks |
 |------|----------|------------|----------------|
-| Each repo card in the dashboard triggers its own star-status check | Page load fires N API calls to `/api/repos/[id]/star` where N = number of repos shown | The star check currently only runs when the viewer pane is opened (not on card load) — keep it this way; don't add per-card star status checks | Immediately if star status is moved to cards |
-| Re-fetching all repos on every dashboard filter change | Slow filter response, unnecessary DB load | The current pattern (load all repos once server-side, filter client-side) is correct for 50-200 repos — preserve it, don't convert to server-side filtering | Unnecessary for this scale; only reconsider at 10,000+ repos |
-| Issues/PRs tabs fetch on every tab switch | Spinner on every "Issues" click even if just visited | Cache tab data in component state keyed by `repoId`; only fetch if `cache[repoId]` is missing or stale | Immediately annoying without caching |
-| Comparison chart re-renders on every state update | Charts flash/re-render while typing in repo selector | `useMemo` on chart data is already in place — ensure new UX improvements don't introduce new state that bypasses the memos | When adding new interactive comparison controls |
+| Shiki highlighting very large files (5000+ lines) | Browser tab freezes 2–10 seconds on file open; `<table>` with thousands of rows | Add a `MAX_LINES = 2000` cap in the blob page Server Component before passing to `CodeView`; render truncation notice | Immediately on any lock file or generated code file |
+| Monaco lazy-loading on every viewer open in pane | 2 MB bundle downloads on first pane file open, even for read-only viewing | Keep Monaco out of pane entirely; only Shiki HTML in pane; Monaco only in `/blob/` route | The moment `BlobContent` or `CodeEditor` is imported in the pane context |
+| Shiki `getHighlighter()` called per request without singleton | New highlighter instance created per file request; 500ms+ cold start per view | Already mitigated by module-level promise; make it `globalThis`-based to survive hot reloads | During dev with hot reloads — not production |
+| `dangerouslySetInnerHTML` re-renders on every parent state update | `CodeView` flickers or re-renders when unrelated pane state changes | Wrap `CodeView` in `React.memo` or ensure `html` prop is stable (it comes from server render, so it is stable) | If the highlighted HTML string is computed client-side and triggers on every render |
 
 ---
 
@@ -152,10 +220,10 @@ Embedded GitHub views phase — design the hybrid scope (own vs external repos) 
 
 | Mistake | Risk | Prevention |
 |---------|------|------------|
-| Passing GitHub access token from server session to client component props | Token exposed in client bundle / React DevTools | Never pass `session.accessToken` as a prop to any Client Component — always call GitHub through Next.js API routes (server-side proxy) |
-| Rendering raw GitHub file content as HTML | XSS if a repo contains a malicious HTML/SVG file | Always render file content inside a `<pre>` tag (existing implementation does this correctly) — never use `dangerouslySetInnerHTML` for file content |
-| Using `exec`/`execAsync` with any user-controlled data in the trending route | Remote code execution | Audit `scout-ai.ts` and the trending route — confirm no user input reaches the `exec` call; the current implementation appears to use it for Claude CLI subprocess only |
-| Exposing repo contents of private repos a user has starred but doesn't own | Unintended data access if GitHub returns data | For non-owned repos, GitHub will 404 naturally, but explicitly check ownership before proxying sensitive endpoints like issues/PRs |
+| Rendering Shiki output for files from unauthenticated sessions | XSS via crafted file content | The blob page Server Component redirects to `/login` if no session; never remove this guard |
+| Fetching `download_url` content client-side and rendering it | XSS — `download_url` is a CDN URL with raw file bytes, no escaping | Never render `download_url` content directly; always proxy through the server-side contents route which controls content type |
+| Exposing `sha` and branch names in pane client state | Low risk individually but sha + branch reveals repo state | Acceptable for a personal tool where the user owns the repos; reassess if app goes multi-tenant |
+| Using `window.open` (existing pattern) for file links | No security risk for GitHub.com URLs | When switching to in-app navigation (`router.push`), ensure the path is validated (owner/repo come from trusted DB records, not user input) |
 
 ---
 
@@ -163,23 +231,24 @@ Embedded GitHub views phase — design the hybrid scope (own vs external repos) 
 
 | Pitfall | User Impact | Better Approach |
 |---------|-------------|-----------------|
-| "Starred" and "Forked" as separate toggle filters that can both be active | Shows repos that are both starred and forked — confusing when a user expects OR not AND | Treat starred/forked as mutually exclusive source filters, or use radio-style selection not independent checkboxes |
-| Language filter shows all GitHub languages (700+) in a dropdown | Unusable dropdown; users can't find their languages | Derive the language list dynamically from repos in the user's vault — only show languages that appear in their collection |
-| No loading state when switching embedded viewer tabs (Issues → Commits) | Blank panel with stale data while fetching | Show a spinner or skeleton immediately on tab switch before data arrives |
-| Comparison feature loads all repos into the selector dropdown | 200+ repos in a flat list is hard to scan | Add search/filter to the RepoSelector — already exists in the component; verify it's prominent enough |
-| Removing web terminal without redirecting `/terminal` URL | Bookmark or browser history hit returns 404 | Add a redirect from `/terminal` to `/` or `/settings` in `next.config.js` redirects |
+| File click in the pane opens a new browser tab (current behavior) | Jarring context switch; user loses their place in the dashboard | Replace with `router.push()` to the internal viewer route; use `target="_blank"` only for explicit "Open on GitHub" buttons |
+| No loading state when Shiki-highlighted file loads in pane | Blank panel or stale content visible while navigating to the new page | The `/blob/` page is a Server Component that blocks until Shiki finishes; Next.js shows a loading state if a `loading.tsx` is defined in the route — add one |
+| Breadcrumb links in `CodeView` navigate away from the dashboard pane | User expects breadcrumb to go up in the file tree, but it navigates to the full-page tree view | The full-page `Breadcrumbs` component links to `/[owner]/[repo]/tree/...` — acceptable for the full-page viewer, but if breadcrumbs are ever added to a pane-based viewer, they must use a pane-internal navigation callback |
+| `BranchSelector` shows "main" regardless of actual default branch | User tries to switch branches but starts from the wrong base | Pass actual `defaultBranch` from `githubInfo` into `BranchSelector` |
+| File viewer in pane has edit (Monaco) while standalone viewer also has edit | Two separate edit paths; changes in pane can conflict with user's mental model | Pane is read-only; standalone viewer has full edit with Ctrl+S / commit flow; document this distinction clearly in UI (e.g., "View on full page to edit" link) |
 
 ---
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **Dashboard filters:** Filters appear as chips but verify actual repo count changes — the add-filter UI must emit the exact type strings the filtering switch cases handle (`"language"`, `"source"`)
-- [ ] **Trending star button:** Button toggles visually but verify GitHub star count actually increments — check the `public_repo` scope is present in the current OAuth token
-- [ ] **Terminal removal:** Nav link is gone but verify the `/terminal` URL returns 404 or a redirect (not a blank page from an orphaned route file)
-- [ ] **Embedded Issues tab:** Shows a list of issues but verify pagination — repos with >30 issues silently truncate without indication
-- [ ] **Embedded Commits tab:** Renders commit list but verify commit author can be null — ghost accounts or bots cause render crashes if not null-checked
-- [ ] **Comparison UX improvements:** Changes look polished but verify the share URL still works after any state restructuring
-- [ ] **Rate limit handling:** Embedded viewer works in testing but verify behavior when rate limit is low — check for graceful degradation, not blank panels
+- [ ] **In-app file links:** Clicking a file in the pane opens the in-app viewer — verify this works for repos with `master` default branch, not just `main`
+- [ ] **Large file guard:** Verify `package-lock.json` (typically 50,000+ lines) opens as a truncated view, not a frozen tab
+- [ ] **Binary file detection:** Verify `.wasm`, `.png`, `.exe` files show the download-only UI, not a blank or error state
+- [ ] **Files 1–100 MB:** Verify a file between 1 MB and 100 MB (e.g., a large dataset or generated file) shows a meaningful message, not "Binary file"
+- [ ] **All 5 pane call sites updated:** After any prop change to `FileTreeBrowser` or `GitHubViewerPane`, run `tsc --noEmit` and confirm no errors on dashboard, all-repos, collections, trending, and projects pages
+- [ ] **Monaco not in dashboard bundle:** Open the dashboard page in production build and confirm `monaco` does not appear in the network waterfall until the `/blob/` route is visited
+- [ ] **Shiki singleton persists across hot reloads:** After 10 dev-mode saves, confirm dev server response time for file highlighting has not degraded
+- [ ] **`InlineGitHubViewer` parity:** Any feature added to the pane viewer's code tab also appears in the projects page's inline viewer
 
 ---
 
@@ -187,11 +256,11 @@ Embedded GitHub views phase — design the hybrid scope (own vs external repos) 
 
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| Rate limit exhaustion from uncached API calls | MEDIUM | Add in-memory cache map (repoId+path → response+timestamp) to the contents route; 30-minute TTL; no DB changes needed |
-| Filter type string mismatch | LOW | Fix the type string in the filter control component; no schema changes |
-| Dead terminal references after removal | LOW | Run `grep -r "terminal\|7681" src/` and fix each hit; TypeScript will catch import errors at build time |
-| OAuth scope insufficient for star actions | MEDIUM | Add `public_repo` to the scope in `auth.ts` authorization params; users must re-authenticate to get new token |
-| Issues/PRs silently 404 for starred external repos | MEDIUM | Implement ownership check in the tab component; link-out to GitHub for non-owned repos instead of API proxy |
+| Wrong branch in file links (HEAD vs actual default) | LOW | Add `defaultBranch` prop to `FileTreeBrowser`; update all 5 pane call sites; one-line change per call site |
+| Shiki singleton accumulation in dev | LOW | Switch module-level `let` to `globalThis.__shikiHighlighter` pattern; no API changes needed |
+| Browser freeze on large files | MEDIUM | Add `MAX_LINES` constant to blob page Server Component; render first N lines + truncation notice; requires UI copy decision |
+| Monaco pulled into dashboard bundle | MEDIUM | Identify the import path that caused the leak; extract a `ReadOnlyCodeView` component that imports only `CodeView` (Shiki), not `BlobContent` (Monaco); update pane to use read-only variant |
+| Files 1–100 MB treated as binary | MEDIUM | Add a second fetch with raw media type after detecting `content === ""` and `size > 1048576`; add result size check before passing to Shiki |
 
 ---
 
@@ -199,25 +268,29 @@ Embedded GitHub views phase — design the hybrid scope (own vs external repos) 
 
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| Rate limit exhaustion from contents proxy | Embedded GitHub views phase — before adding new tabs | Load 5 repos in sequence and confirm rate limit headers show reasonable consumption |
-| OAuth scope for star/fork actions | Trending actions phase — before shipping buttons | Manually star/unstar a repo and confirm GitHub count changes |
-| Incomplete terminal removal | Feature removal phase — treat as a 5-step checklist | `grep -r "terminal\|7681" src/` returns zero hits; `/terminal` URL redirects |
-| Filter state not wired correctly | Dashboard filters phase — read filtering logic first | Apply each filter type independently; verify repo count changes; verify chip + clear-all UI |
-| Issues/PRs 404 on non-owned repos | Embedded GitHub views phase — during tab design | Test Issues tab on own repo vs starred external repo |
-| No caching on Issues/PRs/Commits tabs | Embedded GitHub views phase — add before releasing tabs | Switch between tabs rapidly 5 times; verify only 1 fetch per data set |
-| Dead filter chip state (stacking duplicates) | Dashboard filters phase — add deduplication to filter state | Click "TypeScript" language filter twice; verify only one chip appears |
+| Wrong branch (hardcoded `main`) | Viewer unification — first task | Click file in a `master`-branch repo; confirm URL contains `master`, not `main`, and file loads correctly |
+| Shiki singleton hot reload accumulation | Viewer implementation — before any Shiki usage expansion | Save a file 15 times in dev; highlight a file after each save; confirm response time is stable |
+| Files 1–100 MB shown as binary | Viewer implementation | Navigate to a repo containing a file over 1 MB; verify text content is visible (not download-only) |
+| Very large file browser freeze | Viewer implementation | Open `package-lock.json` in any repo; verify page does not freeze and truncation notice appears |
+| Viewer pattern divergence (5 call sites) | Viewer unification | Run `tsc --noEmit` after all pane prop changes; open each of the 5 pages and click a file |
+| Monaco in dashboard bundle | Viewer unification — maintain route boundary | `next build` output — confirm no `monaco` chunk in dashboard page bundle |
+| XSS via Shiki output for unauthenticated access | Viewer implementation | Confirm `/login` redirect fires if session cookie is cleared while on a blob page |
+| InlineGitHubViewer parity gap | Viewer unification | Open a file from the projects page; confirm same behavior as dashboard pane |
 
 ---
 
 ## Sources
 
-- [GitHub REST API Rate Limits — GitHub Docs](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) (HIGH confidence)
-- [Best Practices for Using the REST API — GitHub Docs](https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api) (HIGH confidence)
-- [Scopes for OAuth Apps — GitHub Docs](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps) (HIGH confidence)
-- [How to Think About Security in Next.js — Next.js Blog](https://nextjs.org/blog/security-nextjs-server-components-actions) (HIGH confidence)
-- [GitHub API 403 "Resource Not Accessible" community discussion](https://github.com/orgs/community/discussions/178852) (MEDIUM confidence)
-- Codebase analysis: `src/components/repos/file-tree.tsx`, `src/components/layout/sidebar.tsx`, `src/app/(dashboard)/dashboard-client.tsx`, `src/app/api/repos/[id]/contents/route.ts`, `src/lib/auth.ts` (HIGH confidence — direct inspection)
+- Direct codebase inspection: `src/components/github-viewer/FileTreeBrowser.tsx` (line 331 — `window.open` to `github.com/blob/HEAD/`), `src/components/github-viewer/GitHubViewerPane.tsx`, `src/components/projects/inline-github-viewer.tsx`, `src/app/(viewer)/[owner]/[repo]/blob/[[...path]]/page.tsx`, `src/lib/shiki.ts`, `src/components/viewer/blob-content.tsx`, `src/components/viewer/code-view.tsx` (HIGH confidence — direct inspection)
+- [Shiki Best Performance Practices](https://shiki.style/guide/best-performance) — singleton pattern, `dispose()` requirement (HIGH confidence, official docs)
+- [GitHub REST API — Repository Contents](https://docs.github.com/en/rest/repos/contents) — 1 MB / 100 MB file size limits, `encoding: "none"` for large files, raw media type requirement (HIGH confidence, official docs)
+- [Next.js App Router — Singleton Inconsistency Issue #65350](https://github.com/vercel/next.js/issues/65350) — module-level singletons vs. `globalThis` for dev hot reload (MEDIUM confidence, official repo issue)
+- [Shiki instances not disposed on hot reload — slidev/slidev #1786](https://github.com/slidevjs/slidev/issues/1786) — real-world confirmation of accumulation issue (MEDIUM confidence, community issue report)
+- [Monaco editor bundle size — react-monaco-editor/react-monaco-editor #299](https://github.com/react-monaco-editor/react-monaco-editor/issues/299) — 2 MB bundle size confirmation (MEDIUM confidence, community discussion)
+- [Common mistakes with the Next.js App Router — Vercel Blog](https://vercel.com/blog/common-mistakes-with-the-next-js-app-router-and-how-to-fix-them) — client component state loss patterns (MEDIUM confidence)
+- [Using dangerouslySetInnerHTML safely — DEV Community](https://dev.to/hijazi313/using-dangerouslysetinnerhtml-safely-in-react-and-nextjs-production-systems-115n) — XSS risk documentation (MEDIUM confidence)
+- [Shiki Bundles guide](https://shiki.style/guide/bundles) — full bundle 6.4 MB minified, lazy load per-language recommendation (HIGH confidence, official docs)
 
 ---
-*Pitfalls research for: RepoVault v1.0 Polishing — embedded GitHub views, dashboard filters, comparison UX, terminal removal*
-*Researched: 2026-03-15*
+*Pitfalls research for: RepoVault — in-app file viewer addition and viewer pattern unification*
+*Researched: 2026-03-22*

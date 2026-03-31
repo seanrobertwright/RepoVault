@@ -54,3 +54,12 @@ This project uses the `/rlm-navigator` skill. You MUST follow the RLM Navigator 
 - Before ending a session, call `get_status` to show the token savings summary
 
 <!-- rlm-navigator:end -->
+
+## Git Worktree Safety
+
+When using git worktrees (e.g., via `isolation: "worktree"` in Agent tool):
+
+- **`.gitignore` patterns with leading `/` only match at the repo root.** Worktrees have a different working directory, so `/node_modules` will NOT match in a worktree. This project's `.gitignore` uses **unanchored patterns** (no leading `/`) specifically for worktree compatibility. Do not re-add leading slashes.
+- Always run `npm install` in a worktree before building — worktrees do not share `node_modules` with the main working directory.
+- After merging worktree branches, resolve `package.json` / `package-lock.json` conflicts by keeping the main branch version (which already has all dependencies installed).
+- Clean up worktrees after merging: `git worktree prune && git branch -D <branch-name>`

@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { GitCommit } from "lucide-react";
+import { CommitDetail } from "@/components/commits/commit-detail";
+import { timeAgo } from "@/lib/format";
 
 interface GitHubCommit {
   sha: string;
@@ -19,22 +21,6 @@ interface CommitsTabProps {
   onRateLimitUpdate?: (remaining: number, reset: number) => void;
 }
 
-function timeAgo(date: string): string {
-  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-  const intervals = [
-    { label: "y", seconds: 31536000 },
-    { label: "mo", seconds: 2592000 },
-    { label: "d", seconds: 86400 },
-    { label: "h", seconds: 3600 },
-    { label: "m", seconds: 60 },
-  ];
-  for (const { label, seconds: s } of intervals) {
-    const count = Math.floor(seconds / s);
-    if (count >= 1) return `${count}${label} ago`;
-  }
-  return "just now";
-}
-
 export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) {
   const [commits, setCommits] = useState<GitHubCommit[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +30,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
   const [hasMore, setHasMore] = useState(false);
   const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
   const [rateLimitReset, setRateLimitReset] = useState(0);
+  const [selectedCommit, setSelectedCommit] = useState<string | null>(null);
 
   const fetchCommits = useCallback(
     async (pageNum: number, append: boolean) => {
@@ -100,6 +87,19 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
     fetchCommits(nextPage, true);
   };
 
+  // Commit detail view (replaces list when a commit is selected)
+  if (selectedCommit !== null) {
+    return (
+      <CommitDetail
+        owner={owner}
+        name={name}
+        sha={selectedCommit}
+        onBack={() => setSelectedCommit(null)}
+        onRateLimitUpdate={onRateLimitUpdate}
+      />
+    );
+  }
+
   // Loading skeleton
   if (loading) {
     const widths = ["100%", "85%", "95%", "75%", "90%", "80%"];
@@ -108,7 +108,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
         {widths.map((w, i) => (
           <div
             key={i}
-            className="h-10 bg-[#16162a] rounded animate-pulse"
+            className="h-10 bg-card rounded animate-pulse"
             style={{ width: w, animationDelay: `${i * 0.05}s` }}
           />
         ))}
@@ -120,13 +120,13 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
   if (error) {
     return (
       <div className="mx-4 my-4">
-        <div className="bg-[#ff2d95]/10 border border-[#ff2d95]/30 rounded-xl p-4 text-sm text-[#ff2d95]">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
           <p>Couldn&apos;t load data</p>
           <a
             href={`https://github.com/${owner}/${name}/commits`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#00f0ff] hover:text-[#00f0ff]/80 underline underline-offset-2 transition-colors mt-1 inline-block"
+            className="text-primary hover:text-primary/80 underline underline-offset-2 transition-colors mt-1 inline-block"
           >
             View on GitHub
           </a>
@@ -140,41 +140,39 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
       {/* Empty state */}
       {commits.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12">
-          <GitCommit className="w-8 h-8 text-[#8888aa]/40 mb-3" />
-          <p className="text-sm text-[#8888aa]">No commits found</p>
+          <GitCommit className="w-8 h-8 text-muted-foreground/40 mb-3" />
+          <p className="text-sm text-muted-foreground">No commits found</p>
         </div>
       ) : (
         <>
           {/* Commit list */}
           <div>
             {commits.map((commit) => (
-              <a
+              <button
                 key={commit.sha}
-                href={commit.html_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-4 py-3 border-b border-[#ff2d95]/8 hover:bg-[#00f0ff]/5 cursor-pointer transition-colors"
+                onClick={() => setSelectedCommit(commit.sha)}
+                className="w-full flex items-center gap-2 px-4 py-3 border-b border-destructive/8 hover:bg-primary/5 cursor-pointer transition-colors text-left"
               >
                 {/* Short SHA */}
-                <span className="text-xs text-[#00f0ff] font-mono flex-shrink-0 w-16">
+                <span className="text-xs text-primary font-mono flex-shrink-0 w-16">
                   {commit.sha.slice(0, 7)}
                 </span>
 
                 {/* Commit message first line */}
-                <span className="text-sm text-[#e0e0ff] truncate flex-1">
+                <span className="text-sm text-foreground truncate flex-1">
                   {commit.commit.message.split("\n")[0]}
                 </span>
 
                 {/* Right group: author + date */}
                 <span className="flex-shrink-0 flex items-center gap-2">
-                  <span className="text-xs text-[#8888aa] whitespace-nowrap">
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {commit.author?.login || commit.commit.author.name}
                   </span>
-                  <span className="text-xs text-[#8888aa] whitespace-nowrap">
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {timeAgo(commit.commit.author.date)}
                   </span>
                 </span>
-              </a>
+              </button>
             ))}
           </div>
 
@@ -184,7 +182,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
               <button
                 onClick={handleLoadMore}
                 disabled={loadingMore}
-                className={`w-full py-2 text-xs font-medium text-[#00f0ff] bg-[#00f0ff]/5 border border-[#00f0ff]/20 rounded-lg hover:bg-[#00f0ff]/10 transition-all ${
+                className={`w-full py-2 text-xs font-medium text-primary bg-primary/5 border border-primary/20 rounded-lg hover:bg-primary/10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
                 }`}
               >

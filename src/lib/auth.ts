@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import { PrismaAdapter } from "@auth/prisma-adapter";
@@ -12,7 +13,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientSecret: process.env.GITHUB_SECRET!,
       authorization: {
         params: {
-          scope: "read:user repo",
+          scope: "read:user repo read:discussion read:org workflow",
           prompt: "consent",
         },
       },
@@ -88,10 +89,15 @@ export interface SessionWithToken {
 export async function requireAuth(): Promise<SessionWithToken> {
   const session = (await auth()) as SessionWithToken | null;
   if (!session?.user?.id) {
-    throw new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
+    throw NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return session;
+}
+
+export async function requireAuthWithToken(): Promise<SessionWithToken> {
+  const session = (await auth()) as SessionWithToken | null;
+  if (!session?.user?.id || !session?.accessToken) {
+    throw NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return session;
 }
