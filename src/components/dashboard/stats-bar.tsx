@@ -9,6 +9,7 @@ interface StatsBarProps {
   starredCount: number;
   forkedCount: number;
   languageCount: number;
+  trendingRepoCount: number;
   // Filter props
   activeFilters: { owned: boolean; starred: boolean; forked: boolean; language: string | null };
   onToggleOwned: () => void;
@@ -24,7 +25,7 @@ const statItems = [
     label: "AI Matches",
     icon: Sparkles,
     color: "var(--chart-1)",
-    staticValue: "Top 5",
+    staticValueKey: "trendingRepoCount" as const,
     href: "/trending",
   },
   {
@@ -73,6 +74,7 @@ export function StatsBar({
   starredCount,
   forkedCount,
   languageCount,
+  trendingRepoCount,
   activeFilters,
   onToggleOwned,
   onToggleStarred,
@@ -107,7 +109,9 @@ export function StatsBar({
     <div className="grid grid-cols-2 lg:grid-cols-7 gap-4">
       {statItems.map((stat) => {
         const Icon = stat.icon;
-        const displayValue = stat.staticValue ?? values[stat.field as keyof typeof values];
+        const displayValue = "staticValueKey" in stat
+          ? `Top ${trendingRepoCount >= 100 ? "30+" : trendingRepoCount}`
+          : values[stat.field as keyof typeof values];
         const isActive = getFilterActive(stat.key);
         const filterHandler = getFilterHandler(stat.key);
 

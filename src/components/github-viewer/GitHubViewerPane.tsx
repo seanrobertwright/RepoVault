@@ -58,6 +58,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { formatCount } from "@/lib/format";
+import { useToast } from "@/components/ui/toast";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
 
@@ -345,6 +347,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <CloneOptions
               owner={repo.owner}
               name={repo.name}
+              fullName={repo.fullName}
               cloneUrl={githubInfo?.cloneUrl}
               sshUrl={githubInfo?.sshUrl}
               htmlUrl={repo.url}
@@ -541,6 +544,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
 function CloneOptions({
   owner,
   name,
+  fullName,
   cloneUrl,
   sshUrl,
   htmlUrl,
@@ -548,13 +552,18 @@ function CloneOptions({
 }: {
   owner: string;
   name: string;
+  fullName: string;
   cloneUrl?: string;
   sshUrl?: string;
   htmlUrl: string;
   defaultBranch?: string;
 }) {
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [forked, setForked] = useState(false);
+  const [forkLoading, setForkLoading] = useState(false);
+  const [showForkConfirm, setShowForkConfirm] = useState(false);
 
   const httpsUrl = cloneUrl || `https://github.com/${owner}/${name}.git`;
   const ssh = sshUrl || `git@github.com:${owner}/${name}.git`;
@@ -564,6 +573,39 @@ function CloneOptions({
     await navigator.clipboard.writeText(text);
     setCopied(label);
     setTimeout(() => setCopied(null), 2000);
+  };
+
+  const handleForkConfirm = async () => {
+    setForkLoading(true);
+    try {
+      const res = await fetch("/api/github/fork", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName }),
+      });
+      if (res.ok) {
+        setForked(true);
+        setShowForkConfirm(false);
+        showToast({ type: "success", message: `Successfully forked ${fullName} to your account.` });
+      } else {
+        const data = await res.json();
+        if (data.reauth) {
+          showToast({
+            type: "warning",
+            message: "Additional permissions required to fork.",
+            action: { label: "Re-authorize", href: "/api/auth/signin/github" },
+          });
+        } else {
+          showToast({ type: "error", message: data.error || "Failed to fork repository." });
+        }
+        setShowForkConfirm(false);
+      }
+    } catch {
+      showToast({ type: "error", message: "Failed to fork repository." });
+      setShowForkConfirm(false);
+    } finally {
+      setForkLoading(false);
+    }
   };
 
   return (
@@ -577,16 +619,32 @@ function CloneOptions({
           Clone
           <ChevronDown className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
-        <a
-          href={`${htmlUrl}/fork`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ring/10 border border-ring/30 text-ring hover:bg-ring/20 transition-all"
+        <button
+          onClick={() => !forked && setShowForkConfirm(true)}
+          disabled={forked}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+            forked
+              ? "bg-ring/20 border border-ring/50 text-ring shadow-[var(--glow-muted)] cursor-default"
+              : "bg-ring/10 border border-ring/30 text-ring hover:bg-ring/20"
+          }`}
         >
-          <GitFork className="w-3.5 h-3.5" />
-          Fork
-        </a>
+          {forked ? <Check className="w-3.5 h-3.5" /> : <GitFork className="w-3.5 h-3.5" />}
+          {forked ? "Forked" : "Fork"}
+        </button>
       </div>
+
+      <ConfirmDialog
+        open={showForkConfirm}
+        onConfirm={handleForkConfirm}
+        onCancel={() => setShowForkConfirm(false)}
+        title="Fork this repository?"
+        description={`This will create a fork of ${fullName} in your GitHub account.`}
+        confirmLabel="Fork Repository"
+        cancelLabel="Never Mind"
+        confirmLoading={forkLoading}
+        confirmLoadingLabel="Forking..."
+        variant="cyan"
+      />
 
       {open && (
         <div className="absolute top-full left-0 mt-2 w-96 bg-card border border-border rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] z-50 overflow-hidden">
