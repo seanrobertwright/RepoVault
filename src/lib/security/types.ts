@@ -1,0 +1,66 @@
+export interface Finding {
+  testId: string;
+  testName: string;
+  severity: "critical" | "high" | "medium" | "low" | "info";
+  message: string;
+  file?: string;
+  line?: number;
+  codeSnippet?: string;
+  remediation?: string;
+}
+
+export interface SeverityCounts {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  info: number;
+}
+
+export type ReportGrade = "critical" | "warning" | "healthy";
+export type ReportRecommendation = "reject" | "review" | "approve";
+export type ReportStatus = "pending" | "running" | "completed" | "failed";
+
+export type ScanTestId =
+  | "secrets"
+  | "executables"
+  | "supply-chain"
+  | "license"
+  | "dependency-health"
+  | "custom-rules"
+  | "dependabot"
+  | "code-scanning"
+  | "sbom";
+
+export interface ScanTest {
+  id: ScanTestId;
+  name: string;
+  description: string;
+  group: "local" | "github";
+  icon: string;
+}
+
+export const SCAN_TESTS: ScanTest[] = [
+  { id: "secrets", name: "Secrets Detection", description: "API keys, private keys, env files, cloud credentials", group: "local", icon: "🔑" },
+  { id: "executables", name: "Executables & Hooks", description: "Setuid binaries, postinstall hooks, execute-bit files", group: "local", icon: "⚙️" },
+  { id: "supply-chain", name: "Supply Chain Risks", description: "Curl-pipe-bash, obfuscation, eval/exec patterns", group: "local", icon: "🔗" },
+  { id: "license", name: "License Compliance", description: "License file presence, type detection, SECURITY.md", group: "local", icon: "📜" },
+  { id: "dependency-health", name: "Dependency Health", description: "Lockfile hygiene, version pinning, audit tooling", group: "local", icon: "📦" },
+  { id: "custom-rules", name: "Custom Rules", description: "XSS patterns, SQL injection, hardcoded HTTP URLs", group: "local", icon: "🛡️" },
+  { id: "dependabot", name: "Dependabot Vulnerabilities", description: "Known CVEs in dependencies", group: "github", icon: "🤖" },
+  { id: "code-scanning", name: "Code Scanning Alerts", description: "CodeQL and third-party tool findings", group: "github", icon: "🔬" },
+  { id: "sbom", name: "SBOM / Dependency Inventory", description: "Full software bill of materials", group: "github", icon: "📋" },
+];
+
+export interface ScanPreset {
+  label: string;
+  tests: ScanTestId[];
+  icon: string;
+}
+
+export const SCAN_PRESETS: Record<string, ScanPreset> = {
+  quick: { label: "Quick Scan", tests: ["secrets", "license", "dependabot"], icon: "⚡" },
+  full: { label: "Full Scan", tests: SCAN_TESTS.map((t) => t.id), icon: "🔒" },
+};
+
+export const MAX_FINDINGS = 500;
