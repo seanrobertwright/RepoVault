@@ -53,6 +53,7 @@ model User {
   dismissedRepos         DismissedRepo[]
   userSettings           UserSettings?
   followedUsers          FollowedUser[]
+  securityReports        SecurityReport[]
 }
 
 model VerificationToken {
@@ -262,8 +263,37 @@ model UserSettings {
   recommendedRepoCount  Int       @default(10)
   scoutMinRepos         Int       @default(5)
   lastSyncedAt      DateTime?
+  securityStalenessDays  Int       @default(30)
+  securityDefaultPreset  String    @default("full")
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   updatedAt    DateTime  @updatedAt
+}
+
+model SecurityReport {
+  id                  String   @id @default(cuid())
+  userId              String
+  repoName            String
+  repoUrl             String
+  isExternal          Boolean  @default(false)
+  commitSha           String?
+  preset              String   // "quick" | "full" | "custom"
+  selectedTests       String   // JSON array of test IDs
+  status              String   @default("pending") // "pending" | "running" | "completed" | "failed"
+  completedTests      Int      @default(0)
+  totalTests          Int
+  score               Int?
+  grade               String?  // "critical" | "warning" | "healthy"
+  recommendation      String?  // "approve" | "review" | "reject"
+  recommendationReason String?
+  topConcern          String?
+  severityCounts      String?  // JSON { critical, high, medium, low, info }
+  testsPassed         Int?
+  testsFailed         Int?
+  duration            Int?     // milliseconds
+  findings            String?  // JSON Finding[]
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 }
 
 model AISettings {
