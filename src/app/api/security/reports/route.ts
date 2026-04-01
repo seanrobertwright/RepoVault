@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createGitHubClient } from "@/lib/github-client";
 import { runScanOrchestrator } from "@/lib/security/orchestrator";
 import { recoverOrphanedReports } from "@/lib/security/recover-orphans";
 
@@ -68,7 +69,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
+  const session = (await auth()) as SessionWithToken | null;
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -107,6 +108,9 @@ export async function POST(request: NextRequest) {
   });
 
   // Fire-and-forget: start scan asynchronously
+  const octokit = session.accessToken
+    ? createGitHubClient(session.accessToken)
+    : undefined;
   runScanOrchestrator({
     reportId: report.id,
     repoUrl,
@@ -114,6 +118,7 @@ export async function POST(request: NextRequest) {
     isExternal: isExternal || false,
     selectedTests,
     userId: session.user.id,
+    octokit,
   }).catch(() => {}); // Errors handled inside orchestrator
 
   return NextResponse.json({ id: report.id }, { status: 201 });

@@ -23,7 +23,7 @@ export default async function TrendingPage() {
           Trending Repositories
         </h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
-          Powered by Claude 3.5 Haiku, RepoVault scans the latest globally trending repositories and recommends projects tailored specifically to your interests based on your existing library.
+          RepoVault scans the latest globally trending repositories and uses AI to recommend projects tailored specifically to your interests based on your existing library.
         </p>
       </div>
 

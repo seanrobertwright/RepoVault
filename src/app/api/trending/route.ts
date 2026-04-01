@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchTrendingByTimeWindow } from "@/lib/github";
 import { buildUserContext, calculateRelevanceScore, UserContext } from "@/lib/scout-ai";
+import { generateAIRecommendations } from "@/lib/ai/recommendations";
 import type { NormalizedRepo } from "@/lib/github";
 
 interface TrendingRepoBase {
@@ -38,6 +39,7 @@ interface TrendingResponse {
   };
   meta: {
     source: "ai-agent" | "fallback";
+    model?: string;
     cachedAt?: string;
     refreshedAt: string;
   };
@@ -136,6 +138,7 @@ export async function GET(request: NextRequest) {
     // "For You" section: try Python agent first, fallback to calculateRelevanceScore
     let forYouRepos: Array<NormalizedRepo & { reason: string }> = [];
     let metaSource: "ai-agent" | "fallback" = "fallback";
+    let metaModel: string | undefined;
 
     // Fetch explore repos (general trending)
     // Fetch enough repos to satisfy both the explore display and recommendation pool
@@ -147,10 +150,6 @@ export async function GET(request: NextRequest) {
     });
 
     try {
-      // Try Python AI Agent with 45-second timeout
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 45000);
-
       const userInterests = userRepos.map((r) => ({
         name: r.fullName,
         description: r.description,
@@ -158,37 +157,20 @@ export async function GET(request: NextRequest) {
         tags: r.repoTags.map((rt) => rt.tag.name),
       }));
 
-      const pythonRes = await fetch(
-        `${process.env.PYTHON_AGENT_URL}/api/recommendations`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userInterests,
-            trendingRepos: exploreRaw.map((r) => ({
-              fullName: r.fullName,
-              description: r.description,
-              language: r.language,
-            })),
-            recommendedLimit,
-          }),
-          signal: controller.signal,
-        }
+      const result = await generateAIRecommendations(
+        userInterests,
+        exploreRaw.map((r) => ({
+          fullName: r.fullName,
+          description: r.description,
+          language: r.language,
+        })),
+        recommendedLimit
       );
 
-      clearTimeout(timeoutId);
+      metaModel = result.model;
 
-      if (!pythonRes.ok) {
-        throw new Error(
-          `Python AI Agent error: ${pythonRes.status} ${pythonRes.statusText}`
-        );
-      }
-
-      const data = await pythonRes.json();
-      const recommendations = data.recommendations || [];
-
-      forYouRepos = recommendations
-        .map((rec: { fullName: string; reason?: string }) => {
+      forYouRepos = result.recommendations
+        .map((rec) => {
           const matchedRepo = exploreRaw.find(
             (r) => r.fullName === rec.fullName
           );
@@ -339,6 +321,7 @@ export async function GET(request: NextRequest) {
       },
       meta: {
         source: metaSource,
+        model: metaModel,
         refreshedAt: now,
       },
     };

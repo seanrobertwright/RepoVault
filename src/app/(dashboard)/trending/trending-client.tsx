@@ -95,6 +95,14 @@ export function TrendingClient() {
   );
 }
 
+function formatModelLabel(model?: string): string {
+  if (!model) return "AI";
+  if (model.includes("claude")) return "Claude";
+  if (model.includes("gemini")) return "Gemini";
+  if (model.includes("gpt")) return "GPT";
+  return "AI";
+}
+
 function TrendingClientInner() {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
@@ -106,7 +114,7 @@ function TrendingClientInner() {
   const [timeWindow, setTimeWindow] = useState<'day' | 'week' | 'month'>('week');
   const [language, setLanguage] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<'personalized' | 'trending'>('personalized');
-  const [meta, setMeta] = useState<{ source: 'ai-agent' | 'fallback'; cachedAt?: string; refreshedAt?: string } | null>(null);
+  const [meta, setMeta] = useState<{ source: 'ai-agent' | 'fallback'; model?: string; cachedAt?: string; refreshedAt?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -290,7 +298,7 @@ function TrendingClientInner() {
         <div className="text-center">
           <h3 className="text-lg font-medium text-foreground mb-2">Analyzing your interests...</h3>
           <p className="text-sm text-muted-foreground max-w-sm">
-            Claude is reviewing your existing repositories and matching them against the top trending projects on GitHub right now. This usually takes 10-15 seconds.
+            Reviewing your existing repositories and matching them against the top trending projects on GitHub right now. This usually takes 10-15 seconds.
           </p>
         </div>
       </div>
@@ -363,7 +371,7 @@ function TrendingClientInner() {
         {/* Source Badge */}
         {meta && (
           <span className="text-[10px] text-muted-foreground">
-            {meta.source === 'ai-agent' ? 'Ranked by Claude' : 'Ranked by relevance'}
+            {meta.source === 'ai-agent' ? `Ranked by ${formatModelLabel(meta.model)}` : 'Ranked by relevance'}
           </span>
         )}
 
@@ -378,7 +386,7 @@ function TrendingClientInner() {
             <div className="bg-card rounded-xl border border-chart-1/20 py-16 text-center">
               <Sparkles className="w-10 h-10 text-chart-1 mx-auto mb-4" style={{ filter: "drop-shadow(0 0 15px rgba(255,140,0,0.4))" }} />
               <h3 className="text-foreground font-medium mb-2">No personalized recommendations yet</h3>
-              <p className="text-sm text-muted-foreground max-w-sm mx-auto">Star and fork some repos to help Claude learn your interests. Check out what&apos;s trending below.</p>
+              <p className="text-sm text-muted-foreground max-w-sm mx-auto">Star and fork some repos to help the AI learn your interests. Check out what&apos;s trending below.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5">
@@ -392,7 +400,7 @@ function TrendingClientInner() {
                       <Sparkles className="w-6 h-6 text-chart-1 shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <h4 className="text-xs font-bold text-chart-1 uppercase tracking-wider">Why Claude Recommends This</h4>
+                          <h4 className="text-xs font-bold text-chart-1 uppercase tracking-wider">{meta?.source === 'ai-agent' ? `Why ${formatModelLabel(meta.model)} Recommends This` : 'Why This Is Recommended'}</h4>
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium whitespace-nowrap">
                             <Zap className="w-2.5 h-2.5 inline mr-0.5" />
                             {repo.whyTrending}

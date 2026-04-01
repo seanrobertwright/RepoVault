@@ -1,18 +1,28 @@
 import os
+import re
 import subprocess
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import List, Dict, Any
 import json
-from models import RecommendationList
+from models import RecommendationList, RecommendationResponse
+from langfuse import get_client, observe
+from dotenv import load_dotenv
+
+# Load .env from parent directory (project root)
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 app = FastAPI()
+
+# Initialize Langfuse client (reads LANGFUSE_* env vars automatically)
+langfuse = get_client()
+
 
 class RepoContext(BaseModel):
     userInterests: List[Dict[str, Any]]
     trendingRepos: List[Dict[str, Any]]
     recommendedLimit: int = 5
+
 
 import asyncio
 
@@ -26,6 +36,58 @@ def _claude_cmd():
     return ["claude"]
 
 
+def _extract_json(text: str) -> str:
+    """Extract JSON from a response that may contain markdown or surrounding text."""
+    stripped = text.strip()
+    if stripped.startswith("```json"):
+        stripped = stripped[7:]
+    elif stripped.startswith("```"):
+        stripped = stripped[3:]
+    if stripped.endswith("```"):
+        stripped = stripped[:-3]
+    stripped = stripped.strip()
+
+    # Try direct parse first
+    try:
+        json.loads(stripped)
+        return stripped
+    except json.JSONDecodeError:
+        pass
+
+    # Find JSON object in the text
+    match = re.search(r'\{[\s\S]*\}', stripped)
+    if match:
+        candidate = match.group(0)
+        try:
+            json.loads(candidate)
+            return candidate
+        except json.JSONDecodeError:
+            pass
+
+    return stripped
+
+
+async def _call_claude(prompt: str, model: str = "claude-haiku-4-5-20251001") -> str:
+    """Call Claude CLI and return raw stdout."""
+    base = _claude_cmd()
+    args = ["--model", model, "-p", "--print"]
+
+    process = await asyncio.create_subprocess_exec(
+        *base, *args,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE
+    )
+
+    stdout, stderr = await process.communicate(input=prompt.encode())
+
+    if process.returncode != 0:
+        error_msg = stderr.decode().strip() or stdout.decode().strip()
+        raise RuntimeError(f"Claude CLI failed (exit {process.returncode}): {error_msg}")
+
+    return stdout.decode().strip()
+
+
 @app.get("/api/auth/status")
 async def auth_status():
     """Check if Claude CLI is authenticated."""
@@ -37,7 +99,6 @@ async def auth_status():
     )
     stdout, stderr = await process.communicate()
 
-    # Try a minimal prompt to see if auth works
     test = await asyncio.create_subprocess_exec(
         *base, "-p", "--print", "--model", "claude-haiku-4-5-20251001",
         stdin=subprocess.PIPE,
@@ -53,92 +114,101 @@ async def auth_status():
         return {"authenticated": False, "error": error, "version": stdout.decode().strip()}
 
 
-@app.post("/api/auth/login")
-async def auth_login():
-    """Start Claude CLI login and return the URL for the user to visit."""
-    base = _claude_cmd()
-    process = await asyncio.create_subprocess_exec(
-        *base, "auth", "login", "--no-open",
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE
-    )
-    stdout, stderr = await process.communicate()
-    output = stdout.decode().strip()
-    err_output = stderr.decode().strip()
-
-    # Claude auth login --no-open prints a URL the user should visit
-    # Look for a URL in the output
-    all_output = output + "\n" + err_output
-    url = None
-    for line in all_output.split("\n"):
-        line = line.strip()
-        if line.startswith("http://") or line.startswith("https://"):
-            url = line
-            break
-
-    if process.returncode == 0 and not url:
-        # Already authenticated or login succeeded without URL
-        return {"success": True, "message": "Already authenticated or login completed."}
-
-    if url:
-        return {"success": True, "url": url, "message": "Please visit the URL to complete authentication."}
-
-    return {"success": False, "error": all_output or "Failed to initiate login"}
-
-
 @app.post("/api/recommendations")
 async def generate_recommendations(context: RepoContext):
-    # We explicitly supply the Pydantic schema to the AI to enforce structure
     schema_json = json.dumps(RecommendationList.model_json_schema(), indent=2)
 
-    prompt = f"""I have a list of my current GitHub repositories and their tags/descriptions. Based on my interests, I want you to recommend exactly {context.recommendedLimit} repositories from a list of currently trending repositories.
-Please return ONLY a JSON response that conforms to the following JSON Schema. Do not include markdown formatting or extra text.
+    prompt = f"""You are a JSON API. You MUST respond with ONLY valid JSON, no other text.
 
-SCHEMA:
+Analyze the user's repositories and recommend exactly {context.recommendedLimit} repositories from the trending list.
+
+REQUIRED OUTPUT FORMAT (strict JSON, nothing else):
 {schema_json}
 
-My current repositories:
+EXAMPLE OUTPUT:
+{{"recommendations": [{{"fullName": "owner/repo", "reason": "This repo matches your interest in X because it provides Y."}}]}}
+
+USER'S REPOSITORIES:
 {json.dumps(context.userInterests, indent=2)}
 
-Trending repositories to choose from:
+TRENDING REPOSITORIES TO CHOOSE FROM:
 {json.dumps(context.trendingRepos, indent=2)}
-"""
 
-    base = _claude_cmd()
-    args = ["--model", "claude-haiku-4-5-20251001", "-p", "--print"]
+Respond with ONLY the JSON object. No markdown, no explanation, no preamble."""
 
-    # Pipe prompt via stdin to avoid OS argument length limits
-    process = await asyncio.create_subprocess_exec(
-        *base, *args,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE
-    )
+    model = "claude-haiku-4-5-20251001"
 
-    stdout, stderr = await process.communicate(input=prompt.encode())
+    # Create Langfuse trace
+    with langfuse.start_as_current_observation(
+        as_type="span",
+        name="python-agent-recommendations",
+        input={"userInterests": context.userInterests, "trendingRepos": context.trendingRepos},
+    ) as root_span:
+        root_span.update(metadata={
+            "model": model,
+            "recommendedLimit": context.recommendedLimit,
+            "numTrendingRepos": len(context.trendingRepos),
+            "numUserInterests": len(context.userInterests),
+        })
 
-    if process.returncode != 0:
-        error_msg = stderr.decode().strip() or stdout.decode().strip()
-        print(f"Claude CLI failed (exit {process.returncode}): {error_msg}")
-        raise HTTPException(status_code=502, detail=f"Claude CLI error: {error_msg}")
+        last_error = None
+        for attempt in range(2):
+            with langfuse.start_as_current_observation(
+                as_type="generation",
+                name="claude-cli-recommendation",
+                model=model,
+                input=prompt if attempt == 0 else f"[retry] {prompt}",
+            ) as generation:
+                try:
+                    output_raw = await _call_claude(prompt, model)
+                    output_final = _extract_json(output_raw)
 
-    output_raw = stdout.decode().strip()
-    # Strip markdown syntax if Claude disobeyed
-    if output_raw.startswith("```json"):
-        output_raw = output_raw.replace("```json", "", 1)
-        if output_raw.endswith("```"):
-            output_raw = output_raw[:-3]
-    elif output_raw.startswith("```"):
-        output_raw = output_raw.replace("```", "", 1)
-        if output_raw.endswith("```"):
-            output_raw = output_raw[:-3]
+                    result = RecommendationList.model_validate_json(output_final)
 
-    output_final = output_raw.strip()
+                    generation.update(
+                        output=output_final,
+                        metadata={"attempt": attempt + 1},
+                    )
+                    response = RecommendationResponse(
+                        recommendations=result.recommendations,
+                        model=model,
+                    )
+                    root_span.update(output=response.model_dump())
+                    langfuse.flush()
 
-    try:
-        # Enforce validation
-        result = RecommendationList.model_validate_json(output_final)
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Invalid AI response: {e}")
+                    return response
 
-    return result
+                except RuntimeError as e:
+                    # CLI execution failure — don't retry
+                    generation.update(
+                        output=str(e),
+                        metadata={"attempt": attempt + 1, "error_type": "cli_error"},
+                    )
+                    root_span.update(output={"error": str(e)})
+                    langfuse.flush()
+                    raise HTTPException(status_code=502, detail=f"Claude CLI error: {e}")
+
+                except Exception as e:
+                    last_error = e
+                    raw_output = output_raw[:1000] if 'output_raw' in dir() else ""
+                    generation.update(
+                        output=raw_output or str(e),
+                        metadata={
+                            "attempt": attempt + 1,
+                            "error_type": "parse_error",
+                            "error": str(e),
+                        },
+                    )
+                    if attempt == 0:
+                        continue  # retry once
+
+                    root_span.update(output={"error": str(e)})
+                    langfuse.flush()
+                    raise HTTPException(
+                        status_code=502,
+                        detail=f"Invalid AI response after retry: {e}",
+                    )
+
+        root_span.update(output={"error": str(last_error)})
+        langfuse.flush()
+        raise HTTPException(status_code=502, detail=f"AI agent failed: {last_error}")

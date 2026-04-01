@@ -135,40 +135,39 @@ function RadarChart({
 
   const angleStep = (2 * Math.PI) / numAxes;
 
-  // Grid lines (concentric polygons)
-  const gridPolygons = Array.from({ length: levels }, (_, l) => {
-    const r = (radius * (l + 1)) / levels;
-    const points = Array.from({ length: numAxes }, (_, i) => {
-      const p = polarToCartesian(i * angleStep, r);
-      return `${p.x},${p.y}`;
-    }).join(" ");
-    return points;
-  });
+  // Concentric circle radii
+  const gridRadii = Array.from({ length: levels }, (_, l) => (radius * (l + 1)) / levels);
 
-  // Axis lines
+  // Axis lines from center to edge
   const axisLines = Array.from({ length: numAxes }, (_, i) => {
     const p = polarToCartesian(i * angleStep, radius);
     return { x1: cx, y1: cy, x2: p.x, y2: p.y };
   });
 
-  // Labels
+  // Axis labels positioned outside the circle
   const labels = metrics.map((m, i) => {
-    const p = polarToCartesian(i * angleStep, radius + 18);
+    const p = polarToCartesian(i * angleStep, radius + 20);
     return { x: p.x, y: p.y, text: m.label };
   });
 
-  // Repo polygons
+  // Repo data polygons
   const repoPolygons = repos.map((repo, repoIdx) => {
-    const points = metrics
-      .map((m, i) => {
-        const normalized = m.getValue(repo) / maxValues[i];
-        const r = normalized * radius;
-        const p = polarToCartesian(i * angleStep, r);
-        return `${p.x},${p.y}`;
-      })
-      .join(" ");
-    return { points, color: repoColors[repoIdx], name: repo.name };
+    const dataPoints = metrics.map((m, i) => {
+      const raw = m.getValue(repo);
+      const normalized = raw / maxValues[i];
+      const r = normalized * radius;
+      return polarToCartesian(i * angleStep, r);
+    });
+    const points = dataPoints.map((p) => `${p.x},${p.y}`).join(" ");
+    return { points, dataPoints, color: repoColors[repoIdx], name: repo.name };
   });
+
+  // Format large numbers for display
+  function formatValue(val: number): string {
+    if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`;
+    if (val >= 1000) return `${(val / 1000).toFixed(1)}k`;
+    return Math.round(val).toString();
+  }
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -176,19 +175,21 @@ function RadarChart({
         Radar Comparison
       </span>
       <svg viewBox="0 0 300 300" className="w-full max-w-[320px]">
-        {/* Grid */}
-        {gridPolygons.map((points, i) => (
-          <polygon
-            key={i}
-            points={points}
+        {/* Concentric circle gridlines */}
+        {gridRadii.map((r, i) => (
+          <circle
+            key={`grid-${i}`}
+            cx={cx}
+            cy={cy}
+            r={r}
             fill="none"
             stroke="var(--muted-foreground)"
-            strokeWidth="0.5"
-            opacity={0.2}
+            strokeWidth="0.8"
+            opacity={0.3}
           />
         ))}
 
-        {/* Axes */}
+        {/* Axis spoke lines */}
         {axisLines.map((line, i) => (
           <line
             key={i}
@@ -197,47 +198,56 @@ function RadarChart({
             x2={line.x2}
             y2={line.y2}
             stroke="var(--muted-foreground)"
-            strokeWidth="0.5"
-            opacity={0.3}
+            strokeWidth="0.8"
+            opacity={0.35}
           />
         ))}
 
-        {/* Repo polygons (filled) */}
+        {/* Scale values along first axis (Stars) */}
+        {gridRadii.map((r, l) => {
+          const p = polarToCartesian(0, r);
+          const scaledVal = maxValues[0] * ((l + 1) / levels);
+          return (
+            <text
+              key={`scale-${l}`}
+              x={p.x + 4}
+              y={p.y - 4}
+              fill="var(--muted-foreground)"
+              fontSize="7"
+              opacity={0.6}
+            >
+              {formatValue(scaledVal)}
+            </text>
+          );
+        })}
+
+        {/* Repo filled polygons — rendered with fillOpacity for transparency */}
         {repoPolygons.map((poly, i) => (
           <polygon
             key={i}
             points={poly.points}
-            fill={`${poly.color}20`}
+            fill={poly.color}
+            fillOpacity={0.3}
             stroke={poly.color}
             strokeWidth="2"
-            style={{
-              filter: `drop-shadow(0 0 4px ${poly.color}60)`,
-            }}
+            strokeOpacity={0.9}
           />
         ))}
 
-        {/* Data points */}
-        {repos.map((repo, repoIdx) =>
-          metrics.map((m, metricIdx) => {
-            const normalized = m.getValue(repo) / maxValues[metricIdx];
-            const r = normalized * radius;
-            const p = polarToCartesian(metricIdx * angleStep, r);
-            return (
-              <circle
-                key={`${repoIdx}-${metricIdx}`}
-                cx={p.x}
-                cy={p.y}
-                r="3"
-                fill={repoColors[repoIdx]}
-                style={{
-                  filter: `drop-shadow(0 0 3px ${repoColors[repoIdx]}80)`,
-                }}
-              />
-            );
-          })
+        {/* Data point dots */}
+        {repoPolygons.map((poly, repoIdx) =>
+          poly.dataPoints.map((p, metricIdx) => (
+            <circle
+              key={`dot-${repoIdx}-${metricIdx}`}
+              cx={p.x}
+              cy={p.y}
+              r="3"
+              fill={repoColors[repoIdx]}
+            />
+          ))
         )}
 
-        {/* Labels */}
+        {/* Axis labels */}
         {labels.map((label, i) => (
           <text
             key={i}
