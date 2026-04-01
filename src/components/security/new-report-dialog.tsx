@@ -71,7 +71,7 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset }: NewR
   useEffect(() => {
     if (!open) return;
     setLoadingRepos(true);
-    fetch("/api/repos")
+    fetch("/api/repos?limit=500")
       .then(async (res) => {
         if (res.ok) {
           const data = await res.json();
