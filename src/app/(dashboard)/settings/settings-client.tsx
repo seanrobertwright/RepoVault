@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass, Shield } from "lucide-react";
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { timeAgo } from "@/lib/format";
@@ -213,6 +213,9 @@ export function SettingsClient() {
 
       {/* Scout Min Repos Section */}
       <ScoutMinReposCard />
+
+      {/* Security Reports Section */}
+      <SecurityReportsCard />
     </div>
   );
 }
@@ -504,6 +507,183 @@ function TrendingRepoCountCard() {
               </div>
               <p className="text-sm text-muted-foreground">
                 Controls how many repos appear in the Recommended for You section of the Trending page.
+              </p>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const STALENESS_OPTIONS = [
+  { label: "7 days", value: 7 },
+  { label: "14 days", value: 14 },
+  { label: "30 days", value: 30 },
+  { label: "60 days", value: 60 },
+  { label: "90 days", value: 90 },
+];
+
+const PRESET_OPTIONS = [
+  { label: "Quick Scan", value: "quick" },
+  { label: "Full Scan", value: "full" },
+];
+
+function SecurityReportsCard() {
+  const [securityStalenessDays, setSecurityStalenessDays] = useState<number>(30);
+  const [securityDefaultPreset, setSecurityDefaultPreset] = useState<string>("full");
+  const [loading, setLoading] = useState(true);
+  const [savingStaleness, setSavingStaleness] = useState(false);
+  const [savingPreset, setSavingPreset] = useState(false);
+  const [savedStaleness, setSavedStaleness] = useState(false);
+  const [savedPreset, setSavedPreset] = useState(false);
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (res.ok) {
+          const data = await res.json();
+          setSecurityStalenessDays(data.securityStalenessDays ?? 30);
+          setSecurityDefaultPreset(data.securityDefaultPreset ?? "full");
+        }
+      } catch {
+        // Defaults are fine
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const handleStalenessChange = async (newValue: number) => {
+    setSecurityStalenessDays(newValue);
+    setSavingStaleness(true);
+    setSavedStaleness(false);
+    try {
+      const res = await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ securityStalenessDays: newValue }),
+      });
+      if (res.ok) {
+        setSavedStaleness(true);
+        setTimeout(() => setSavedStaleness(false), 2000);
+      }
+    } catch {
+      setSecurityStalenessDays(securityStalenessDays);
+    } finally {
+      setSavingStaleness(false);
+    }
+  };
+
+  const handlePresetChange = async (newValue: string) => {
+    setSecurityDefaultPreset(newValue);
+    setSavingPreset(true);
+    setSavedPreset(false);
+    try {
+      const res = await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ securityDefaultPreset: newValue }),
+      });
+      if (res.ok) {
+        setSavedPreset(true);
+        setTimeout(() => setSavedPreset(false), 2000);
+      }
+    } catch {
+      setSecurityDefaultPreset(securityDefaultPreset);
+    } finally {
+      setSavingPreset(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <Shield className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Security Reports</CardTitle>
+            <CardDescription>Configure security scan defaults</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading settings...
+          </div>
+        ) : (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-4">
+                <label htmlFor="staleness-days" className="text-sm font-medium text-foreground whitespace-nowrap">
+                  Staleness Threshold
+                </label>
+                <select
+                  id="staleness-days"
+                  value={securityStalenessDays}
+                  onChange={(e) => handleStalenessChange(Number(e.target.value))}
+                  disabled={savingStaleness}
+                  className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+                >
+                  {STALENESS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {savedStaleness && (
+                  <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                    <Check className="w-4 h-4" />
+                    Saved
+                  </span>
+                )}
+                {savingStaleness && (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Reports older than this threshold are marked as stale and recommended for re-scan.
+              </p>
+            </div>
+
+            <div className="border-t border-border" />
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-4">
+                <label htmlFor="default-preset" className="text-sm font-medium text-foreground whitespace-nowrap">
+                  Default Scan Preset
+                </label>
+                <select
+                  id="default-preset"
+                  value={securityDefaultPreset}
+                  onChange={(e) => handlePresetChange(e.target.value)}
+                  disabled={savingPreset}
+                  className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+                >
+                  {PRESET_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {savedPreset && (
+                  <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                    <Check className="w-4 h-4" />
+                    Saved
+                  </span>
+                )}
+                {savingPreset && (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                The default scan preset used when creating new security reports.
               </p>
             </div>
           </div>
