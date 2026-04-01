@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { observeOpenAI } from "@langfuse/openai";
 import type {
   AIProvider,
   Message,
@@ -12,10 +13,9 @@ export function createOpenAICompatProvider(
   model: string,
   baseURL?: string
 ): AIProvider {
-  const client = new OpenAI({
-    apiKey,
-    ...(baseURL ? { baseURL } : {}),
-  });
+  const client = observeOpenAI(
+    new OpenAI({ apiKey, ...(baseURL ? { baseURL } : {}) })
+  );
 
   return {
     async chat(messages: Message[], options?: ChatOptions): Promise<AIResponse> {

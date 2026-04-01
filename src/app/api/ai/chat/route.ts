@@ -3,6 +3,7 @@ import { auth, type SessionWithToken } from "@/lib/auth";
 import { getAISettings } from "@/lib/ai/ai-settings";
 import { createAIProvider } from "@/lib/ai/provider-factory";
 import { logUsage } from "@/lib/ai/usage-tracker";
+import { startActiveObservation, propagateAttributes } from "@langfuse/tracing";
 import type { Message } from "@/lib/ai/types";
 
 export async function POST(request: NextRequest) {
@@ -36,29 +37,48 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to initialize AI provider" }, { status: 500 });
   }
 
-  try {
-    const response = await provider.chat(messages, {
-      maxTokens: options?.maxTokens ?? 4096,
-      temperature: options?.temperature ?? 0.3,
-    });
+  return startActiveObservation(`ai-chat-${feature}`, async (span) => {
+    const lastUserMessage = messages.filter((m) => m.role === "user").pop();
+    span.update({ input: lastUserMessage?.content });
 
-    await logUsage({
-      feature,
-      provider: settings.provider,
-      model: response.model,
-      inputTokens: response.usage.inputTokens,
-      outputTokens: response.usage.outputTokens,
-    });
+    return propagateAttributes(
+      {
+        userId: session.user?.id,
+        tags: [feature, settings.provider],
+        metadata: { provider: settings.provider, model: settings.model },
+      },
+      async () => {
+        try {
+          const response = await provider.chat(messages, {
+            maxTokens: options?.maxTokens ?? 4096,
+            temperature: options?.temperature ?? 0.3,
+          });
 
-    return NextResponse.json({
-      content: response.content,
-      model: response.model,
-      usage: response.usage,
-    });
-  } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "AI request failed" },
-      { status: 500 }
+          await logUsage({
+            feature,
+            provider: settings.provider,
+            model: response.model,
+            inputTokens: response.usage.inputTokens,
+            outputTokens: response.usage.outputTokens,
+          });
+
+          span.update({ output: response.content });
+
+          return NextResponse.json({
+            content: response.content,
+            model: response.model,
+            usage: response.usage,
+          });
+        } catch (error) {
+          span.update({
+            output: error instanceof Error ? error.message : "AI request failed",
+          });
+          return NextResponse.json(
+            { error: error instanceof Error ? error.message : "AI request failed" },
+            { status: 500 }
+          );
+        }
+      }
     );
-  }
+  });
 }
