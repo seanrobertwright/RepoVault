@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { runScanOrchestrator } from "@/lib/security/orchestrator";
+import { recoverOrphanedReports } from "@/lib/security/recover-orphans";
 
 const MAX_CONCURRENT_REPORTS = 2;
 
@@ -10,6 +11,8 @@ export async function GET(request: NextRequest) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  await recoverOrphanedReports();
 
   const searchParams = request.nextUrl.searchParams;
   const search = searchParams.get("search") || "";
