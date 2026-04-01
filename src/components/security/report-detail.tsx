@@ -152,7 +152,7 @@ export function ReportDetail({ report, onRerun }: ReportDetailProps) {
     return allTestIds.map((id) => {
       const test = SCAN_TESTS.find((t) => t.id === id)!;
       const testFindings = findingsByTest[id] || [];
-      const hasFailed = testFindings.length > 0;
+      const hasFailed = testFindings.some((f) => f.severity !== "info");
       const severityBadges: Partial<Record<Severity, number>> = {};
       for (const f of testFindings) {
         severityBadges[f.severity] = (severityBadges[f.severity] || 0) + 1;

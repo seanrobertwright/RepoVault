@@ -2,6 +2,7 @@ import type { NormalizedRepo } from "../github";
 import { getAISettings } from "../ai/ai-settings";
 import { createAIProvider } from "../ai/provider-factory";
 import { logUsage } from "../ai/usage-tracker";
+import { generateAIRecommendations } from "../ai/recommendations";
 import type { RepoSuggestion, ScoutResponse, UserContext } from "./types";
 import { calculateRelevanceScore } from "./scoring";
 
@@ -17,7 +18,7 @@ export async function generateScoutResponse(
   minRepos: number = 5
 ): Promise<ScoutResponse> {
   try {
-    const response = await generatePythonAgentResponse(userMessage, repos);
+    const response = await generateAIProviderResponse(userMessage, repos);
     // Ensure minimum results from python agent response
     if (response.suggestions.length < minRepos && repos.length > response.suggestions.length) {
       const existingIds = new Set(response.suggestions.map(s => s.repo.githubId));
@@ -37,45 +38,24 @@ export async function generateScoutResponse(
 }
 
 /**
- * Call the Python AI Agent to analyze repos
+ * Call the configured AI provider to analyze repos
  * and generate intelligent recommendations with reasons.
  */
-async function generatePythonAgentResponse(
+async function generateAIProviderResponse(
   userMessage: string,
   repos: NormalizedRepo[]
 ): Promise<ScoutResponse> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout
+  const result = await generateAIRecommendations(
+    [{ name: "user-query", description: userMessage, language: null }],
+    repos.map((r) => ({
+      fullName: r.fullName,
+      description: r.description,
+      language: r.language,
+    })),
+    Math.min(repos.length, 5)
+  );
 
-  const pythonRes = await fetch(`${process.env.PYTHON_AGENT_URL}/api/recommendations`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      userInterests: [
-        {
-          name: "user-query",
-          description: userMessage,
-          language: null,
-          tags: [],
-        },
-      ],
-      trendingRepos: repos.map((r) => ({
-        fullName: r.fullName,
-        description: r.description,
-        language: r.language,
-      })),
-    }),
-    signal: controller.signal,
-  });
-
-  clearTimeout(timeoutId);
-
-  if (!pythonRes.ok) {
-    throw new Error(`Python AI Agent error: ${pythonRes.status} ${pythonRes.statusText}`);
-  }
-
-  const data = await pythonRes.json();
-  const recommendations = data.recommendations || [];
+  const recommendations = result.recommendations;
 
   // Match recommendations back to full repo data
   const suggestions: RepoSuggestion[] = recommendations

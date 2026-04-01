@@ -35,7 +35,11 @@ export async function scanDependabot(
       return [createFinding(TEST_ID, TEST_NAME, "info", "Dependabot is not enabled for this repository")];
     }
     if (status === 403) {
-      return [createFinding(TEST_ID, TEST_NAME, "info", "Insufficient permissions to access Dependabot alerts")];
+      const msg = (err as { message?: string }).message || "";
+      const detail = msg.toLowerCase().includes("not enabled")
+        ? "Dependabot alerts are not enabled for this repository"
+        : "Insufficient permissions to access Dependabot alerts — ensure Dependabot is enabled in repo Settings > Security";
+      return [createFinding(TEST_ID, TEST_NAME, "info", detail)];
     }
     return [createFinding(TEST_ID, TEST_NAME, "info", `GitHub API error: ${status || "unknown"}`)];
   }

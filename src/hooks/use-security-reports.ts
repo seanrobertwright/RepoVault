@@ -8,7 +8,7 @@ interface ReportFilters {
   sort?: string;
 }
 
-export function useSecurityReports(filters?: ReportFilters) {
+export function useSecurityReports(filters?: ReportFilters, hasInProgress?: boolean) {
   const params = new URLSearchParams();
   if (filters?.search) params.set("search", filters.search);
   if (filters?.status) params.set("status", filters.status);
@@ -23,7 +23,8 @@ export function useSecurityReports(filters?: ReportFilters) {
       if (!res.ok) throw new Error("Failed to fetch reports");
       return res.json();
     },
-    staleTime: 10_000,
+    staleTime: hasInProgress ? 0 : 10_000,
+    refetchInterval: hasInProgress ? 5_000 : false,
   });
 }
 

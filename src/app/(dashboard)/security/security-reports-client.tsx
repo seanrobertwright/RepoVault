@@ -14,7 +14,8 @@ export function SecurityReportsClient() {
   const [stalenessDays, setStalenessDays] = useState(30);
   const [defaultPreset, setDefaultPreset] = useState("full");
 
-  const { data: rawReports, isLoading } = useSecurityReports(filters);
+  const [hasInProgress, setHasInProgress] = useState(false);
+  const { data: rawReports, isLoading } = useSecurityReports(filters, hasInProgress);
   const createReport = useCreateReport();
   const { showToast } = useToast();
 
@@ -39,6 +40,11 @@ export function SecurityReportsClient() {
   const inProgressIds = reports
     .filter((r: { status: string }) => r.status === "pending" || r.status === "running")
     .map((r: { id: string }) => r.id);
+
+  // Enable fast polling while scans are in progress
+  useEffect(() => {
+    setHasInProgress(inProgressIds.length > 0);
+  }, [inProgressIds.length]);
 
   const handleReportComplete = useCallback((id: string, repoName: string, success: boolean) => {
     if (success) {

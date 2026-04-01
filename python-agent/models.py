@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 
 class Recommendation(BaseModel):
     fullName: str = Field(description="The full repository name, e.g., 'owner/repo'")
@@ -7,3 +7,7 @@ class Recommendation(BaseModel):
 
 class RecommendationList(BaseModel):
     recommendations: List[Recommendation]
+
+class RecommendationResponse(BaseModel):
+    recommendations: List[Recommendation]
+    model: Optional[str] = None
