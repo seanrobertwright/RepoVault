@@ -1,5 +1,6 @@
 import React from "react";
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
+import type { Style } from "@react-pdf/types";
 import type { Finding, SeverityCounts } from "../types";
 
 interface ReportData {
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
   footer: { position: "absolute", bottom: 30, left: 40, right: 40, textAlign: "center", fontSize: 8, color: "#9ca3af" },
 });
 
-const SEVERITY_COLORS: Record<string, object> = {
+const SEVERITY_COLORS: Record<string, Style> = {
   critical: styles.severityCritical,
   high: styles.severityHigh,
   medium: styles.severityMedium,

@@ -1,6 +1,6 @@
 import type { Finding } from "../types";
 import type { ScanTestId } from "../types";
-import type { Octokit } from "@octokit/rest";
+import type { Octokit } from "octokit";
 import { scanSecrets } from "./secrets";
 import { scanExecutables } from "./executables";
 import { scanSupplyChain } from "./supply-chain";
