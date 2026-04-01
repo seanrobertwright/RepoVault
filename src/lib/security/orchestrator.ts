@@ -3,7 +3,7 @@ import { cloneToQuarantine, cleanupQuarantine } from "./clone";
 import { getLocalScanner, getGitHubScanner } from "./scanners";
 import { calculateScore, deriveGrade, deriveRecommendation } from "./scoring";
 import { SCAN_TESTS, MAX_FINDINGS } from "./types";
-import type { Finding, SeverityCounts, ScanTestId } from "./types";
+import type { Finding, SeverityCounts } from "./types";
 
 interface OrchestratorInput {
   reportId: string;
@@ -86,7 +86,7 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
           continue;
         }
         try {
-          const findings = await (scanner as Function)(input.octokit, owner, repo);
+          const findings = await (scanner as (...args: unknown[]) => Promise<Finding[]>)(input.octokit, owner, repo);
           allFindings.push(...findings);
           const hasFail = findings.some((f: Finding) => f.severity === "critical" || f.severity === "high");
           testResults[testId] = !hasFail;

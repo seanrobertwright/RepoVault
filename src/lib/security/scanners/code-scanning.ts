@@ -1,6 +1,6 @@
 import { createFinding } from "./base";
 import type { Finding } from "../types";
-import type { Octokit } from "@octokit/rest";
+import type { Octokit } from "octokit";
 
 const TEST_ID = "code-scanning";
 const TEST_NAME = "Code Scanning Alerts";

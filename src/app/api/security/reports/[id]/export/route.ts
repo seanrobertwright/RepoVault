@@ -42,7 +42,7 @@ export async function GET(
     case "pdf": {
       const { exportPdf } = await import("@/lib/security/export/pdf");
       const buffer = await exportPdf(report);
-      return new NextResponse(buffer, {
+      return new NextResponse(new Uint8Array(buffer), {
         headers: {
           "Content-Type": "application/pdf",
           "Content-Disposition": `attachment; filename="${filename}.pdf"`,
@@ -52,7 +52,7 @@ export async function GET(
     case "docx": {
       const { exportDocx } = await import("@/lib/security/export/docx");
       const buffer = await exportDocx(report);
-      return new NextResponse(buffer, {
+      return new NextResponse(new Uint8Array(buffer), {
         headers: {
           "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           "Content-Disposition": `attachment; filename="${filename}.docx"`,
