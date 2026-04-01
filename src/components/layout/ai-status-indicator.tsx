@@ -1,43 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Brain, Loader2 } from "lucide-react";
+import { useAISettings } from "@/hooks/use-ai";
 
 export function AIStatusIndicator() {
-  const [status, setStatus] = useState<{
-    loading: boolean;
-    provider: string;
-    model: string;
-    isConfigured: boolean;
-  }>({
-    loading: true,
-    provider: "none",
-    model: "",
-    isConfigured: false,
-  });
+  const { data, isLoading } = useAISettings();
 
-  useEffect(() => {
-    async function check() {
-      try {
-        const res = await fetch("/api/settings/ai");
-        if (res.ok) {
-          const data = await res.json();
-          setStatus({
-            loading: false,
-            provider: data.provider || "none",
-            model: data.model || "",
-            isConfigured: data.isConfigured || false,
-          });
-        } else {
-          setStatus((s) => ({ ...s, loading: false }));
-        }
-      } catch {
-        setStatus((s) => ({ ...s, loading: false }));
-      }
-    }
-    check();
-  }, []);
+  const status = {
+    loading: isLoading,
+    provider: data?.provider || "none",
+    model: data?.model || "",
+    isConfigured: data?.isConfigured || false,
+  };
 
   const PROVIDER_SHORT: Record<string, string> = {
     "claude-cli": "Claude",

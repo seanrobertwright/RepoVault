@@ -37,6 +37,16 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"D:/repos/RepoVault/.rlm/hooks/rlm-session-start.js\""
+          }
+        ]
+      }
     ]
   }
 }
