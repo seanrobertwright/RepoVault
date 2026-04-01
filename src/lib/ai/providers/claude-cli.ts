@@ -1,5 +1,6 @@
 import { execFile } from "child_process";
 import { promisify } from "util";
+import { startActiveObservation } from "@langfuse/tracing";
 import type {
   AIProvider,
   Message,
@@ -50,47 +51,67 @@ export function createClaudeCLIProvider(model: string): AIProvider {
       const { systemPrompt, userPrompt } = buildPrompt(messages);
       const useModel = options?.model ?? model;
 
-      const args = [
-        "-p",
-        "--output-format", "json",
-        "--no-session-persistence",
-        "--model", useModel,
-      ];
-
-      if (systemPrompt) {
-        args.push("--system-prompt", systemPrompt);
-      }
-
-      // Pass the prompt as the final argument
-      args.push(userPrompt);
-
-      try {
-        const { stdout } = await execFileAsync("claude", args, {
-          timeout: 120000, // 2 min timeout for AI responses
-          encoding: "utf-8",
-          maxBuffer: 10 * 1024 * 1024, // 10MB for large responses
+      return startActiveObservation("claude-cli-chat", async (span) => {
+        span.update({
+          input: userPrompt.slice(0, 1000),
+          metadata: { model: useModel, provider: "claude-cli" },
         });
 
-        const result = JSON.parse(stdout);
+        const args = [
+          "-p",
+          "--output-format", "json",
+          "--no-session-persistence",
+          "--model", useModel,
+        ];
 
-        if (result.is_error) {
-          throw new Error(result.result || "Claude CLI returned an error");
+        if (systemPrompt) {
+          args.push("--system-prompt", systemPrompt);
         }
 
-        return {
-          content: result.result || "",
-          usage: {
-            inputTokens: result.usage?.input_tokens ?? 0,
-            outputTokens: result.usage?.output_tokens ?? 0,
-          },
-          model: useModel,
-        };
-      } catch (error) {
-        if (error instanceof Error && error.message.includes("ETIMEDOUT")) {
-          throw new Error("Claude CLI timed out. The request may be too large.");
+        // Pass the prompt as the final argument
+        args.push(userPrompt);
+
+        try {
+          const { stdout } = await execFileAsync("claude", args, {
+            timeout: 120000, // 2 min timeout for AI responses
+            encoding: "utf-8",
+            maxBuffer: 10 * 1024 * 1024, // 10MB for large responses
+          });
+
+          const result = JSON.parse(stdout);
+
+          if (result.is_error) {
+            throw new Error(result.result || "Claude CLI returned an error");
+          }
+
+          const response: AIResponse = {
+            content: result.result || "",
+            usage: {
+              inputTokens: result.usage?.input_tokens ?? 0,
+              outputTokens: result.usage?.output_tokens ?? 0,
+            },
+            model: useModel,
+          };
+
+          span.update({
+            output: response.content.slice(0, 1000),
+            metadata: {
+              inputTokens: response.usage.inputTokens,
+              outputTokens: response.usage.outputTokens,
+            },
+          });
+
+          return response;
+        } catch (error) {
+          span.update({
+            output: error instanceof Error ? error.message : "Unknown error",
+          });
+          if (error instanceof Error && error.message.includes("ETIMEDOUT")) {
+            throw new Error("Claude CLI timed out. The request may be too large.");
+          }
+          throw error;
         }
-        throw error;
-      }
+      });
     },
 
     async *streamChat(
