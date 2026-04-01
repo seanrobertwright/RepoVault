@@ -18,6 +18,8 @@ export async function GET() {
     trendingRepoCount: settings?.trendingRepoCount ?? 10,
     recommendedRepoCount: settings?.recommendedRepoCount ?? 10,
     scoutMinRepos: settings?.scoutMinRepos ?? 5,
+    securityStalenessDays: settings?.securityStalenessDays ?? 30,
+    securityDefaultPreset: settings?.securityDefaultPreset ?? "full",
     lastSyncedAt: settings?.lastSyncedAt?.toISOString() ?? null,
   });
 }
@@ -30,7 +32,7 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number } = {};
+    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number; securityStalenessDays?: number; securityDefaultPreset?: string } = {};
 
     if (typeof body.syncInterval === "number") {
       update.syncInterval = body.syncInterval;
@@ -50,6 +52,12 @@ export async function PUT(request: NextRequest) {
     if (typeof body.scoutMinRepos === "number" && [3, 5, 10, 15, 20].includes(body.scoutMinRepos)) {
       update.scoutMinRepos = body.scoutMinRepos;
     }
+    if (typeof body.securityStalenessDays === "number") {
+      update.securityStalenessDays = body.securityStalenessDays;
+    }
+    if (typeof body.securityDefaultPreset === "string") {
+      update.securityDefaultPreset = body.securityDefaultPreset;
+    }
 
     const settings = await prisma.userSettings.upsert({
       where: { userId: session.user.id },
@@ -66,6 +74,8 @@ export async function PUT(request: NextRequest) {
       trendingRepoCount: settings.trendingRepoCount,
       recommendedRepoCount: settings.recommendedRepoCount,
       scoutMinRepos: settings.scoutMinRepos,
+      securityStalenessDays: settings.securityStalenessDays,
+      securityDefaultPreset: settings.securityDefaultPreset,
       lastSyncedAt: settings.lastSyncedAt?.toISOString() ?? null,
     });
   } catch (error) {
