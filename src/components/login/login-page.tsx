@@ -81,6 +81,7 @@ export function LoginPage() {
         {/* Right: Login panel (full width on mobile) */}
         <div className="w-full lg:w-1/2">
           <LoginPanel
+            reducedMotion={reducedMotion}
             cardStyle={entranceStyle(
               reducedMotion,
               "login-slideUp",
