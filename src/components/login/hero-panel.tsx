@@ -1,9 +1,8 @@
 "use client";
 
 import { Sparkles, FolderKanban, TrendingUp } from "lucide-react";
-import { GridOverlay } from "@/components/login/grid-overlay";
-import { GlowOrbs } from "@/components/login/glow-orbs";
-import { ParticleField } from "@/components/login/particle-field";
+import GridScan from "@/components/ui/grid-scan";
+import { useResolvedHex } from "@/hooks/use-resolved-hex";
 
 const FEATURES = [
   {
@@ -34,13 +33,24 @@ export function HeroPanel({
   logoStyle,
   textStyle,
 }: HeroPanelProps) {
+  const glowHex = useResolvedHex("--glow-color");
+
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-background">
       {/* Atmospheric effects layer */}
       <div className="absolute inset-0" style={effectsStyle}>
-        <GlowOrbs />
-        <GridOverlay />
-        <ParticleField count={40} />
+        <GridScan
+          linesColor={glowHex}
+          scanColor={glowHex}
+          scanDirection="pingpong"
+          scanDuration={3}
+          scanDelay={2}
+          scanOpacity={0.5}
+          scanGlow={1.5}
+          bloomIntensity={1.0}
+          enablePost={true}
+          className="absolute inset-0"
+        />
       </div>
 
       {/* Content layer */}
