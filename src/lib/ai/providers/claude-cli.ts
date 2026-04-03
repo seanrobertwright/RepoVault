@@ -7,6 +7,9 @@ import type {
   ChatOptions,
   AIResponse,
   AIChunk,
+  AIToolChunk,
+  ToolDefinition,
+  ToolExecutor,
 } from "../types";
 
 const execFileAsync = promisify(execFile);
@@ -134,6 +137,115 @@ export function createClaudeCLIProvider(model: string): AIProvider {
           content: error instanceof Error ? error.message : "Unknown error",
         };
       }
+    },
+
+    async *streamChatWithTools(
+      messages: Message[],
+      tools: ToolDefinition[],
+      executeToolCall: ToolExecutor,
+      options?: ChatOptions
+    ): AsyncIterable<AIToolChunk> {
+      // Claude CLI doesn't support native tool use, so we simulate it:
+      // 1. Inject tool descriptions into the system prompt
+      // 2. Ask the model to output JSON tool calls in a known format
+      // 3. Parse tool calls from the response, execute them, loop
+
+      const maxRounds = 10;
+      const toolDescriptions = tools
+        .map(
+          (t) =>
+            `- ${t.name}: ${t.description}\n  Parameters: ${JSON.stringify(t.inputSchema)}`
+        )
+        .join("\n");
+
+      const toolSystemSuffix = `\n\nYou have access to these tools:\n${toolDescriptions}\n\nTo call a tool, output a JSON block like this on its own line:\n<tool_call>{"name": "tool_name", "input": {"param": "value"}}</tool_call>\n\nYou may call multiple tools. After receiving tool results, continue your response. When you have enough information, respond normally without tool calls.`;
+
+      // Inject tool instructions into messages
+      const augmentedMessages = messages.map((m, i) => {
+        if (m.role === "system") {
+          return { ...m, content: m.content + toolSystemSuffix };
+        }
+        return m;
+      });
+
+      // If no system message, prepend one
+      const hasSystem = augmentedMessages.some((m) => m.role === "system");
+      const currentMessages: Message[] = hasSystem
+        ? [...augmentedMessages]
+        : [{ role: "system" as const, content: `You are a helpful assistant.${toolSystemSuffix}` }, ...augmentedMessages];
+
+      for (let round = 0; round < maxRounds; round++) {
+        try {
+          const response = await this.chat(currentMessages, options);
+          const text = response.content;
+
+          // Parse tool calls from response
+          const toolCallRegex = /<tool_call>([\s\S]*?)<\/tool_call>/g;
+          let match;
+          const toolCalls: Array<{ name: string; input: Record<string, unknown> }> = [];
+
+          while ((match = toolCallRegex.exec(text)) !== null) {
+            try {
+              const parsed = JSON.parse(match[1].trim());
+              if (parsed.name) {
+                toolCalls.push({ name: parsed.name, input: parsed.input || {} });
+              }
+            } catch {
+              // Skip malformed tool calls
+            }
+          }
+
+          // Yield the text content (without tool call blocks)
+          const cleanText = text.replace(/<tool_call>[\s\S]*?<\/tool_call>/g, "").trim();
+          if (cleanText) {
+            yield { type: "text", content: cleanText };
+          }
+
+          // If no tool calls, we're done
+          if (toolCalls.length === 0) {
+            yield {
+              type: "done",
+              content: "",
+              usage: response.usage,
+            };
+            return;
+          }
+
+          // Execute tool calls and collect results
+          const toolResults: string[] = [];
+          for (const tc of toolCalls) {
+            yield {
+              type: "tool_call",
+              content: "",
+              toolCall: { id: `cli-${Date.now()}`, name: tc.name, input: tc.input },
+            };
+
+            try {
+              const result = await executeToolCall(tc.name, tc.input, options?.signal);
+              toolResults.push(`Tool "${tc.name}" result: ${result}`);
+            } catch (err) {
+              toolResults.push(
+                `Tool "${tc.name}" error: ${err instanceof Error ? err.message : String(err)}`
+              );
+            }
+          }
+
+          // Add assistant response and tool results to conversation
+          currentMessages.push({ role: "assistant", content: text });
+          currentMessages.push({
+            role: "user",
+            content: `Tool results:\n${toolResults.join("\n\n")}`,
+          });
+        } catch (error) {
+          yield {
+            type: "error",
+            content: error instanceof Error ? error.message : "Unknown error",
+          };
+          return;
+        }
+      }
+
+      yield { type: "error", content: "Max tool call rounds exceeded" };
     },
   };
 }

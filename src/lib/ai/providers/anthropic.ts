@@ -127,7 +127,7 @@ export function createAnthropicProvider(
             temperature: options?.temperature ?? 0.7,
             ...(systemMessage ? { system: systemMessage.content } : {}),
             messages: currentMessages,
-            tools: anthropicTools,
+            tools: anthropicTools as unknown as Parameters<typeof client.messages.stream>[0]["tools"],
           },
           { signal: options?.signal }
         );
@@ -137,12 +137,12 @@ export function createAnthropicProvider(
 
         for await (const event of stream) {
           if (event.type === "content_block_delta") {
-            const delta = event.delta as Record<string, unknown>;
+            const delta = event.delta as unknown as Record<string, unknown>;
             if (delta.type === "text_delta" && typeof delta.text === "string") {
               yield { type: "text", content: delta.text };
             }
           } else if (event.type === "content_block_start") {
-            const block = event.content_block as Record<string, unknown>;
+            const block = event.content_block as unknown as Record<string, unknown>;
             if (block.type === "tool_use") {
               hasToolUse = true;
             }
