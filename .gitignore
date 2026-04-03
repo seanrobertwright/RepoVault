@@ -67,3 +67,4 @@ blob-report/
 # Database
 dev.db
 
+.worktrees/
