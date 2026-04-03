@@ -15,12 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Dropdown } from "@/components/ui/dropdown";
 import { FindingItem } from "@/components/security/finding-item";
 import type { Finding, SeverityCounts, ScanTestId } from "@/lib/security/types";
 import { SCAN_TESTS } from "@/lib/security/types";
@@ -205,25 +200,19 @@ export function ReportDetail({ report, onRerun }: ReportDetailProps) {
               <RefreshCw className="h-4 w-4 mr-1.5" />
               Re-run
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <Download className="h-4 w-4 mr-1.5" />
-                  Export
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => downloadExport(report.id, "pdf", report.repoName)}>
-                  PDF
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => downloadExport(report.id, "docx", report.repoName)}>
-                  DOCX
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => downloadExport(report.id, "md", report.repoName)}>
-                  Markdown
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Dropdown
+              align="right"
+              items={[
+                { label: "PDF", onSelect: () => downloadExport(report.id, "pdf", report.repoName) },
+                { label: "DOCX", onSelect: () => downloadExport(report.id, "docx", report.repoName) },
+                { label: "Markdown", onSelect: () => downloadExport(report.id, "md", report.repoName) },
+              ]}
+            >
+              <Button variant="outline" size="sm">
+                <Download className="h-4 w-4 mr-1.5" />
+                Export
+              </Button>
+            </Dropdown>
           </div>
         </div>
 
