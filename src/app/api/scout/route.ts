@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { searchGitHubRepos } from "@/lib/github";
 import {
-  buildSearchQueries,
   buildUserContext,
   generateScoutResponse,
-  type UserContext,
 } from "@/lib/scout-ai";
 
 export interface Refinement {
@@ -15,7 +12,10 @@ export interface Refinement {
 }
 
 // POST /api/scout — enhanced scout with refinement support
+// DEPRECATED: Use /api/chat/[sessionId]/messages/stream instead
 export async function POST(request: NextRequest) {
+  console.warn("[DEPRECATED] POST /api/scout — use /api/chat/[sessionId]/messages/stream instead");
+
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -92,24 +92,6 @@ export async function POST(request: NextRequest) {
       enhancedMessage += `\n\n[Analysis signals: ${signals.join(". ")}. Prefer repos with active commit history, healthy community (contributor diversity, active issue responses), and dependency overlap with user's stack.]`;
     }
 
-    // Build search queries and search GitHub
-    const queries = buildSearchQueries(enhancedMessage);
-    const allRepos = new Map<number, any>();
-    for (const query of queries) {
-      try {
-        const results = await searchGitHubRepos(account.access_token, query, 30);
-        for (const repo of results) {
-          if (!allRepos.has(repo.githubId)) {
-            allRepos.set(repo.githubId, repo);
-          }
-        }
-      } catch (error) {
-        console.warn(`Search query failed: "${query}"`, error);
-      }
-    }
-
-    const uniqueRepos = Array.from(allRepos.values());
-
     // Get conversation history if sessionId provided
     let conversationHistory: { role: string; content: string }[] = [];
     if (sessionId) {
@@ -124,10 +106,10 @@ export async function POST(request: NextRequest) {
       }));
     }
 
-    // Generate AI response with refinement-enhanced message
+    // Generate AI response (no GitHub search — use streaming endpoint for full orchestration)
     const scoutResponse = await generateScoutResponse(
       enhancedMessage,
-      uniqueRepos,
+      [],
       conversationHistory,
       userContext,
       scoutMinRepos

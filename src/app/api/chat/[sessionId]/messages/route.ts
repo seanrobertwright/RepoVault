@@ -1,20 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { searchGitHubRepos } from "@/lib/github";
 import {
-  buildSearchQueries,
   buildUserContext,
   generateScoutResponse,
-  type RepoSuggestion,
-  type UserContext,
 } from "@/lib/scout-ai";
 
 // POST /api/chat/[sessionId]/messages — send a message and get AI response
+// DEPRECATED: Use /api/chat/[sessionId]/messages/stream instead
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
+  console.warn("[DEPRECATED] POST /api/chat/[sessionId]/messages — use /messages/stream instead");
+
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -23,9 +22,8 @@ export async function POST(
 
     const { sessionId } = await params;
     const body = await request.json();
-    const { content, refinements = [] } = body as {
+    const { content } = body as {
       content: string;
-      refinements?: Array<{ type: "more" | "less"; signal: string }>;
     };
 
     if (!content || typeof content !== "string" || content.trim().length === 0) {
@@ -93,45 +91,10 @@ export async function POST(
       content: m.content,
     }));
 
-    // Enhance the query with refinements if present
-    let enhancedContent = content;
-    if (refinements.length > 0) {
-      const moreSignals = refinements.filter((r) => r.type === "more").map((r) => r.signal);
-      const lessSignals = refinements.filter((r) => r.type === "less").map((r) => r.signal);
-      const parts: string[] = [];
-      if (moreSignals.length > 0) parts.push(`User wants MORE of: ${moreSignals.join(", ")}`);
-      if (lessSignals.length > 0) parts.push(`User wants LESS of: ${lessSignals.join(", ")}`);
-      enhancedContent += `\n\n[Refinement context: ${parts.join(". ")}]`;
-    }
-
-    // Build search queries from user's message
-    const queries = buildSearchQueries(enhancedContent);
-
-    // Search GitHub with multiple queries for breadth
-    const allRepos = new Map<number, any>();
-    for (const query of queries) {
-      try {
-        const results = await searchGitHubRepos(
-          account.access_token,
-          query,
-          30
-        );
-        for (const repo of results) {
-          if (!allRepos.has(repo.githubId)) {
-            allRepos.set(repo.githubId, repo);
-          }
-        }
-      } catch (error) {
-        console.warn(`Search query failed: "${query}"`, error);
-      }
-    }
-
-    const uniqueRepos = Array.from(allRepos.values());
-
-    // Generate AI response (using enhanced content with refinements)
+    // Generate AI response (no GitHub search — use streaming endpoint for full orchestration)
     const scoutResponse = await generateScoutResponse(
-      enhancedContent,
-      uniqueRepos,
+      content,
+      [],
       conversationHistory,
       userContext,
       scoutMinRepos
