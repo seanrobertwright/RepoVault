@@ -1,0 +1,30 @@
+use_default_settings: true
+
+general:
+  instance_name: "RepoVault Search"
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "en"
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "repovault-dev-searxng-key"
+  limiter: false
+
+engines:
+  - name: google
+    engine: google
+    shortcut: g
+  - name: bing
+    engine: bing
+    shortcut: b
+  - name: duckduckgo
+    engine: duckduckgo
+    shortcut: ddg
+  - name: github
+    engine: github
+    shortcut: gh
