@@ -56,12 +56,7 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Dropdown } from "@/components/ui/dropdown";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { GlowSelector } from "@/components/layout/glow-selector";
 
@@ -397,45 +392,42 @@ export function Sidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             {session?.user ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <SidebarMenuButton
-                    size="lg"
-                  >
-                    {session.user.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={session.user.image}
-                        alt={session.user.name || "User"}
-                        className="size-8 rounded-full border border-primary/30 shrink-0"
-                      />
-                    ) : (
-                      <div className="size-8 rounded-full bg-primary/20 border border-primary/30 shrink-0 flex items-center justify-center text-primary font-bold text-xs">
-                        {session.user.name?.charAt(0) || "U"}
-                      </div>
-                    )}
-                    <div className="flex flex-col truncate text-left">
-                      <span className="text-sm font-medium text-foreground truncate">
-                        {session.user.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground truncate">
-                        GitHub
-                      </span>
-                    </div>
-                    <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
-                  </SidebarMenuButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  side="top"
-                  align="start"
-                  className="w-[--radix-dropdown-menu-trigger-width] min-w-48"
+              <Dropdown
+                align="left"
+                items={[
+                  {
+                    label: "Sign out",
+                    icon: <LogOut className="size-3.5" />,
+                    onSelect: () => signOut(),
+                  },
+                ]}
+              >
+                <SidebarMenuButton
+                  size="lg"
                 >
-                  <DropdownMenuItem onClick={() => signOut()}>
-                    <LogOut className="mr-2 size-4" />
-                    Sign out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                  {session.user.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={session.user.image}
+                      alt={session.user.name || "User"}
+                      className="size-8 rounded-full border border-primary/30 shrink-0"
+                    />
+                  ) : (
+                    <div className="size-8 rounded-full bg-primary/20 border border-primary/30 shrink-0 flex items-center justify-center text-primary font-bold text-xs">
+                      {session.user.name?.charAt(0) || "U"}
+                    </div>
+                  )}
+                  <div className="flex flex-col truncate text-left">
+                    <span className="text-sm font-medium text-foreground truncate">
+                      {session.user.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground truncate">
+                      GitHub
+                    </span>
+                  </div>
+                  <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
+                </SidebarMenuButton>
+              </Dropdown>
             ) : (
               <SidebarMenuButton
                 size="lg"
