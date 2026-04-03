@@ -3,13 +3,7 @@
 import { Search, Plus, Shield, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { ReportCard } from "@/components/security/report-card";
 import type { ReportSummary } from "@/components/security/report-card";
 
@@ -77,52 +71,43 @@ export function ReportList({
           />
         </div>
 
-        <Select
+        <DropdownSelect
           value={filters.status || "all"}
-          onValueChange={(v) => updateFilter("status", v === "all" ? "" : v)}
-        >
-          <SelectTrigger className="w-[140px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="running">Running</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="failed">Failed</SelectItem>
-          </SelectContent>
-        </Select>
+          onChange={(v) => updateFilter("status", v === "all" ? "" : v)}
+          placeholder="Status"
+          options={[
+            { value: "all", label: "All statuses" },
+            { value: "completed", label: "Completed" },
+            { value: "running", label: "Running" },
+            { value: "pending", label: "Pending" },
+            { value: "failed", label: "Failed" },
+          ]}
+        />
 
-        <Select
+        <DropdownSelect
           value={filters.age || "all"}
-          onValueChange={(v) => updateFilter("age", v === "all" ? "" : v)}
-        >
-          <SelectTrigger className="w-[140px]">
-            <SelectValue placeholder="Age" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Any age</SelectItem>
-            <SelectItem value="7d">Last 7 days</SelectItem>
-            <SelectItem value="30d">Last 30 days</SelectItem>
-            <SelectItem value="90d">Last 90 days</SelectItem>
-          </SelectContent>
-        </Select>
+          onChange={(v) => updateFilter("age", v === "all" ? "" : v)}
+          placeholder="Age"
+          options={[
+            { value: "all", label: "Any age" },
+            { value: "7d", label: "Last 7 days" },
+            { value: "30d", label: "Last 30 days" },
+            { value: "90d", label: "Last 90 days" },
+          ]}
+        />
 
-        <Select
+        <DropdownSelect
           value={filters.sort || "worst"}
-          onValueChange={(v) => updateFilter("sort", v)}
-        >
-          <SelectTrigger className="w-[150px]">
-            <SelectValue placeholder="Sort" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="worst">Worst first</SelectItem>
-            <SelectItem value="best">Best first</SelectItem>
-            <SelectItem value="newest">Newest first</SelectItem>
-            <SelectItem value="oldest">Oldest first</SelectItem>
-            <SelectItem value="name">Name A-Z</SelectItem>
-          </SelectContent>
-        </Select>
+          onChange={(v) => updateFilter("sort", v)}
+          placeholder="Sort"
+          options={[
+            { value: "worst", label: "Worst first" },
+            { value: "best", label: "Best first" },
+            { value: "newest", label: "Newest first" },
+            { value: "oldest", label: "Oldest first" },
+            { value: "name", label: "Name A-Z" },
+          ]}
+        />
       </div>
 
       {/* Loading state */}
