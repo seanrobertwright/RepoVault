@@ -92,7 +92,6 @@ export function ScoutChat() {
     repos: streamedRepos,
     error: streamError,
     sendMessage: streamSend,
-    cancel: cancelStream,
   } = useScoutStream();
 
   const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
@@ -202,21 +201,31 @@ export function ScoutChat() {
   const sendMessage = useCallback(async () => {
     const userContent = inputValue.trim();
     if (!userContent || isStreaming) return;
-    setInputValue("");
 
     // Create session if needed
     let sid = activeSessionId;
     if (!sid) {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: "New Chat" }),
-      });
-      const data = await res.json();
-      sid = data.id;
-      setActiveSessionId(sid);
-      setSessions((prev) => [data, ...prev]);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "New Chat" }),
+        });
+        if (!res.ok) {
+          setError("Failed to create chat session.");
+          return;
+        }
+        const data = await res.json();
+        sid = data.id;
+        setActiveSessionId(sid);
+        setSessions((prev) => [data, ...prev]);
+      } catch {
+        setError("Failed to create chat session.");
+        return;
+      }
     }
+
+    setInputValue("");
 
     // Optimistic user message
     const tempId = `temp-${Date.now()}`;
@@ -234,17 +243,21 @@ export function ScoutChat() {
     // Stream
     await streamSend(sid!, userContent, async () => {
       // Reload messages to get the persisted assistant message
-      const res = await fetch(`/api/chat/${sid}`);
-      if (res.ok) {
-        const data = await res.json();
-        setMessages(
-          data.messages.map((m: Record<string, unknown>) => ({
-            ...m,
-            repoResults: m.repoResults
-              ? JSON.parse(m.repoResults as string)
-              : null,
-          }))
-        );
+      try {
+        const res = await fetch(`/api/chat/${sid}`);
+        if (res.ok) {
+          const data = await res.json();
+          setMessages(
+            data.messages.map((m: Record<string, unknown>) => ({
+              ...m,
+              repoResults: m.repoResults
+                ? JSON.parse(m.repoResults as string)
+                : null,
+            }))
+          );
+        }
+      } catch {
+        // Message was persisted server-side; reload will pick it up next session load
       }
       // Refresh sessions sidebar for title update
       fetchSessions();
@@ -409,7 +422,7 @@ export function ScoutChat() {
                   {streamedRepos.length > 0 &&
                     streamedRepos.map((suggestion, i) => (
                       <ScoutSuggestionWrapper
-                        key={i}
+                        key={suggestion.repo.fullName}
                         suggestion={suggestion}
                         isInCollection={userRepoFullNames.has(
                           suggestion.repo.fullName
