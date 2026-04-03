@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import {
   Star,
   GitFork,
@@ -140,6 +141,18 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
     },
   ];
 
+  // Staggered row reveal
+  const [revealedRow, setRevealedRow] = React.useState(-1);
+  React.useEffect(() => {
+    let row = 0;
+    const interval = setInterval(() => {
+      setRevealedRow(row);
+      row++;
+      if (row >= metrics.length) clearInterval(interval);
+    }, 60);
+    return () => clearInterval(interval);
+  }, [metrics.length]);
+
   function getWinnerIndex(metric: MetricRow): number | null {
     if (!metric.getNumeric) return null;
     const values = repos.map((r) => metric.getNumeric!(r));
@@ -159,26 +172,25 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
         </span>
       </div>
     )}
-    <div className="bg-card border border-destructive/20 rounded-xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-destructive/20">
-        <h2
-          className="text-lg font-bold text-foreground flex items-center gap-2"
-          style={{ textShadow: "var(--glow-muted)" }}
-        >
+    <div className="relative overflow-hidden rounded border border-primary/30 bg-card/80 backdrop-blur-sm">
+      {/* Scanline overlay */}
+      <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_2px,rgba(0,0,0,0.03)_2px,rgba(0,0,0,0.03)_4px)]" />
+      <div className="border-b border-primary/20 px-4 py-2">
+        <span className="font-mono text-[10px] uppercase tracking-widest text-foreground/50">
           Side-by-Side Comparison
-        </h2>
+        </span>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full">
           {/* Header: repo names */}
           <thead>
-            <tr className="border-b border-destructive/10">
-              <th className="text-left px-5 py-3 text-sm text-muted-foreground font-medium w-36">
+            <tr className="border-b border-primary/20">
+              <th className="border-b border-primary/20 px-4 py-3 text-left font-mono text-[10px] uppercase tracking-widest text-foreground/40 w-36">
                 Metric
               </th>
               {repos.map((repo, idx) => (
-                <th key={repo.id} className="px-5 py-3 text-left min-w-[150px]">
+                <th key={repo.id} className="border-b border-l border-primary/20 px-4 py-3 text-left min-w-[150px]">
                   <div className="flex items-center gap-2">
                     <div
                       className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -207,15 +219,19 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
           </thead>
 
           <tbody>
-            {metrics.map((metric) => {
+            {metrics.map((metric, ri) => {
               const winnerIdx = getWinnerIndex(metric);
               const Icon = metric.icon;
               return (
                 <tr
                   key={metric.label}
-                  className="border-b border-destructive/5 hover:bg-foreground/3 transition-colors"
+                  className={`transition-all duration-300 ${
+                    ri <= revealedRow ? "opacity-100" : "translate-y-1 opacity-0"
+                  } ${
+                    ri % 2 === 0 ? "bg-transparent" : "bg-foreground/[0.02]"
+                  } border-b border-primary/10 hover:bg-foreground/[0.04]`}
                 >
-                  <td className="px-5 py-3">
+                  <td className="border-b border-primary/10 px-4 py-2.5">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Icon
                         className="w-4 h-4 shrink-0"
@@ -227,7 +243,7 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
                   {repos.map((repo, idx) => {
                     const isWinner = winnerIdx === idx;
                     return (
-                      <td key={repo.id} className="px-5 py-3">
+                      <td key={repo.id} className="border-b border-l border-primary/10 px-4 py-2.5">
                         <div
                           className={`flex items-center gap-2 text-sm font-medium ${
                             isWinner ? "" : "text-foreground"
@@ -261,6 +277,11 @@ export function ComparisonTable({ repos, repoColors, dataAsOf }: ComparisonTable
           </tbody>
         </table>
       </div>
+      {/* Corner decorations */}
+      <div className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l-2 border-t-2 border-primary/50" />
+      <div className="pointer-events-none absolute right-0 top-0 h-3 w-3 border-r-2 border-t-2 border-primary/50" />
+      <div className="pointer-events-none absolute bottom-0 left-0 h-3 w-3 border-b-2 border-l-2 border-primary/50" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 border-b-2 border-r-2 border-primary/50" />
     </div>
     </>
   );
