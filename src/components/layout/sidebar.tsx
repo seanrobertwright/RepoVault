@@ -227,7 +227,10 @@ export function Sidebar() {
   return (
     <SidebarRoot collapsible="icon">
       {/* Header: Logo */}
-      <SidebarHeader>
+      <SidebarHeader className="relative border-b border-sidebar-border">
+        {/* Corner decorations */}
+        <div className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l-2 border-t-2 border-sidebar-primary/50" />
+        <div className="pointer-events-none absolute right-0 top-0 h-3 w-3 border-r-2 border-t-2 border-sidebar-primary/50" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="RepoVault">
