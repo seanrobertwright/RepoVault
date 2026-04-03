@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Bot,
   Send,
@@ -14,19 +14,16 @@ import {
   Search,
   Star,
   GitFork,
-  ExternalLink,
   BookmarkPlus,
   Check,
   ChevronDown,
   Sparkles,
-  X,
-  ThumbsUp,
-  ThumbsDown,
-  RotateCcw,
 } from "lucide-react";
+import { useScoutStream } from "@/hooks/use-scout-stream";
 import { ChatMessageBubble } from "./chat-message";
 import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { suggestionToCardData } from "@/lib/card-adapters";
+import type { RepoSuggestion } from "@/lib/scout-ai/types";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
@@ -39,23 +36,6 @@ interface ChatSession {
   createdAt: string;
   updatedAt: string;
   _count?: { messages: number };
-}
-
-interface RepoSuggestion {
-  repo: {
-    githubId: number;
-    fullName: string;
-    name: string;
-    owner: string;
-    description: string | null;
-    url: string;
-    language: string | null;
-    stargazersCount: number;
-    forksCount: number;
-  };
-  why: string;
-  relevanceScore: number;
-  relevantFeatures: string[];
 }
 
 interface ChatMessage {
@@ -71,20 +51,6 @@ interface Collection {
   name: string;
   color: string;
 }
-
-interface Refinement {
-  type: "more" | "less";
-  signal: string;
-}
-
-const REFINEMENT_PRESETS = [
-  { type: "less" as const, signal: "frontend", label: "Less frontend" },
-  { type: "more" as const, signal: "backend", label: "More backend" },
-  { type: "more" as const, signal: "ML/AI", label: "More ML" },
-  { type: "less" as const, signal: "JavaScript", label: "Less JavaScript" },
-  { type: "more" as const, signal: "Rust", label: "More Rust" },
-  { type: "more" as const, signal: "Python", label: "More Python" },
-];
 
 /** Sort RepoSuggestion[] by the current sort preference using repo fields directly */
 function sortSuggestions(suggestions: RepoSuggestion[], sort: SortOption): RepoSuggestion[] {
@@ -111,36 +77,28 @@ export function ScoutChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [userRepoFullNames, setUserRepoFullNames] = useState<Set<string>>(new Set());
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
-  const [refinements, setRefinements] = useState<Refinement[]>([]);
   const { sortPreference, setSortPreference } = useDashboardStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const {
+    isStreaming,
+    streamedText,
+    toolStatus,
+    repos: streamedRepos,
+    error: streamError,
+    sendMessage: streamSend,
+    cancel: cancelStream,
+  } = useScoutStream();
 
   const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
 
   const handleCardClick = useCallback((repo: RepoCardData) => {
     setSelectedRepo(repo);
-  }, []);
-
-  const addRefinement = useCallback((refinement: Refinement) => {
-    setRefinements((prev) => {
-      // Avoid duplicates
-      if (prev.some((r) => r.type === refinement.type && r.signal === refinement.signal)) return prev;
-      return [...prev, refinement];
-    });
-  }, []);
-
-  const removeRefinement = useCallback((index: number) => {
-    setRefinements((prev) => prev.filter((_, i) => i !== index));
-  }, []);
-
-  const clearRefinements = useCallback(() => {
-    setRefinements([]);
   }, []);
 
   // Scroll to bottom when messages change
@@ -150,7 +108,7 @@ export function ScoutChat() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, scrollToBottom]);
+  }, [messages, streamedText, scrollToBottom]);
 
   // Load sessions on mount
   useEffect(() => {
@@ -241,92 +199,57 @@ export function ScoutChat() {
     }
   }
 
-  async function sendMessage() {
-    if (!inputValue.trim() || isSending) return;
-
-    // Create session if none active
-    let sessionId = activeSessionId;
-    if (!sessionId) {
-      try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: "New Chat" }),
-        });
-        if (res.ok) {
-          const newSession = await res.json();
-          setSessions((prev) => [newSession, ...prev]);
-          sessionId = newSession.id;
-          setActiveSessionId(sessionId);
-        } else {
-          setError("Failed to create chat session.");
-          return;
-        }
-      } catch {
-        setError("Failed to create chat session.");
-        return;
-      }
-    }
-
+  const sendMessage = useCallback(async () => {
     const userContent = inputValue.trim();
+    if (!userContent || isStreaming) return;
     setInputValue("");
-    setIsSending(true);
-    setError(null);
 
-    // Optimistically add user message
-    const tempUserMsg: ChatMessage = {
-      id: "temp-user-" + Date.now(),
-      role: "user",
-      content: userContent,
-      createdAt: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, tempUserMsg]);
-
-    try {
-      const res = await fetch(`/api/chat/${sessionId}/messages`, {
+    // Create session if needed
+    let sid = activeSessionId;
+    if (!sid) {
+      const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: userContent, refinements }),
+        body: JSON.stringify({ title: "New Chat" }),
       });
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to send message");
-      }
-
       const data = await res.json();
-
-      // Update collection membership from API response
-      if (data.userRepoFullNames) {
-        setUserRepoFullNames(new Set(data.userRepoFullNames));
-      }
-
-      // Replace temp message with real one and add assistant response
-      setMessages((prev) => {
-        const withoutTemp = prev.filter((m) => m.id !== tempUserMsg.id);
-        return [
-          ...withoutTemp,
-          data.userMessage,
-          {
-            ...data.assistantMessage,
-            repoResults:
-              typeof data.assistantMessage.repoResults === "string"
-                ? JSON.parse(data.assistantMessage.repoResults)
-                : data.assistantMessage.repoResults,
-          },
-        ];
-      });
-
-      // Update session title in sidebar
-      fetchSessions();
-    } catch (err: any) {
-      setError(err.message);
-      // Remove optimistic message on error
-      setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
-    } finally {
-      setIsSending(false);
+      sid = data.id;
+      setActiveSessionId(sid);
+      setSessions((prev) => [data, ...prev]);
     }
-  }
+
+    // Optimistic user message
+    const tempId = `temp-${Date.now()}`;
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: tempId,
+        role: "user",
+        content: userContent,
+        repoResults: null,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+
+    // Stream
+    await streamSend(sid!, userContent, async () => {
+      // Reload messages to get the persisted assistant message
+      const res = await fetch(`/api/chat/${sid}`);
+      if (res.ok) {
+        const data = await res.json();
+        setMessages(
+          data.messages.map((m: Record<string, unknown>) => ({
+            ...m,
+            repoResults: m.repoResults
+              ? JSON.parse(m.repoResults as string)
+              : null,
+          }))
+        );
+      }
+      // Refresh sessions sidebar for title update
+      fetchSessions();
+    });
+  }, [inputValue, isStreaming, activeSessionId, streamSend]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -429,45 +352,6 @@ export function ScoutChat() {
           )}
         </div>
 
-        {/* Active Refinements Bar */}
-        {refinements.length > 0 && (
-          <div className="flex items-center gap-2 px-4 py-2 border-b border-destructive/10 bg-secondary/50 flex-wrap shrink-0">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider shrink-0">
-              Active Refinements:
-            </span>
-            {refinements.map((r, i) => (
-              <span
-                key={`${r.type}-${r.signal}-${i}`}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
-                  r.type === "more"
-                    ? "bg-chart-4/10 text-chart-4 border-chart-4/20"
-                    : "bg-destructive/10 text-destructive border-destructive/20"
-                }`}
-              >
-                {r.type === "more" ? (
-                  <ThumbsUp className="w-3 h-3" />
-                ) : (
-                  <ThumbsDown className="w-3 h-3" />
-                )}
-                {r.signal}
-                <button
-                  onClick={() => removeRefinement(i)}
-                  className="ml-0.5 p-0.5 rounded-full hover:bg-foreground/10 transition-colors"
-                >
-                  <X className="w-2.5 h-2.5" />
-                </button>
-              </span>
-            ))}
-            <button
-              onClick={clearRefinements}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-foreground/5 transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" />
-              Clear all
-            </button>
-          </div>
-        )}
-
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto px-4 py-6">
           {messages.length === 0 && !isLoading ? (
@@ -500,7 +384,6 @@ export function ScoutChat() {
                               suggestion={suggestion}
                               isInCollection={userRepoFullNames.has(suggestion.repo.fullName)}
                               onViewerOpen={handleCardClick}
-                              onAddRefinement={addRefinement}
                             />
                           )
                         )}
@@ -509,32 +392,31 @@ export function ScoutChat() {
                 </div>
               ))}
 
-              {isSending && (
-                <div className="flex items-start gap-3 ml-1">
-                  <div
-                    className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center shrink-0"
-                  >
-                    <Bot className="w-4 h-4 text-primary" />
-                  </div>
-                  <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-card border border-primary/20">
-                    <div className="flex gap-1.5">
-                      <span
-                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
-                        style={{ animationDelay: "0ms" }}
-                      />
-                      <span
-                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
-                        style={{ animationDelay: "150ms" }}
-                      />
-                      <span
-                        className="w-2 h-2 rounded-full bg-primary animate-bounce"
-                        style={{ animationDelay: "300ms" }}
-                      />
+              {/* Live streaming message */}
+              {isStreaming && (
+                <div className="space-y-2">
+                  <ChatMessageBubble
+                    role="assistant"
+                    content={streamedText || ""}
+                    createdAt={new Date().toISOString()}
+                  />
+                  {toolStatus && (
+                    <div className="flex items-center gap-2 px-4 py-1.5 text-xs text-muted-foreground animate-pulse">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      {toolStatus}...
                     </div>
-                    <span className="text-sm text-muted-foreground ml-2">
-                      Searching GitHub and analyzing repos...
-                    </span>
-                  </div>
+                  )}
+                  {streamedRepos.length > 0 &&
+                    streamedRepos.map((suggestion, i) => (
+                      <ScoutSuggestionWrapper
+                        key={i}
+                        suggestion={suggestion}
+                        isInCollection={userRepoFullNames.has(
+                          suggestion.repo.fullName
+                        )}
+                        onViewerOpen={handleCardClick}
+                      />
+                    ))}
                 </div>
               )}
 
@@ -544,10 +426,10 @@ export function ScoutChat() {
         </div>
 
         {/* Error Banner */}
-        {error && (
+        {(streamError || error) && (
           <div className="mx-4 mb-2 px-4 py-2.5 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-red-400 text-sm">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+            <span>{streamError || error}</span>
             <button
               onClick={() => setError(null)}
               className="ml-auto text-red-400/60 hover:text-red-400"
@@ -583,7 +465,7 @@ export function ScoutChat() {
             </div>
             <button
               onClick={sendMessage}
-              disabled={!inputValue.trim() || isSending}
+              disabled={!inputValue.trim() || isStreaming}
               className="px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
               style={{
                 boxShadow: inputValue.trim()
@@ -592,7 +474,7 @@ export function ScoutChat() {
               }}
               title="Send message"
             >
-              {isSending ? (
+              {isStreaming ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <Send className="w-5 h-5" />
@@ -613,12 +495,10 @@ function ScoutSuggestionWrapper({
   suggestion,
   isInCollection,
   onViewerOpen,
-  onAddRefinement,
 }: {
   suggestion: RepoSuggestion;
   isInCollection?: boolean;
   onViewerOpen: (repo: RepoCardData) => void;
-  onAddRefinement?: (refinement: Refinement) => void;
 }) {
   const { repo, why, relevanceScore, relevantFeatures } = suggestion;
   const [saved, setSaved] = useState(false);
@@ -749,32 +629,6 @@ function ScoutSuggestionWrapper({
 
       {/* Unified RepoCard */}
       <RepoCard repo={cardData} onViewerOpen={onViewerOpen} className="block group relative overflow-hidden cursor-pointer" />
-
-      {/* Refinement Chips */}
-      {onAddRefinement && (
-        <div onClick={(e) => e.stopPropagation()} className="px-4 py-2 border-t border-primary/5 bg-card/50 flex items-center gap-1.5 flex-wrap">
-          <button
-            onClick={() => onAddRefinement({ type: "more", signal: `similar to ${repo.fullName}` })}
-            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full bg-chart-4/10 text-chart-4 border border-chart-4/15 hover:bg-chart-4/20 transition-colors"
-          >
-            <ThumbsUp className="w-2.5 h-2.5" />
-            More like this
-          </button>
-          {REFINEMENT_PRESETS.slice(0, 4).map((preset) => (
-            <button
-              key={`${preset.type}-${preset.signal}`}
-              onClick={() => onAddRefinement({ type: preset.type, signal: preset.signal })}
-              className={`flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-full border transition-colors ${
-                preset.type === "more"
-                  ? "bg-chart-4/5 text-chart-4/70 border-chart-4/10 hover:bg-chart-4/15"
-                  : "bg-destructive/5 text-destructive/70 border-destructive/10 hover:bg-destructive/15"
-              }`}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Action Buttons */}
       <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-primary/10 rounded-b-xl bg-card flex items-center gap-2">
