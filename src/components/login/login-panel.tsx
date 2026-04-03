@@ -10,11 +10,9 @@ interface LoginPanelProps {
   cardStyle?: React.CSSProperties;
   /** Inline style for entrance animation on the theme picker */
   pickerStyle?: React.CSSProperties;
-  /** When true, skip ElectricBorder animation */
-  reducedMotion?: boolean;
 }
 
-export function LoginPanel({ cardStyle, pickerStyle, reducedMotion }: LoginPanelProps) {
+export function LoginPanel({ cardStyle, pickerStyle }: LoginPanelProps) {
   const glowHex = useResolvedHex("--glow-color");
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-background">
@@ -43,13 +41,14 @@ export function LoginPanel({ cardStyle, pickerStyle, reducedMotion }: LoginPanel
 
         {/* Login card */}
         <div style={cardStyle}>
-          {reducedMotion ? (
+          <ElectricBorder
+            color={glowHex}
+            chaos={0.10}
+            speed={1.0}
+            borderRadius={12}
+          >
             <LoginCard />
-          ) : (
-            <ElectricBorder color={glowHex} chaos={0.10} speed={1.0} borderRadius={12}>
-              <LoginCard />
-            </ElectricBorder>
-          )}
+          </ElectricBorder>
         </div>
 
         {/* Theme picker */}
