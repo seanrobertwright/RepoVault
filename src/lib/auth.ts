@@ -13,7 +13,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientSecret: process.env.GITHUB_SECRET!,
       authorization: {
         params: {
-          scope: "read:user repo read:discussion read:org workflow",
+          scope: "read:user user:follow repo read:discussion read:org workflow",
           prompt: "consent",
         },
       },
@@ -26,6 +26,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/login",
   },
   callbacks: {
+    async signIn({ user, account }) {
+      // Update the stored access token & scope on every sign-in
+      // so new OAuth scopes take effect immediately
+      if (account?.provider === "github" && account.access_token && user.id) {
+        await prisma.account.updateMany({
+          where: {
+            userId: user.id,
+            provider: "github",
+          },
+          data: {
+            access_token: account.access_token,
+            scope: account.scope ?? undefined,
+          },
+        });
+      }
+      return true;
+    },
     async session({ session, user }) {
       // Attach the user id to the session
       session.user.id = user.id;

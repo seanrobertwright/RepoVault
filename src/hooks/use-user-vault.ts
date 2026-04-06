@@ -112,6 +112,26 @@ export function useUserContributions(login: string | null) {
   });
 }
 
+// --- Followers (who follows me) ---
+
+export interface Follower {
+  login: string;
+  avatar_url: string;
+  followingBack: boolean;
+}
+
+export function useFollowers() {
+  return useQuery({
+    queryKey: ["followers"],
+    queryFn: async () => {
+      const res = await fetch("/api/github/users/followers");
+      if (!res.ok) throw new Error("Failed to fetch followers");
+      return res.json() as Promise<{ followers: Follower[] }>;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 // --- User Search (debounced) ---
 
 export interface SearchUser {

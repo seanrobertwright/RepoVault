@@ -18,6 +18,7 @@ import {
   Check,
   ChevronDown,
   Sparkles,
+  Pencil,
 } from "lucide-react";
 import { useScoutStream } from "@/hooks/use-scout-stream";
 import { ChatMessageBubble } from "./chat-message";
@@ -81,6 +82,8 @@ export function ScoutChat() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [userRepoFullNames, setUserRepoFullNames] = useState<Set<string>>(new Set());
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
   const { sortPreference, setSortPreference } = useDashboardStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -170,6 +173,31 @@ export function ScoutChat() {
       }
     } catch (err) {
       console.error("Failed to delete session:", err);
+    }
+  }
+
+  function startRenaming(sessionId: string, currentTitle: string) {
+    setEditingSessionId(sessionId);
+    setEditingTitle(currentTitle);
+  }
+
+  async function submitRename(sessionId: string) {
+    const newTitle = editingTitle.trim();
+    setEditingSessionId(null);
+    if (!newTitle) return;
+    try {
+      const res = await fetch(`/api/chat/${sessionId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newTitle }),
+      });
+      if (res.ok) {
+        setSessions((prev) =>
+          prev.map((s) => (s.id === sessionId ? { ...s, title: newTitle } : s))
+        );
+      }
+    } catch (err) {
+      console.error("Failed to rename session:", err);
     }
   }
 
@@ -308,10 +336,35 @@ export function ScoutChat() {
                     ? "bg-primary/10 border border-primary/30 text-primary"
                     : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/5 hover:border-foreground/10"
                 }`}
-                onClick={() => loadSession(s.id)}
+                onClick={() => editingSessionId !== s.id && loadSession(s.id)}
               >
                 <MessageSquare className="w-4 h-4 shrink-0" />
-                <span className="text-sm truncate flex-1">{s.title}</span>
+                {editingSessionId === s.id ? (
+                  <input
+                    autoFocus
+                    value={editingTitle}
+                    onChange={(e) => setEditingTitle(e.target.value)}
+                    onBlur={() => submitRename(s.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") submitRename(s.id);
+                      if (e.key === "Escape") setEditingSessionId(null);
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-sm flex-1 min-w-0 bg-transparent border-b border-primary/50 outline-none text-foreground"
+                  />
+                ) : (
+                  <span className="text-sm truncate flex-1">{s.title}</span>
+                )}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startRenaming(s.id, s.title);
+                  }}
+                  className="opacity-0 group-hover:opacity-100 p-1 hover:text-primary transition-all"
+                  title="Rename chat"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -412,6 +465,7 @@ export function ScoutChat() {
                     role="assistant"
                     content={streamedText || ""}
                     createdAt={new Date().toISOString()}
+                    defaultExpanded
                   />
                   {toolStatus && (
                     <div className="flex items-center gap-2 px-4 py-1.5 text-xs text-muted-foreground animate-pulse">
