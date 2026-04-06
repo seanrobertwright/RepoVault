@@ -115,6 +115,9 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   const [treeInitialPath, setTreeInitialPath] = useState<string | undefined>(undefined);
   const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
   const [rateLimitReset, setRateLimitReset] = useState(0);
+  const [starred, setStarred] = useState(false);
+  const [starLoading, setStarLoading] = useState(false);
+  const [starCount, setStarCount] = useState(repo.stargazersCount);
 
   const handleRateLimitUpdate = (remaining: number, reset: number) => {
     setRateLimitRemaining(prev => Math.min(prev, remaining));
@@ -173,6 +176,56 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
     }
     fetchInfo();
   }, [repo.id]);
+
+  // Check if user has starred this repo
+  useEffect(() => {
+    async function checkStarred() {
+      try {
+        const res = await fetch(`/api/github/star?fullName=${encodeURIComponent(`${repo.owner}/${repo.name}`)}`);
+        if (res.ok) {
+          const data = await res.json();
+          setStarred(data.starred);
+        }
+      } catch {
+        // Silently fail — button defaults to unstarred
+      }
+    }
+    checkStarred();
+  }, [repo.owner, repo.name]);
+
+  // Sync star count when githubInfo loads
+  useEffect(() => {
+    if (githubInfo) setStarCount(githubInfo.stargazersCount);
+  }, [githubInfo]);
+
+  const handleStarToggle = useCallback(async () => {
+    if (starLoading) return;
+    const wasStarred = starred;
+    const prevCount = starCount;
+
+    // Optimistic update
+    setStarred(!wasStarred);
+    setStarCount(wasStarred ? prevCount - 1 : prevCount + 1);
+    setStarLoading(true);
+
+    try {
+      const res = await fetch("/api/github/star", {
+        method: wasStarred ? "DELETE" : "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName: `${repo.owner}/${repo.name}` }),
+      });
+
+      if (!res.ok) {
+        setStarred(wasStarred);
+        setStarCount(prevCount);
+      }
+    } catch {
+      setStarred(wasStarred);
+      setStarCount(prevCount);
+    } finally {
+      setStarLoading(false);
+    }
+  }, [starred, starCount, starLoading, repo.owner, repo.name]);
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "readme", label: "README", icon: <BookOpen className="w-4 h-4" /> },
@@ -281,7 +334,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               <div className="flex items-center gap-4 mt-3 text-xs">
                 <StatBadge
                   icon={<Star className="w-3.5 h-3.5" />}
-                  value={formatCount(githubInfo?.stargazersCount ?? repo.stargazersCount)}
+                  value={formatCount(starCount)}
                   label="stars"
                   className="text-primary"
                 />
@@ -352,6 +405,9 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               sshUrl={githubInfo?.sshUrl}
               htmlUrl={repo.url}
               defaultBranch={githubInfo?.defaultBranch}
+              starred={starred}
+              starLoading={starLoading}
+              onStarToggle={handleStarToggle}
             />
             <AddToCollectionButton repoId={repo.id} />
           </div>
@@ -549,6 +605,9 @@ function CloneOptions({
   sshUrl,
   htmlUrl,
   defaultBranch,
+  starred,
+  starLoading,
+  onStarToggle,
 }: {
   owner: string;
   name: string;
@@ -557,6 +616,9 @@ function CloneOptions({
   sshUrl?: string;
   htmlUrl: string;
   defaultBranch?: string;
+  starred: boolean;
+  starLoading: boolean;
+  onStarToggle: () => void;
 }) {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
@@ -618,6 +680,18 @@ function CloneOptions({
           <Terminal className="w-3.5 h-3.5" />
           Clone
           <ChevronDown className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        <button
+          onClick={onStarToggle}
+          disabled={starLoading}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+            starred
+              ? "bg-chart-4/20 border border-chart-4/50 text-chart-4 shadow-[0_0_12px_rgba(240,192,0,0.4)] hover:bg-chart-4/15 hover:border-chart-4/30 hover:shadow-none"
+              : "bg-chart-4/10 border border-chart-4/20 text-chart-4 hover:bg-chart-4/20 hover:border-chart-4/40 hover:shadow-[0_0_12px_rgba(240,192,0,0.3)]"
+          } disabled:opacity-50`}
+        >
+          <Star className="w-3.5 h-3.5" fill={starred ? "currentColor" : "none"} />
+          {starred ? "Starred" : "Star"}
         </button>
         <button
           onClick={() => !forked && setShowForkConfirm(true)}

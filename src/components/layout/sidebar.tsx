@@ -397,6 +397,7 @@ export function Sidebar() {
             {session?.user ? (
               <Dropdown
                 align="left"
+                side="top"
                 items={[
                   {
                     label: "Sign out",

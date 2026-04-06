@@ -18,6 +18,8 @@ interface DashboardState {
   setSortPreference: (sort: SortOption) => void;
   isSyncing: boolean;
   setIsSyncing: (syncing: boolean) => void;
+  syncMessage: string;
+  setSyncMessage: (message: string) => void;
   lastSyncedAt: string | null;
   setLastSyncedAt: (date: string | null) => void;
 }
@@ -47,6 +49,8 @@ export const useDashboardStore = create<DashboardState>()(
       setSortPreference: (sort) => set({ sortPreference: sort }),
       isSyncing: false,
       setIsSyncing: (syncing) => set({ isSyncing: syncing }),
+      syncMessage: "",
+      setSyncMessage: (message) => set({ syncMessage: message }),
       lastSyncedAt: null,
       setLastSyncedAt: (date) => set({ lastSyncedAt: date }),
     }),

@@ -16,11 +16,12 @@ interface DropdownItem {
 interface DropdownProps {
   items: DropdownItem[]
   align?: "left" | "right"
+  side?: "bottom" | "top"
   children: React.ReactNode
   className?: string
 }
 
-export function Dropdown({ items, align = "left", children, className }: DropdownProps) {
+export function Dropdown({ items, align = "left", side = "bottom", children, className }: DropdownProps) {
   const [open, setOpen] = React.useState(false)
   const ref = React.useRef<HTMLDivElement>(null)
 
@@ -56,7 +57,8 @@ export function Dropdown({ items, align = "left", children, className }: Dropdow
         <div
           data-slot="tron-dropdown"
           className={cn(
-            "absolute z-50 mt-1 min-w-[180px] overflow-hidden rounded border border-primary/30 bg-card/95 py-1 shadow-[0_0_20px_rgba(var(--primary-rgb,0,180,255),0.08)] backdrop-blur-md",
+            "absolute z-50 min-w-[180px] overflow-hidden rounded border border-primary/30 bg-card/95 py-1 shadow-[0_0_20px_rgba(var(--primary-rgb,0,180,255),0.08)] backdrop-blur-md",
+            side === "top" ? "bottom-full mb-1" : "top-full mt-1",
             align === "left" ? "left-0" : "right-0"
           )}
         >

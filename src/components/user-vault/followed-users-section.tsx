@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { ChevronDown, ChevronRight, Users } from "lucide-react";
 import { useFollowedUsers, useUnfollowUser } from "@/hooks/use-user-vault";
-import { UserSearch } from "./user-search";
 import { UserProfilePanel } from "./user-profile-panel";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 
@@ -52,9 +51,6 @@ export function FollowedUsersSection({
 
       {isExpanded && (
         <div className="space-y-4">
-          {/* Search */}
-          <UserSearch />
-
           {/* User Cards Grid */}
           {isLoading ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

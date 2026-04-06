@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Users } from "lucide-react";
 import { FollowedUsersSection } from "@/components/user-vault/followed-users-section";
+import { FollowersSection } from "@/components/user-vault/followers-section";
 import { UserSearch } from "@/components/user-vault/user-search";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
@@ -33,6 +34,8 @@ export function UserVaultClient() {
       </div>
 
       <FollowedUsersSection onViewerOpen={setSelectedRepo} />
+
+      <FollowersSection />
 
       {selectedRepo && (
         <GitHubViewerPane

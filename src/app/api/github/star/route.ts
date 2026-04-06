@@ -9,6 +9,37 @@ const GITHUB_HEADERS = (token: string) => ({
   "Content-Length": "0",
 });
 
+// GET /api/github/star?fullName=owner/repo — check if user has starred a repo
+export async function GET(request: NextRequest) {
+  try {
+    const session = (await auth()) as SessionWithToken | null;
+    if (!session?.accessToken) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const fullName = request.nextUrl.searchParams.get("fullName");
+    if (!fullName) {
+      return NextResponse.json({ error: "fullName is required" }, { status: 400 });
+    }
+
+    const url = `https://api.github.com/user/starred/${fullName}`;
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        Accept: "application/vnd.github.v3+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
+
+    // 204 = starred, 404 = not starred
+    return NextResponse.json({ starred: response.status === 204 });
+  } catch (error) {
+    console.error("GET /api/github/star error:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
 // PUT /api/github/star — star a repo by fullName
 export async function PUT(request: NextRequest) {
   try {

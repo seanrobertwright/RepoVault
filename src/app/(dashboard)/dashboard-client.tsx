@@ -91,6 +91,8 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   const setSortPreference = useDashboardStore((s) => s.setSortPreference);
   const isSyncing = useDashboardStore((s) => s.isSyncing);
   const setIsSyncing = useDashboardStore((s) => s.setIsSyncing);
+  const syncMessage = useDashboardStore((s) => s.syncMessage);
+  const setSyncMessage = useDashboardStore((s) => s.setSyncMessage);
   const lastSyncedAt = useDashboardStore((s) => s.lastSyncedAt);
   const setLastSyncedAt = useDashboardStore((s) => s.setLastSyncedAt);
 
@@ -157,12 +159,15 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         // Trigger sync
         setIsSyncing(true);
 
+        setSyncMessage("Importing repos & users…");
         await Promise.all([
           fetch("/api/import/owned", { method: "POST" }),
           fetch("/api/import/stars", { method: "POST" }),
           fetch("/api/import/forks", { method: "POST" }),
+          fetch("/api/import/following", { method: "POST" }),
         ]);
         if (cancelled) return;
+        setSyncMessage("Importing releases…");
         await fetch("/api/import/releases", { method: "POST" });
         if (cancelled) return;
 
@@ -204,11 +209,14 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
     if (useDashboardStore.getState().isSyncing) return;
     setIsSyncing(true);
     try {
+      setSyncMessage("Importing repos & users…");
       await Promise.all([
         fetch("/api/import/owned", { method: "POST" }),
         fetch("/api/import/stars", { method: "POST" }),
         fetch("/api/import/forks", { method: "POST" }),
+        fetch("/api/import/following", { method: "POST" }),
       ]);
+      setSyncMessage("Importing releases…");
       await fetch("/api/import/releases", { method: "POST" });
 
       const now = new Date().toISOString();
@@ -426,7 +434,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
             {isSyncing && (
               <span className="flex items-center gap-1.5 text-sm text-muted-foreground animate-pulse">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Syncing...
+                {syncMessage || "Syncing…"}
               </span>
             )}
             <ImportButton />
