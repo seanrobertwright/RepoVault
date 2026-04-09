@@ -64,7 +64,20 @@ export const GET = withGitHubSession(
           })),
         })),
       });
-    } catch (error) {
+    } catch (error: any) {
+      // GitHub returns GraphQL errors for orgs or non-existent users
+      const isNotFound =
+        error?.errors?.some((e: any) =>
+          e.message?.includes("Could not resolve to a User")
+        ) ?? false;
+
+      if (isNotFound) {
+        return NextResponse.json({
+          totalContributions: 0,
+          weeks: [],
+        });
+      }
+
       console.error("Contributions fetch error:", error);
       return NextResponse.json(
         { error: "Failed to fetch contributions" },

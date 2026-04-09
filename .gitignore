@@ -68,3 +68,19 @@ blob-report/
 dev.db
 
 .worktrees/
+
+# Memory compiler runtime state
+scripts/state.json
+scripts/last-flush.json
+scripts/flush.log
+scripts/compile.log
+scripts/session-flush-*.md
+scripts/flush-context-*.md
+reports/
+
+# Cloned reference repo (not part of this project)
+claude-memory-compiler/
+
+# uv / Python
+.venv/
+.python-version

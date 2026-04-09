@@ -65,6 +65,7 @@ export async function PATCH(
       allowedFields.description = body.description;
     if (body.icon !== undefined) allowedFields.icon = body.icon;
     if (body.color !== undefined) allowedFields.color = body.color;
+    if (body.sortOrder !== undefined) allowedFields.sortOrder = body.sortOrder;
 
     if (Object.keys(allowedFields).length === 0) {
       return NextResponse.json(

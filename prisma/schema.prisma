@@ -124,6 +124,7 @@ model Collection {
   description     String?
   icon            String?
   color           String           @default("#00ffff") // neon cyan default
+  sortOrder       Int              @default(0)
   userId          String
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   repoCollections RepoCollection[]

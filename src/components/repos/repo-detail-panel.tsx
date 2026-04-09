@@ -176,6 +176,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       if (!res.ok) {
         throw new Error("Failed to add collection");
       }
+      window.dispatchEvent(new Event("collections-changed"));
     } catch (e) {
       console.error(e);
       // Revert optimistic update
@@ -199,6 +200,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
        if (!res.ok) {
          throw new Error("Failed to remove collection");
        }
+       window.dispatchEvent(new Event("collections-changed"));
     } catch (e) {
        console.error(e);
        // Revert optimistic update

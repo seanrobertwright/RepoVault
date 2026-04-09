@@ -65,7 +65,6 @@ const navItemsBefore = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/scout", label: "AI Scout", icon: Bot },
   { href: "/trending", label: "Trending Repos", icon: Sparkles },
-  { href: "/collections", label: "Collections", icon: FolderOpen },
   { href: "/tags", label: "Tags", icon: Tags },
   { href: "/user-vault", label: "User Vault", icon: Users },
 ];
@@ -83,6 +82,62 @@ interface SidebarProject {
   name: string;
   repoCount: number;
   sortOrder?: number;
+}
+
+interface SidebarCollection {
+  id: string;
+  name: string;
+  repoCount: number;
+  sortOrder?: number;
+}
+
+function SortableCollectionItem({
+  collection,
+  pathname,
+}: {
+  collection: SidebarCollection;
+  pathname: string;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: collection.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 50 : undefined,
+  };
+
+  const isCollectionActive = pathname === `/collections/${collection.id}`;
+
+  return (
+    <SidebarMenuSubItem ref={setNodeRef} style={style}>
+      <div className="group/collection flex items-center">
+        <button
+          {...attributes}
+          {...listeners}
+          className="p-0.5 opacity-0 group-hover/collection:opacity-100 transition-opacity cursor-grab active:cursor-grabbing shrink-0"
+          title="Drag to reorder"
+        >
+          <GripVertical className="size-3 text-muted-foreground/60" />
+        </button>
+        <SidebarMenuSubButton asChild isActive={isCollectionActive} size="sm">
+          <Link href={`/collections/${collection.id}`}>
+            <span className="truncate flex-1">{collection.name}</span>
+            <span className="text-muted-foreground/60 text-xs shrink-0">
+              ({collection.repoCount})
+            </span>
+          </Link>
+        </SidebarMenuSubButton>
+      </div>
+    </SidebarMenuSubItem>
+  );
 }
 
 function SortableProjectItem({
@@ -137,6 +192,8 @@ function SortableProjectItem({
 export function Sidebar() {
   const [projectsExpanded, setProjectsExpanded] = useState(false);
   const [projects, setProjects] = useState<SidebarProject[]>([]);
+  const [collectionsExpanded, setCollectionsExpanded] = useState(false);
+  const [collections, setCollections] = useState<SidebarCollection[]>([]);
   const pathname = usePathname();
   const { data: session } = useSession();
   const { state } = useSidebar();
@@ -167,29 +224,55 @@ export function Sidebar() {
     }
   }, []);
 
+  const fetchCollections = useCallback(async () => {
+    try {
+      const res = await fetch("/api/collections");
+      if (res.ok) {
+        const data = await res.json();
+        setCollections(
+          data.map((c: any, i: number) => ({
+            id: c.id,
+            name: c.name,
+            repoCount: c.repoCount ?? c._count?.repoCollections ?? 0,
+            sortOrder: c.sortOrder ?? i,
+          }))
+        );
+      }
+    } catch {
+      // Silently fail for sidebar
+    }
+  }, []);
+
   useEffect(() => {
     if (session?.user) {
       fetchProjects();
+      fetchCollections();
     }
-  }, [session, fetchProjects]);
+  }, [session, fetchProjects, fetchCollections]);
 
-  // Refresh on window focus or when projects change via custom event
+  // Refresh on window focus or when projects/collections change via custom event
   useEffect(() => {
     function handleVisibility() {
       if (document.visibilityState === "visible" && session?.user) {
         fetchProjects();
+        fetchCollections();
       }
     }
     function handleProjectsChanged() {
       fetchProjects();
     }
+    function handleCollectionsChanged() {
+      fetchCollections();
+    }
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("projects-changed", handleProjectsChanged);
+    window.addEventListener("collections-changed", handleCollectionsChanged);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("projects-changed", handleProjectsChanged);
+      window.removeEventListener("collections-changed", handleCollectionsChanged);
     };
-  }, [session, fetchProjects]);
+  }, [session, fetchProjects, fetchCollections]);
 
   const handleProjectDragEnd = useCallback(
     async (event: DragEndEvent) => {
@@ -222,7 +305,39 @@ export function Sidebar() {
     [projects]
   );
 
+  const handleCollectionDragEnd = useCallback(
+    async (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
+
+      const oldIndex = collections.findIndex((c) => c.id === active.id);
+      const newIndex = collections.findIndex((c) => c.id === over.id);
+      if (oldIndex === -1 || newIndex === -1) return;
+
+      const reordered = arrayMove(collections, oldIndex, newIndex);
+      setCollections(reordered);
+
+      // Persist: update sortOrder for each reordered collection
+      try {
+        await Promise.all(
+          reordered.map((c, i) =>
+            fetch(`/api/collections/${c.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ sortOrder: i }),
+            })
+          )
+        );
+      } catch {
+        // Revert on failure
+        setCollections(collections);
+      }
+    },
+    [collections]
+  );
+
   const isProjectsActive = pathname.startsWith("/projects");
+  const isCollectionsActive = pathname.startsWith("/collections");
 
   return (
     <SidebarRoot collapsible="icon">
@@ -288,6 +403,75 @@ export function Sidebar() {
                   </SidebarMenuItem>
                 );
               })}
+
+              {/* Collections with expandable sub-items */}
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isCollectionsActive}
+                  tooltip="Collections"
+                >
+                  <Link href="/collections">
+                    <FolderOpen />
+                    <span className="flex-1">
+                      Collections
+                      {collections.length > 0 && ` (${collections.length})`}
+                    </span>
+                  </Link>
+                </SidebarMenuButton>
+                {!isCollapsed && collections.length > 0 && (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setCollectionsExpanded(!collectionsExpanded);
+                    }}
+                    className="absolute right-1 top-1.5 flex size-5 items-center justify-center rounded-md p-0 text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+                  >
+                    {collectionsExpanded ? (
+                      <ChevronDown className="size-4" />
+                    ) : (
+                      <ChevronRight className="size-4" />
+                    )}
+                  </button>
+                )}
+                {/* Expandable collection list with drag-and-drop */}
+                {!isCollapsed && collectionsExpanded && collections.length > 0 && (
+                  <SidebarMenuSub>
+                    <DndContext
+                      id="sidebar-collections-dnd"
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={handleCollectionDragEnd}
+                    >
+                      <SortableContext
+                        items={collections.slice(0, 10).map((c) => c.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        {collections.slice(0, 10).map((collection) => (
+                          <SortableCollectionItem
+                            key={collection.id}
+                            collection={collection}
+                            pathname={pathname}
+                          />
+                        ))}
+                      </SortableContext>
+                    </DndContext>
+                    {collections.length > 10 && (
+                      <SidebarMenuSubItem>
+                        <SidebarMenuSubButton asChild size="sm">
+                          <Link
+                            href="/collections"
+                            className="text-primary hover:text-primary/80"
+                          >
+                            View all
+                          </Link>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    )}
+                  </SidebarMenuSub>
+                )}
+              </SidebarMenuItem>
 
               {/* Projects with expandable sub-items */}
               <SidebarMenuItem>

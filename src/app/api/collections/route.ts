@@ -14,7 +14,7 @@ export async function GET(_request: NextRequest) {
           select: { repoCollections: true },
         },
       },
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
     });
 
     // Transform to include repoCount

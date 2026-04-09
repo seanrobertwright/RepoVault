@@ -43,6 +43,7 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
         },
         ...prev,
       ]);
+      window.dispatchEvent(new Event("collections-changed"));
       setModalOpen(false);
     } catch (error: any) {
       console.error(error);
