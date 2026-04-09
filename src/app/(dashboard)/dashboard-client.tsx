@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { StatsBar } from "@/components/dashboard/stats-bar";
-import { RepoCard } from "@/components/dashboard/repo-card";
+import { DraggableRepoCard } from "@/components/dnd/draggable-repo-card";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
@@ -522,7 +522,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
                     variant="icon"
                   />
                 </div>
-                <RepoCard repo={repo} onViewerOpen={handleViewerOpen} />
+                <DraggableRepoCard repo={repo} source="dashboard" onViewerOpen={handleViewerOpen} />
               </div>
             ))}
           </div>
