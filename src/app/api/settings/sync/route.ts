@@ -20,6 +20,7 @@ export async function GET() {
     scoutMinRepos: settings?.scoutMinRepos ?? 5,
     securityStalenessDays: settings?.securityStalenessDays ?? 30,
     securityDefaultPreset: settings?.securityDefaultPreset ?? "full",
+    forkStalenessThreshold: settings?.forkStalenessThreshold ?? 10,
     lastSyncedAt: settings?.lastSyncedAt?.toISOString() ?? null,
   });
 }
@@ -32,7 +33,7 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number; securityStalenessDays?: number; securityDefaultPreset?: string } = {};
+    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number; securityStalenessDays?: number; securityDefaultPreset?: string; forkStalenessThreshold?: number } = {};
 
     if (typeof body.syncInterval === "number") {
       update.syncInterval = body.syncInterval;
@@ -58,6 +59,9 @@ export async function PUT(request: NextRequest) {
     if (typeof body.securityDefaultPreset === "string") {
       update.securityDefaultPreset = body.securityDefaultPreset;
     }
+    if (typeof body.forkStalenessThreshold === "number" && [5, 10, 20, 50].includes(body.forkStalenessThreshold)) {
+      update.forkStalenessThreshold = body.forkStalenessThreshold;
+    }
 
     const settings = await prisma.userSettings.upsert({
       where: { userId: session.user.id },
@@ -76,6 +80,7 @@ export async function PUT(request: NextRequest) {
       scoutMinRepos: settings.scoutMinRepos,
       securityStalenessDays: settings.securityStalenessDays,
       securityDefaultPreset: settings.securityDefaultPreset,
+      forkStalenessThreshold: settings.forkStalenessThreshold,
       lastSyncedAt: settings.lastSyncedAt?.toISOString() ?? null,
     });
   } catch (error) {

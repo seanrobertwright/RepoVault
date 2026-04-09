@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass, Shield } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass, Shield, Tags, GitFork } from "lucide-react";
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { TagCreator } from "@/components/tags/tag-creator";
 import { timeAgo } from "@/lib/format";
 
 export function SettingsClient() {
@@ -216,6 +217,12 @@ export function SettingsClient() {
 
       {/* Security Reports Section */}
       <SecurityReportsCard />
+
+      {/* Fork Freshness Section */}
+      <ForkFreshnessCard />
+
+      {/* Tags Section */}
+      <TagsCard />
     </div>
   );
 }
@@ -795,6 +802,177 @@ function ScoutMinReposCard() {
             </div>
             <p className="text-sm text-muted-foreground">
               Scout will ensure at least this many repo recommendations are returned in each response.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+interface Tag {
+  id: string;
+  name: string;
+  color: string;
+  repoCount: number;
+}
+
+function TagsCard() {
+  const [tags, setTags] = useState<Tag[] | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadTags() {
+      try {
+        const res = await fetch("/api/tags");
+        if (res.ok) {
+          const data = await res.json();
+          setTags(data.map((t: { id: string; name: string; color: string; repoCount: number }) => ({
+            id: t.id,
+            name: t.name,
+            color: t.color,
+            repoCount: t.repoCount,
+          })));
+        }
+      } catch {
+        // Defaults are fine
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadTags();
+  }, []);
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <Tags className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Tags</CardTitle>
+            <CardDescription>Create and manage tags for organizing your repositories</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading tags...
+          </div>
+        ) : tags ? (
+          <TagCreator initialTags={tags} />
+        ) : (
+          <p className="text-sm text-muted-foreground">Failed to load tags.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const FORK_THRESHOLD_OPTIONS = [
+  { label: "5 commits", value: 5 },
+  { label: "10 commits", value: 10 },
+  { label: "20 commits", value: 20 },
+  { label: "50 commits", value: 50 },
+];
+
+function ForkFreshnessCard() {
+  const [threshold, setThreshold] = useState<number>(10);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (res.ok) {
+          const data = await res.json();
+          setThreshold(data.forkStalenessThreshold ?? 10);
+        }
+      } catch {
+        // Defaults are fine
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const handleChange = async (newValue: number) => {
+    setThreshold(newValue);
+    setSaving(true);
+    setSaved(false);
+    try {
+      const res = await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ forkStalenessThreshold: newValue }),
+      });
+      if (res.ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      }
+    } catch {
+      setThreshold(threshold);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <GitFork className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Fork Freshness</CardTitle>
+            <CardDescription>Configure when forked repos are flagged as stale</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading settings...
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-4">
+              <label htmlFor="fork-threshold" className="text-sm font-medium text-foreground whitespace-nowrap">
+                Staleness Threshold
+              </label>
+              <select
+                id="fork-threshold"
+                value={threshold}
+                onChange={(e) => handleChange(Number(e.target.value))}
+                disabled={saving}
+                className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+              >
+                {FORK_THRESHOLD_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              {saved && (
+                <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                  <Check className="w-4 h-4" />
+                  Saved
+                </span>
+              )}
+              {saving && (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Forks that are this many commits behind upstream will be flagged with a warning icon.
             </p>
           </div>
         )}

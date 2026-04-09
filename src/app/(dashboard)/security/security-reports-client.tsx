@@ -1,23 +1,40 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useSecurityReports, useCreateReport } from "@/hooks/use-security-reports";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useSecurityReports, useCreateReport, useDeleteReport } from "@/hooks/use-security-reports";
 import { useToast } from "@/components/ui/toast";
 import { ReportList } from "@/components/security/report-list";
 import { NewReportDialog } from "@/components/security/new-report-dialog";
 import { ReportStatusPoller } from "@/components/security/report-status-poller";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { SeverityCounts } from "@/lib/security/types";
+import type { ReportSummary } from "@/components/security/report-card";
 
 export function SecurityReportsClient() {
   const [filters, setFilters] = useState({ search: "", status: "", age: "", sort: "worst" });
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ReportSummary | null>(null);
   const [stalenessDays, setStalenessDays] = useState(30);
   const [defaultPreset, setDefaultPreset] = useState("full");
+
+  const searchParams = useSearchParams();
+  const router = useRouter();
 
   const [hasInProgress, setHasInProgress] = useState(false);
   const { data: rawReports, isLoading } = useSecurityReports(filters, hasInProgress);
   const createReport = useCreateReport();
+  const deleteReport = useDeleteReport();
   const { showToast } = useToast();
+
+  // Auto-open dialog when navigated with ?newReport=repoName
+  useEffect(() => {
+    const newReport = searchParams.get("newReport");
+    if (newReport) {
+      setDialogOpen(true);
+      router.replace("/security");
+    }
+  }, [searchParams, router]);
 
   // Parse severityCounts from JSON strings for each report
   const reports = (rawReports || []).map((r: Record<string, unknown>) => ({
@@ -59,6 +76,24 @@ export function SecurityReportsClient() {
     setDialogOpen(false);
   }, [createReport]);
 
+  const handleDelete = useCallback((report: ReportSummary) => {
+    setDeleteTarget(report);
+  }, []);
+
+  const confirmDelete = useCallback(() => {
+    if (!deleteTarget) return;
+    deleteReport.mutate(deleteTarget.id, {
+      onSuccess: () => {
+        showToast({ type: "success", message: `Deleted report for ${deleteTarget.repoName}` });
+        setDeleteTarget(null);
+      },
+      onError: () => {
+        showToast({ type: "error", message: `Failed to delete report for ${deleteTarget.repoName}` });
+        setDeleteTarget(null);
+      },
+    });
+  }, [deleteTarget, deleteReport, showToast]);
+
   const handleRedo = useCallback((report: { repoName: string; repoUrl: string; isExternal: boolean; preset: string; selectedTests: string }) => {
     createReport.mutate({
       repoName: report.repoName,
@@ -77,6 +112,7 @@ export function SecurityReportsClient() {
         onFiltersChange={setFilters}
         onNewReport={() => setDialogOpen(true)}
         onRedo={handleRedo}
+        onDelete={handleDelete}
         stalenessDays={stalenessDays}
         isLoading={isLoading}
       />
@@ -85,6 +121,19 @@ export function SecurityReportsClient() {
         onClose={() => setDialogOpen(false)}
         onSubmit={handleSubmit}
         defaultPreset={defaultPreset}
+        defaultRepoName={searchParams.get("newReport") ?? undefined}
+      />
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+        title="Delete Security Report"
+        description={`This will permanently delete the security report for "${deleteTarget?.repoName}". This action cannot be undone.`}
+        confirmLabel="Delete Report"
+        cancelLabel="Cancel"
+        confirmLoading={deleteReport.isPending}
+        confirmLoadingLabel="Deleting..."
+        variant="red"
       />
       {inProgressIds.map((id: string) => (
         <ReportStatusPoller

@@ -14,7 +14,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 max-w-3xl mx-auto">
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto">
       <div>
         <h1 className="text-3xl font-bold text-primary tracking-tight" style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}>
           Settings

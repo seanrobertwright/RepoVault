@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { syncRepoTopicsAsTags } from "@/lib/sync-tags";
 import type { NormalizedRepo } from "@/lib/github";
+import { fetchForkFreshness } from "@/lib/github";
 import type { SessionWithToken } from "@/lib/auth";
 
 export async function importRepos(
@@ -70,6 +71,28 @@ export async function importRepos(
 
     if (repo.topics.length > 0) {
       tagsCreated += await syncRepoTopicsAsTags(repoId, repo.topics, session.user.id);
+    }
+
+    // Check fork freshness for fork repos
+    if (source === "fork" && repo.isFork) {
+      try {
+        const freshness = await fetchForkFreshness(session.accessToken!, repo.fullName);
+        await prisma.repo.update({
+          where: { id: repoId },
+          data: {
+            parentFullName: freshness?.parentFullName ?? null,
+            behindBy: freshness?.behindBy ?? null,
+            aheadBy: freshness?.aheadBy ?? null,
+            forkCheckedAt: new Date(),
+          },
+        });
+      } catch {
+        // Non-fatal: update timestamp so we don't retry immediately
+        await prisma.repo.update({
+          where: { id: repoId },
+          data: { forkCheckedAt: new Date() },
+        });
+      }
     }
   }
 

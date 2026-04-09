@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star, GitFork, Clock, Tag, Package } from "lucide-react";
+import { Star, GitFork, Clock, Tag, Package, Skull } from "lucide-react";
 import { RepoThumbnail } from "@/components/repos/repo-thumbnail";
 import { languageColors } from "@/lib/language-colors";
 import { formatCount, timeAgo } from "@/lib/format";
@@ -27,6 +27,10 @@ export interface RepoCardData {
   forksCount: number;
   source: string;
   isFork?: boolean;
+  behindBy?: number | null;
+  aheadBy?: number | null;
+  forkCheckedAt?: string | null;
+  forkStalenessThreshold?: number;
   lastActivityAt: string | null;
   latestRelease: string | null;
   url: string;
@@ -167,6 +171,25 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
             <div className="flex items-center gap-1 ml-auto drop-shadow-sm">
               <Clock className="w-3.5 h-3.5" />
               <span>{timeAgoLabel}</span>
+            </div>
+          )}
+
+          {/* Fork freshness */}
+          {repo.isFork && repo.forkCheckedAt && repo.behindBy != null && repo.behindBy > 0 && (
+            <div className={`flex items-center gap-1 ml-auto ${
+              repo.behindBy >= (repo.forkStalenessThreshold ?? 10)
+                ? "text-destructive"
+                : "text-muted-foreground"
+            }`}>
+              {repo.behindBy >= (repo.forkStalenessThreshold ?? 10) ? (
+                <Skull className="w-3.5 h-3.5" />
+              ) : null}
+              <span className="drop-shadow-sm">{repo.behindBy} behind</span>
+            </div>
+          )}
+          {repo.isFork && repo.forkCheckedAt && repo.behindBy === 0 && (
+            <div className="flex items-center gap-1 ml-auto text-green-500">
+              <span className="drop-shadow-sm text-xs">Up to date</span>
             </div>
           )}
         </div>

@@ -11,6 +11,7 @@ import {
   CheckCircle,
   XCircle,
   Shield,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,6 +49,7 @@ interface ReportDetailProps {
     createdAt: string;
   };
   onRerun: () => void;
+  onDelete?: () => void;
 }
 
 // --- Helpers ---
@@ -104,7 +106,7 @@ async function downloadExport(reportId: string, format: string, repoName: string
 
 // --- Component ---
 
-export function ReportDetail({ report, onRerun }: ReportDetailProps) {
+export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
   const [activeSeverities, setActiveSeverities] = useState<Set<Severity>>(
     new Set(severityOrder)
   );
@@ -200,6 +202,12 @@ export function ReportDetail({ report, onRerun }: ReportDetailProps) {
               <RefreshCw className="h-4 w-4 mr-1.5" />
               Re-run
             </Button>
+            {onDelete && (
+              <Button variant="outline" size="sm" onClick={onDelete} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                <Trash2 className="h-4 w-4 mr-1.5" />
+                Delete
+              </Button>
+            )}
             <Dropdown
               align="right"
               items={[

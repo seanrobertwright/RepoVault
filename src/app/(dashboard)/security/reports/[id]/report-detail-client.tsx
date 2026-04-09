@@ -1,7 +1,9 @@
 "use client";
 
-import { useSecurityReport, useCreateReport } from "@/hooks/use-security-reports";
+import { useState } from "react";
+import { useSecurityReport, useCreateReport, useDeleteReport } from "@/hooks/use-security-reports";
 import { ReportDetail } from "@/components/security/report-detail";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -12,7 +14,16 @@ interface Props {
 export function ReportDetailClient({ reportId }: Props) {
   const { data: report, isLoading, error } = useSecurityReport(reportId);
   const createReport = useCreateReport();
+  const deleteReportMutation = useDeleteReport();
   const router = useRouter();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const handleDelete = () => {
+    if (!report) return;
+    deleteReportMutation.mutate(report.id, {
+      onSuccess: () => router.push("/security"),
+    });
+  };
 
   const handleRerun = () => {
     if (!report) return;
@@ -42,5 +53,21 @@ export function ReportDetailClient({ reportId }: Props) {
     );
   }
 
-  return <ReportDetail report={report} onRerun={handleRerun} />;
+  return (
+    <>
+      <ReportDetail report={report} onRerun={handleRerun} onDelete={() => setDeleteOpen(true)} />
+      <ConfirmDialog
+        open={deleteOpen}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteOpen(false)}
+        title="Delete Security Report"
+        description={`This will permanently delete the security report for "${report.repoName}". This action cannot be undone.`}
+        confirmLabel="Delete Report"
+        cancelLabel="Cancel"
+        confirmLoading={deleteReportMutation.isPending}
+        confirmLoadingLabel="Deleting..."
+        variant="red"
+      />
+    </>
+  );
 }

@@ -86,6 +86,10 @@ model Repo {
   latestReleaseAt DateTime?
   notes           String?
   thumbnailUrl    String?
+  parentFullName  String?
+  behindBy        Int?
+  aheadBy         Int?
+  forkCheckedAt   DateTime?
   userId          String
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   topics          String?
@@ -266,6 +270,7 @@ model UserSettings {
   lastSyncedAt      DateTime?
   securityStalenessDays  Int       @default(30)
   securityDefaultPreset  String    @default("full")
+  forkStalenessThreshold Int       @default(10)
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   updatedAt    DateTime  @updatedAt
 }
