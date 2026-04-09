@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import { useScoutStream } from "@/hooks/use-scout-stream";
 import { ChatMessageBubble } from "./chat-message";
-import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
+import { DraggableRepoCard } from "@/components/dnd/draggable-repo-card";
+import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { suggestionToCardData } from "@/lib/card-adapters";
 import type { RepoSuggestion } from "@/lib/scout-ai/types";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
@@ -695,7 +696,7 @@ function ScoutSuggestionWrapper({
       </div>
 
       {/* Unified RepoCard */}
-      <RepoCard repo={cardData} onViewerOpen={onViewerOpen} className="block group relative overflow-hidden cursor-pointer" />
+      <DraggableRepoCard repo={cardData} source="scout" onViewerOpen={onViewerOpen} className="block group relative overflow-hidden cursor-pointer" />
 
       {/* Action Buttons */}
       <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-primary/10 rounded-b-xl bg-card flex items-center gap-2">
