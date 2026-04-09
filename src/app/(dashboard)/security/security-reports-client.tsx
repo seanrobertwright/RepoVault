@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useSecurityReports, useCreateReport } from "@/hooks/use-security-reports";
 import { useToast } from "@/components/ui/toast";
 import { ReportList } from "@/components/security/report-list";
@@ -14,10 +15,22 @@ export function SecurityReportsClient() {
   const [stalenessDays, setStalenessDays] = useState(30);
   const [defaultPreset, setDefaultPreset] = useState("full");
 
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
   const [hasInProgress, setHasInProgress] = useState(false);
   const { data: rawReports, isLoading } = useSecurityReports(filters, hasInProgress);
   const createReport = useCreateReport();
   const { showToast } = useToast();
+
+  // Auto-open dialog when navigated with ?newReport=repoName
+  useEffect(() => {
+    const newReport = searchParams.get("newReport");
+    if (newReport) {
+      setDialogOpen(true);
+      router.replace("/security");
+    }
+  }, [searchParams, router]);
 
   // Parse severityCounts from JSON strings for each report
   const reports = (rawReports || []).map((r: Record<string, unknown>) => ({
@@ -85,6 +98,7 @@ export function SecurityReportsClient() {
         onClose={() => setDialogOpen(false)}
         onSubmit={handleSubmit}
         defaultPreset={defaultPreset}
+        defaultRepoName={searchParams.get("newReport") ?? undefined}
       />
       {inProgressIds.map((id: string) => (
         <ReportStatusPoller
