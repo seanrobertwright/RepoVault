@@ -7,6 +7,8 @@ export function useAutoExpand(isCurrentlyExpanded: boolean) {
   const { isDraggingRepo } = useDragDropContext();
   const [autoExpanded, setAutoExpanded] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isDraggingRef = useRef(isDraggingRepo);
+  isDraggingRef.current = isDraggingRepo;
 
   useEffect(() => {
     if (!isDraggingRepo && autoExpanded) {
@@ -20,12 +22,15 @@ export function useAutoExpand(isCurrentlyExpanded: boolean) {
     };
   }, []);
 
+  // Always-stable callbacks -- check isDragging via ref internally
   const handleDragHoverStart = useCallback(() => {
-    if (isCurrentlyExpanded || autoExpanded) return;
+    if (!isDraggingRef.current) return;
+    if (timerRef.current) return; // already timing
     timerRef.current = setTimeout(() => {
+      timerRef.current = null;
       setAutoExpanded(true);
     }, 500);
-  }, [isCurrentlyExpanded, autoExpanded]);
+  }, []);
 
   const handleDragHoverEnd = useCallback(() => {
     if (timerRef.current) {
