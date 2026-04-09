@@ -79,7 +79,7 @@ export function AllReposClient({ repos }: { repos: RepoCardData[] }) {
           <SortDropdown value={sortPreference} onChange={setSortPreference} />
         </div>
 
-        <RepoGrid repos={sortedRepos} onViewerOpen={handleViewerOpen} />
+        <RepoGrid repos={sortedRepos} onViewerOpen={handleViewerOpen} dragSource="repos" />
       </div>
       {selectedRepo && <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />}
     </>
