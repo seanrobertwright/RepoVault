@@ -4,6 +4,8 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -16,12 +18,14 @@ import {
   pointerWithin,
   type DragStartEvent,
   type DragEndEvent,
+  type DragOverEvent,
+  type DragMoveEvent,
 } from "@dnd-kit/core";
 import { useToast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 import { RepoCardDragOverlay } from "./repo-card-drag-overlay";
 import { DropPickerDialog } from "./drop-picker-dialog";
-import { parseDroppableId, type RepoDragData, type DropTarget } from "./types";
+import { parseDroppableId, DROPPABLE_IDS, type RepoDragData, type DropTarget } from "./types";
 
 interface PendingDrop {
   repo: RepoDragData;
@@ -32,32 +36,93 @@ interface DragDropContextValue {
   isDraggingRepo: boolean;
   pendingDrop: PendingDrop | null;
   clearPendingDrop: () => void;
+  hoveredDropId: string | null;
+  autoExpandCollections: boolean;
+  autoExpandProjects: boolean;
 }
 
 const DragDropContext = createContext<DragDropContextValue>({
   isDraggingRepo: false,
   pendingDrop: null,
   clearPendingDrop: () => {},
+  hoveredDropId: null,
+  autoExpandCollections: false,
+  autoExpandProjects: false,
 });
 
 export function useDragDropContext() {
   return useContext(DragDropContext);
 }
 
+/**
+ * Find the closest ancestor (or self) with data-drop-id at a given pointer position.
+ * This is used for sub-items inside nested DndContexts that can't register
+ * droppables in the top-level context.
+ */
+function hitTestDropId(x: number, y: number): { id: string; name: string | undefined } | null {
+  const elements = document.elementsFromPoint(x, y);
+  for (const el of elements) {
+    const dropId = (el as HTMLElement).dataset?.dropId;
+    if (dropId) {
+      return { id: dropId, name: (el as HTMLElement).dataset?.dropName };
+    }
+  }
+  return null;
+}
+
 export function DragDropProvider({ children }: { children: ReactNode }) {
   const [activeData, setActiveData] = useState<RepoDragData | null>(null);
   const [pendingDrop, setPendingDrop] = useState<PendingDrop | null>(null);
+  const [hoveredDropId, setHoveredDropId] = useState<string | null>(null);
+  const [autoExpandCollections, setAutoExpandCollections] = useState(false);
+  const [autoExpandProjects, setAutoExpandProjects] = useState(false);
   const { showToast } = useToast();
   const router = useRouter();
+
+  // Track pointer position for DOM hit-testing on drop
+  const pointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  // Auto-expand timers
+  const collectionsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const projectsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
   );
 
+  // Highlight the hovered sub-item via DOM attribute (since sub-items aren't registered droppables)
+  useEffect(() => {
+    // Clear previous
+    document.querySelectorAll("[data-drop-hover]").forEach((el) => {
+      el.removeAttribute("data-drop-hover");
+    });
+    // Set current
+    if (hoveredDropId && activeData) {
+      const el = document.querySelector(`[data-drop-id="${hoveredDropId}"]`);
+      if (el) el.setAttribute("data-drop-hover", "true");
+    }
+  }, [hoveredDropId, activeData]);
+
+  // Reset auto-expand state when drag ends
+  useEffect(() => {
+    if (!activeData) {
+      setAutoExpandCollections(false);
+      setAutoExpandProjects(false);
+      setHoveredDropId(null);
+      if (collectionsTimerRef.current) {
+        clearTimeout(collectionsTimerRef.current);
+        collectionsTimerRef.current = null;
+      }
+      if (projectsTimerRef.current) {
+        clearTimeout(projectsTimerRef.current);
+        projectsTimerRef.current = null;
+      }
+    }
+  }, [activeData]);
+
   const executeDrop = useCallback(async (repo: RepoDragData, target: DropTarget) => {
     let repoId = repo.repoId;
 
-    // Import external repo first
     if (repo.isExternal) {
       try {
         const res = await fetch("/api/repos/import-single", {
@@ -144,12 +209,77 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Track pointer + detect hover over droppables (registered ones and data-drop-id elements)
+  const handleDragMove = useCallback((event: DragMoveEvent) => {
+    const pointer = event.activatorEvent as PointerEvent;
+    if (pointer) {
+      // delta is relative to start, but we need absolute position
+      // Use the original event's client coords + delta
+      const x = (pointer.clientX ?? 0) + (event.delta?.x ?? 0);
+      const y = (pointer.clientY ?? 0) + (event.delta?.y ?? 0);
+      pointerRef.current = { x, y };
+
+      // Check for data-drop-id elements under pointer (sub-items in nested DndContext)
+      const hit = hitTestDropId(x, y);
+      if (hit) {
+        setHoveredDropId(hit.id);
+        return;
+      }
+    }
+
+    // Fall back to dnd-kit's detected droppable
+    const overId = event.over?.id as string | undefined;
+    setHoveredDropId(overId ?? null);
+  }, []);
+
+  // Use onDragOver for auto-expand (fires when entering/leaving registered droppables)
+  const handleDragOver = useCallback((event: DragOverEvent) => {
+    const overId = event.over?.id as string | undefined;
+
+    // Auto-expand collections on hover
+    if (overId === DROPPABLE_IDS.collectionParent && !collectionsTimerRef.current) {
+      collectionsTimerRef.current = setTimeout(() => {
+        collectionsTimerRef.current = null;
+        setAutoExpandCollections(true);
+      }, 500);
+    } else if (overId !== DROPPABLE_IDS.collectionParent && collectionsTimerRef.current) {
+      clearTimeout(collectionsTimerRef.current);
+      collectionsTimerRef.current = null;
+    }
+
+    // Auto-expand projects on hover
+    if (overId === DROPPABLE_IDS.projectParent && !projectsTimerRef.current) {
+      projectsTimerRef.current = setTimeout(() => {
+        projectsTimerRef.current = null;
+        setAutoExpandProjects(true);
+      }, 500);
+    } else if (overId !== DROPPABLE_IDS.projectParent && projectsTimerRef.current) {
+      clearTimeout(projectsTimerRef.current);
+      projectsTimerRef.current = null;
+    }
+  }, []);
+
   const handleDragEnd = useCallback((event: DragEndEvent) => {
     const data = event.active.data.current as RepoDragData | undefined;
     setActiveData(null);
+    setHoveredDropId(null);
 
-    if (data?.type !== "repo-card" || !event.over) return;
+    if (data?.type !== "repo-card") return;
 
+    // First check DOM hit-test for sub-items (inside nested DndContext)
+    const { x, y } = pointerRef.current;
+    const hit = hitTestDropId(x, y);
+    if (hit) {
+      const target = parseDroppableId(hit.id);
+      if (target) {
+        target.name = hit.name;
+        executeDrop(data, target);
+        return;
+      }
+    }
+
+    // Fall back to dnd-kit's registered droppable (parent labels, security)
+    if (!event.over) return;
     const target = parseDroppableId(event.over.id as string);
     if (!target) return;
 
@@ -172,6 +302,9 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
         isDraggingRepo: activeData !== null,
         pendingDrop,
         clearPendingDrop,
+        hoveredDropId,
+        autoExpandCollections,
+        autoExpandProjects,
       }}
     >
       <DndContext
@@ -179,6 +312,8 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
         sensors={sensors}
         collisionDetection={pointerWithin}
         onDragStart={handleDragStart}
+        onDragMove={handleDragMove}
+        onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
       >
         {children}

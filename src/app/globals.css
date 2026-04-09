@@ -504,3 +504,11 @@ h1, h2 {
     @apply font-sans;
   }
 }
+
+/* Drag-and-drop: highlight sidebar sub-items on hover during drag */
+[data-drop-hover="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background: oklch(from var(--primary) l c h / 0.1);
+  border-radius: 0.375rem;
+}

@@ -60,7 +60,7 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { GlowSelector } from "@/components/layout/glow-selector";
 import { DroppableSidebarItem } from "@/components/dnd/droppable-sidebar-item";
-import { useAutoExpand } from "@/components/dnd/use-auto-expand";
+import { useDragDropContext } from "@/components/dnd/drag-drop-provider";
 import { DROPPABLE_IDS } from "@/components/dnd/types";
 
 // Nav items before the Projects section
@@ -120,7 +120,12 @@ function SortableCollectionItem({
   const isCollectionActive = pathname === `/collections/${collection.id}`;
 
   return (
-    <SidebarMenuSubItem ref={setNodeRef} style={style}>
+    <SidebarMenuSubItem
+      ref={setNodeRef}
+      style={style}
+      data-drop-id={DROPPABLE_IDS.collection(collection.id)}
+      data-drop-name={collection.name}
+    >
       <div className="group/collection flex items-center">
         <button
           {...attributes}
@@ -169,7 +174,12 @@ function SortableProjectItem({
   const isProjectActive = pathname === `/projects/${project.id}`;
 
   return (
-    <SidebarMenuSubItem ref={setNodeRef} style={style}>
+    <SidebarMenuSubItem
+      ref={setNodeRef}
+      style={style}
+      data-drop-id={DROPPABLE_IDS.project(project.id)}
+      data-drop-name={project.name}
+    >
       <div className="group/project flex items-center">
         <button
           {...attributes}
@@ -201,8 +211,9 @@ export function Sidebar() {
   const { data: session } = useSession();
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
-  const collectionsAutoExpand = useAutoExpand(collectionsExpanded);
-  const projectsAutoExpand = useAutoExpand(projectsExpanded);
+  const { autoExpandCollections, autoExpandProjects } = useDragDropContext();
+  const collectionsEffectiveExpanded = collectionsExpanded || autoExpandCollections;
+  const projectsEffectiveExpanded = projectsExpanded || autoExpandProjects;
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -411,10 +422,7 @@ export function Sidebar() {
 
               {/* Collections with expandable sub-items */}
               <DroppableSidebarItem id={DROPPABLE_IDS.collectionParent}>
-                <SidebarMenuItem
-                  onMouseEnter={collectionsAutoExpand.handleDragHoverStart}
-                  onMouseLeave={collectionsAutoExpand.handleDragHoverEnd}
-                >
+                <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
                     isActive={isCollectionsActive}
@@ -437,7 +445,7 @@ export function Sidebar() {
                       }}
                       className="absolute right-1 top-1.5 flex size-5 items-center justify-center rounded-md p-0 text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
                     >
-                      {collectionsAutoExpand.shouldExpand ? (
+                      {collectionsEffectiveExpanded ? (
                         <ChevronDown className="size-4" />
                       ) : (
                         <ChevronRight className="size-4" />
@@ -445,7 +453,7 @@ export function Sidebar() {
                     </button>
                   )}
                   {/* Expandable collection list with drag-and-drop */}
-                  {!isCollapsed && collectionsAutoExpand.shouldExpand && collections.length > 0 && (
+                  {!isCollapsed && collectionsEffectiveExpanded && collections.length > 0 && (
                     <SidebarMenuSub>
                       <DndContext
                         id="sidebar-collections-dnd"
@@ -458,12 +466,11 @@ export function Sidebar() {
                           strategy={verticalListSortingStrategy}
                         >
                           {collections.slice(0, 10).map((collection) => (
-                            <DroppableSidebarItem key={collection.id} id={DROPPABLE_IDS.collection(collection.id)} name={collection.name}>
-                              <SortableCollectionItem
-                                collection={collection}
-                                pathname={pathname}
-                              />
-                            </DroppableSidebarItem>
+                            <SortableCollectionItem
+                              key={collection.id}
+                              collection={collection}
+                              pathname={pathname}
+                            />
                           ))}
                         </SortableContext>
                       </DndContext>
@@ -486,10 +493,7 @@ export function Sidebar() {
 
               {/* Projects with expandable sub-items */}
               <DroppableSidebarItem id={DROPPABLE_IDS.projectParent}>
-                <SidebarMenuItem
-                  onMouseEnter={projectsAutoExpand.handleDragHoverStart}
-                  onMouseLeave={projectsAutoExpand.handleDragHoverEnd}
-                >
+                <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
                     isActive={isProjectsActive}
@@ -512,7 +516,7 @@ export function Sidebar() {
                       }}
                       className="absolute right-1 top-1.5 flex size-5 items-center justify-center rounded-md p-0 text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
                     >
-                      {projectsAutoExpand.shouldExpand ? (
+                      {projectsEffectiveExpanded ? (
                         <ChevronDown className="size-4" />
                       ) : (
                         <ChevronRight className="size-4" />
@@ -520,7 +524,7 @@ export function Sidebar() {
                     </button>
                   )}
                   {/* Expandable project list with drag-and-drop */}
-                  {!isCollapsed && projectsAutoExpand.shouldExpand && projects.length > 0 && (
+                  {!isCollapsed && projectsEffectiveExpanded && projects.length > 0 && (
                     <SidebarMenuSub>
                       <DndContext
                         id="sidebar-projects-dnd"
@@ -533,12 +537,11 @@ export function Sidebar() {
                           strategy={verticalListSortingStrategy}
                         >
                           {projects.slice(0, 10).map((project) => (
-                            <DroppableSidebarItem key={project.id} id={DROPPABLE_IDS.project(project.id)} name={project.name}>
-                              <SortableProjectItem
-                                project={project}
-                                pathname={pathname}
-                              />
-                            </DroppableSidebarItem>
+                            <SortableProjectItem
+                              key={project.id}
+                              project={project}
+                              pathname={pathname}
+                            />
                           ))}
                         </SortableContext>
                       </DndContext>
