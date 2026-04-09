@@ -11,7 +11,8 @@ import { FeedbackButtons } from "@/components/trending/feedback-buttons";
 import { DismissButton } from "@/components/trending/dismiss-button";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
-import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
+import { DraggableRepoCard } from "@/components/dnd/draggable-repo-card";
+import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
@@ -415,7 +416,7 @@ function TrendingClientInner() {
                       </div>
                     </div>
 
-                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden cursor-pointer" />
+                    <DraggableRepoCard repo={cardData} source="trending" onViewerOpen={handleCardClick} className="block group relative overflow-hidden cursor-pointer" />
 
                     {/* Action Buttons + Feedback */}
                     <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between px-5 py-3 border-t border-primary/10 rounded-b-xl bg-card">
@@ -485,7 +486,7 @@ function TrendingClientInner() {
                       </span>
                     </div>
 
-                    <RepoCard repo={cardData} onViewerOpen={handleCardClick} className="block group relative overflow-hidden h-full cursor-pointer" />
+                    <DraggableRepoCard repo={cardData} source="trending" onViewerOpen={handleCardClick} className="block group relative overflow-hidden h-full cursor-pointer" />
 
                     {/* Action Buttons */}
                     <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-5 py-3 border-t border-primary/10 rounded-b-xl bg-card">
