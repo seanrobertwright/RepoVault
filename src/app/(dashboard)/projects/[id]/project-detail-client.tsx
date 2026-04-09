@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { ArrowLeft, Package, Plus, Check, X, Search, Loader2, MoreHorizontal, Download, Archive } from "lucide-react";
+import { ArrowLeft, Package, Plus, Check, X, Search, Loader2, MoreHorizontal, Download, Archive, Trash2 } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -25,6 +25,8 @@ import {
 } from "@/components/projects/project-status-badge";
 import { ProjectNotesEditor } from "@/components/projects/project-notes-editor";
 import { ToastProvider, useToast } from "@/components/ui/toast";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useRouter } from "next/navigation";
 import { SortableRepoCard } from "@/components/projects/sortable-repo-card";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { ExportProjectDialog } from "@/components/projects/export-project-dialog";
@@ -149,8 +151,11 @@ function ProjectDetailClientInner({
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const [showExport, setShowExport] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { showToast } = useToast();
+  const router = useRouter();
   const { sortPreference, setSortPreference } = useDashboardStore();
   const isArchived = project.isArchived;
 
@@ -365,6 +370,24 @@ function ProjectDetailClientInner({
     [repos, project.id, showToast, selectedRepo]
   );
 
+  const handleDeleteProject = useCallback(async () => {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}`, { method: "DELETE" });
+      if (res.ok) {
+        router.push("/projects");
+      } else {
+        showToast({ type: "error", message: "Failed to delete project" });
+        setDeleting(false);
+        setDeleteOpen(false);
+      }
+    } catch {
+      showToast({ type: "error", message: "Failed to delete project" });
+      setDeleting(false);
+      setDeleteOpen(false);
+    }
+  }, [project.id, router, showToast]);
+
   const handleRepoClick = useCallback((cardData: RepoCardData) => {
     setSelectedRepo(cardData);
   }, []);
@@ -569,6 +592,17 @@ function ProjectDetailClientInner({
                   <Archive className="w-3.5 h-3.5" />
                   {isArchived ? "Unarchive" : "Archive"}
                 </button>
+                <div className="border-t border-border my-1" />
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDeleteOpen(true);
+                  }}
+                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-destructive hover:bg-destructive/10 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete Project
+                </button>
               </div>
             )}
           </div>
@@ -741,6 +775,20 @@ function ProjectDetailClientInner({
       {selectedRepo && (
         <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />
       )}
+
+      {/* Delete project confirmation */}
+      <ConfirmDialog
+        open={deleteOpen}
+        onConfirm={handleDeleteProject}
+        onCancel={() => setDeleteOpen(false)}
+        title="Delete Project"
+        description={`This will permanently delete "${name}" and remove all repo associations. The repos themselves will not be deleted. This action cannot be undone.`}
+        confirmLabel="Delete Project"
+        cancelLabel="Cancel"
+        confirmLoading={deleting}
+        confirmLoadingLabel="Deleting..."
+        variant="red"
+      />
     </div>
   );
 }

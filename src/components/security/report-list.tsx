@@ -22,6 +22,7 @@ export interface ReportListProps {
   onFiltersChange: (filters: Filters) => void;
   onNewReport: () => void;
   onRedo: (report: ReportSummary) => void;
+  onDelete: (report: ReportSummary) => void;
   stalenessDays: number;
   isLoading: boolean;
 }
@@ -34,6 +35,7 @@ export function ReportList({
   onFiltersChange,
   onNewReport,
   onRedo,
+  onDelete,
   stalenessDays,
   isLoading,
 }: ReportListProps) {
@@ -144,6 +146,7 @@ export function ReportList({
               report={report}
               stalenessDays={stalenessDays}
               onRedo={onRedo}
+              onDelete={onDelete}
             />
           ))}
         </div>

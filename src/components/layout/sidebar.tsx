@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   FolderOpen,
   FolderKanban,
-  Tags,
   BookMarked,
   LogOut,
   LogIn,
@@ -68,7 +67,6 @@ const navItemsBefore = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/scout", label: "AI Scout", icon: Bot },
   { href: "/trending", label: "Trending Repos", icon: Sparkles },
-  { href: "/tags", label: "Tags", icon: Tags },
   { href: "/user-vault", label: "User Vault", icon: Users },
 ];
 
