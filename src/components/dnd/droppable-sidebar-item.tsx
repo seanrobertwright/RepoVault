@@ -17,8 +17,10 @@ export function DroppableSidebarItem({
   children,
   className,
 }: DroppableSidebarItemProps) {
-  const { isDraggingRepo } = useDragDropContext();
-  const { isOver, setNodeRef } = useDroppable({ id, data: { name } });
+  const { isDraggingRepo, hoveredDropId } = useDragDropContext();
+  const { setNodeRef } = useDroppable({ id, data: { name } });
+
+  const isOver = hoveredDropId === id;
 
   const dropStyles = isDraggingRepo
     ? isOver
