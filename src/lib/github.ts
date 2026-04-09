@@ -97,7 +97,7 @@ function parseNextPageUrl(linkHeader: string | null): string | null {
 /**
  * Make an authenticated GET request to the GitHub API with error/rate-limit handling.
  */
-async function githubFetch(
+export async function githubFetch(
   url: string,
   token: string
 ): Promise<Response> {
@@ -402,5 +402,52 @@ export async function searchGitHubRepos(
       return [];
     }
     throw error;
+  }
+}
+
+/**
+ * Fetch fork freshness data: how many commits behind/ahead of upstream.
+ * Returns null if the repo has no parent or the compare API fails.
+ */
+export async function fetchForkFreshness(
+  token: string,
+  forkFullName: string
+): Promise<{
+  parentFullName: string;
+  behindBy: number;
+  aheadBy: number;
+} | null> {
+  try {
+    // Step 1: Get parent info from the repo endpoint
+    const repoRes = await githubFetch(
+      `https://api.github.com/repos/${forkFullName}`,
+      token
+    );
+    const repoData = await repoRes.json();
+
+    if (!repoData.parent?.full_name) {
+      return null; // Not actually a fork or parent deleted
+    }
+
+    const parentFullName = repoData.parent.full_name;
+    const parentDefaultBranch = repoData.parent.default_branch || "main";
+    const forkDefaultBranch = repoData.default_branch || "main";
+    const forkOwner = forkFullName.split("/")[0];
+
+    // Step 2: Compare upstream default branch with fork default branch
+    const compareRes = await githubFetch(
+      `https://api.github.com/repos/${parentFullName}/compare/${parentDefaultBranch}...${forkOwner}:${forkDefaultBranch}`,
+      token
+    );
+    const compareData = await compareRes.json();
+
+    return {
+      parentFullName,
+      behindBy: compareData.behind_by ?? 0,
+      aheadBy: compareData.ahead_by ?? 0,
+    };
+  } catch {
+    // API error (deleted parent, private repo, rate limit, etc.)
+    return null;
   }
 }
