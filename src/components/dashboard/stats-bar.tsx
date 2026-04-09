@@ -1,6 +1,6 @@
 "use client";
 
-import { Star, GitFork, Code2, Database, Sparkles, User, ChevronDown } from "lucide-react";
+import { Star, GitFork, Code2, Database, Sparkles, User, ChevronDown, Skull } from "lucide-react";
 import Link from "next/link";
 
 interface StatsBarProps {
@@ -10,6 +10,8 @@ interface StatsBarProps {
   forkedCount: number;
   languageCount: number;
   trendingRepoCount: number;
+  forksBehindCount: number;
+  totalForksChecked: number;
   // Filter props
   activeFilters: { owned: boolean; starred: boolean; forked: boolean; language: string | null };
   onToggleOwned: () => void;
@@ -75,6 +77,8 @@ export function StatsBar({
   forkedCount,
   languageCount,
   trendingRepoCount,
+  forksBehindCount,
+  totalForksChecked,
   activeFilters,
   onToggleOwned,
   onToggleStarred,
@@ -192,6 +196,15 @@ export function StatsBar({
           </div>
         );
       })}
+
+      {forksBehindCount > 0 && (
+          <div className="col-span-full flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/5 border border-destructive/20 text-sm">
+            <Skull className="w-4 h-4 text-destructive shrink-0" />
+            <span className="text-destructive font-medium">
+              {forksBehindCount} of {totalForksChecked} forks behind upstream
+            </span>
+          </div>
+        )}
 
       {/* Language dropdown */}
       <div className="relative">
