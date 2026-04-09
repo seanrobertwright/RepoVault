@@ -59,6 +59,10 @@ import {
 import { Dropdown } from "@/components/ui/dropdown";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { GlowSelector } from "@/components/layout/glow-selector";
+import { DroppableSidebarItem } from "@/components/dnd/droppable-sidebar-item";
+import { useAutoExpand } from "@/components/dnd/use-auto-expand";
+import { DROPPABLE_IDS } from "@/components/dnd/types";
+import { useDragDropContext } from "@/components/dnd/drag-drop-provider";
 
 // Nav items before the Projects section
 const navItemsBefore = [
@@ -198,6 +202,9 @@ export function Sidebar() {
   const { data: session } = useSession();
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const collectionsAutoExpand = useAutoExpand(collectionsExpanded);
+  const projectsAutoExpand = useAutoExpand(projectsExpanded);
+  const { isDraggingRepo } = useDragDropContext();
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -405,147 +412,159 @@ export function Sidebar() {
               })}
 
               {/* Collections with expandable sub-items */}
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={isCollectionsActive}
-                  tooltip="Collections"
+              <DroppableSidebarItem id={DROPPABLE_IDS.collectionParent}>
+                <SidebarMenuItem
+                  onMouseEnter={isDraggingRepo ? collectionsAutoExpand.handleDragHoverStart : undefined}
+                  onMouseLeave={isDraggingRepo ? collectionsAutoExpand.handleDragHoverEnd : undefined}
                 >
-                  <Link href="/collections">
-                    <FolderOpen />
-                    <span className="flex-1">
-                      Collections
-                      {collections.length > 0 && ` (${collections.length})`}
-                    </span>
-                  </Link>
-                </SidebarMenuButton>
-                {!isCollapsed && collections.length > 0 && (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setCollectionsExpanded(!collectionsExpanded);
-                    }}
-                    className="absolute right-1 top-1.5 flex size-5 items-center justify-center rounded-md p-0 text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isCollectionsActive}
+                    tooltip="Collections"
                   >
-                    {collectionsExpanded ? (
-                      <ChevronDown className="size-4" />
-                    ) : (
-                      <ChevronRight className="size-4" />
-                    )}
-                  </button>
-                )}
-                {/* Expandable collection list with drag-and-drop */}
-                {!isCollapsed && collectionsExpanded && collections.length > 0 && (
-                  <SidebarMenuSub>
-                    <DndContext
-                      id="sidebar-collections-dnd"
-                      sensors={sensors}
-                      collisionDetection={closestCenter}
-                      onDragEnd={handleCollectionDragEnd}
+                    <Link href="/collections">
+                      <FolderOpen />
+                      <span className="flex-1">
+                        Collections
+                        {collections.length > 0 && ` (${collections.length})`}
+                      </span>
+                    </Link>
+                  </SidebarMenuButton>
+                  {!isCollapsed && collections.length > 0 && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setCollectionsExpanded(!collectionsExpanded);
+                      }}
+                      className="absolute right-1 top-1.5 flex size-5 items-center justify-center rounded-md p-0 text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
                     >
-                      <SortableContext
-                        items={collections.slice(0, 10).map((c) => c.id)}
-                        strategy={verticalListSortingStrategy}
+                      {collectionsAutoExpand.shouldExpand ? (
+                        <ChevronDown className="size-4" />
+                      ) : (
+                        <ChevronRight className="size-4" />
+                      )}
+                    </button>
+                  )}
+                  {/* Expandable collection list with drag-and-drop */}
+                  {!isCollapsed && collectionsAutoExpand.shouldExpand && collections.length > 0 && (
+                    <SidebarMenuSub>
+                      <DndContext
+                        id="sidebar-collections-dnd"
+                        sensors={sensors}
+                        collisionDetection={closestCenter}
+                        onDragEnd={handleCollectionDragEnd}
                       >
-                        {collections.slice(0, 10).map((collection) => (
-                          <SortableCollectionItem
-                            key={collection.id}
-                            collection={collection}
-                            pathname={pathname}
-                          />
-                        ))}
-                      </SortableContext>
-                    </DndContext>
-                    {collections.length > 10 && (
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton asChild size="sm">
-                          <Link
-                            href="/collections"
-                            className="text-primary hover:text-primary/80"
-                          >
-                            View all
-                          </Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    )}
-                  </SidebarMenuSub>
-                )}
-              </SidebarMenuItem>
+                        <SortableContext
+                          items={collections.slice(0, 10).map((c) => c.id)}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          {collections.slice(0, 10).map((collection) => (
+                            <DroppableSidebarItem key={collection.id} id={DROPPABLE_IDS.collection(collection.id)} name={collection.name}>
+                              <SortableCollectionItem
+                                collection={collection}
+                                pathname={pathname}
+                              />
+                            </DroppableSidebarItem>
+                          ))}
+                        </SortableContext>
+                      </DndContext>
+                      {collections.length > 10 && (
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton asChild size="sm">
+                            <Link
+                              href="/collections"
+                              className="text-primary hover:text-primary/80"
+                            >
+                              View all
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      )}
+                    </SidebarMenuSub>
+                  )}
+                </SidebarMenuItem>
+              </DroppableSidebarItem>
 
               {/* Projects with expandable sub-items */}
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={isProjectsActive}
-                  tooltip="Projects"
+              <DroppableSidebarItem id={DROPPABLE_IDS.projectParent}>
+                <SidebarMenuItem
+                  onMouseEnter={isDraggingRepo ? projectsAutoExpand.handleDragHoverStart : undefined}
+                  onMouseLeave={isDraggingRepo ? projectsAutoExpand.handleDragHoverEnd : undefined}
                 >
-                  <Link href="/projects">
-                    <FolderKanban />
-                    <span className="flex-1">
-                      Projects
-                      {projects.length > 0 && ` (${projects.length})`}
-                    </span>
-                  </Link>
-                </SidebarMenuButton>
-                {!isCollapsed && projects.length > 0 && (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setProjectsExpanded(!projectsExpanded);
-                    }}
-                    className="absolute right-1 top-1.5 flex size-5 items-center justify-center rounded-md p-0 text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isProjectsActive}
+                    tooltip="Projects"
                   >
-                    {projectsExpanded ? (
-                      <ChevronDown className="size-4" />
-                    ) : (
-                      <ChevronRight className="size-4" />
-                    )}
-                  </button>
-                )}
-                {/* Expandable project list with drag-and-drop */}
-                {!isCollapsed && projectsExpanded && projects.length > 0 && (
-                  <SidebarMenuSub>
-                    <DndContext
-                      id="sidebar-projects-dnd"
-                      sensors={sensors}
-                      collisionDetection={closestCenter}
-                      onDragEnd={handleProjectDragEnd}
+                    <Link href="/projects">
+                      <FolderKanban />
+                      <span className="flex-1">
+                        Projects
+                        {projects.length > 0 && ` (${projects.length})`}
+                      </span>
+                    </Link>
+                  </SidebarMenuButton>
+                  {!isCollapsed && projects.length > 0 && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setProjectsExpanded(!projectsExpanded);
+                      }}
+                      className="absolute right-1 top-1.5 flex size-5 items-center justify-center rounded-md p-0 text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
                     >
-                      <SortableContext
-                        items={projects.slice(0, 10).map((p) => p.id)}
-                        strategy={verticalListSortingStrategy}
+                      {projectsAutoExpand.shouldExpand ? (
+                        <ChevronDown className="size-4" />
+                      ) : (
+                        <ChevronRight className="size-4" />
+                      )}
+                    </button>
+                  )}
+                  {/* Expandable project list with drag-and-drop */}
+                  {!isCollapsed && projectsAutoExpand.shouldExpand && projects.length > 0 && (
+                    <SidebarMenuSub>
+                      <DndContext
+                        id="sidebar-projects-dnd"
+                        sensors={sensors}
+                        collisionDetection={closestCenter}
+                        onDragEnd={handleProjectDragEnd}
                       >
-                        {projects.slice(0, 10).map((project) => (
-                          <SortableProjectItem
-                            key={project.id}
-                            project={project}
-                            pathname={pathname}
-                          />
-                        ))}
-                      </SortableContext>
-                    </DndContext>
-                    {projects.length > 10 && (
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton asChild size="sm">
-                          <Link
-                            href="/projects"
-                            className="text-primary hover:text-primary/80"
-                          >
-                            View all
-                          </Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    )}
-                  </SidebarMenuSub>
-                )}
-              </SidebarMenuItem>
+                        <SortableContext
+                          items={projects.slice(0, 10).map((p) => p.id)}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          {projects.slice(0, 10).map((project) => (
+                            <DroppableSidebarItem key={project.id} id={DROPPABLE_IDS.project(project.id)} name={project.name}>
+                              <SortableProjectItem
+                                project={project}
+                                pathname={pathname}
+                              />
+                            </DroppableSidebarItem>
+                          ))}
+                        </SortableContext>
+                      </DndContext>
+                      {projects.length > 10 && (
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton asChild size="sm">
+                            <Link
+                              href="/projects"
+                              className="text-primary hover:text-primary/80"
+                            >
+                              View all
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      )}
+                    </SidebarMenuSub>
+                  )}
+                </SidebarMenuItem>
+              </DroppableSidebarItem>
 
               {navItemsAfter.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname.startsWith(item.href);
-                return (
+                const menuItem = (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       asChild
@@ -559,6 +578,14 @@ export function Sidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
+                if (item.href === "/security") {
+                  return (
+                    <DroppableSidebarItem key={item.href} id={DROPPABLE_IDS.security}>
+                      {menuItem}
+                    </DroppableSidebarItem>
+                  );
+                }
+                return menuItem;
               })}
             </SidebarMenu>
           </SidebarGroupContent>
