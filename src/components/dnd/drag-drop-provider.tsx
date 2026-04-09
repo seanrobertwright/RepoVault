@@ -175,6 +175,7 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
       }}
     >
       <DndContext
+        id="repo-drag-drop"
         sensors={sensors}
         collisionDetection={pointerWithin}
         onDragStart={handleDragStart}

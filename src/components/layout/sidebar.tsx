@@ -62,7 +62,6 @@ import { GlowSelector } from "@/components/layout/glow-selector";
 import { DroppableSidebarItem } from "@/components/dnd/droppable-sidebar-item";
 import { useAutoExpand } from "@/components/dnd/use-auto-expand";
 import { DROPPABLE_IDS } from "@/components/dnd/types";
-import { useDragDropContext } from "@/components/dnd/drag-drop-provider";
 
 // Nav items before the Projects section
 const navItemsBefore = [
@@ -204,7 +203,6 @@ export function Sidebar() {
   const isCollapsed = state === "collapsed";
   const collectionsAutoExpand = useAutoExpand(collectionsExpanded);
   const projectsAutoExpand = useAutoExpand(projectsExpanded);
-  const { isDraggingRepo } = useDragDropContext();
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -414,8 +412,8 @@ export function Sidebar() {
               {/* Collections with expandable sub-items */}
               <DroppableSidebarItem id={DROPPABLE_IDS.collectionParent}>
                 <SidebarMenuItem
-                  onMouseEnter={isDraggingRepo ? collectionsAutoExpand.handleDragHoverStart : undefined}
-                  onMouseLeave={isDraggingRepo ? collectionsAutoExpand.handleDragHoverEnd : undefined}
+                  onMouseEnter={collectionsAutoExpand.handleDragHoverStart}
+                  onMouseLeave={collectionsAutoExpand.handleDragHoverEnd}
                 >
                   <SidebarMenuButton
                     asChild
@@ -489,8 +487,8 @@ export function Sidebar() {
               {/* Projects with expandable sub-items */}
               <DroppableSidebarItem id={DROPPABLE_IDS.projectParent}>
                 <SidebarMenuItem
-                  onMouseEnter={isDraggingRepo ? projectsAutoExpand.handleDragHoverStart : undefined}
-                  onMouseLeave={isDraggingRepo ? projectsAutoExpand.handleDragHoverEnd : undefined}
+                  onMouseEnter={projectsAutoExpand.handleDragHoverStart}
+                  onMouseLeave={projectsAutoExpand.handleDragHoverEnd}
                 >
                   <SidebarMenuButton
                     asChild
