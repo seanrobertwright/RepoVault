@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Zap,
   Loader2,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SeverityCounts } from "@/lib/security/types";
@@ -35,6 +36,7 @@ export interface ReportCardProps {
   report: ReportSummary;
   stalenessDays: number;
   onRedo: (report: ReportSummary) => void;
+  onDelete: (report: ReportSummary) => void;
 }
 
 // ---------- Constants ----------
@@ -105,7 +107,7 @@ function getTrafficKey(report: ReportSummary): string {
 
 // ---------- Component ----------
 
-export function ReportCard({ report, stalenessDays, onRedo }: ReportCardProps) {
+export function ReportCard({ report, stalenessDays, onRedo, onDelete }: ReportCardProps) {
   const trafficKey = getTrafficKey(report);
   const traffic = TRAFFIC_LIGHT[trafficKey] ?? TRAFFIC_LIGHT.healthy;
   const stale = isStale(report.createdAt, stalenessDays);
@@ -118,7 +120,7 @@ export function ReportCard({ report, stalenessDays, onRedo }: ReportCardProps) {
     <Link
       href={`/security/reports/${report.id}`}
       className={cn(
-        "block bg-card border border-border rounded-xl overflow-hidden transition-all hover:bg-muted/30 hover:shadow-md border-l-4",
+        "group block bg-card border border-border rounded-xl overflow-hidden transition-all hover:bg-muted/30 hover:shadow-md border-l-4",
         traffic.border
       )}
     >
@@ -239,14 +241,25 @@ export function ReportCard({ report, stalenessDays, onRedo }: ReportCardProps) {
           )}
         </div>
 
-        {/* Score */}
-        {!inProgress && report.score !== null && (
-          <div className="shrink-0 text-right">
+        {/* Score + delete */}
+        <div className="shrink-0 flex flex-col items-end gap-2">
+          {!inProgress && report.score !== null && (
             <div className={cn("text-3xl font-bold tabular-nums", SCORE_COLORS[trafficKey] ?? "text-foreground")}>
               {report.score}
             </div>
-          </div>
-        )}
+          )}
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onDelete(report);
+            }}
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all opacity-0 group-hover:opacity-100"
+            title={`Delete report for ${report.repoName}`}
+          >
+            <Trash2 className="size-4" />
+          </button>
+        </div>
       </div>
     </Link>
   );

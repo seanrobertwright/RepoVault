@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { StatsBar } from "@/components/dashboard/stats-bar";
-import { RepoCard } from "@/components/dashboard/repo-card";
+import { DraggableRepoCard } from "@/components/dnd/draggable-repo-card";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
@@ -100,6 +100,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
 
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [trendingRepoCount, setTrendingRepoCount] = useState(10);
+  const [forkThreshold, setForkThreshold] = useState(10);
   const [filters, setFilters] = useState<FilterChip[]>(() => parseFiltersFromURL(searchParams));
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const [checkedRepoIds, setCheckedRepoIds] = useState<Set<string>>(new Set());
@@ -139,6 +140,9 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         // Update trendingRepoCount from settings
         if (typeof settings.trendingRepoCount === "number") {
           setTrendingRepoCount(settings.trendingRepoCount);
+        }
+        if (typeof settings.forkStalenessThreshold === "number") {
+          setForkThreshold(settings.forkStalenessThreshold);
         }
 
         // Skip if interval is "Never" (value 0 or negative)
@@ -320,6 +324,8 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       starredCount: dedupedRepos.filter((r) => r.source === "star" || r.source === "both").length,
       forkedCount: dedupedRepos.filter((r) => r.source === "fork" || r.source === "both").length,
       languageCount: languages.size,
+      forksBehindCount: dedupedRepos.filter((r) => r.isFork && r.behindBy != null && r.behindBy > 0).length,
+      totalForksChecked: dedupedRepos.filter((r) => r.isFork).length,
     };
   }, [dedupedRepos]);
 
@@ -460,6 +466,8 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       <StatsBar
         {...stats}
         trendingRepoCount={trendingRepoCount}
+        forksBehindCount={stats.forksBehindCount}
+        totalForksChecked={stats.totalForksChecked}
         activeFilters={activeFilters}
         onToggleOwned={handleToggleOwned}
         onToggleStarred={handleToggleStarred}
@@ -522,7 +530,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
                     variant="icon"
                   />
                 </div>
-                <RepoCard repo={repo} onViewerOpen={handleViewerOpen} />
+                <DraggableRepoCard repo={{ ...repo, forkStalenessThreshold: repo.isFork ? forkThreshold : undefined }} source="dashboard" onViewerOpen={handleViewerOpen} />
               </div>
             ))}
           </div>

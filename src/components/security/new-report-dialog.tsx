@@ -28,6 +28,7 @@ export interface NewReportDialogProps {
     selectedTests: string[];
   }) => void;
   defaultPreset: string;
+  defaultRepoName?: string;
 }
 
 interface VaultRepo {
@@ -39,11 +40,11 @@ interface VaultRepo {
 
 // ---------- Component ----------
 
-export function NewReportDialog({ open, onClose, onSubmit, defaultPreset }: NewReportDialogProps) {
+export function NewReportDialog({ open, onClose, onSubmit, defaultPreset, defaultRepoName }: NewReportDialogProps) {
   const [step, setStep] = useState<1 | 2>(1);
 
   // Step 1 state
-  const [repoSearch, setRepoSearch] = useState("");
+  const [repoSearch, setRepoSearch] = useState(defaultRepoName ?? "");
   const [vaultRepos, setVaultRepos] = useState<VaultRepo[]>([]);
   const [loadingRepos, setLoadingRepos] = useState(false);
   const [selectedRepo, setSelectedRepo] = useState<{ name: string; url: string; isExternal: boolean } | null>(null);
@@ -58,14 +59,14 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset }: NewR
   useEffect(() => {
     if (open) {
       setStep(1);
-      setRepoSearch("");
+      setRepoSearch(defaultRepoName ?? "");
       setSelectedRepo(null);
       setExternalUrl("");
       setShowDropdown(false);
       setActivePreset(defaultPreset);
       setSelectedTests(new Set(SCAN_PRESETS[defaultPreset]?.tests ?? []));
     }
-  }, [open, defaultPreset]);
+  }, [open, defaultPreset, defaultRepoName]);
 
   // Fetch vault repos on open
   useEffect(() => {
@@ -132,6 +133,19 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset }: NewR
     setExternalUrl("");
     setShowDropdown(false);
   };
+
+  // Auto-select matching vault repo when defaultRepoName is provided
+  useEffect(() => {
+    if (defaultRepoName && vaultRepos.length > 0) {
+      const match = vaultRepos.find(
+        (r) => r.fullName.toLowerCase() === defaultRepoName.toLowerCase()
+      );
+      if (match) {
+        handleSelectVaultRepo(match);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultRepoName, vaultRepos]);
 
   const handleExternalUrlChange = (url: string) => {
     setExternalUrl(url);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { RepoGrid } from "@/components/dashboard/repo-grid";
 import { SearchBar } from "@/components/dashboard/search-bar";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
@@ -37,6 +37,17 @@ export function AllReposClient({ repos }: { repos: RepoCardData[] }) {
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const handleViewerOpen = useCallback((repo: RepoCardData) => setSelectedRepo(repo), []);
   const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
+
+  const [forkThreshold, setForkThreshold] = useState(10);
+
+  useEffect(() => {
+    fetch("/api/settings/sync").then(async (res) => {
+      if (res.ok) {
+        const data = await res.json();
+        setForkThreshold(data.forkStalenessThreshold ?? 10);
+      }
+    }).catch(() => {});
+  }, []);
 
   const dedupedRepos = useMemo(() => deduplicateRepos(repos), [repos]);
 
@@ -79,7 +90,7 @@ export function AllReposClient({ repos }: { repos: RepoCardData[] }) {
           <SortDropdown value={sortPreference} onChange={setSortPreference} />
         </div>
 
-        <RepoGrid repos={sortedRepos} onViewerOpen={handleViewerOpen} />
+        <RepoGrid repos={sortedRepos.map(r => ({ ...r, forkStalenessThreshold: r.isFork ? forkThreshold : undefined }))} onViewerOpen={handleViewerOpen} dragSource="repos" />
       </div>
       {selectedRepo && <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />}
     </>
