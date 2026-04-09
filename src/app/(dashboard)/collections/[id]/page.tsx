@@ -54,6 +54,7 @@ export default async function CollectionDetailPage({
     lastActivityAt: repo.lastActivityAt ? repo.lastActivityAt.toISOString() : null,
     latestRelease: repo.latestRelease,
     url: repo.url,
+    topics: repo.topics,
     tags: repo.repoTags.map(({ tag }) => ({
       id: tag.id,
       name: tag.name,
@@ -63,12 +64,14 @@ export default async function CollectionDetailPage({
 
   return (
     <CollectionDetailClient
+      collectionId={id}
       collection={{
         name: collection.name,
         description: collection.description,
         color: collection.color,
         icon: collection.icon,
         repoCount: repos.length,
+        updatedAt: collection.updatedAt.toISOString(),
       }}
       repos={repos}
     />
