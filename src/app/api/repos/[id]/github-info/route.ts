@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { fetchGitHub } from "@/lib/github";
+import { logger } from "@/lib/logger";
 
 export async function GET(
   request: NextRequest,
@@ -44,15 +46,10 @@ export async function GET(
       name = repo.name;
     }
 
-    const response = await fetch(
+    const response = await fetchGitHub(
       `https://api.github.com/repos/${owner}/${name}`,
-      {
-        headers: {
-          Authorization: `Bearer ${account.access_token}`,
-          Accept: "application/vnd.github.v3+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-      }
+      account.access_token,
+      { route: "GET /api/repos/[id]/github-info" }
     );
 
     if (!response.ok) {
@@ -105,10 +102,14 @@ export async function GET(
           }
         : undefined,
     });
-  } catch (error: any) {
-    console.error("Error fetching GitHub info:", error);
+  } catch (error) {
+    logger.error("route_error", {
+      route: "GET /api/repos/[id]/github-info",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack?.split("\n").slice(0, 5).join("\n") : undefined,
+    });
     return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
+      { error: "Internal Server Error", details: error instanceof Error ? error.message : String(error) },
       { status: 500 }
     );
   }

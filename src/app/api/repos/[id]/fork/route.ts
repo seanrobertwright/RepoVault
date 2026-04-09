@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { fetchGitHub } from "@/lib/github";
+import { logger } from "@/lib/logger";
 
 // POST /api/repos/[id]/fork — fork a repo via GitHub API
 export async function POST(
@@ -21,13 +23,9 @@ export async function POST(
 
     const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/forks`;
 
-    const response = await fetch(url, {
+    const response = await fetchGitHub(url, session.accessToken, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        Accept: "application/vnd.github.v3+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
+      route: "POST /api/repos/[id]/fork",
     });
 
     if (!response.ok) {
@@ -43,7 +41,10 @@ export async function POST(
       htmlUrl: data.html_url,
     });
   } catch (error) {
-    console.error("POST /api/repos/[id]/fork error:", error);
+    logger.error("route_error", {
+      route: "POST /api/repos/[id]/fork",
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

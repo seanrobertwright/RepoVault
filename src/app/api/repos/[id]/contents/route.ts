@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { fetchGitHub } from "@/lib/github";
+import { logger } from "@/lib/logger";
 
 // GET /api/repos/[id]/contents?path= — proxy GitHub API to get file/directory contents
 export async function GET(
@@ -35,12 +37,8 @@ export async function GET(
     const ref = request.nextUrl.searchParams.get("ref");
     const url = `https://api.github.com/repos/${owner}/${name}/contents/${path}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`;
 
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        Accept: "application/vnd.github.v3+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
+    const response = await fetchGitHub(url, session.accessToken, {
+      route: "GET /api/repos/[id]/contents",
     });
 
     if (!response.ok) {
@@ -73,7 +71,11 @@ export async function GET(
     // Single file — return as-is
     return NextResponse.json(data);
   } catch (error) {
-    console.error("GET /api/repos/[id]/contents error:", error);
+    logger.error("route_error", {
+      route: "GET /api/repos/[id]/contents",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack?.split("\n").slice(0, 5).join("\n") : undefined,
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
