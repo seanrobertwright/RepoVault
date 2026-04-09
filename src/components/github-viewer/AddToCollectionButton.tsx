@@ -68,6 +68,7 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
     });
     if (res.ok) {
       setRepoCollections((prev) => new Set(prev).add(collectionId));
+      window.dispatchEvent(new Event("collections-changed"));
     }
   };
 
@@ -82,6 +83,7 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
         next.delete(collectionId);
         return next;
       });
+      window.dispatchEvent(new Event("collections-changed"));
     }
   };
 
@@ -97,6 +99,7 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
       if (res.ok) {
         const col = await res.json();
         setCollections((prev) => [...prev, { id: col.id, name: col.name, color: col.color }]);
+        window.dispatchEvent(new Event("collections-changed"));
         // Auto-add the repo to the new collection
         await handleAdd(col.id);
         setNewName("");
