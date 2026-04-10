@@ -76,6 +76,8 @@ export default async function RepoDetailPage({
     openIssuesCount: rawRepo.openIssuesCount,
     isArchived: rawRepo.isArchived,
     isFork: rawRepo.isFork,
+    parentFullName: rawRepo.parentFullName ?? null,
+    behindBy: rawRepo.behindBy ?? null,
     source: rawRepo.source,
     lastActivityAt: rawRepo.lastActivityAt ? rawRepo.lastActivityAt.toISOString() : null,
     latestRelease: rawRepo.latestRelease,

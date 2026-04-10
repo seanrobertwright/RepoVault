@@ -11,6 +11,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     GitHub({
       clientId: process.env.GITHUB_ID!,
       clientSecret: process.env.GITHUB_SECRET!,
+      // GitHub now sends iss=https://github.com/login/oauth in callbacks.
+      // @auth/core falls back to "https://authjs.dev" as issuer which mismatches.
+      issuer: "https://github.com/login/oauth",
       authorization: {
         params: {
           scope: "read:user user:follow repo read:discussion read:org workflow",

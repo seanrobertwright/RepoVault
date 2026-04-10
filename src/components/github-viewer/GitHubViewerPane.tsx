@@ -51,6 +51,7 @@ import { AgentsTab } from "./AgentsTab";
 import { SecurityTab } from "./SecurityTab";
 import { FileContentPanel } from "./FileContentPanel";
 import { AddToCollectionButton } from "./AddToCollectionButton";
+import { SyncForkButton } from "./sync-fork-button";
 import { FollowUserButton } from "@/components/user-vault/follow-user-button";
 import {
   Sheet,
@@ -81,6 +82,7 @@ interface GitHubInfo {
   size: number;
   isArchived: boolean;
   isFork: boolean;
+  parentFullName: string | null;
   isTemplate: boolean;
   hasWiki: boolean;
   hasPages: boolean;
@@ -365,6 +367,19 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                   </span>
                 )}
               </div>
+
+              {/* Sync Fork */}
+              {githubInfo?.isFork && githubInfo.parentFullName && repo.behindBy != null && repo.behindBy > 0 && (
+                <div className="mt-3">
+                  <SyncForkButton
+                    owner={repo.owner}
+                    repo={repo.name}
+                    branch={githubInfo.defaultBranch}
+                    behindBy={repo.behindBy}
+                    parentFullName={githubInfo.parentFullName}
+                  />
+                </div>
+              )}
 
               {/* Topics */}
               {githubInfo?.topics && githubInfo.topics.length > 0 && (

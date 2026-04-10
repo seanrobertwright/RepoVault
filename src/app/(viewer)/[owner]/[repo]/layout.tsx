@@ -13,6 +13,7 @@ import {
   Star,
   GitFork,
 } from "lucide-react";
+import { SyncForkButton } from "@/components/github-viewer/sync-fork-button";
 import { formatCount } from "@/lib/format";
 
 interface RepoData {
@@ -22,6 +23,10 @@ interface RepoData {
   url: string;
   stargazersCount?: number;
   forksCount?: number;
+  isFork?: boolean;
+  parentFullName?: string | null;
+  defaultBranch?: string | null;
+  behindBy?: number | null;
 }
 
 export default function ViewerLayout({
@@ -114,6 +119,19 @@ export default function ViewerLayout({
             </div>
             {repoData && (
               <div className="flex items-center gap-4 ml-auto text-xs text-muted-foreground">
+                {repoData.isFork &&
+                  repoData.parentFullName &&
+                  repoData.defaultBranch &&
+                  repoData.behindBy != null &&
+                  repoData.behindBy > 0 && (
+                    <SyncForkButton
+                      owner={owner}
+                      repo={repo}
+                      branch={repoData.defaultBranch}
+                      behindBy={repoData.behindBy}
+                      parentFullName={repoData.parentFullName}
+                    />
+                  )}
                 {repoData.stargazersCount != null && (
                   <span className="flex items-center gap-1">
                     <Star className="w-3.5 h-3.5 text-destructive" />
