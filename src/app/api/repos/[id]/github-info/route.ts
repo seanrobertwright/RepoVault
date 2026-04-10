@@ -84,6 +84,7 @@ export async function GET(
       size: data.size,
       isArchived: data.archived,
       isFork: data.fork,
+      parentFullName: data.parent?.full_name || null,
       isTemplate: data.is_template,
       hasWiki: data.has_wiki,
       hasPages: data.has_pages,

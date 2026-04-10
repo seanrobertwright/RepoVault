@@ -45,6 +45,7 @@ export default async function DashboardPage() {
     forksCount: repo.forksCount,
     source: repo.source,
     isFork: repo.isFork,
+    parentFullName: repo.parentFullName,
     behindBy: repo.behindBy,
     aheadBy: repo.aheadBy,
     forkCheckedAt: repo.forkCheckedAt ? repo.forkCheckedAt.toISOString() : null,

@@ -27,6 +27,7 @@ export interface RepoCardData {
   forksCount: number;
   source: string;
   isFork?: boolean;
+  parentFullName?: string | null;
   behindBy?: number | null;
   aheadBy?: number | null;
   forkCheckedAt?: string | null;

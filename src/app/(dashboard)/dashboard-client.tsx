@@ -281,8 +281,9 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         sourceFilters.some(
           (f) =>
             (f.label === "own" ? r.source === "own" && !r.isFork : false) ||
-            (f.label !== "own" && r.source.toLowerCase() === f.label.toLowerCase()) ||
-            (r.source === "both" && (f.label === "star" || f.label === "fork"))
+            (f.label === "fork" ? r.isFork : false) ||
+            (f.label !== "own" && f.label !== "fork" && r.source.toLowerCase() === f.label.toLowerCase()) ||
+            (r.source === "both" && f.label === "star")
         )
       );
     }
@@ -322,7 +323,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       totalRepos: dedupedRepos.length,
       ownedCount: dedupedRepos.filter((r) => r.source === "own" && !r.isFork).length,
       starredCount: dedupedRepos.filter((r) => r.source === "star" || r.source === "both").length,
-      forkedCount: dedupedRepos.filter((r) => r.source === "fork" || r.source === "both").length,
+      forkedCount: dedupedRepos.filter((r) => r.isFork).length,
       languageCount: languages.size,
       forksBehindCount: dedupedRepos.filter((r) => r.isFork && r.behindBy != null && r.behindBy > 0).length,
       totalForksChecked: dedupedRepos.filter((r) => r.isFork).length,
