@@ -28,8 +28,8 @@ WORKDIR /app
 
 ENV NODE_ENV production
 
-# Install Claude CLI so claude-cli.ts can call `claude -p` directly
-RUN apt-get update -y && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/* \
+# Install git (security scanner clone) + Claude CLI
+RUN apt-get update -y && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/* \
     && npm install -g @anthropic-ai/claude-code
 
 COPY --from=builder /app/public ./public
