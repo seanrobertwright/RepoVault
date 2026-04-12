@@ -4,6 +4,7 @@ import { getLocalScanner, getGitHubScanner } from "./scanners";
 import { calculateScore, deriveGrade, deriveRecommendation, calculateReviewedScore } from "./scoring";
 import { SCAN_TESTS, MAX_FINDINGS } from "./types";
 import type { Finding, SeverityCounts } from "./types";
+import { logger } from "@/lib/logger";
 
 interface OrchestratorInput {
   reportId: string;
@@ -28,6 +29,12 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
       data: { status: "running" },
     });
 
+    logger.info("scan_started", {
+      reportId: input.reportId,
+      repoName: input.repoName,
+      tests: input.selectedTests,
+    });
+
     const allFindings: Finding[] = [];
     let completedTests = 0;
     const totalTests = input.selectedTests.length;
@@ -37,19 +44,63 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
     const localTests = input.selectedTests.filter((id) => getLocalScanner(id));
     const githubTests = input.selectedTests.filter((id) => getGitHubScanner(id));
 
-    // Clone repo for local scans
-    if (localTests.length > 0) {
-      quarantineDir = await cloneToQuarantine(input.repoUrl);
+    // Bug 5 fix: detect invalid test IDs that match neither scanner
+    const unmatchedTests = input.selectedTests.filter(
+      (id) => !getLocalScanner(id) && !getGitHubScanner(id)
+    );
+    for (const testId of unmatchedTests) {
+      logger.warn("scan_unknown_test", { reportId: input.reportId, testId });
+      allFindings.push({
+        testId,
+        testName: testId,
+        severity: "high",
+        message: `Unknown scan test "${testId}" — this test does not exist and was not executed`,
+      });
+      testResults[testId] = false;
+      completedTests++;
+      await updateProgress(input.reportId, completedTests, totalTests);
     }
 
-    // Parse owner/repo for GitHub scans
-    const [owner, repo] = input.repoName.split("/");
+    // Clone repo for local scans
+    if (localTests.length > 0) {
+      try {
+        quarantineDir = await cloneToQuarantine(input.repoUrl);
+        logger.info("clone_ok", { reportId: input.reportId, repoUrl: input.repoUrl });
+      } catch (cloneErr) {
+        const cloneMsg = cloneErr instanceof Error ? cloneErr.message : String(cloneErr);
+        logger.error("clone_failed", { reportId: input.reportId, error: cloneMsg });
+        // Mark all local tests as failed with diagnostic finding
+        for (const testId of localTests) {
+          const testName = SCAN_TESTS.find((t) => t.id === testId)?.name || testId;
+          allFindings.push({
+            testId,
+            testName,
+            severity: "high",
+            message: `Scan skipped — clone failed: ${cloneMsg}`,
+            remediation: cloneMsg.includes("git: not found")
+              ? "The git binary is not installed in the container. Install git in Dockerfile.app."
+              : "Check that the repository URL is accessible and try again.",
+          });
+          testResults[testId] = false;
+          completedTests++;
+          await updateProgress(input.reportId, completedTests, totalTests);
+        }
+      }
+    }
+
+    // Bug 7 fix: validate owner/repo split
+    const repoNameParts = input.repoName.split("/");
+    const owner = repoNameParts[0];
+    const repo = repoNameParts[1];
+    const validRepoName = repoNameParts.length === 2 && owner && repo;
 
     // Run local and GitHub scans in parallel groups
     const runLocalScans = async () => {
       for (const testId of localTests) {
         const scanner = getLocalScanner(testId);
         if (!scanner || !quarantineDir) continue;
+        const testName = SCAN_TESTS.find((t) => t.id === testId)?.name || testId;
+        const testStart = Date.now();
         try {
           const findings = await Promise.race([
             scanner(quarantineDir),
@@ -60,7 +111,19 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
           allFindings.push(...findings);
           const hasFail = findings.some((f) => f.severity === "critical" || f.severity === "high");
           testResults[testId] = !hasFail;
-        } catch {
+          logger.info("scan_test_done", {
+            reportId: input.reportId, testId, passed: !hasFail,
+            findingCount: findings.length, durationMs: Date.now() - testStart,
+          });
+        } catch (err) {
+          // Bug 3 fix: push error finding instead of swallowing
+          const errMsg = err instanceof Error ? err.message : String(err);
+          logger.error("scan_test_error", { reportId: input.reportId, testId, error: errMsg });
+          allFindings.push({
+            testId, testName, severity: "high",
+            message: `Scanner error: ${errMsg}`,
+            remediation: "This scan encountered an internal error. Try re-running the report.",
+          });
           testResults[testId] = false;
         }
         completedTests++;
@@ -69,28 +132,61 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
     };
 
     const runGitHubScans = async () => {
+      // Bug 7 fix: skip GitHub scans if repo name is invalid
+      if (!validRepoName && githubTests.length > 0) {
+        logger.warn("scan_invalid_repo_name", {
+          reportId: input.reportId, repoName: input.repoName,
+        });
+        for (const testId of githubTests) {
+          const testName = SCAN_TESTS.find((t) => t.id === testId)?.name || testId;
+          allFindings.push({
+            testId, testName, severity: "high",
+            message: `GitHub scan skipped — invalid repository name "${input.repoName}" (expected "owner/repo")`,
+          });
+          testResults[testId] = false;
+          completedTests++;
+          await updateProgress(input.reportId, completedTests, totalTests);
+        }
+        return;
+      }
+
       for (const testId of githubTests) {
         const scanner = getGitHubScanner(testId);
         if (!scanner) continue;
+        const testName = SCAN_TESTS.find((t) => t.id === testId)?.name || testId;
+        // Bug 2 fix: mark skipped scans as FAILED, not passed
         if (!input.octokit || input.isExternal) {
           allFindings.push({
-            testId, testName: SCAN_TESTS.find((t) => t.id === testId)?.name || testId,
-            severity: "info",
+            testId, testName,
+            severity: "medium",
             message: input.isExternal
               ? "GitHub API scan skipped for external repository"
-              : "GitHub API scan requires authenticated access",
+              : "GitHub API scan requires authenticated access — results may be incomplete",
           });
-          testResults[testId] = true;
+          testResults[testId] = false;
           completedTests++;
           await updateProgress(input.reportId, completedTests, totalTests);
           continue;
         }
+        const testStart = Date.now();
         try {
           const findings = await (scanner as (...args: unknown[]) => Promise<Finding[]>)(input.octokit, owner, repo);
           allFindings.push(...findings);
           const hasFail = findings.some((f: Finding) => f.severity === "critical" || f.severity === "high");
           testResults[testId] = !hasFail;
-        } catch {
+          logger.info("scan_test_done", {
+            reportId: input.reportId, testId, passed: !hasFail,
+            findingCount: findings.length, durationMs: Date.now() - testStart,
+          });
+        } catch (err) {
+          // Bug 3 fix: push error finding instead of swallowing
+          const errMsg = err instanceof Error ? err.message : String(err);
+          logger.error("scan_test_error", { reportId: input.reportId, testId, error: errMsg });
+          allFindings.push({
+            testId, testName, severity: "high",
+            message: `GitHub API scanner error: ${errMsg}`,
+            remediation: "Check repository permissions and try again.",
+          });
           testResults[testId] = false;
         }
         completedTests++;

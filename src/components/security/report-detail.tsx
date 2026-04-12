@@ -194,12 +194,13 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
     return allTestIds.map((id) => {
       const test = SCAN_TESTS.find((t) => t.id === id)!;
       const testFindings = findingsByTest[id] || [];
+      const hasError = testFindings.some((f) => f.message.startsWith("Scanner error:") || f.message.startsWith("GitHub API scanner error:") || f.message.startsWith("Scan skipped"));
       const hasFailed = testFindings.some((f) => f.severity !== "info");
       const severityBadges: Partial<Record<Severity, number>> = {};
       for (const f of testFindings) {
         severityBadges[f.severity] = (severityBadges[f.severity] || 0) + 1;
       }
-      return { test, findings: testFindings, hasFailed, severityBadges };
+      return { test, findings: testFindings, hasFailed, hasError, severityBadges };
     }).filter((s) => s.findings.length > 0 || true); // Include all tests
   }, [findingsByTest]);
 
@@ -412,7 +413,7 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
 
       {/* Expandable Test Categories */}
       <div className="space-y-2">
-        {testSummaries.map(({ test, findings: testFindings, hasFailed, severityBadges }) => {
+        {testSummaries.map(({ test, findings: testFindings, hasFailed, hasError, severityBadges }) => {
           const isExpanded = expandedTests.has(test.id);
           const filteredFindings = testFindings.filter((f) =>
             activeSeverities.has(f.severity)
@@ -447,8 +448,13 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
                   )}
                 </div>
 
-                {/* PASS/FAIL badge */}
-                {hasFailed ? (
+                {/* PASS/FAIL/ERROR badge */}
+                {hasError ? (
+                  <Badge className="bg-orange-600 text-white border-orange-600 text-[10px]">
+                    <XCircle className="h-3 w-3 mr-0.5" />
+                    ERROR
+                  </Badge>
+                ) : hasFailed ? (
                   <Badge className="bg-red-600 text-white border-red-600 text-[10px]">
                     <XCircle className="h-3 w-3 mr-0.5" />
                     FAIL

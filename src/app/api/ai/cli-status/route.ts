@@ -10,12 +10,9 @@ const execFileAsync = promisify(execFile);
 
 async function checkClaude(): Promise<{ available: boolean; authenticated: boolean; error?: string }> {
   try {
-    const { stdout } = await execFileAsync("claude", ["-p", "--output-format", "json", "--no-session-persistence", "ping"], {
-      timeout: 15000,
-      encoding: "utf-8",
-    });
-    const result = JSON.parse(stdout);
-    return { available: true, authenticated: !result.is_error };
+    const res = await fetch(`${process.env.PYTHON_AGENT_URL}/api/auth/status`);
+    const data = await res.json();
+    return { available: true, authenticated: !!data.authenticated };
   } catch {
     return { available: false, authenticated: false, error: "Claude Code CLI not found" };
   }
@@ -95,6 +92,20 @@ export async function POST(request: NextRequest) {
     gemini: { cmd: "gemini", args: ["login"] },
     github: { cmd: "gh", args: ["auth", "login", "--web"] },
   };
+
+  // Proxy Claude login to the Python agent where the CLI lives
+  if (cli === "claude") {
+    try {
+      const res = await fetch(`${process.env.PYTHON_AGENT_URL}/api/auth/login`, { method: "POST" });
+      const data = await res.json();
+      return NextResponse.json(data);
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Could not reach AI agent service." },
+        { status: 503 }
+      );
+    }
+  }
 
   const config = loginCommands[cli];
   if (!config) {

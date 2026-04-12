@@ -14,6 +14,8 @@ services:
       - GITHUB_SECRET=${GITHUB_SECRET}
       - AUTH_TRUST_HOST=true
       - SEARXNG_URL=http://searxng:8080
+      - PYTHON_AGENT_URL=http://agent:8008
+      - CLAUDE_OAUTH_CREDENTIALS=${CLAUDE_OAUTH_CREDENTIALS:-}
     volumes:
       - db_data:/app/data
     depends_on:
@@ -34,6 +36,9 @@ services:
       - db_data:/app/data
     environment:
       - PYTHONUNBUFFERED=1
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY:-}
 
   searxng:
     image: searxng/searxng:latest

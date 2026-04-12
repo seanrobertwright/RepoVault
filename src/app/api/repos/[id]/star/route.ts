@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { fetchGitHub } from "@/lib/github";
+import { logger } from "@/lib/logger";
 
 // GET /api/repos/[id]/star — check if repo is starred
 export async function GET(
@@ -21,18 +23,17 @@ export async function GET(
 
     const url = `https://api.github.com/user/starred/${repo.owner}/${repo.name}`;
 
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        Accept: "application/vnd.github.v3+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
+    const response = await fetchGitHub(url, session.accessToken, {
+      route: "GET /api/repos/[id]/star",
     });
 
     // 204 = starred, 404 = not starred
     return NextResponse.json({ starred: response.status === 204 });
   } catch (error) {
-    console.error("GET /api/repos/[id]/star error:", error);
+    logger.error("route_error", {
+      route: "GET /api/repos/[id]/star",
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
@@ -62,14 +63,10 @@ export async function POST(
 
     const url = `https://api.github.com/user/starred/${repo.owner}/${repo.name}`;
 
-    const response = await fetch(url, {
+    const response = await fetchGitHub(url, session.accessToken, {
       method: starred ? "PUT" : "DELETE",
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        Accept: "application/vnd.github.v3+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Length": "0",
-      },
+      headers: { "Content-Length": "0" },
+      route: "POST /api/repos/[id]/star",
     });
 
     if (!response.ok && response.status !== 204) {
@@ -81,7 +78,10 @@ export async function POST(
 
     return NextResponse.json({ starred });
   } catch (error) {
-    console.error("POST /api/repos/[id]/star error:", error);
+    logger.error("route_error", {
+      route: "POST /api/repos/[id]/star",
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

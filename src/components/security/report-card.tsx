@@ -68,6 +68,13 @@ const TRAFFIC_LIGHT: Record<string, { color: string; glow: string; border: strin
     bg: "text-green-400",
     label: "HEALTHY",
   },
+  failed: {
+    color: "bg-red-800",
+    glow: "0 0 10px rgba(153,27,27,0.5)",
+    border: "border-l-red-800",
+    bg: "text-red-300",
+    label: "FAILED",
+  },
   "in-progress": {
     color: "bg-purple-500",
     glow: "0 0 10px rgba(168,85,247,0.5)",
@@ -81,6 +88,7 @@ const SCORE_COLORS: Record<string, string> = {
   critical: "text-red-400",
   warning: "text-yellow-400",
   healthy: "text-green-400",
+  failed: "text-red-300",
   "in-progress": "text-purple-400",
 };
 
@@ -107,6 +115,7 @@ function isStale(dateStr: string, thresholdDays: number): boolean {
 
 function getTrafficKey(report: ReportSummary): string {
   if (report.status === "pending" || report.status === "running") return "in-progress";
+  if (report.status === "failed") return "failed";
   return report.grade ?? "healthy";
 }
 

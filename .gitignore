@@ -69,6 +69,7 @@ dev.db
 
 .worktrees/
 
+
 # Memory compiler runtime state
 scripts/state.json
 scripts/last-flush.json
@@ -84,3 +85,4 @@ claude-memory-compiler/
 # uv / Python
 .venv/
 .python-version
+.osgrep

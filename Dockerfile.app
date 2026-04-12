@@ -28,6 +28,10 @@ WORKDIR /app
 
 ENV NODE_ENV production
 
+# Install git (security scanner clone) + Claude CLI
+RUN apt-get update -y && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/* \
+    && npm install -g @anthropic-ai/claude-code
+
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
@@ -40,5 +44,9 @@ EXPOSE 6809
 ENV PORT 6809
 ENV HOSTNAME "0.0.0.0"
 
-# If no database exists in the volume, copy the seed; then start the server
-CMD sh -c 'if [ ! -f /app/data/dev.db ]; then cp /app/seed.db /app/data/dev.db; fi && node server.js'
+# Entrypoint handles DB seeding + credential injection
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
+ENTRYPOINT ["/docker-entrypoint.sh"]
+CMD ["node", "server.js"]
