@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { createGitHubClient } from "@/lib/github-client";
 import { runScanOrchestrator } from "@/lib/security/orchestrator";
 import { recoverOrphanedReports } from "@/lib/security/recover-orphans";
+import { logger } from "@/lib/logger";
 
 const MAX_CONCURRENT_REPORTS = 2;
 
@@ -119,7 +120,12 @@ export async function POST(request: NextRequest) {
     selectedTests,
     userId: session.user.id,
     octokit,
-  }).catch(() => {}); // Errors handled inside orchestrator
+  }).catch((err) => {
+    logger.error("orchestrator_unhandled", {
+      reportId: report.id,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  });
 
   return NextResponse.json({ id: report.id }, { status: 201 });
 }
