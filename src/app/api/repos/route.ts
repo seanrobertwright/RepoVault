@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 // GET /api/repos — list repos with search/filter params
 export async function GET(request: NextRequest) {
-  const session = await requireAuth();
-  const userId = session.user.id;
-
   try {
+    const session = await requireAuth();
+    const userId = session.user.id;
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search") || "";
     const language = searchParams.get("language") || "";
@@ -74,7 +74,12 @@ export async function GET(request: NextRequest) {
       totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
-    console.error("GET /api/repos error:", error);
+    if (error instanceof Response) return error;
+    logger.error("route_error", {
+      route: "GET /api/repos",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack?.split("\n").slice(0, 5).join("\n") : undefined,
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

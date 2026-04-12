@@ -343,6 +343,9 @@ function CLIStatusPanel({ provider }: { provider: string }) {
       const data = await res.json();
       if (res.ok) {
         setLoginMessage(data.message || "Login started. Complete in your browser.");
+        if (data.url) {
+          window.open(data.url, "_blank");
+        }
       } else {
         setLoginMessage(data.error || "Login failed");
       }

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { fetchGitHub } from "@/lib/github";
+import { logger } from "@/lib/logger";
 
 // GET /api/repos/[id]/readme — proxy GitHub API to get README content
 export async function GET(
@@ -33,12 +35,8 @@ export async function GET(
 
     const url = `https://api.github.com/repos/${owner}/${name}/readme`;
 
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        Accept: "application/vnd.github.v3+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
+    const response = await fetchGitHub(url, session.accessToken, {
+      route: "GET /api/repos/[id]/readme",
     });
 
     if (!response.ok) {
@@ -66,7 +64,11 @@ export async function GET(
       htmlUrl: data.html_url,
     });
   } catch (error) {
-    console.error("GET /api/repos/[id]/readme error:", error);
+    logger.error("route_error", {
+      route: "GET /api/repos/[id]/readme",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack?.split("\n").slice(0, 5).join("\n") : undefined,
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

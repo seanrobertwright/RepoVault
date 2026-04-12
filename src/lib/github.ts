@@ -1,3 +1,5 @@
+import { logger } from "@/lib/logger";
+
 const GITHUB_API_BASE = "https://api.github.com";
 
 interface GitHubRepo {
@@ -101,6 +103,8 @@ export async function githubFetch(
   url: string,
   token: string
 ): Promise<Response> {
+  const start = Date.now();
+
   const response = await fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -108,6 +112,14 @@ export async function githubFetch(
       "X-GitHub-Api-Version": "2022-11-28",
     },
   });
+
+  const meta = {
+    url,
+    status: response.status,
+    durationMs: Date.now() - start,
+    rateLimitRemaining: response.headers.get("x-ratelimit-remaining"),
+    rateLimitReset: response.headers.get("x-ratelimit-reset"),
+  };
 
   if (!response.ok) {
     const rateLimitReset = response.headers.get("x-ratelimit-reset");
@@ -119,6 +131,7 @@ export async function githubFetch(
         const resetDate = resetTimestamp
           ? new Date(resetTimestamp * 1000).toISOString()
           : "unknown";
+        logger.error("github_rate_limit", { ...meta, resetDate });
         throw new GitHubApiError(
           `GitHub API rate limit exceeded. Resets at ${resetDate}`,
           403,
@@ -127,11 +140,57 @@ export async function githubFetch(
       }
     }
 
+    logger.error("github_api_error", { ...meta, statusText: response.statusText });
     throw new GitHubApiError(
       `GitHub API error: ${response.status} ${response.statusText}`,
       response.status,
       resetTimestamp
     );
+  }
+
+  logger.debug("github_api_ok", meta);
+  return response;
+}
+
+/**
+ * Logged GitHub API fetch for use in route handlers.
+ * Non-throwing — returns the raw Response so routes can handle status codes themselves.
+ * All calls are logged with timing, status, and rate limit headers.
+ */
+export async function fetchGitHub(
+  url: string,
+  token: string,
+  options?: { method?: string; headers?: Record<string, string>; route?: string }
+): Promise<Response> {
+  const method = options?.method ?? "GET";
+  const start = Date.now();
+
+  logger.info("github_api_request", { url, method, route: options?.route });
+
+  const response = await fetch(url, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github.v3+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...options?.headers,
+    },
+  });
+
+  const meta = {
+    url,
+    method,
+    route: options?.route,
+    status: response.status,
+    durationMs: Date.now() - start,
+    rateLimitRemaining: response.headers.get("x-ratelimit-remaining"),
+    rateLimitReset: response.headers.get("x-ratelimit-reset"),
+  };
+
+  if (!response.ok && response.status !== 204) {
+    logger.warn("github_api_non_ok", meta);
+  } else {
+    logger.debug("github_api_ok", meta);
   }
 
   return response;

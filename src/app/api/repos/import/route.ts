@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { fetchStarredRepos, fetchForkedRepos, fetchOwnedRepos } from "@/lib/github";
 import type { NormalizedRepo } from "@/lib/github";
 import { syncRepoTopicsAsTags } from "@/lib/sync-tags";
+import { logger } from "@/lib/logger";
 
 export async function POST() {
   const session = (await auth()) as SessionWithToken | null;
@@ -118,10 +119,14 @@ export async function POST() {
       forked: forked.length,
     });
   } catch (error) {
-    console.error("Failed to import repos:", error);
-
     const message =
       error instanceof Error ? error.message : "Unknown error occurred";
+
+    logger.error("route_error", {
+      route: "POST /api/repos/import",
+      error: message,
+      stack: error instanceof Error ? error.stack?.split("\n").slice(0, 5).join("\n") : undefined,
+    });
 
     return NextResponse.json(
       { error: "Failed to import repositories", details: message },
