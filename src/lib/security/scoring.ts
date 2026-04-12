@@ -1,4 +1,4 @@
-import type { SeverityCounts, ReportGrade, ReportRecommendation } from "./types";
+import type { SeverityCounts, ReportGrade, ReportRecommendation, Finding } from "./types";
 
 const WEIGHTS = {
   critical: 20,
@@ -36,4 +36,27 @@ export function deriveRecommendation(grade: ReportGrade): {
     case "healthy":
       return { recommendation: "approve", reason: "No significant security issues detected" };
   }
+}
+
+/**
+ * Recalculate score and grade excluding dismissed findings.
+ * Returns null if no findings have been reviewed (no reviewed score needed).
+ */
+export function calculateReviewedScore(findings: Finding[]): {
+  reviewedScore: number;
+  reviewedGrade: ReportGrade;
+} | null {
+  const hasReviewed = findings.some((f) => f.status === "dismissed" || f.status === "acknowledged");
+  if (!hasReviewed) return null;
+
+  const counts: SeverityCounts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  for (const f of findings) {
+    if (f.status !== "dismissed") {
+      counts[f.severity]++;
+    }
+  }
+
+  const reviewedScore = calculateScore(counts);
+  const reviewedGrade = deriveGrade(reviewedScore, counts);
+  return { reviewedScore, reviewedGrade };
 }

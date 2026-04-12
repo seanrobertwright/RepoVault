@@ -12,6 +12,7 @@ import {
   XCircle,
   Shield,
   Trash2,
+  ClipboardCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +47,10 @@ interface ReportDetailProps {
     duration: number | null;
     commitSha: string | null;
     findings: string | null;
+    reviewedScore: number | null;
+    reviewedGrade: string | null;
+    reviewedAt: string | null;
+    reviewNotes: string | null;
     createdAt: string;
   };
   onRerun: () => void;
@@ -111,15 +116,55 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
     new Set(severityOrder)
   );
   const [expandedTests, setExpandedTests] = useState<Set<string>>(new Set());
+  const [reviewedScore, setReviewedScore] = useState<number | null>(report.reviewedScore);
+  const [reviewedGrade, setReviewedGrade] = useState<string | null>(report.reviewedGrade);
+  const [signedOff, setSignedOff] = useState<string | null>(report.reviewedAt);
+  const [signOffNotes, setSignOffNotes] = useState(report.reviewNotes || "");
+  const [showSignOff, setShowSignOff] = useState(false);
+  const [signingOff, setSigningOff] = useState(false);
 
-  const findings: Finding[] = useMemo(() => {
+  const [findings, setFindings] = useState<Finding[]>(() => {
     if (!report.findings) return [];
     try {
       return JSON.parse(report.findings);
     } catch {
       return [];
     }
-  }, [report.findings]);
+  });
+
+  const dismissedCount = useMemo(
+    () => findings.filter((f) => f.status === "dismissed").length,
+    [findings]
+  );
+
+  function handleReviewUpdate(index: number, updatedFinding: Finding, newScore: number | null, newGrade: string | null) {
+    setFindings((prev) => {
+      const next = [...prev];
+      next[index] = updatedFinding;
+      return next;
+    });
+    setReviewedScore(newScore);
+    setReviewedGrade(newGrade);
+  }
+
+  async function handleSignOff() {
+    setSigningOff(true);
+    try {
+      const res = await fetch(`/api/security/reports/${report.id}/sign-off`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes: signOffNotes.trim() || undefined }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSignedOff(data.reviewedAt);
+        setShowSignOff(false);
+      }
+    } catch {
+      // Silently fail
+    }
+    setSigningOff(false);
+  }
 
   const severityCounts: SeverityCounts = useMemo(() => {
     if (!report.severityCounts) return { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
@@ -186,7 +231,7 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
   const passPercent = totalTests > 0 ? ((report.testsPassed ?? 0) / totalTests) * 100 : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0 overflow-hidden">
       {/* Header */}
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
@@ -238,10 +283,18 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
               )}
             </div>
           </div>
-          {/* Large score */}
+          {/* Score display */}
           {report.score != null && (
-            <div className={`ml-auto text-4xl font-bold ${report.grade ? gradeColors[report.grade] : "text-foreground"}`}>
-              {report.score}
+            <div className="ml-auto text-right">
+              <div className={`text-4xl font-bold ${reviewedGrade ? gradeColors[reviewedGrade] || gradeColors[report.grade!] : report.grade ? gradeColors[report.grade] : "text-foreground"}`}>
+                {reviewedScore != null ? reviewedScore : report.score}
+              </div>
+              {reviewedScore != null && reviewedScore !== report.score && (
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  Scanner: {report.score} | Reviewed: {reviewedScore}
+                  {dismissedCount > 0 && ` (${dismissedCount} dismissed)`}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -290,6 +343,46 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
               </Badge>
               {report.recommendationReason && (
                 <span className="text-sm text-muted-foreground">{report.recommendationReason}</span>
+              )}
+            </div>
+          )}
+
+          {/* Sign-off section */}
+          {report.status === "completed" && (
+            <div className="border-t pt-4 mt-2">
+              {signedOff ? (
+                <div className="flex items-center gap-2 text-sm">
+                  <ClipboardCheck className="h-4 w-4 text-green-500" />
+                  <span className="text-muted-foreground">
+                    Reviewed on {new Date(signedOff).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                  </span>
+                  {report.reviewNotes && (
+                    <span className="text-muted-foreground italic ml-2">— {report.reviewNotes}</span>
+                  )}
+                </div>
+              ) : showSignOff ? (
+                <div className="space-y-2">
+                  <textarea
+                    value={signOffNotes}
+                    onChange={(e) => setSignOffNotes(e.target.value)}
+                    placeholder="Optional: add report-level notes before signing off..."
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm min-h-[60px] resize-y focus:outline-none focus:ring-1 focus:ring-ring"
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" onClick={handleSignOff} disabled={signingOff}>
+                      <ClipboardCheck className="h-3.5 w-3.5 mr-1.5" />
+                      {signingOff ? "Signing off..." : "Confirm Sign-Off"}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setShowSignOff(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => setShowSignOff(true)}>
+                  <ClipboardCheck className="h-4 w-4 mr-1.5" />
+                  Sign Off on Report
+                </Button>
               )}
             </div>
           )}
@@ -370,11 +463,20 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
 
               {/* Accordion body */}
               {isExpanded && (
-                <div className="px-4 pb-4 space-y-3 border-t pt-3">
+                <div className="px-4 pb-4 space-y-3 border-t pt-3 min-w-0 overflow-hidden">
                   {filteredFindings.length > 0 ? (
-                    filteredFindings.map((finding, idx) => (
-                      <FindingItem key={idx} finding={finding} />
-                    ))
+                    filteredFindings.map((finding) => {
+                      const globalIndex = findings.indexOf(finding);
+                      return (
+                        <FindingItem
+                          key={globalIndex}
+                          finding={finding}
+                          findingIndex={globalIndex}
+                          reportId={report.id}
+                          onReviewUpdate={handleReviewUpdate}
+                        />
+                      );
+                    })
                   ) : (
                     <p className="text-sm text-muted-foreground py-2">
                       {testFindings.length > 0

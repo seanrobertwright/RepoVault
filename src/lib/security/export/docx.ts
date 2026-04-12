@@ -24,6 +24,10 @@ interface ReportData {
   testsPassed: number | null;
   testsFailed: number | null;
   findings: string | null;
+  reviewedScore?: number | null;
+  reviewedGrade?: string | null;
+  reviewedAt?: string | Date | null;
+  reviewNotes?: string | null;
 }
 
 const SEVERITY_COLORS: Record<string, string> = {
@@ -60,10 +64,18 @@ export async function exportDocx(report: ReportData): Promise<Buffer> {
   }));
   children.push(new Paragraph({
     children: [
-      new TextRun({ text: "Score: ", bold: true }),
+      new TextRun({ text: "Scanner Score: ", bold: true }),
       new TextRun(`${report.score ?? "N/A"} / 100`),
     ],
   }));
+  if (report.reviewedScore != null && report.reviewedScore !== report.score) {
+    children.push(new Paragraph({
+      children: [
+        new TextRun({ text: "Reviewed Score: ", bold: true }),
+        new TextRun(`${report.reviewedScore} / 100 (${(report.reviewedGrade || "").toUpperCase()})`),
+      ],
+    }));
+  }
   children.push(new Paragraph({
     children: [
       new TextRun({ text: "Grade: ", bold: true }),
@@ -83,6 +95,25 @@ export async function exportDocx(report: ReportData): Promise<Buffer> {
         new TextRun(report.recommendationReason),
       ],
     }));
+  }
+  if (report.reviewedAt) {
+    const reviewDate = new Date(report.reviewedAt).toLocaleDateString("en-US", {
+      year: "numeric", month: "long", day: "numeric",
+    });
+    children.push(new Paragraph({
+      children: [
+        new TextRun({ text: "Reviewed: ", bold: true }),
+        new TextRun(reviewDate),
+      ],
+    }));
+    if (report.reviewNotes) {
+      children.push(new Paragraph({
+        children: [
+          new TextRun({ text: "Review Notes: ", bold: true }),
+          new TextRun(report.reviewNotes),
+        ],
+      }));
+    }
   }
   children.push(new Paragraph({
     children: [
@@ -140,16 +171,27 @@ export async function exportDocx(report: ReportData): Promise<Buffer> {
     }));
 
     for (const f of testFindings) {
+      const isDismissed = f.status === "dismissed";
       findingParagraphs.push(new Paragraph({
         children: [
           new TextRun({
-            text: `[${f.severity.toUpperCase()}] `,
+            text: `[${f.severity.toUpperCase()}]${isDismissed ? " [DISMISSED]" : ""} `,
             bold: true,
             color: SEVERITY_COLORS[f.severity] || "000000",
+            strike: isDismissed,
           }),
-          new TextRun(f.message),
+          new TextRun({ text: f.message, strike: isDismissed }),
         ],
       }));
+      if (isDismissed && f.reviewNote) {
+        findingParagraphs.push(new Paragraph({
+          children: [
+            new TextRun({ text: "Review note: ", bold: true, italics: true, size: 18, color: "6B7280" }),
+            new TextRun({ text: `${f.reviewNote}${f.dismissedFrom === "auto" ? " (auto-dismissed from previous scan)" : ""}`, italics: true, size: 18, color: "6B7280" }),
+          ],
+          indent: { left: 360 },
+        }));
+      }
       if (f.file) {
         findingParagraphs.push(new Paragraph({
           children: [

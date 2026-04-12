@@ -11,6 +11,10 @@ interface ReportData {
   testsPassed: number | null;
   testsFailed: number | null;
   findings: string | null; // JSON string
+  reviewedScore?: number | null;
+  reviewedGrade?: string | null;
+  reviewedAt?: string | Date | null;
+  reviewNotes?: string | null;
 }
 
 const GRADE_LABELS: Record<string, string> = {
@@ -42,13 +46,25 @@ export function exportMarkdown(report: ReportData): string {
   lines.push(`# Security Report: ${report.repoName}`);
   lines.push("");
   lines.push(`**Date:** ${date}`);
-  lines.push(`**Score:** ${report.score ?? "N/A"} / 100`);
+  lines.push(`**Scanner Score:** ${report.score ?? "N/A"} / 100`);
+  if (report.reviewedScore != null && report.reviewedScore !== report.score) {
+    lines.push(`**Reviewed Score:** ${report.reviewedScore} / 100 (${GRADE_LABELS[report.reviewedGrade || ""] || report.reviewedGrade || "N/A"})`);
+  }
   lines.push(`**Grade:** ${GRADE_LABELS[report.grade || ""] || report.grade || "N/A"}`);
   lines.push(`**Recommendation:** ${report.recommendation?.toUpperCase() || "N/A"}`);
   if (report.recommendationReason) {
     lines.push(`**Reason:** ${report.recommendationReason}`);
   }
   lines.push(`**Tests Passed:** ${report.testsPassed ?? 0} | **Tests Failed:** ${report.testsFailed ?? 0}`);
+  if (report.reviewedAt) {
+    const reviewDate = new Date(report.reviewedAt).toLocaleDateString("en-US", {
+      year: "numeric", month: "long", day: "numeric",
+    });
+    lines.push(`**Reviewed:** ${reviewDate}`);
+    if (report.reviewNotes) {
+      lines.push(`**Review Notes:** ${report.reviewNotes}`);
+    }
+  }
   lines.push("");
 
   // Severity Counts Table
@@ -79,7 +95,13 @@ export function exportMarkdown(report: ReportData): string {
       lines.push(`### ${testName}`);
       lines.push("");
       for (const f of testFindings) {
-        lines.push(`- ${SEVERITY_BADGES[f.severity] || f.severity}: ${f.message}`);
+        const dismissed = f.status === "dismissed";
+        const prefix = dismissed ? "~~" : "";
+        const suffix = dismissed ? "~~ [DISMISSED]" : "";
+        lines.push(`- ${prefix}${SEVERITY_BADGES[f.severity] || f.severity}: ${f.message}${suffix}`);
+        if (dismissed && f.reviewNote) {
+          lines.push(`  - **Review Note:** ${f.reviewNote}${f.dismissedFrom === "auto" ? " *(auto-dismissed from previous scan)*" : ""}`);
+        }
         if (f.file) {
           lines.push(`  - **File:** \`${f.file}\`${f.line ? ` (line ${f.line})` : ""}`);
         }

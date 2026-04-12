@@ -14,6 +14,10 @@ interface ReportData {
   testsPassed: number | null;
   testsFailed: number | null;
   findings: string | null;
+  reviewedScore?: number | null;
+  reviewedGrade?: string | null;
+  reviewedAt?: string | Date | null;
+  reviewNotes?: string | null;
 }
 
 const styles = StyleSheet.create({
@@ -80,9 +84,19 @@ export async function exportPdf(report: ReportData): Promise<Buffer> {
       React.createElement(
         View,
         { style: styles.row },
-        React.createElement(Text, { style: styles.label }, "Score:"),
+        React.createElement(Text, { style: styles.label }, "Scanner Score:"),
         React.createElement(Text, { style: styles.value }, `${report.score ?? "N/A"} / 100`)
       ),
+      ...(report.reviewedScore != null && report.reviewedScore !== report.score
+        ? [
+            React.createElement(
+              View,
+              { style: styles.row, key: "reviewed-score" },
+              React.createElement(Text, { style: styles.label }, "Reviewed Score:"),
+              React.createElement(Text, { style: styles.value }, `${report.reviewedScore} / 100 (${(report.reviewedGrade || "").toUpperCase()})`)
+            ),
+          ]
+        : []),
       React.createElement(
         View,
         { style: styles.row },
@@ -95,6 +109,26 @@ export async function exportPdf(report: ReportData): Promise<Buffer> {
         React.createElement(Text, { style: styles.label }, "Recommendation:"),
         React.createElement(Text, { style: styles.value }, (report.recommendation || "N/A").toUpperCase())
       ),
+      ...(report.reviewedAt
+        ? [
+            React.createElement(
+              View,
+              { style: styles.row, key: "reviewed-at" },
+              React.createElement(Text, { style: styles.label }, "Reviewed:"),
+              React.createElement(Text, { style: styles.value }, new Date(report.reviewedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }))
+            ),
+            ...(report.reviewNotes
+              ? [
+                  React.createElement(
+                    View,
+                    { style: styles.row, key: "review-notes" },
+                    React.createElement(Text, { style: styles.label }, "Review Notes:"),
+                    React.createElement(Text, { style: styles.value }, report.reviewNotes)
+                  ),
+                ]
+              : []),
+          ]
+        : []),
       // Severity counts
       React.createElement(Text, { style: styles.subtitle }, "Severity Summary"),
       React.createElement(
@@ -121,8 +155,9 @@ export async function exportPdf(report: ReportData): Promise<Buffer> {
           ...testFindings.map((f, i) =>
             React.createElement(
               View,
-              { style: [styles.findingItem, SEVERITY_COLORS[f.severity] || {}], key: `${testName}-${i}` },
-              React.createElement(Text, null, `[${f.severity.toUpperCase()}] ${f.message}`),
+              { style: [styles.findingItem, SEVERITY_COLORS[f.severity] || {}, ...(f.status === "dismissed" ? [{ opacity: 0.5 }] : [])], key: `${testName}-${i}` },
+              React.createElement(Text, null, `[${f.severity.toUpperCase()}]${f.status === "dismissed" ? " [DISMISSED]" : ""} ${f.message}`),
+              f.status === "dismissed" && f.reviewNote ? React.createElement(Text, { style: { fontSize: 8, color: "#6b7280", fontStyle: "italic" } }, `Review note: ${f.reviewNote}${f.dismissedFrom === "auto" ? " (auto-dismissed from previous scan)" : ""}`) : null,
               f.file ? React.createElement(Text, { style: { fontSize: 8, color: "#6b7280" } }, `File: ${f.file}${f.line ? ` (line ${f.line})` : ""}`) : null,
               f.codeSnippet ? React.createElement(Text, { style: styles.code }, f.codeSnippet) : null,
               f.remediation ? React.createElement(Text, { style: { fontSize: 9, color: "#059669", marginTop: 2 } }, `Remediation: ${f.remediation}`) : null

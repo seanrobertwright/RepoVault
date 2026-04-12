@@ -10,6 +10,7 @@ import { scanCustomRules } from "./custom-rules";
 import { scanDependabot } from "./dependabot";
 import { scanCodeScanning } from "./code-scanning";
 import { scanSbom } from "./sbom";
+import { scanSkillAudit } from "./skill-audit";
 
 type LocalScanner = (repoDir: string) => Promise<Finding[]>;
 type GitHubScanner = (octokit: Octokit, owner: string, repo: string) => Promise<Finding[]>;
@@ -21,6 +22,7 @@ const localScanners: Record<string, LocalScanner> = {
   license: scanLicense,
   "dependency-health": scanDependencyHealth,
   "custom-rules": scanCustomRules,
+  "skill-audit": scanSkillAudit,
 };
 
 const githubScanners: Record<string, GitHubScanner> = {

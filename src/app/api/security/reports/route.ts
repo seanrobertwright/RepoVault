@@ -58,9 +58,10 @@ export async function GET(request: NextRequest) {
     orderBy,
     select: {
       id: true, repoName: true, repoUrl: true, isExternal: true,
-      preset: true, status: true, completedTests: true, totalTests: true,
+      preset: true, selectedTests: true, status: true, completedTests: true, totalTests: true,
       score: true, grade: true, recommendation: true, topConcern: true,
       severityCounts: true, testsPassed: true, testsFailed: true,
+      reviewedScore: true, reviewedGrade: true, reviewedAt: true,
       createdAt: true,
     },
   });

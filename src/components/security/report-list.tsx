@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Plus, Shield, Loader2 } from "lucide-react";
+import { Search, Plus, Shield, Loader2, Puzzle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DropdownSelect } from "@/components/ui/dropdown-select";
@@ -21,6 +21,7 @@ export interface ReportListProps {
   filters: Filters;
   onFiltersChange: (filters: Filters) => void;
   onNewReport: () => void;
+  onScanLocalSkills?: () => void;
   onRedo: (report: ReportSummary) => void;
   onDelete: (report: ReportSummary) => void;
   stalenessDays: number;
@@ -34,6 +35,7 @@ export function ReportList({
   filters,
   onFiltersChange,
   onNewReport,
+  onScanLocalSkills,
   onRedo,
   onDelete,
   stalenessDays,
@@ -55,10 +57,18 @@ export function ReportList({
             Scan repos for vulnerabilities, secrets, and compliance issues
           </p>
         </div>
-        <Button onClick={onNewReport}>
-          <Plus className="size-4" />
-          New Report
-        </Button>
+        <div className="flex items-center gap-2">
+          {onScanLocalSkills && (
+            <Button variant="outline" onClick={onScanLocalSkills}>
+              <Puzzle className="size-4" />
+              Scan Local Skills
+            </Button>
+          )}
+          <Button onClick={onNewReport}>
+            <Plus className="size-4" />
+            New Report
+          </Button>
+        </div>
       </div>
 
       {/* Filters bar */}

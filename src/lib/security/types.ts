@@ -1,3 +1,5 @@
+export type FindingStatus = "open" | "acknowledged" | "dismissed";
+
 export interface Finding {
   testId: string;
   testName: string;
@@ -7,6 +9,12 @@ export interface Finding {
   line?: number;
   codeSnippet?: string;
   remediation?: string;
+  // User review fields
+  status?: FindingStatus;
+  reviewNote?: string;
+  reviewedAt?: string; // ISO datetime
+  dismissedFrom?: "auto" | "manual";
+  previousReportId?: string; // source report ID if auto-dismissed
 }
 
 export interface SeverityCounts {
@@ -30,7 +38,8 @@ export type ScanTestId =
   | "custom-rules"
   | "dependabot"
   | "code-scanning"
-  | "sbom";
+  | "sbom"
+  | "skill-audit";
 
 export interface ScanTest {
   id: ScanTestId;
@@ -50,6 +59,7 @@ export const SCAN_TESTS: ScanTest[] = [
   { id: "dependabot", name: "Dependabot Vulnerabilities", description: "Known CVEs in dependencies", group: "github", icon: "🤖" },
   { id: "code-scanning", name: "Code Scanning Alerts", description: "CodeQL and third-party tool findings", group: "github", icon: "🔬" },
   { id: "sbom", name: "SBOM / Dependency Inventory", description: "Full software bill of materials", group: "github", icon: "📋" },
+  { id: "skill-audit", name: "Skill Security Audit", description: "AI assistant skills: permissions, exfiltration, execution risks", group: "local", icon: "🧩" },
 ];
 
 export interface ScanPreset {

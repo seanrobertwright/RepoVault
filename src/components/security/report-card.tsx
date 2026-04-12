@@ -7,6 +7,8 @@ import {
   Zap,
   Loader2,
   Trash2,
+  Puzzle,
+  ClipboardCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SeverityCounts } from "@/lib/security/types";
@@ -29,6 +31,9 @@ export interface ReportSummary {
   totalTests: number;
   completedTests: number;
   topConcern: string | null;
+  reviewedScore: number | null;
+  reviewedGrade: string | null;
+  reviewedAt: string | null;
   createdAt: string;
 }
 
@@ -155,6 +160,20 @@ export function ReportCard({ report, stalenessDays, onRedo, onDelete }: ReportCa
             >
               {traffic.label}
             </span>
+            {/* Skill audit badge */}
+            {report.selectedTests && report.selectedTests.includes("skill-audit") && (
+              <span className="flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-400">
+                <Puzzle className="size-2.5" />
+                Skills
+              </span>
+            )}
+            {/* Reviewed badge */}
+            {report.reviewedAt && (
+              <span className="flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-400">
+                <ClipboardCheck className="size-2.5" />
+                Reviewed
+              </span>
+            )}
           </div>
 
           {/* Age + stale indicator */}
@@ -244,8 +263,15 @@ export function ReportCard({ report, stalenessDays, onRedo, onDelete }: ReportCa
         {/* Score + delete */}
         <div className="shrink-0 flex flex-col items-end gap-2">
           {!inProgress && report.score !== null && (
-            <div className={cn("text-3xl font-bold tabular-nums", SCORE_COLORS[trafficKey] ?? "text-foreground")}>
-              {report.score}
+            <div className="text-right">
+              <div className={cn("text-3xl font-bold tabular-nums", SCORE_COLORS[report.reviewedGrade ?? trafficKey] ?? "text-foreground")}>
+                {report.reviewedScore ?? report.score}
+              </div>
+              {report.reviewedScore !== null && report.reviewedScore !== report.score && (
+                <div className="text-[10px] text-muted-foreground">
+                  raw: {report.score}
+                </div>
+              )}
             </div>
           )}
           <button

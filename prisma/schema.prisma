@@ -297,6 +297,10 @@ model SecurityReport {
   testsFailed         Int?
   duration            Int?     // milliseconds
   findings            String?  // JSON Finding[]
+  reviewedScore       Int?     // recalculated score excluding dismissed findings
+  reviewedGrade       String?  // grade from reviewed score
+  reviewedAt          DateTime? // when user signed off on the report
+  reviewNotes         String?  // report-level sign-off notes
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt

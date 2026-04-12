@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { cloneToQuarantine, cleanupQuarantine } from "./clone";
 import { getLocalScanner, getGitHubScanner } from "./scanners";
-import { calculateScore, deriveGrade, deriveRecommendation } from "./scoring";
+import { calculateScore, deriveGrade, deriveRecommendation, calculateReviewedScore } from "./scoring";
 import { SCAN_TESTS, MAX_FINDINGS } from "./types";
 import type { Finding, SeverityCounts } from "./types";
 
@@ -111,8 +111,19 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
     // Cap findings
     const cappedFindings = capFindings(allFindings);
 
+    // Carry forward previous dismissals
+    const withDismissals = await carryForwardDismissals(
+      cappedFindings,
+      input.repoName,
+      input.userId,
+      input.reportId
+    );
+
+    // Calculate reviewed score if any dismissals were carried forward
+    const reviewed = calculateReviewedScore(withDismissals);
+
     // Find top concern
-    const topConcern = findTopConcern(cappedFindings);
+    const topConcern = findTopConcern(withDismissals);
 
     // Mark complete
     await prisma.securityReport.update({
@@ -129,7 +140,9 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
         testsFailed,
         completedTests: totalTests,
         duration: Date.now() - startTime,
-        findings: JSON.stringify(cappedFindings),
+        findings: JSON.stringify(withDismissals),
+        reviewedScore: reviewed?.reviewedScore ?? null,
+        reviewedGrade: reviewed?.reviewedGrade ?? null,
       },
     });
   } catch (err) {
@@ -179,4 +192,61 @@ function findTopConcern(findings: Finding[]): string | null {
   const severityOrder = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
   const sorted = [...findings].sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
   return sorted[0]?.message || null;
+}
+
+/**
+ * Carry forward dismissed findings from the most recent completed report
+ * for the same repo. Matches on testId + file + message (strict).
+ */
+async function carryForwardDismissals(
+  findings: Finding[],
+  repoName: string,
+  userId: string,
+  currentReportId: string
+): Promise<Finding[]> {
+  try {
+    const previousReport = await prisma.securityReport.findFirst({
+      where: {
+        repoName,
+        userId,
+        status: "completed",
+        id: { not: currentReportId },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, findings: true },
+    });
+
+    if (!previousReport?.findings) return findings;
+
+    const previousFindings: Finding[] = JSON.parse(previousReport.findings);
+    const dismissed = previousFindings.filter((f) => f.status === "dismissed");
+    if (dismissed.length === 0) return findings;
+
+    // Build lookup key for dismissed findings
+    const dismissedKeys = new Map<string, Finding>();
+    for (const f of dismissed) {
+      const key = `${f.testId}|${f.file ?? ""}|${f.message}`;
+      dismissedKeys.set(key, f);
+    }
+
+    // Apply to current findings
+    return findings.map((f) => {
+      const key = `${f.testId}|${f.file ?? ""}|${f.message}`;
+      const prev = dismissedKeys.get(key);
+      if (prev) {
+        return {
+          ...f,
+          status: "dismissed" as const,
+          reviewNote: prev.reviewNote,
+          reviewedAt: prev.reviewedAt,
+          dismissedFrom: "auto" as const,
+          previousReportId: previousReport.id,
+        };
+      }
+      return f;
+    });
+  } catch {
+    // Don't fail the scan if dismissal carry-forward errors
+    return findings;
+  }
 }

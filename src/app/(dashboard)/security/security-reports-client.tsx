@@ -104,6 +104,21 @@ export function SecurityReportsClient() {
     });
   }, [createReport]);
 
+  const handleScanLocalSkills = useCallback(async () => {
+    try {
+      const res = await fetch("/api/security/scan-local-skills", { method: "POST" });
+      if (res.ok) {
+        showToast({ type: "success", message: "Local skills scan started" });
+      } else if (res.status === 429) {
+        showToast({ type: "error", message: "Max concurrent scans reached. Wait for a scan to finish." });
+      } else {
+        showToast({ type: "error", message: "Failed to start local skills scan" });
+      }
+    } catch {
+      showToast({ type: "error", message: "Failed to start local skills scan" });
+    }
+  }, [showToast]);
+
   return (
     <>
       <ReportList
@@ -111,6 +126,7 @@ export function SecurityReportsClient() {
         filters={filters}
         onFiltersChange={setFilters}
         onNewReport={() => setDialogOpen(true)}
+        onScanLocalSkills={handleScanLocalSkills}
         onRedo={handleRedo}
         onDelete={handleDelete}
         stalenessDays={stalenessDays}
