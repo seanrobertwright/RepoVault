@@ -61,12 +61,24 @@ export async function POST(
   const { userContext } = await buildUserContext(session.user.id);
   const githubToken = session.accessToken;
 
-  // Load AI provider
+  // Load AI provider — fail fast with specific error
   const aiSettings = await getAISettings();
-  const provider = await createAIProvider(aiSettings);
-  if (!provider?.streamChatWithTools) {
+  if (aiSettings.provider === "none") {
     return new Response(
-      JSON.stringify({ error: "AI provider does not support tool-use streaming" }),
+      JSON.stringify({ error: "No AI provider configured. Go to Settings → AI and select a provider." }),
+      { status: 501, headers: { "Content-Type": "application/json" } }
+    );
+  }
+  const provider = await createAIProvider(aiSettings);
+  if (!provider) {
+    return new Response(
+      JSON.stringify({ error: `Failed to initialize AI provider "${aiSettings.provider}". Check Settings → AI configuration.` }),
+      { status: 502, headers: { "Content-Type": "application/json" } }
+    );
+  }
+  if (!provider.streamChatWithTools) {
+    return new Response(
+      JSON.stringify({ error: `AI provider "${aiSettings.provider}" does not support tool-use streaming.` }),
       { status: 501, headers: { "Content-Type": "application/json" } }
     );
   }

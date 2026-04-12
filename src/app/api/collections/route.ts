@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 // GET /api/collections — list all collections for the user
 export async function GET(_request: NextRequest) {
-  const session = await requireAuth();
-
   try {
+    const session = await requireAuth();
+
     const collections = await prisma.collection.findMany({
       where: { userId: session.user.id },
       include: {
@@ -25,7 +26,11 @@ export async function GET(_request: NextRequest) {
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error("GET /api/collections error:", error);
+    if (error instanceof Response) return error;
+    logger.error("route_error", {
+      route: "GET /api/collections",
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
@@ -35,9 +40,9 @@ export async function GET(_request: NextRequest) {
 
 // POST /api/collections — create a new collection
 export async function POST(request: NextRequest) {
-  const session = await requireAuth();
-
   try {
+    const session = await requireAuth();
+
     const body = await request.json();
     const { name, description, icon, color } = body;
 
@@ -71,7 +76,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(collection, { status: 201 });
   } catch (error) {
-    console.error("POST /api/collections error:", error);
+    if (error instanceof Response) return error;
+    logger.error("route_error", {
+      route: "POST /api/collections",
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
@@ -81,9 +90,9 @@ export async function POST(request: NextRequest) {
 
 // DELETE /api/collections — delete a collection by id
 export async function DELETE(request: NextRequest) {
-  const session = await requireAuth();
-
   try {
+    const session = await requireAuth();
+
     const { searchParams } = new URL(request.url);
     const colId = searchParams.get("id");
 
@@ -113,7 +122,11 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("DELETE /api/collections error:", error);
+    if (error instanceof Response) return error;
+    logger.error("route_error", {
+      route: "DELETE /api/collections",
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

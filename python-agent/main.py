@@ -114,6 +114,66 @@ async def auth_status():
         return {"authenticated": False, "error": error, "version": stdout.decode().strip()}
 
 
+_login_process = None
+
+
+@app.post("/api/auth/login")
+async def auth_login():
+    """Start Claude CLI login and return the OAuth URL for the user to visit."""
+    global _login_process
+
+    base = _claude_cmd()
+    process = await asyncio.create_subprocess_exec(
+        *base, "auth", "login",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+
+    # Read lines with a 15-second deadline to extract the OAuth URL
+    url = None
+    all_lines: list[str] = []
+    try:
+        deadline = asyncio.get_event_loop().time() + 15
+        while asyncio.get_event_loop().time() < deadline:
+            remaining = max(0.1, deadline - asyncio.get_event_loop().time())
+            try:
+                line_bytes = await asyncio.wait_for(
+                    process.stdout.readline(), timeout=remaining
+                )
+            except asyncio.TimeoutError:
+                break
+            if not line_bytes:
+                break
+            line = line_bytes.decode().strip()
+            all_lines.append(line)
+            # Original 5ac181d check: line starts with URL
+            if line.startswith("http://") or line.startswith("https://"):
+                url = line
+                break
+            # Fallback: URL embedded mid-line ("If the browser didn't open, visit: https://...")
+            match = re.search(r"https://\S+", line)
+            if match:
+                url = match.group(0)
+                break
+    except Exception:
+        pass
+
+    # Keep the process alive for OAuth polling (prevent GC)
+    _login_process = process
+
+    if url:
+        return {"success": True, "url": url, "message": "Please visit the URL to complete authentication."}
+
+    all_output = "\n".join(all_lines)
+    if process.returncode is not None and process.returncode == 0 and not url:
+        return {"success": True, "message": "Already authenticated or login completed."}
+
+    if all_output:
+        return {"success": False, "error": all_output}
+
+    return {"success": False, "error": "Failed to initiate login"}
+
+
 @app.post("/api/recommendations")
 async def generate_recommendations(context: RepoContext):
     schema_json = json.dumps(RecommendationList.model_json_schema(), indent=2)
