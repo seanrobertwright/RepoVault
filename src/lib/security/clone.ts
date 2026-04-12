@@ -6,6 +6,13 @@ import { execSync } from "child_process";
 const MAX_CLONE_SIZE_BYTES = 500 * 1024 * 1024; // 500MB
 
 export async function cloneToQuarantine(repoUrl: string): Promise<string> {
+  // Pre-flight: verify git is installed
+  try {
+    execSync("which git", { stdio: "pipe" });
+  } catch {
+    throw new Error("git: not found — install git in the container (apt-get install -y git)");
+  }
+
   const dir = await mkdtemp(join(tmpdir(), "reposcan-"));
 
   try {
