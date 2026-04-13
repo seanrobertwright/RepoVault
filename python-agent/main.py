@@ -1,7 +1,7 @@
 import os
 import re
 import subprocess
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from typing import List, Dict, Any
 import json
@@ -125,6 +125,7 @@ async def auth_login():
     base = _claude_cmd()
     process = await asyncio.create_subprocess_exec(
         *base, "auth", "login",
+        stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
     )
@@ -172,6 +173,268 @@ async def auth_login():
         return {"success": False, "error": all_output}
 
     return {"success": False, "error": "Failed to initiate login"}
+
+
+@app.post("/api/auth/credentials")
+async def auth_credentials(request: Request):
+    """Write credentials JSON directly to ~/.claude/.credentials.json (for Docker environments)."""
+    body = await request.json()
+    creds = body.get("credentials", "").strip()
+    if not creds:
+        return {"success": False, "error": "No credentials provided"}
+    try:
+        # Validate JSON
+        json.loads(creds)
+        creds_dir = os.path.join(os.path.expanduser("~"), ".claude")
+        os.makedirs(creds_dir, exist_ok=True)
+        creds_path = os.path.join(creds_dir, ".credentials.json")
+        with open(creds_path, "w") as f:
+            f.write(creds)
+        os.chmod(creds_path, 0o600)
+        return {"success": True, "message": "Credentials saved. Click 'Check Status' to verify."}
+    except json.JSONDecodeError:
+        return {"success": False, "error": "Invalid JSON format"}
+    except Exception as e:
+        return {"success": False, "error": f"Failed to write credentials: {e}"}
+
+
+@app.post("/api/auth/callback")
+async def auth_callback(request: Request):
+    """Accept the OAuth code from the user and feed it to the waiting claude login process."""
+    global _login_process
+    body = await request.json()
+    code = body.get("code", "").strip()
+    if not code:
+        return {"success": False, "error": "No code provided"}
+    if _login_process is None or _login_process.stdin is None:
+        return {"success": False, "error": "No login process waiting. Click 'Login' first."}
+    try:
+        _login_process.stdin.write((code + "\n").encode())
+        await _login_process.stdin.drain()
+        # Wait briefly for process to finish
+        try:
+            await asyncio.wait_for(_login_process.wait(), timeout=10)
+        except asyncio.TimeoutError:
+            pass
+        _login_process = None
+        return {"success": True, "message": "Authentication code submitted. Click 'Check Status' to verify."}
+    except Exception as e:
+        _login_process = None
+        return {"success": False, "error": f"Failed to submit code: {e}"}
+
+
+# --------------- Codex CLI ---------------
+
+@app.get("/api/auth/status/codex")
+async def codex_status():
+    """Check if Codex CLI is authenticated."""
+    auth_file = os.path.join(os.path.expanduser("~"), ".codex", "auth.json")
+    try:
+        with open(auth_file) as f:
+            data = json.load(f)
+        has_token = bool(data.get("tokens", {}).get("access_token") or data.get("OPENAI_API_KEY"))
+        return {"available": True, "authenticated": has_token}
+    except FileNotFoundError:
+        # Check if OPENAI_API_KEY env var is set as fallback
+        if os.environ.get("OPENAI_API_KEY"):
+            return {"available": True, "authenticated": True}
+        return {"available": False, "authenticated": False, "error": "Codex CLI not configured. Set OPENAI_API_KEY or run 'codex login'."}
+    except Exception as e:
+        return {"available": False, "authenticated": False, "error": str(e)}
+
+
+_cli_login_processes: dict = {}
+
+
+def _keep_login_alive(name: str, process):
+    """Keep a login process alive until it completes or times out."""
+    _cli_login_processes[name] = process
+
+    async def _wait():
+        try:
+            await asyncio.wait_for(process.wait(), timeout=120)
+        except asyncio.TimeoutError:
+            process.kill()
+        finally:
+            _cli_login_processes.pop(name, None)
+
+    asyncio.ensure_future(_wait())
+
+
+@app.post("/api/auth/login/codex")
+async def codex_login():
+    """Start Codex CLI login using device-auth (no localhost callback needed)."""
+    try:
+        process = await asyncio.create_subprocess_exec(
+            "codex", "login", "--device-auth",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+        )
+        url = None
+        user_code = None
+        all_lines: list[str] = []
+        try:
+            deadline = asyncio.get_event_loop().time() + 15
+            while asyncio.get_event_loop().time() < deadline:
+                remaining = max(0.1, deadline - asyncio.get_event_loop().time())
+                try:
+                    line_bytes = await asyncio.wait_for(process.stdout.readline(), timeout=remaining)
+                except asyncio.TimeoutError:
+                    break
+                if not line_bytes:
+                    break
+                line = line_bytes.decode().strip()
+                # Strip ANSI escape codes
+                line = re.sub(r"\x1b\[[0-9;]*m", "", line)
+                all_lines.append(line)
+                # Extract the verification URL
+                url_match = re.search(r"https://\S+", line)
+                if url_match and not url:
+                    url = url_match.group(0)
+                # Extract the device code (e.g., EIMS-GRX08)
+                code_match = re.search(r"\b([A-Z0-9]{4,5}-[A-Z0-9]{4,6})\b", line)
+                if code_match:
+                    user_code = code_match.group(1)
+                # Stop once we have both
+                if url and user_code:
+                    break
+        except Exception:
+            pass
+        # Keep the process alive so it can poll for completion
+        _keep_login_alive("codex", process)
+        if url:
+            message = "Visit the URL and enter the code to authenticate."
+            if user_code:
+                message = f"Visit the URL and enter code: {user_code}"
+            return {"success": True, "url": url, "userCode": user_code, "message": message}
+        all_output = "\n".join(all_lines)
+        if all_output:
+            return {"success": False, "error": all_output}
+        return {"success": True, "message": "Codex login started. Complete in your browser, then check status."}
+    except FileNotFoundError:
+        return {"success": False, "error": "Codex CLI not installed. Run: npm install -g @openai/codex"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+# --------------- Gemini CLI ---------------
+
+@app.get("/api/auth/status/gemini")
+async def gemini_status():
+    """Check if Gemini CLI is authenticated."""
+    auth_file = os.path.join(os.path.expanduser("~"), ".gemini", "oauth_creds.json")
+    try:
+        with open(auth_file) as f:
+            data = json.load(f)
+        has_token = bool(data.get("access_token"))
+        return {"available": True, "authenticated": has_token}
+    except FileNotFoundError:
+        if os.environ.get("GOOGLE_GENERATIVE_AI_API_KEY"):
+            return {"available": True, "authenticated": True}
+        return {"available": False, "authenticated": False, "error": "Gemini CLI not configured. Set GOOGLE_GENERATIVE_AI_API_KEY or run 'gemini login'."}
+    except Exception as e:
+        return {"available": False, "authenticated": False, "error": str(e)}
+
+
+@app.post("/api/auth/login/gemini")
+async def gemini_login():
+    """Start Gemini CLI login."""
+    try:
+        process = await asyncio.create_subprocess_exec(
+            "gemini", "login",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+        )
+        url = None
+        try:
+            deadline = asyncio.get_event_loop().time() + 15
+            while asyncio.get_event_loop().time() < deadline:
+                remaining = max(0.1, deadline - asyncio.get_event_loop().time())
+                try:
+                    line_bytes = await asyncio.wait_for(process.stdout.readline(), timeout=remaining)
+                except asyncio.TimeoutError:
+                    break
+                if not line_bytes:
+                    break
+                line = line_bytes.decode().strip()
+                match = re.search(r"https://\S+", line)
+                if match:
+                    url = match.group(0)
+                    break
+        except Exception:
+            pass
+        _keep_login_alive("gemini", process)
+        if url:
+            return {"success": True, "url": url, "message": "Visit the URL to authenticate Gemini."}
+        return {"success": True, "message": "Gemini login started. Complete in your browser, then check status."}
+    except FileNotFoundError:
+        return {"success": False, "error": "Gemini CLI not installed. Run: npm install -g @google/gemini-cli"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+# --------------- GitHub CLI ---------------
+
+@app.get("/api/auth/status/github")
+async def github_status():
+    """Check if GitHub CLI is authenticated."""
+    # Check GH_TOKEN env var first
+    if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
+        return {"available": True, "authenticated": True}
+    try:
+        process = await asyncio.create_subprocess_exec(
+            "gh", "auth", "status",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=10)
+        output = (stdout.decode() + stderr.decode()).strip()
+        if "Logged in" in output:
+            return {"available": True, "authenticated": True}
+        return {"available": True, "authenticated": False, "error": "Not logged in. Set GH_TOKEN or run 'gh auth login'."}
+    except FileNotFoundError:
+        return {"available": False, "authenticated": False, "error": "GitHub CLI (gh) not installed. Set GH_TOKEN in environment."}
+    except asyncio.TimeoutError:
+        return {"available": False, "authenticated": False, "error": "GitHub CLI timed out."}
+    except Exception as e:
+        return {"available": False, "authenticated": False, "error": str(e)}
+
+
+@app.post("/api/auth/login/github")
+async def github_login():
+    """Start GitHub CLI login."""
+    try:
+        process = await asyncio.create_subprocess_exec(
+            "gh", "auth", "login", "--web",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+        )
+        url = None
+        try:
+            deadline = asyncio.get_event_loop().time() + 15
+            while asyncio.get_event_loop().time() < deadline:
+                remaining = max(0.1, deadline - asyncio.get_event_loop().time())
+                try:
+                    line_bytes = await asyncio.wait_for(process.stdout.readline(), timeout=remaining)
+                except asyncio.TimeoutError:
+                    break
+                if not line_bytes:
+                    break
+                line = line_bytes.decode().strip()
+                match = re.search(r"https://\S+", line)
+                if match:
+                    url = match.group(0)
+                    break
+        except Exception:
+            pass
+        _keep_login_alive("github", process)
+        if url:
+            return {"success": True, "url": url, "message": "Visit the URL to authenticate GitHub CLI."}
+        return {"success": True, "message": "GitHub login started. Complete in your browser, then check status."}
+    except FileNotFoundError:
+        return {"success": False, "error": "GitHub CLI (gh) not installed."}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
 
 
 @app.post("/api/recommendations")

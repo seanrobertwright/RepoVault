@@ -16,8 +16,11 @@ services:
       - SEARXNG_URL=http://searxng:8080
       - PYTHON_AGENT_URL=http://agent:8008
       - CLAUDE_OAUTH_CREDENTIALS=${CLAUDE_OAUTH_CREDENTIALS:-}
+      - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     volumes:
       - db_data:/app/data
+      - claude_data:/root    # Share CLI credentials (gemini, codex, etc.) with app
     depends_on:
       - agent
       - searxng
@@ -30,6 +33,7 @@ services:
     ports:
       - "8008:8008"
       - "7681:7681"
+      - "1024-1999:1024-1999"  # OAuth callback ports for CLI login flows
     volumes:
       - ./python-agent:/app
       - claude_data:/root
@@ -39,6 +43,8 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY:-}
+      - CLAUDE_OAUTH_CREDENTIALS=${CLAUDE_OAUTH_CREDENTIALS:-}
+      - GH_TOKEN=${GH_TOKEN:-}
 
   searxng:
     image: searxng/searxng:latest

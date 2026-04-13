@@ -50,6 +50,12 @@ EXPOSE 8008 7681
 
 # Start script to run both FastAPI and ttyd
 RUN echo '#!/bin/bash\n\
+if [ -n "$CLAUDE_OAUTH_CREDENTIALS" ]; then\n\
+    mkdir -p /root/.claude\n\
+    echo "$CLAUDE_OAUTH_CREDENTIALS" > /root/.claude/.credentials.json\n\
+    chmod 600 /root/.claude/.credentials.json\n\
+    echo "Claude credentials written from environment"\n\
+fi\n\
 ttyd -p 7681 bash &\n\
 uvicorn main:app --host 0.0.0.0 --port 8008 --reload' > /start.sh \
     && chmod +x /start.sh

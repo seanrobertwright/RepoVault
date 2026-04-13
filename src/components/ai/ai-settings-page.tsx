@@ -270,26 +270,29 @@ export function AISettingsPage() {
 
 // --- CLI Status Panel ---
 
-const CLI_MAP: Record<string, { key: string; name: string; description: string }> = {
+const CLI_MAP: Record<string, { key: string; name: string; description: string; envVar?: string }> = {
   "claude-cli": {
     key: "claude",
     name: "Claude Code CLI",
-    description: "Uses claude -p subprocess. Requires Claude Code to be installed and authenticated.",
+    description: "Uses claude -p subprocess. Requires Claude Code to be installed and authenticated. In Docker, set CLAUDE_OAUTH_CREDENTIALS in your environment.",
   },
   "codex-cli": {
     key: "codex",
     name: "Codex CLI (OpenAI)",
-    description: "Uses OAuth credentials from ~/.codex/auth.json.",
+    description: "Uses OAuth credentials or API key. In Docker, set OPENAI_API_KEY in your environment.",
+    envVar: "OPENAI_API_KEY",
   },
   "gemini-cli": {
     key: "gemini",
     name: "Gemini CLI",
-    description: "Uses OAuth credentials from ~/.gemini/oauth_creds.json.",
+    description: "Uses OAuth credentials or API key. In Docker, set GOOGLE_GENERATIVE_AI_API_KEY in your environment.",
+    envVar: "GOOGLE_GENERATIVE_AI_API_KEY",
   },
   "github-copilot": {
     key: "github",
     name: "GitHub Copilot",
-    description: "Uses GitHub CLI (gh) authentication. Requires gh CLI installed and logged in.",
+    description: "Uses GitHub CLI (gh) authentication. In Docker, set GH_TOKEN in your environment.",
+    envVar: "GH_TOKEN",
   },
 };
 
@@ -303,6 +306,10 @@ function CLIStatusPanel({ provider }: { provider: string }) {
   }>({ checking: true, available: false, authenticated: false });
   const [loginPending, setLoginPending] = useState(false);
   const [loginMessage, setLoginMessage] = useState<string | null>(null);
+  const [deviceCode, setDeviceCode] = useState<string | null>(null);
+  const [showCodeInput, setShowCodeInput] = useState(false);
+  const [authCode, setAuthCode] = useState("");
+  const [codeSubmitting, setCodeSubmitting] = useState(false);
 
   const checkStatus = useCallback(async () => {
     if (!cli) return;
@@ -332,6 +339,19 @@ function CLIStatusPanel({ provider }: { provider: string }) {
 
   const handleLogin = async () => {
     if (!cli) return;
+
+    // For Claude CLI: show credential paste instructions
+    if (cli.key === "claude" && !status.available) {
+      setShowCodeInput(true);
+      setLoginMessage("Claude Code CLI not found. If running in Docker, paste your credentials JSON below.");
+      return;
+    }
+
+    // For other CLIs: if not available at all, show env var fallback hint
+    if (cli.envVar && !status.available) {
+      setLoginMessage(`${cli.name} not reachable. Try the interactive login below, or set ${cli.envVar} in your docker-compose environment as a fallback.`);
+    }
+
     setLoginPending(true);
     setLoginMessage(null);
     try {
@@ -343,17 +363,55 @@ function CLIStatusPanel({ provider }: { provider: string }) {
       const data = await res.json();
       if (res.ok) {
         setLoginMessage(data.message || "Login started. Complete in your browser.");
+        if (data.userCode) {
+          setDeviceCode(data.userCode);
+        }
         if (data.url) {
           window.open(data.url, "_blank");
+          // Only show manual code input for non-device-auth flows
+          if (!data.userCode) {
+            setShowCodeInput(true);
+          }
         }
       } else {
         setLoginMessage(data.error || "Login failed");
       }
     } catch {
-      setLoginMessage("Failed to start login");
+      // If the agent is unreachable, show the manual credential flow
+      setShowCodeInput(true);
+      setLoginMessage("Could not reach AI agent service. You can paste credentials manually below.");
     } finally {
       setLoginPending(false);
     }
+  };
+
+  const handleSubmitCode = async () => {
+    if (!authCode.trim()) return;
+    setCodeSubmitting(true);
+
+    // Detect if input is credentials JSON vs OAuth code
+    const trimmed = authCode.trim();
+    const isJson = trimmed.startsWith("{");
+
+    try {
+      const res = await fetch("/api/settings/claude-login", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(isJson ? { credentials: trimmed } : { code: trimmed }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setLoginMessage(data.message || "Credentials saved successfully.");
+        setShowCodeInput(false);
+        setAuthCode("");
+        setTimeout(() => checkStatus(), 1500);
+      } else {
+        setLoginMessage(data.error || "Failed to submit.");
+      }
+    } catch {
+      setLoginMessage("Failed to submit authentication.");
+    }
+    setCodeSubmitting(false);
   };
 
   if (!cli) return null;
@@ -421,6 +479,44 @@ function CLIStatusPanel({ provider }: { provider: string }) {
       {loginMessage && (
         <div className="p-3 bg-blue-900/20 border border-blue-700/30 rounded-lg text-sm text-blue-300">
           {loginMessage}
+        </div>
+      )}
+
+      {/* Device Code Display */}
+      {deviceCode && (
+        <div className="p-4 bg-purple-900/20 border border-purple-700/30 rounded-lg text-center space-y-2">
+          <p className="text-sm text-gray-300">Enter this code in your browser:</p>
+          <p className="text-2xl font-mono font-bold text-white tracking-widest">{deviceCode}</p>
+          <p className="text-xs text-gray-500">After confirming, click &ldquo;Check Status&rdquo; to verify.</p>
+        </div>
+      )}
+
+      {/* Auth Code / Credentials Input */}
+      {showCodeInput && (
+        <div className="p-4 bg-gray-800/50 border border-gray-700 rounded-lg space-y-3">
+          <p className="text-sm text-gray-300">
+            Paste the authentication code from the browser, or paste the full credentials JSON from <code className="text-xs bg-gray-900 px-1 py-0.5 rounded">~/.claude/.credentials.json</code> on your host machine:
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={authCode}
+              onChange={(e) => setAuthCode(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") handleSubmitCode(); }}
+              placeholder="Paste auth code or credentials JSON..."
+              className="flex-1 px-3 py-2 text-sm bg-gray-900 border border-gray-600 rounded-md text-gray-200 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-purple-500 focus:border-purple-500 font-mono"
+            />
+            <button
+              onClick={handleSubmitCode}
+              disabled={codeSubmitting || !authCode.trim()}
+              className="px-4 py-2 text-sm bg-purple-600/30 border border-purple-500/40 text-purple-300 rounded-md hover:bg-purple-600/40 disabled:opacity-50"
+            >
+              {codeSubmitting ? "Submitting..." : "Submit"}
+            </button>
+          </div>
+          <p className="text-xs text-gray-500">
+            Tip: Run <code className="bg-gray-900 px-1 py-0.5 rounded">claude auth login</code> on your host, then copy the contents of <code className="bg-gray-900 px-1 py-0.5 rounded">~/.claude/.credentials.json</code>
+          </p>
         </div>
       )}
     </div>

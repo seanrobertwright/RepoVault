@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { DashboardClient } from "./dashboard-client";
 import { auth } from "@/lib/auth";
@@ -8,18 +9,8 @@ import { ImportButton } from "@/components/dashboard/import-button";
 export default async function DashboardPage() {
   const session = await auth();
 
-  // If no user is logged in, show an empty state with the login prompt
   if (!session?.user?.id) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
-        <h1 className="text-3xl font-bold text-foreground tracking-tight" style={{ textShadow: "var(--glow-muted)" }}>
-          Welcome to RepoVault
-        </h1>
-        <p className="text-muted-foreground max-w-md">
-          Please login with your GitHub account using the button in the bottom left sidebar to get started.
-        </p>
-      </div>
-    );
+    redirect("/login");
   }
 
   // Fetch from Prisma ORM

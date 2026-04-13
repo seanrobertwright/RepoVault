@@ -1,2 +1,2 @@
--- AlterTable
-ALTER TABLE "Collection" ADD COLUMN "sortOrder" INTEGER NOT NULL DEFAULT 0;
+-- Collection.sortOrder was already added in migration 20260409203452_add_fork_freshness_fields
+-- This migration is a no-op to avoid "duplicate column name" errors.
