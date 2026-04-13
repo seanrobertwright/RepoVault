@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import subprocess
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
@@ -29,11 +30,28 @@ import asyncio
 
 def _claude_cmd():
     """Return the base command to invoke the Claude CLI, handling Windows."""
+    found = shutil.which("claude")
+    if found:
+        return [found]
     if os.name == 'nt':
         appdata = os.environ.get("APPDATA", "")
         cli_js = os.path.join(appdata, "npm", "node_modules", "@anthropic-ai", "claude-code", "cli.js")
-        return ["node", cli_js]
+        if os.path.isfile(cli_js):
+            return ["node", cli_js]
     return ["claude"]
+
+
+def _gemini_cmd():
+    """Return the base command to invoke the Gemini CLI, handling Windows."""
+    found = shutil.which("gemini")
+    if found:
+        return [found]
+    if os.name == 'nt':
+        appdata = os.environ.get("APPDATA", "")
+        cli_js = os.path.join(appdata, "npm", "node_modules", "@google", "gemini-cli", "bundle", "gemini.js")
+        if os.path.isfile(cli_js):
+            return ["node", cli_js]
+    return ["gemini"]
 
 
 def _extract_json(text: str) -> str:
@@ -340,8 +358,9 @@ async def gemini_status():
 async def gemini_login():
     """Start Gemini CLI login."""
     try:
+        base = _gemini_cmd()
         process = await asyncio.create_subprocess_exec(
-            "gemini", "login",
+            *base, "login",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
         )
@@ -435,6 +454,62 @@ async def github_login():
         return {"success": False, "error": "GitHub CLI (gh) not installed."}
     except Exception as e:
         return {"success": False, "error": str(e)}
+
+
+# --------------- Gemini Chat Proxy ---------------
+
+
+@app.post("/api/gemini/chat")
+async def gemini_chat(request: Request):
+    """Proxy Gemini chat requests via `gemini -p` CLI (uses Code Assist API with OAuth)."""
+    body = await request.json()
+    messages = body.get("messages", [])
+    model = body.get("model", "gemini-2.0-flash")
+
+    # Build a single prompt from the messages
+    parts = []
+    for msg in messages:
+        if msg["role"] == "system":
+            parts.append(f"System: {msg['content']}")
+        elif msg["role"] == "assistant":
+            parts.append(f"Assistant: {msg['content']}")
+        else:
+            parts.append(msg["content"])
+    prompt = "\n\n".join(parts)
+
+    try:
+        base = _gemini_cmd()
+        args = [*base, "-p", prompt, "-m", model, "--sandbox", "false"]
+        process = await asyncio.create_subprocess_exec(
+            *args,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=120)
+
+        # gemini -p writes response to stderr (mixed with warnings); stdout may be empty
+        # The actual response is the last meaningful output
+        stdout_text = stdout.decode().strip()
+        stderr_text = stderr.decode().strip()
+
+        if process.returncode != 0 and not stdout_text:
+            raise HTTPException(status_code=502, detail=f"Gemini CLI failed: {stderr_text or 'Unknown error'}")
+
+        content = stdout_text
+        return {
+            "content": content,
+            "usage": {"inputTokens": 0, "outputTokens": 0},
+            "model": model,
+        }
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="Gemini CLI timed out")
+    except HTTPException:
+        raise
+    except FileNotFoundError:
+        raise HTTPException(status_code=502, detail="Gemini CLI not installed")
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
 
 
 @app.post("/api/recommendations")

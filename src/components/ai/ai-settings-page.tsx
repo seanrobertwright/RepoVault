@@ -16,7 +16,7 @@ const PROVIDERS = [
 const PROVIDER_MODELS: Record<string, string[]> = {
   "claude-cli": ["sonnet", "opus", "haiku"],
   "codex-cli": ["gpt-4o", "gpt-4o-mini", "o3-mini"],
-  "gemini-cli": ["gemini-2.0-flash", "gemini-2.5-pro-preview-06-05", "gemini-2.5-flash-preview-05-20"],
+  "gemini-cli": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
   "github-copilot": ["gpt-4o", "gpt-4o-mini", "claude-sonnet-4", "claude-sonnet-4.5", "gemini-2.5-pro", "gpt-4.1"],
   anthropic: ["claude-sonnet-4-20250514", "claude-haiku-4-20250506"],
   "openai-compat": ["gpt-4o", "gpt-4o-mini", "custom"],
