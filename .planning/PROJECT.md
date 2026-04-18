@@ -8,15 +8,24 @@ A personal dashboard application for managing and organizing GitHub repositories
 
 Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves — no more losing track of repos in a sea of GitHub stars.
 
-## Current Milestone: v1.1 UI Consistency
+## Current Milestone: v1.2 GitGowen
+
+**Goal:** Ship "GitGowen" — a gorgeous commit graph feature inside RepoVault, inspired by GitKraken. Read-only, GitHub API-driven, web-based. v0.1 lands the per-repo graph foundation; future minor milestones add filters (v0.2), global multi-repo graph (v0.3), and polish (v0.4).
+
+**Target features:**
+- Per-repo commit graph tab at `/repo/[owner]/[name]/graph`
+- Pixi.js canvas renderer with pan/zoom and smooth handling of 2k+ commits
+- Background GitHub GraphQL sync worker, stale-while-revalidate caching into Prisma
+- AI commit classifier (conventional-commit types + domain tags) via existing Python AI Scout agent
+- Opt-in per-commit AI explanations setting (`enableAiExplanations`, default OFF)
+
+**Parallel state:** v1.1 UI Consistency is paused at Phase 15 (9/10 plans complete, last activity 2026-03-25). Not formally closed — may be revisited via `/gsd:audit-milestone` or `/gsd:complete-milestone` later.
+
+## Previous Milestone: v1.1 UI Consistency (paused)
 
 **Goal:** Unify the repo viewing experience across all pages, add an in-app syntax-highlighted file viewer, fix pre-existing build errors, and standardize card styling.
 
-**Target features:**
-- Consistent slide-in panel viewer on all pages (no full-page views, no implicit GitHub opens)
-- In-app file viewer with cyberpunk-themed syntax highlighting (replaces opening GitHub on file click)
-- Unified repo card styling across dashboard, trending, projects, and scout
-- Fix pre-existing build errors (StatsBarProps type mismatch, prisma/adapter-libsql)
+**What actually shipped (phases 7–15):** Slide-in panel consistency, in-app Shiki file viewer, unified card styling, TheGridCN UI refactor + theming (6 themes), sorting + auto GitHub sync, configurable glow intensity, robust documentation, login screen refactor, missing GitHub viewer tabs (Projects v2, Security, Insights, Actions, Wiki, Dependabot, SBOM), user vault/profile panels, AI Scout refinements, cross-repo security dashboard.
 
 ## Current State
 
@@ -116,4 +125,4 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 | Claude Code as subprocess only | Anthropic ToS prohibits reusing Claude Code OAuth tokens; use claude -p pipe mode | ✓ Done |
 
 ---
-*Last updated: 2026-03-22 after v1.1 milestone start*
+*Last updated: 2026-04-18 after v1.2 GitGowen milestone start*

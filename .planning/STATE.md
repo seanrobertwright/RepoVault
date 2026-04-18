@@ -2,19 +2,19 @@
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-22)
+See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 15 - Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout
+**Current focus:** v1.2 GitGowen — defining requirements
 
 ## Current Position
 
-Phase: 15 (Missing GitHub Viewer Tabs, User Vault, AI Improvements, and Issue/PR Slideout)
-Plan: 10 of 10 in current phase
-Status: In Progress
-Last activity: 2026-03-25 -- Security dashboard with cross-repo overview
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-18 — Milestone v1.2 GitGowen started
 
-Progress: [█████████-] 9/10 plans (Phase 15)
+**Paused:** v1.1 UI Consistency — Phase 15 stopped at 9/10 plans (last activity 2026-03-25). Not formally closed.
 
 ## Performance Metrics
 
