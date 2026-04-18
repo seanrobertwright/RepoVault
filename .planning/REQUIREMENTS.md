@@ -146,18 +146,93 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 
 ## Traceability
 
-Populated by the roadmapper in Step 10. Initial target phase ranges:
+**Coverage:** 62/62 v1.2 requirements mapped to phases (100%).
 
-| Category | Target Phase |
-|---|---|
-| DATA, SYNC | Phase 16 |
-| CLASS, SETTING-01 | Phase 17 |
-| LAYOUT | Phase 18 |
-| GRAPH, DRAWER, SETTING-02 | Phase 19 |
+### Category → Phase
 
-**Coverage (pre-roadmap):** 55 requirements defined, 0 mapped to phases yet.
+| Category | Phase | Count |
+|---|---|---|
+| DATA (01–04) | Phase 16 | 4 |
+| SYNC (01–12) | Phase 16 | 12 |
+| CLASS (01–11) | Phase 17 | 11 |
+| SETTING-01 | Phase 17 | 1 |
+| LAYOUT (01–09) | Phase 18 | 9 |
+| GRAPH (01–15) | Phase 19 | 15 |
+| DRAWER (01–09) | Phase 19 | 9 |
+| SETTING-02 | Phase 19 | 1 |
+
+### Requirement → Phase
+
+| Requirement | Phase | Status |
+|---|---|---|
+| DATA-01 | Phase 16 | Pending |
+| DATA-02 | Phase 16 | Pending |
+| DATA-03 | Phase 16 | Pending |
+| DATA-04 | Phase 16 | Pending |
+| SYNC-01 | Phase 16 | Pending |
+| SYNC-02 | Phase 16 | Pending |
+| SYNC-03 | Phase 16 | Pending |
+| SYNC-04 | Phase 16 | Pending |
+| SYNC-05 | Phase 16 | Pending |
+| SYNC-06 | Phase 16 | Pending |
+| SYNC-07 | Phase 16 | Pending |
+| SYNC-08 | Phase 16 | Pending |
+| SYNC-09 | Phase 16 | Pending |
+| SYNC-10 | Phase 16 | Pending |
+| SYNC-11 | Phase 16 | Pending |
+| SYNC-12 | Phase 16 | Pending |
+| CLASS-01 | Phase 17 | Pending |
+| CLASS-02 | Phase 17 | Pending |
+| CLASS-03 | Phase 17 | Pending |
+| CLASS-04 | Phase 17 | Pending |
+| CLASS-05 | Phase 17 | Pending |
+| CLASS-06 | Phase 17 | Pending |
+| CLASS-07 | Phase 17 | Pending |
+| CLASS-08 | Phase 17 | Pending |
+| CLASS-09 | Phase 17 | Pending |
+| CLASS-10 | Phase 17 | Pending |
+| CLASS-11 | Phase 17 | Pending |
+| SETTING-01 | Phase 17 | Pending |
+| LAYOUT-01 | Phase 18 | Pending |
+| LAYOUT-02 | Phase 18 | Pending |
+| LAYOUT-03 | Phase 18 | Pending |
+| LAYOUT-04 | Phase 18 | Pending |
+| LAYOUT-05 | Phase 18 | Pending |
+| LAYOUT-06 | Phase 18 | Pending |
+| LAYOUT-07 | Phase 18 | Pending |
+| LAYOUT-08 | Phase 18 | Pending |
+| LAYOUT-09 | Phase 18 | Pending |
+| GRAPH-01 | Phase 19 | Pending |
+| GRAPH-02 | Phase 19 | Pending |
+| GRAPH-03 | Phase 19 | Pending |
+| GRAPH-04 | Phase 19 | Pending |
+| GRAPH-05 | Phase 19 | Pending |
+| GRAPH-06 | Phase 19 | Pending |
+| GRAPH-07 | Phase 19 | Pending |
+| GRAPH-08 | Phase 19 | Pending |
+| GRAPH-09 | Phase 19 | Pending |
+| GRAPH-10 | Phase 19 | Pending |
+| GRAPH-11 | Phase 19 | Pending |
+| GRAPH-12 | Phase 19 | Pending |
+| GRAPH-13 | Phase 19 | Pending |
+| GRAPH-14 | Phase 19 | Pending |
+| GRAPH-15 | Phase 19 | Pending |
+| DRAWER-01 | Phase 19 | Pending |
+| DRAWER-02 | Phase 19 | Pending |
+| DRAWER-03 | Phase 19 | Pending |
+| DRAWER-04 | Phase 19 | Pending |
+| DRAWER-05 | Phase 19 | Pending |
+| DRAWER-06 | Phase 19 | Pending |
+| DRAWER-07 | Phase 19 | Pending |
+| DRAWER-08 | Phase 19 | Pending |
+| DRAWER-09 | Phase 19 | Pending |
+| SETTING-02 | Phase 19 | Pending |
+
+Orphaned requirements: none.
+Duplicated requirements: none.
+Future-milestone requirements (FILT-*, GLOB-*, POLISH-*): intentionally unmapped — out of v1.2 scope.
 
 ---
 
 *Requirements defined: 2026-04-18*
-*Last updated: 2026-04-18 after v1.2 GitGowen milestone start*
+*Last updated: 2026-04-18 after v1.2 GitGowen roadmap creation (Phases 16-19 mapped, 62/62 coverage)*
