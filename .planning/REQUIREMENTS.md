@@ -1,86 +1,163 @@
-# Requirements: RepoVault v1.1 UI Consistency
+# Requirements: RepoVault v1.2 GitGowen
 
-**Defined:** 2026-03-22
+**Defined:** 2026-04-18
 **Core Value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
+**Milestone goal:** Ship GitGowen — a gorgeous, read-only per-repo commit graph powered by GitHub API + AI classification, laying the foundation for the multi-repo graph in later minor milestones.
 
-## v1.1 Requirements
+## v1.2 Requirements
 
-Requirements for v1.1 UI Consistency milestone. Each maps to roadmap phases.
+Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 
-### Viewer Consistency
+### Data Layer (Phase A)
 
-- [ ] **VIEW-10**: Clicking any repo card on any page opens the slide-in GitHubViewerPane (no full-page views)
-- [ ] **VIEW-11**: No click action on any page navigates to GitHub unless an explicit "Open in GitHub" button is pressed
-- [ ] **VIEW-12**: Dead RepoViewerPane component removed from codebase
+- [ ] **DATA-01**: User's database includes new Prisma models: `Commit`, `CommitParent` (join w/ `parentIndex`), `Branch`, `Tag`, `PullRequest`, `PullRequestCommit`, `CommitClassification`, `CommitLayout`, `SyncState`, `SyncJob`
+- [ ] **DATA-02**: User's `UserSettings` row gains `enableAiExplanations Boolean @default(false)` and `graphStalenessMs Int @default(300000)` fields
+- [ ] **DATA-03**: SQLite pragmas (`journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`) apply on every Prisma connection
+- [ ] **DATA-04**: `cachedGitHubGraphQL` helper exists as sibling to `cachedGitHubFetch`, keying cache by `hash(query + vars)`
 
-### In-App File Viewer
+### Commit Sync (Phase A)
 
-- [ ] **FILE-01**: Clicking a file in the code browser shows syntax-highlighted content in the pane with line numbers
-- [ ] **FILE-02**: File viewer uses cyberpunk-themed syntax highlighting (synthwave-84 with app background colors)
-- [ ] **FILE-03**: Breadcrumb navigation allows returning from file view to directory tree
-- [ ] **FILE-04**: Binary files and images are detected and shown with appropriate UI (download link, image preview)
-- [ ] **FILE-05**: Files over 2000 lines are truncated with a "View on GitHub" link for full content
+- [ ] **SYNC-01**: User can trigger a repo sync via `POST /api/sync/repo/[owner]/[name]` and receive a job ID in a 202 response
+- [ ] **SYNC-02**: Sync worker fetches commit history via REST `/commits?per_page=100` with pagination and persists to `Commit` + `CommitParent` tables in batched transactions of 500
+- [ ] **SYNC-03**: Sync worker fetches branches and tags via REST and persists to `Branch` + `Tag` tables
+- [ ] **SYNC-04**: Sync worker enriches each commit with its associated open-or-merged PR via GraphQL (`commit.associatedPullRequests(first:1)`) and persists to `PullRequest` + `PullRequestCommit`
+- [ ] **SYNC-05**: Incremental sync is skipped when the repo's REST `pushed_at` is not newer than `SyncState.lastIncrementalAt`
+- [ ] **SYNC-06**: Sync worker walks from `SyncState.lastSyncedTipSha` and marks unreachable commits `unreachable=true` (force-push reconciliation)
+- [ ] **SYNC-07**: On Next.js startup, `recovery.ts` marks any orphaned `running` `SyncJob` rows as `failed`
+- [ ] **SYNC-08**: User can poll `GET /api/sync/repo/[owner]/[name]/status` to receive `{status, progress, total, lastError}`
+- [ ] **SYNC-09**: GitHub token is refreshed automatically on 401 responses during sync
+- [ ] **SYNC-10**: Sync respects GitHub rate-limit headers — on 429 or `X-RateLimit-Remaining=0`, worker backs off until `X-RateLimit-Reset`
+- [ ] **SYNC-11**: Concurrent GitHub API calls are capped at 4 via `p-queue`
+- [ ] **SYNC-12**: Only a single sync job runs per repo at a time (SQLite `BEGIN IMMEDIATE` single-flight lock)
 
-### Infrastructure
+### AI Commit Classifier (Phase B)
 
-- [x] **INFRA-01**: Shiki singleton uses globalThis pattern to prevent hot-reload memory leaks
-- [x] **INFRA-02**: defaultBranch is passed from viewer pane to FileTreeBrowser (no hardcoded "main")
-- [x] **INFRA-03**: StatsBarProps type mismatch in dashboard-client.tsx is resolved
-- [x] **INFRA-04**: @prisma/adapter-libsql build failure is resolved or removed
+- [ ] **CLASS-01**: Python AI Scout agent exposes `POST /api/classify-commits` accepting `{commits: [{sha, message, diffSummary}], includeExplanation: boolean}` and returning `{results: [{sha, type, domains[], explanation?}]}`
+- [ ] **CLASS-02**: Next.js `classifier.ts` batches pending (`CommitClassification IS NULL`) commits in groups of 20 per LLM call
+- [ ] **CLASS-03**: Classifier concurrency is capped at 4 batches via `p-queue`
+- [ ] **CLASS-04**: Classifier runs the Python agent at `temperature=0` with a pinned model for deterministic labels
+- [ ] **CLASS-05**: Classifications cache by SHA + `classifyingVersion` — unchanged commits are never re-classified
+- [ ] **CLASS-06**: Watchdog resets rows stuck in `classifying` status for more than 5 minutes back to unclassified
+- [ ] **CLASS-07**: Classifier logs token usage per batch to the existing `AIUsage` table
+- [ ] **CLASS-08**: Revert commits (message prefix `Revert `) and merge commits bypass the LLM and receive deterministic labels
+- [ ] **CLASS-09**: When `UserSettings.enableAiExplanations` is ON, the classifier generates a one-line explanation per commit
+- [ ] **CLASS-10**: When `enableAiExplanations` is OFF, `explanation` is `null` and no explanation-cost tokens are consumed
+- [ ] **CLASS-11**: Classifier supports 11 types (`feat, fix, refactor, perf, docs, test, build, ci, chore, security, revert`) and 5 domains (`auth, db, ui, api, infra`)
 
-### Card Styling
+### Layout Engine (Phase C)
 
-- [ ] **CARD-01**: Repo cards share consistent visual tokens (colors, spacing, borders) across dashboard, trending, projects, and scout
+- [ ] **LAYOUT-01**: Pure-TS layout module in `src/lib/graph/layout/` accepts `{commits, parents, refs}` and returns `{positions, edges, laneCount}` with zero Pixi/React imports
+- [ ] **LAYOUT-02**: Layout output is byte-identical for identical input (deterministic — verified by Vitest snapshot test)
+- [ ] **LAYOUT-03**: Commits are topologically ordered with `(committerDate DESC, sha ASC)` tiebreakers
+- [ ] **LAYOUT-04**: A commit's first parent (`parentIndex=0`) shares the same lane as the child whenever possible (first-parent trunk preservation)
+- [ ] **LAYOUT-05**: Closed lanes are reused for new branches to minimize graph width
+- [ ] **LAYOUT-06**: Octopus merges (parents.length > 2) layout correctly without crashing — fixture with a 3-parent merge passes
+- [ ] **LAYOUT-07**: Orphan branches (no common ancestor) render as separate weakly-connected bands
+- [ ] **LAYOUT-08**: Layout results persist to `CommitLayout` table, then resync preserves existing positions where possible
+- [ ] **LAYOUT-09**: Vitest fixtures cover: linear history, single-merge, octopus, orphan, force-pushed range
 
-## v2 Requirements
+### Per-Repo Graph UI (Phase D)
 
-Deferred to future release. Tracked but not in current roadmap.
+- [ ] **GRAPH-01**: `/repo/[owner]/[name]/graph` is a navigable tab in the existing viewer layout
+- [ ] **GRAPH-02**: First visit triggers background sync if data is missing or stale; a progress skeleton displays commit count as it grows
+- [ ] **GRAPH-03**: Pixi canvas renders lane-colored commit dots with curved merge strokes
+- [ ] **GRAPH-04**: User can pan (drag) and zoom (wheel/pinch) smoothly via `pixi-viewport`
+- [ ] **GRAPH-05**: Viewport virtualization keeps at most ~500 Pixi objects active regardless of total commit count
+- [ ] **GRAPH-06**: Branch chips float near their HEAD commit in lane color
+- [ ] **GRAPH-07**: Tag chips render visually distinct from branch chips (shape or color family)
+- [ ] **GRAPH-08**: Default branch pins to the leftmost lane
+- [ ] **GRAPH-09**: Author avatars render with initials fallback, deduped by login, and load lazily at `?s=32`
+- [ ] **GRAPH-10**: AI classification type badge displays inline on each commit row
+- [ ] **GRAPH-11**: Graph renders correctly across all 6 existing RepoVault synthwave themes; switching themes updates canvas colors without remount leak
+- [ ] **GRAPH-12**: Empty-repo, rate-limit (with retry-at), and network-error states display clear messaging
+- [ ] **GRAPH-13**: Pixi Application lifecycle is leak-free across Next.js Fast Refresh — AbortController-guarded init and full `destroy(true, {children:true, texture:true, textureSource:true})` on unmount
+- [ ] **GRAPH-14**: Graph handles at least 2,000 commits smoothly; 10,000 commits is usable (if degraded)
+- [ ] **GRAPH-15**: Hovering a commit dot shows a floating tooltip with subject + author + relative date *(differentiator)*
 
-### File Viewer Enhancements
+### Commit Drawer (Phase D)
 
-- **FILE-06**: File history/blame view in pane
-- **FILE-07**: GitHub permalink copy from file viewer
-- **FILE-08**: Server-side highlight route for zero cold-start
+- [ ] **DRAWER-01**: Clicking a commit opens a slide-in drawer that reuses the existing v1.1 slide-in pattern
+- [ ] **DRAWER-02**: Drawer shows full commit message, author, committer, parents list, changed-file list, and stats (additions / deletions / files changed)
+- [ ] **DRAWER-03**: Drawer shows commit type badge and all assigned domain badges
+- [ ] **DRAWER-04**: Drawer includes a copy-SHA button that copies the full 40-char SHA to the clipboard *(differentiator)*
+- [ ] **DRAWER-05**: Esc closes the drawer
+- [ ] **DRAWER-06**: Opening the drawer writes `?c={sha}` to the URL; navigating to a URL with `?c={sha}` opens the matching commit's drawer
+- [ ] **DRAWER-07**: When `enableAiExplanations` is ON and an explanation exists for the commit, the drawer displays it
+- [ ] **DRAWER-08**: Hovering a branch or tag chip in the graph shows a tooltip with ref name + tip date *(differentiator)*
+- [ ] **DRAWER-09**: Drawer file-list entries link out to the existing v1.1 file viewer (no diff viewer rebuild)
 
-### Viewer Enhancements
+### Settings (Phase B + D)
 
-- **VIEW-13**: Search page gets viewer integration
-- **VIEW-14**: In-pane file editing (Monaco) from file viewer
+- [ ] **SETTING-01**: Settings page exposes an `enableAiExplanations` toggle (default OFF)
+- [ ] **SETTING-02**: Settings page exposes a `graphStalenessMs` control (default 5 minutes)
+
+## Future Requirements
+
+Deferred to later GitGowen minor milestones (v0.2 / v0.3 / v0.4), tracked but not in current roadmap.
+
+### v0.2 (Filters + PR Overlay + Classification Color)
+
+- **FILT-01**: Filter graph by author, date range, commit type, domain, branch
+- **FILT-02**: Full-text commit search (message + SHA prefix)
+- **FILT-03**: Pull request overlay on graph (PR-head chips near merge commits)
+- **FILT-04**: Classification-as-color for commit dots (toggle: branch color ↔ type color)
+
+### v0.3 (Global Multi-Repo Graph)
+
+- **GLOB-01**: `/graph` top-level route with collection picker
+- **GLOB-02**: Swim-lane layout (one lane per repo, shared time x-axis)
+- **GLOB-03**: Cross-repo author threading (visual links between same-author commits across lanes)
+- **GLOB-04**: Jump between per-repo and multi-repo views preserves selected commit
+
+### v0.4 (Polish)
+
+- **POLISH-01**: Entrance animations for commits and chips
+- **POLISH-02**: Keyboard navigation (j/k next/prev commit, / search, g-g first)
+- **POLISH-03**: Full URL state persistence (zoom + pan + filters + selected SHA)
+- **POLISH-04**: Empty and loading states fully themed
 
 ## Out of Scope
 
+Explicitly excluded from v1.2 (and all GitGowen minor milestones unless noted).
+
 | Feature | Reason |
 |---------|--------|
-| Monaco editor in file viewer | Read-only view only -- Monaco adds 2MB bundle to all pages |
-| Full-page repo viewer route | Slide-in pane is the unified pattern per user decision |
-| In-pane file editing | Editing stays on the /blob/ route with Monaco; pane is read-only |
-| Card component merge | Cards have different contexts (drag handles in projects, action buttons in trending) -- share tokens, not components |
+| Any write action (rebase, cherry-pick, revert, merge, checkout, push, stage) | PROJECT.md: "Read-only, GitHub API-driven." Hard boundary. |
+| Full diff viewer in the commit drawer | Reuse the v1.1 in-app file viewer on file click; don't rebuild diff UX |
+| CI / check-status badges on commits | Out of v0.1; may consider in v0.2+ enrichment pass |
+| Live webhook updates for new commits | PROJECT.md: no real-time push; polling + staleness policy only |
+| Multi-user / team features | PROJECT.md: personal tool, local only |
+| Mobile app | PROJECT.md: desktop browser target |
+| Deployment infrastructure / hosted job queue | PROJECT.md: local-only deployment |
+| d3-dag layout library | Freezes browser at target scale (d3-dag issue #68) |
+| BullMQ / Redis / pg-boss / Inngest / Trigger.dev | Local-only constraint forbids external services |
+| Hardcoded parent1/parent2 columns on `Commit` | Octopus merges (N>2 parents) would break; `CommitParent` join table required |
+
+## v1.1 Status (paused)
+
+The v1.1 UI Consistency milestone is paused at Phase 15 (9/10 plans complete). Its requirements live in the git history of this file and can be revisited via `/gsd:audit-milestone` or `/gsd:complete-milestone` when ready.
+
+v1.1 pending requirements for later reference:
+- VIEW-10, VIEW-11, VIEW-12 (viewer consistency)
+- FILE-01 through FILE-05 (in-app file viewer)
+- CARD-01 (card styling)
+
+v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+Populated by the roadmapper in Step 10. Initial target phase ranges:
 
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| VIEW-10 | Phase 9 | Pending |
-| VIEW-11 | Phase 8 | Pending |
-| VIEW-12 | Phase 9 | Pending |
-| FILE-01 | Phase 8 | Pending |
-| FILE-02 | Phase 8 | Pending |
-| FILE-03 | Phase 8 | Pending |
-| FILE-04 | Phase 8 | Pending |
-| FILE-05 | Phase 8 | Pending |
-| INFRA-01 | Phase 7 | Done |
-| INFRA-02 | Phase 7 | Done |
-| INFRA-03 | Phase 7 | Done |
-| INFRA-04 | Phase 7 | Done |
-| CARD-01 | Phase 9 | Pending |
+| Category | Target Phase |
+|---|---|
+| DATA, SYNC | Phase 16 |
+| CLASS, SETTING-01 | Phase 17 |
+| LAYOUT | Phase 18 |
+| GRAPH, DRAWER, SETTING-02 | Phase 19 |
 
-**Coverage:**
-- v1.1 requirements: 13 total
-- Mapped to phases: 13
-- Unmapped: 0
+**Coverage (pre-roadmap):** 55 requirements defined, 0 mapped to phases yet.
 
 ---
-*Requirements defined: 2026-03-22*
-*Last updated: 2026-03-22 after roadmap creation*
+
+*Requirements defined: 2026-04-18*
+*Last updated: 2026-04-18 after v1.2 GitGowen milestone start*
