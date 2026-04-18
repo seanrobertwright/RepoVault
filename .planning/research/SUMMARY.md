@@ -1,197 +1,234 @@
-# Project Research Summary
+# Research Summary — GitGowen v0.1 (Milestone v1.2)
 
-**Project:** RepoVault — In-App File Viewer and Unified Viewer Consistency
-**Domain:** Syntax-highlighted code browser / repository management dashboard
-**Researched:** 2026-03-22
-**Confidence:** HIGH
+**Synthesized from:** STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md
+**Date:** 2026-04-18
+**Overall confidence:** HIGH
+
+---
 
 ## Executive Summary
 
-RepoVault already has two fully functional file viewer systems that evolved independently: a full-page viewer (`/(viewer)/[owner]/[repo]/blob/...`) with server-side Shiki highlighting, Monaco editing, and correct in-app routing; and a slide-in pane system (`GitHubViewerPane` + `FileTreeBrowser`) used on all dashboard pages that breaks at the final step — file clicks unconditionally call `window.open()` to GitHub.com. The milestone is not about building a new viewer. It is about closing that single gap and making both systems deliver the same experience. All required infrastructure (Shiki singleton, `CodeView`, `/api/github/blob` endpoint, `BlobContent`) already exists.
-
-The recommended approach is additive and surgical. Two new files are created (`FileContentPanel.tsx`, `use-file-content.ts`), three files are modified (`FileTreeBrowser`, `GitHubViewerPane`, `InlineGitHubViewer`), and no new packages are installed. The stack question reduces to a theme change: switching from `github-dark` to `synthwave-84` with a background `colorReplacements` override to align with the app's cyberpunk palette — a one-line change in `src/lib/shiki.ts`. The Shiki singleton is moved to `globalThis` to prevent hot-reload accumulation in development.
-
-The primary risk is breadth of side-effects: `FileTreeBrowser` is rendered in five distinct page contexts (Dashboard, All Repos, Collections, Trending, and Projects via `InlineGitHubViewer`). Any prop added must be threaded through all five call sites and verified with `tsc --noEmit`. A secondary risk is performance: large files (lock files, generated code) must be capped at 2,000 lines before Shiki rendering to prevent browser freezes, and Monaco must remain strictly isolated to the `/(viewer)` route to prevent a 2 MB bundle leak into dashboard pages.
+GitGowen v0.1 ships a per-repo, read-only commit graph at `/repo/[owner]/[name]/graph` rendered with Pixi.js v8 WebGL, synced via a **REST-first / GraphQL-for-enrichment** pipeline into SQLite, with AI classification routed through the existing Python AI Scout agent. The 2026 commit-graph landscape has converged on a single visual grammar (colored lane dots + curved merge strokes + floating ref chips + right-side drawer); the actual differentiator is always-on AI classification plus synthwave theming. The approach is additive, zero-external-services, and conforms to PROJECT.md constraints (read-only, local-only SQLite, no real-time push). Three dominant risks are all manageable with known patterns: GraphQL point-budget exhaustion (resolved by REST-first), layout non-determinism and octopus merges (resolved by a hand-rolled lane-packer with `CommitParent` join table and persisted layout), and Pixi WebGL-context leaks under Next.js Fast Refresh (resolved by AbortController + full-options destroy pattern).
 
 ---
 
-## Key Findings
+## Key Tension Resolutions
 
-### Recommended Stack
+### 1. Bulk commit sync transport → REST-first; GraphQL for enrichment only
 
-No new packages are required. `shiki@4.0.2` is already installed and has a working singleton implementation in `src/lib/shiki.ts`. `@monaco-editor/react@4.7.0` is already installed for Phase 3 editing. `react-resizable-panels`, `@tanstack/react-virtual`, `lucide-react`, and all other dependencies are present and functional.
+PITFALLS is grounded in real GitHub cost mechanics — nested connections multiply cost, the 2000-pts/min secondary limit returns **200-OK with partial data** (silent truncation), and REST `/repos/{owner}/{repo}/commits?per_page=100` is ~50× cheaper per commit in practice (10k commits = ~100 requests = ~2% of hourly REST budget). STACK's GraphQL recommendation survives but is scoped: use GraphQL only for per-commit enrichment where single-commit cost is trivial.
 
-The only change is a theme swap in `src/lib/shiki.ts`: `"github-dark"` becomes `"synthwave-84"` with `colorReplacements: { "#262335": "#16162a" }` to match the app's `--background-card`. The `synthwave-84` theme ships bundled in Shiki 4.x — no install needed. Token colors (cyan functions, pink variables, gold keywords, orange strings, mint tags) align closely with the app's neon CSS variable palette.
+**Authoritative split:**
 
-**Core technologies:**
-- `shiki@4.0.2`: Server-side and singleton client-side syntax highlighting — already installed, already working, theme change only
-- `@monaco-editor/react@4.7.0`: Full code editor for blob editing route — keep strictly isolated to `/(viewer)` route group; never import into pane context
-- Next.js App Router: SSR for blob page (Server Component), client components for pane — architecture already established
-- `/api/github/blob`: Existing API route returning `{ content (utf-8 decoded), size, sha, downloadUrl }` — use directly from the new `useFileContent` hook
+| Use case | Transport |
+|---|---|
+| Bulk commit history (full + incremental) | **REST** `/commits?per_page=100[&since=]` via `cachedGitHubFetch` |
+| Branches / tags list | **REST** |
+| Cheap ref-tip staleness probe | **REST** `/repos/:o/:n` → `pushed_at` + `default_branch` (ETag 304 free) |
+| Per-commit PR association | **GraphQL** `commit(oid:){ associatedPullRequests(first:1) }` |
+| Commit file list + stats (drawer-open) | **REST** `/commits/{sha}` |
+| v0.2+ viewport enrichment (PR chip, check status) | **GraphQL** batched per-viewport (≤500 visible) |
 
-**What not to add:** `react-syntax-highlighter`, `prismjs`, `highlight.js`, `DOMPurify` (current auth model does not require it), or any second syntax highlighting library.
+### 2. Commit parent storage → explicit `CommitParent` join table with `parentIndex`
 
-### Expected Features
+Octopus merges (N>2 parents — e.g., Linux, Chromium) are non-negotiable. `parentIndex INT` (0 = first parent / trunk, 1+ = merged-in) preserves git's first-parent distinction that the pvigier-style lane-packer requires. Referential integrity needs `onDelete: Cascade` for force-push reachability reconciliation. Bulk upsert efficiency — `createMany({skipDuplicates:true})` only works on *explicit* M-N tables. v0.2 ancestor/descendant highlighting and reachability queries need `WHERE parentSha = ?` which JSON arrays force into full-table scans.
 
-Research confirmed two distinct tiers: table stakes that close the pane's broken experience, and differentiators that exceed GitHub's own viewer.
-
-**Must have (table stakes):**
-- In-pane file content display with syntax highlighting — replace `window.open()` with `FileContentPanel`; `CodeView` already handles rendering
-- Back navigation from file view to directory listing — `FileTreeBrowser` needs `viewingFile` state and a back button
-- Binary file graceful handling in pane — show size + download link (logic already in `BlobPage`, extract to shared utility)
-- Image file preview in pane — `<img src={download_url}>` for known image extensions
-- Copy file content button in pane file view — `navigator.clipboard.writeText()` on the decoded text
-- Consistent behavior across all 5 pane contexts — fix is in `FileTreeBrowser` alone; all contexts inherit it
-
-**Should have (differentiators):**
-- Neon cyberpunk file viewer styling — `synthwave-84` theme applied to pane context matches full-page viewer aesthetic
-- File history quick-link from pane file view header — links to full-page commits view
-- Copy GitHub permalink button — `github.com/{owner}/{repo}/blob/{branch}/{path}#L{n}` for line sharing from pane
-- Unified card styling — `RepoCardBase` shared tokens across `repo-card`, `project-repo-card`, trending card (independent of viewer work)
-
-**Defer to v2+:**
-- In-pane file editing — Monaco in pane creates focus/bundle/UX problems; "Edit" button links to full-page editor instead
-- Fuzzy file search across repo — API rate cost + GitHub's finder is better; link to `github.com/{owner}/{repo}/find/{branch}`
-- Recursive tree view / expand-all — DOM performance and API truncation risks for large repos
-
-### Architecture Approach
-
-The architecture is a targeted addition to the existing `github-viewer/` component family. `FileTreeBrowser` gains an `onFileSelect` callback prop (backward-compatible — existing callers get a router fallback if the prop is absent). `GitHubViewerPane` and `InlineGitHubViewer` each hold `selectedFile: { path } | null` in local `useState` (not Zustand — this is ephemeral pane state that must not persist across sessions). When `selectedFile` is set, the Code tab renders the new `FileContentPanel` instead of `FileTreeBrowser`. The back button resets `selectedFile` to null and resets on `repo.id` change.
-
-The full-page viewer system (`/(viewer)` route group) is already correct and requires no changes. `BlobContent`, `blob/[[...path]]/page.tsx`, and `file-tree-item.tsx` (which uses `<Link>`, not `window.open`) are left untouched.
-
-**Major components:**
-1. `useFileContent` (new hook) — fetches `/api/github/blob`, decodes content, runs client-side Shiki singleton, returns `{ content, highlightedHtml, language, size, loading, error }`
-2. `FileContentPanel` (new component) — back button + breadcrumb + metadata row + `CodeView`; lives in `github-viewer/`; read-only only; no Monaco dependency
-3. `FileTreeBrowser` (modified) — `onFileSelect` prop replaces `window.open`; router fallback for standalone use; `defaultBranch` prop fixes hardcoded `"main"`
-4. `GitHubViewerPane` (modified) — `selectedFile` state, `onFileSelect` threading, conditional Code tab render
-5. `InlineGitHubViewer` (modified) — identical pattern to `GitHubViewerPane`; must be updated in the same commit
-
-**Build order (dependency-aware):**
-Step 1: `use-file-content.ts` → Step 2: `FileContentPanel.tsx` → Step 3: Modify `FileTreeBrowser` → Steps 4/5 (parallel): Modify `GitHubViewerPane` + `InlineGitHubViewer` → Step 6 (optional): Remove dead `RepoViewerPane`
-
-### Critical Pitfalls
-
-1. **Hardcoded `HEAD`/`"main"` branch in `FileTreeBrowser`** — In-app blob URLs require an explicit branch segment; repos with `master` or `develop` as default return "File Not Found." Fix: pass `defaultBranch` from `githubInfo` (already fetched by the pane) as a prop into `FileTreeBrowser` before shipping any file links.
-
-2. **Shiki singleton hot-reload accumulation** — Module-level `let highlighterPromise` creates a new instance on every dev hot reload without disposing the old one. Fix: move to `globalThis.__shikiHighlighter` pattern immediately, before expanding Shiki usage to the pane context.
-
-3. **Large file browser freeze** — `CodeView` renders one `<tr>` per line. Files with 5,000+ lines (lock files, generated code) freeze the browser tab. Fix: cap at `MAX_LINES = 2000` in both the blob page Server Component and `FileContentPanel`; render a truncation notice.
-
-4. **Monaco bundle leak into dashboard pages** — If `BlobContent` (which imports Monaco) is ever shared with pane code, Monaco's 2 MB bundle loads on every dashboard page load. Fix: pane uses only `FileContentPanel` + `CodeView` (Shiki HTML); Monaco stays strictly in `/(viewer)` route group. Never import `BlobContent` into pane-context components.
-
-5. **Five call-site divergence** — Adding any prop to `FileTreeBrowser` or `GitHubViewerPane` must be applied to all five contexts: Dashboard, All Repos, Collections, Trending (all via `GitHubViewerPane`), and Projects (via `InlineGitHubViewer`). Missing one produces either a TypeScript error or a silent wrong-branch bug. Fix: run `tsc --noEmit` after every prop change; treat the five sites as a required checklist.
+```prisma
+model CommitParent {
+  childSha    String
+  parentSha   String
+  parentIndex Int               // 0 = first parent (trunk), 1+ = merged-in
+  child       Commit @relation("child",  fields: [childSha],  references: [sha], onDelete: Cascade)
+  parent      Commit @relation("parent", fields: [parentSha], references: [sha], onDelete: Cascade)
+  @@id([childSha, parentSha])
+  @@index([parentSha])
+  @@index([childSha, parentIndex])
+}
+```
 
 ---
 
-## Implications for Roadmap
+## Stack Picks (Final)
 
-Based on research, the work fits into two required phases and one optional phase.
+| Area | Pick | Version |
+|---|---|---|
+| DAG layout | Hand-rolled pvigier-style pure-TS (~200–400 LOC) | n/a |
+| WebGL renderer | `pixi.js` | `^8.13.0` |
+| Pixi React bindings | `@pixi/react` (inside `'use client'` + `dynamic({ssr:false})`) | `^8.0.5` |
+| Pan/zoom | `pixi-viewport` | `^6.x` |
+| GitHub GraphQL (enrichment) | `@octokit/graphql` + `@octokit/plugin-paginate-graphql` | `^8` / `^5` |
+| GitHub REST (bulk) | existing `@octokit/rest` via `cachedGitHubFetch` — no new install | current |
+| Concurrency limiter | `p-queue` (2–4 concurrent GitHub calls) | `^8.x` |
+| Background sync | SQLite `SyncJob` + `queueMicrotask` (NO Redis / NO external daemon) | n/a |
+| Commit parents | `CommitParent` M-N join w/ `parentIndex` | n/a |
+| Optional culler | `@pixi-essentials/cull` (install only if profiling shows need) | `^2.x` |
 
-### Phase 1: Foundation and Infrastructure
+Single install command:
 
-**Rationale:** The Shiki singleton fix, `defaultBranch` threading, and large-file cap are blocking correctness issues that must land before any user-visible file viewing ships. These changes are isolated to `src/lib/shiki.ts` and establish a `MAX_LINES` constant. They are low-risk and provide immediate dev-environment benefit. The `synthwave-84` theme change also belongs here as a pure `shiki.ts` modification affecting only the existing full-page viewer initially.
+```bash
+npm i pixi.js@^8.13.0 @pixi/react@^8.0.5 pixi-viewport@^6 @octokit/graphql@^8 @octokit/plugin-paginate-graphql@^5 p-queue@^8
+```
 
-**Delivers:** A correct Shiki singleton that survives hot reloads; cyberpunk `synthwave-84` theme applied to the existing full-page viewer; large-file safety cap established; `defaultBranch` made available at the pane level for Phase 2.
+---
 
-**Addresses:** Prerequisite correctness for all viewer work; theme differentiator (FEATURES.md §Differentiators)
+## Table-Stakes Features (v0.1 must-haves)
 
-**Avoids:** Pitfall 1 (wrong branch), Pitfall 2 (singleton accumulation), Pitfall 3 (large file freeze)
+- Graph page at `/repo/[owner]/[name]/graph` with tab-nav entry
+- Columnar lanes + colored dots + curved merge strokes (Pixi canvas)
+- Commit rows beside lanes (short SHA, subject, author, avatar/initials, relative date) — DOM for a11y
+- Click → slide-in drawer (reuse v1.1 pattern): full message, author, parents, files, stats, type + domain badges, copy-SHA
+- Pan (drag) + zoom (wheel/pinch) via `pixi-viewport`
+- Viewport virtualization (only visible commits + overscan; target ≤500 Pixi objects at once)
+- Branch chips floating near HEAD, lane-colored; pin default branch to leftmost lane
+- Tag chips visually distinct (triangle or color family)
+- Author avatars with initials fallback; deduped by login; `?s=32`
+- **AI classification type badge** inline on each row (core differentiator)
+- Loading skeleton with progress count; error states (network, rate-limit + retry-at, empty repo)
+- Theme-token → Pixi color mapping (all 6 synthwave themes)
+- Esc closes drawer; selected-SHA in URL (`?c=sha`) as forward-compat slice of v0.4
 
-**Research flag:** None — well-documented patterns, all verified against installed package versions.
+---
 
-### Phase 2: In-Pane File Viewer Core
+## Differentiators (v0.1 nice-to-haves if cheap)
 
-**Rationale:** This is the primary milestone deliverable. All infrastructure from Phase 1 is in place. The build order within this phase is dependency-aware: hook first, then panel component, then tree browser modification, then pane wiring. All 5 call sites must be updated in a single commit and verified with `tsc --noEmit`.
+- Hover tooltip on commit dot (subject + author + date)
+- `enableAiExplanations` setting, **default OFF** → on-demand 1-line summary when drawer opens (never batched)
+- Copy-SHA button in drawer
+- Ref tooltip on branch/tag chip hover (only if GraphQL data already present; skip ahead/behind)
 
-**Delivers:** File clicks in the pane show syntax-highlighted content in-app instead of opening GitHub. Back navigation, binary/image handling, copy button, and consistent behavior across all 5 contexts ship together.
+---
 
-**Uses:** `useFileContent` hook → `/api/github/blob` → `getHighlighter()` singleton → `CodeView` component (all existing except the hook)
+## Anti-Features (Explicit v0.1 Boundaries with PROJECT.md citations)
 
-**Implements:** `FileContentPanel`, `useFileContent`, modified `FileTreeBrowser` / `GitHubViewerPane` / `InlineGitHubViewer`
+| Anti-feature | Boundary citation |
+|---|---|
+| Any write action (rebase/cherry-pick/revert/merge/checkout/push/stage) | **PROJECT.md**: "Read-only, GitHub API-driven." Hard out. |
+| Filters (author/date/class/path) | Locked to **v0.2** |
+| Full-text commit search | Locked to **v0.2** |
+| SHA-prefix jump-to-commit | Deferred to **v0.2** |
+| PR overlay (PR-head chips) | Locked to **v0.2** |
+| Classification-as-color (recolor dots) | Locked to **v0.2** (v0.1: lane-color = branch, badge = class) |
+| Multi-repo / global swim-lane graph | **v0.3** |
+| Animations / transitions | **v0.4** |
+| Keyboard navigation (j/k) | **v0.4** |
+| Full shareable URL (zoom + pan + filters) | **v0.4** (v0.1 ships only `?c=sha` slice) |
+| Full diff viewer in drawer | Link out to **v1.1** file viewer, don't rebuild |
+| CI/check-status badges | Out of v0.1 |
+| Live webhook updates | **PROJECT.md**: no real-time push |
+| Multi-user / team | **PROJECT.md**: personal tool, local only |
+| Mobile app | **PROJECT.md**: desktop-browser target |
+| Deployment infrastructure / hosted queue | **PROJECT.md**: local only |
 
-**Addresses:** All P1 features from FEATURES.md (in-pane file display, syntax highlighting in pane, back navigation, binary/image handling, copy content, consistent cross-page behavior)
+### AI Taxonomy (final)
 
-**Avoids:** Pitfall 4 (Monaco bundle leak — `FileContentPanel` is read-only Shiki only), Pitfall 5 (divergence — all 5 sites updated together in a single commit)
+- **Types** (one required): `feat, fix, refactor, perf, docs, test, build, ci, chore, security, revert` (revert detected by prefix, skips AI; Merge commits passively labeled)
+- **Domains** (0-to-many): `auth, db, ui, api, infra` (original `build` domain → `infra` to avoid collision with the `build` type)
+- `temperature=0`, pinned model, cached per-SHA forever (`classifyingVersion` constant bumps force re-classify)
+- Batch 20 commits per LLM call; Next.js pushes to Python agent (not polled)
 
-**Research flag:** One decision to validate during planning: **client-side Shiki inside `useFileContent` vs. a new server-side `/api/github/blob/highlighted` route**. Client-side is simpler for Phase 2 (200–400ms WASM cold-start on first highlight in a session). Server-side eliminates the cold-start entirely and mirrors the full-page viewer's SSR pattern. Recommend client-side for Phase 2; promote to server-side as a Phase 3 optimization if cold-start latency is observable in practice.
+---
 
-### Phase 3: Polish and Enhancements (optional)
+## Architecture One-Pager
 
-**Rationale:** These are P2 features from FEATURES.md — value-adds that require Phase 2 to be stable first. Card styling unification is entirely independent of viewer work and can be scheduled here or run in parallel with Phase 2.
+### Integration surface (all additive; no existing module replaced)
 
-**Delivers:** File history quick-link in pane, copy GitHub permalink button, unified `RepoCardBase` component (optional), `loading.tsx` for blob route, `RepoViewerPane` dead-code removal, server-side highlight API route (performance optimization).
+- **New dirs:** `src/lib/graph/` (framework-free engine + sync), `src/components/graph/` (Pixi client), `src/app/(viewer)/[owner]/[repo]/graph/` (RSC page + loading/error), `src/app/api/repos/[owner]/[name]/graph/`, `src/app/api/sync/repo/[owner]/[name]/{route.ts, status/route.ts}`
+- **Modified (append-only):** `prisma/schema.prisma` (new models + `Repo` relations + `UserSettings` fields), `src/app/(viewer)/[owner]/[repo]/layout.tsx` (tab-nav link), `python-agent/main.py` (new `/api/classify-commits` endpoint), `package.json` (deps above)
+- **Reused unchanged:** `src/lib/github-client.ts`, `src/lib/github-cache.ts`, `src/lib/auth.ts`, `src/lib/prisma.ts`, `src/lib/logger.ts`, existing `/api/github/commits`, v1.1 slide-in drawer, v1.1 file viewer
 
-**Addresses:** P2 features (FEATURES.md §Add After Validation)
+### New Prisma models
 
-**Research flag:** None for file history link and permalink copy — straightforward additions with clear precedents in the codebase. Card unification requires an audit of three card variants before consolidating — flag for a short planning pass if this phase is included.
+`Commit`, `CommitParent` (tension 2), `Branch`, `Tag`, `PullRequest`, `PullRequestCommit`, `CommitClassification`, `CommitLayout` (persists `x/y/laneIdx` for deterministic resync — pitfall 4), `SyncState` (per-repo, `lastSyncedTipSha`), `SyncJob` (per-attempt status/progress/lastCursor/error).
 
-### Phase Ordering Rationale
+`UserSettings` additions: `enableAiExplanations Boolean @default(false)`, `graphStalenessMs Int @default(300000)`.
 
-- Phase 1 must precede Phase 2: Pitfall 1 (wrong branch) and Pitfall 2 (singleton accumulation) would manifest immediately in Phase 2 if not pre-fixed. The theme change is also cheapest when applied before the pane viewer exists — it only touches `shiki.ts`.
-- Phase 2 is the core deliverable: the single `FileTreeBrowser` change propagates to all five dashboard contexts simultaneously, making it the highest-leverage change in the codebase.
-- Phase 3 is deferred: its items have no blockers on each other and none gate Phase 2's value. They are quality and polish, not correctness.
-- In-pane file editing is permanently deferred to v2+ (anti-feature per FEATURES.md research) — the read-only pane / full-edit route boundary is a deliberate architectural decision, not a gap.
+### Sync flow
 
-### Research Flags
+```
+POST /api/sync/repo/:o/:n → syncJob.create({status:"queued"}) → queueMicrotask(runSync) → 202 {jobId}
 
-Phases needing a decision during planning:
+runSync (same Node process):
+  REST probe /repos/:o/:n → pushed_at + default_branch (304 free via ETag)
+  If pushed_at ≤ syncState.lastIncrementalAt → completed, exit
+  Else: REST /commits?per_page=100[&since=lastSyncDate]
+  Per page: transform → createMany(skipDuplicates) + commitParent.createMany in $transaction (batch 500)
+  REST branches + tags
+  classifier.classifyPending() → POST /api/classify-commits to python-agent (batches of 20, p-map concurrency 4)
+  syncState.upsert; syncJob.update({status:"completed"})
+```
 
-- **Phase 2 (highlight strategy):** Choose client-side Shiki in `useFileContent` vs. server-side `/api/github/blob/highlighted` route. See rationale above. Client-side is recommended for Phase 2.
+### First-view flow
 
-Phases with standard patterns (skip research-phase):
+RSC `page.tsx` loads Prisma data → passes as JSON prop to `'use client'` `<CommitGraphPanel>` (dynamic-imported, `ssr:false`) → react-query `initialData` (zero first-paint fetch) → `useGraphLayout()` memoized pure TS → Pixi scene mounted imperatively under `pixi-viewport` → virtualized commit nodes (viewport rect + overscan).
 
-- **Phase 1:** All changes are in `shiki.ts` with verified APIs. `globalThis` singleton pattern is documented in the Next.js issue tracker and Shiki best-practices guide. `colorReplacements` is documented in the Shiki v4 official theme-colors guide.
-- **Phase 3:** File history link and permalink copy follow patterns already present in `FileHeader` and `CloneOptions` components.
+### Four core patterns
+
+1. Stale-While-Revalidate at DB layer
+2. Route-handler-triggered in-process orchestrator (no external worker; `recovery.ts` marks orphaned `running` jobs `failed` on startup)
+3. Pure TS layout engine (no Pixi/React imports in `src/lib/graph/layout/`)
+4. Server-boundary JSON hand-off (RSC → client prop)
+
+---
+
+## Top 10 Pitfalls with Phase Assignment
+
+Phase legend: **A**=data layer · **B**=classifier · **C**=layout engine · **D**=Pixi UI
+
+1. **GraphQL point budget exhaustion (silent 200-OK partial data)** — REST-first for bulk; GraphQL only for enrichment; include `rateLimit{cost,remaining,resetAt,nodeCount}` in every GraphQL query; assert cost<10 in review; p-queue cap concurrency 2–4. **Phase A.**
+2. **Force-push orphans stale commits → ghost branches** — `SyncState.lastSyncedTipSha` + walk-until-known-SHA; mark unreachable-only-from-old-tip `unreachable=true`; UI default hide, toggle "Show rewritten history". **Phase A + Phase D.**
+3. **Prisma N+1 upsert → `SQLITE_BUSY`** — `PRAGMA journal_mode=WAL` + `synchronous=NORMAL` + `busy_timeout=5000` verified per-connection; batched `$transaction` of 500 or `$executeRaw` multi-row insert. **Phase A.**
+4. **Non-deterministic layout → graph reshuffles on resync** — tiebreakers `(committerDate DESC, sha ASC)`; first-parent-follows-trunk; persist `CommitLayout`; Vitest snapshot test bit-identical across runs. **Phase C (design constraint, not polish).**
+5. **Pixi WebGL context leaks across Next.js Fast Refresh** — AbortController-in-`useEffect` for async `app.init()`; `app.destroy(true, {children:true, texture:true, textureSource:true})` — ALL options; dynamic import `ssr:false`; avoid `Graphics.clear()+redraw` (v8 leak #11550) — prefer sprite atlas for dots. **Phase D (first canvas-mount PR).**
+6. **Octopus merges (N>2) crash or hide edges** — `CommitParent` w/ `parentIndex` (tension 2); layout reserves `max(N,2)` lane-width; fixture with 3-parent merge; runtime assert `parents.length >= 1`. **Phase A + Phase C.**
+7. **Orphan branches / dangling commits invisible or crash** — sync all refs (heads + tags + PR `headRefOid` open+merged); multi-root layout (weakly-connected components in separate bands); UI badges "no common ancestor" and "PR from deleted branch". **Phase A + C + D.**
+8. **AI classifier cost runaway + non-deterministic labels** — cache per SHA forever; `temperature=0`; pinned model; `classifyPending()` filters `classification: null`; watchdog resets stuck rows > 5 min; batch 20; daily cap; `enableAiExplanations` default OFF. **Phase B.**
+9. **Sync/query race → truncated graph mid-sync** — `SyncState.status` + `SyncJob` inspectable; `BEGIN IMMEDIATE` single-flight lock (SQLite's `FOR UPDATE`); UI: `syncing AND count<expected` → progress+stream; `INSERT OR IGNORE` for appends. **Phase A + Phase D.**
+10. **SSR/hydration mismatch (canvas-in-RSC, locale dates, Math.random IDs)** — graph subtree always `'use client'` + `dynamic({ssr:false, loading:<GraphSkeleton/>})`; `React.useId()`; dates ISO on server / format on client; graph data fetched client-side via react-query. **Phase D (first graph-route PR).**
+
+**Also assigned:** Avatar storm (D: dedupe by login, `?s=32`, lazy); NextAuth token expiry mid-sync (A: refresh-on-401 + tokens in DB `Account`); Re-render-everything pan/zoom (D: mutate Pixi scene imperatively; React owns only overlays); Reusing REST ETag cache for GraphQL (A: sibling `cachedGitHubGraphQL` with query-body-hash keys — **do not** layer onto `cachedGitHubFetch`).
+
+---
+
+## Suggested Phase Order with Dependency Rationale
+
+- **Phase A — Data layer foundation** (schema + REST bulk sync + GraphQL enrichment client + token lifecycle + WAL + `queueMicrotask` orchestrator + recovery + force-push reconciliation).
+  Rationale: everything depends on schema + sync worker. A1 (schema + DTO types + GraphQL client module) lands first and unblocks C in parallel. A2 (full sync worker) follows.
+
+- **Phase B — AI classifier pipeline** (Python `/api/classify-commits` endpoint + Next.js `classifier.ts` with batching + watchdog + `AIUsage` logging).
+  Rationale: unblocks as soon as Phase A1 schema exists. Can run in parallel with C and D.1 using a seed script. Isolates Node↔Python boundary to one HTTP contract.
+
+- **Phase C — Pure TS layout engine** (topo-sort + lane assignment + edge routing + persistence to `CommitLayout`).
+  Rationale: hardest algorithmic component. Starts Day 0 in parallel with A1 using DTO types. Fixture-driven (no DB needed).
+
+- **Phase D — Pixi.js UI** (stage + viewport + virtualization + inspector + tab + API route + graph `page.tsx`).
+  Rationale: integration phase; requires A2, B, and Phase C outputs. D.1 (Pixi shell with fixtures) can start once C publishes types; D.2 (viewport/virtualization/inspector) follows; D.3 finalizes integration.
+
+**Parallelization wins:** A1+C on Day 0 (biggest schedule lever); B unblocks after A1 with seed script; D.1 unblocks after C; D is serial integration last.
+
+---
+
+## Open Questions Flagged for Phase Planning
+
+1. Incremental-sync cadence (tab-open? 5-min interval? on-demand?) — Phase A UX review.
+2. Layout persistence invalidation on `unreachable=true` — lock-and-append vs recompute. Phase C research-phase.
+3. 2000-commit initial-render cap — setting, hard limit, or scroll-triggered? Phase D UX.
+4. WebGPU opt-in — v0.4 polish, not v0.1 blocker.
+5. Classifier prompt shape — Phase B spec (not a blocker for phase structure).
+6. Type `build` vs domain `infra` naming — resolved here, confirm at Phase B scoping.
 
 ---
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
-|------|------------|-------|
-| Stack | HIGH | All packages verified by direct inspection of `node_modules` and `package.json`. `synthwave-84` confirmed bundled in installed Shiki 4.0.2. `colorReplacements` API confirmed in Shiki v4 official docs. |
-| Features | HIGH | Based on direct codebase audit of all viewer components. `window.open` call confirmed at FileTreeBrowser line ~326. Competitor analysis cross-referenced against GitHub, Sourcegraph, GitLab. |
-| Architecture | HIGH | All component relationships, API routes, state boundaries, and build order derived from direct source file inspection — not inferred. Response shape of `/api/github/blob` confirmed. `selectedFile` state placement justified against persisted `viewer-store.ts` scope. |
-| Pitfalls | HIGH | All critical pitfalls grounded in: direct codebase inspection (branch hardcoding, singleton pattern), official docs (GitHub API 1 MB limit, Shiki dispose requirement), and confirmed Next.js issue tracker entries (singleton hot-reload behavior). |
+|---|---|---|
+| Stack | HIGH | Versions/compat verified vs official Pixi/Next/Octokit/Prisma docs; d3-dag rejection backed by its own issue #68 |
+| Features | HIGH | Competitor analysis comprehensive; type taxonomy HIGH, domain taxonomy MEDIUM (reality-check Phase B) |
+| Architecture | HIGH | Integration surfaces verified by direct reads of existing files; tension 2 resolved against ARCHITECTURE's recommendation |
+| Pitfalls | HIGH | All 22 sourced from official docs or public issue trackers |
 
-**Overall confidence:** HIGH
-
-### Gaps to Address
-
-- **Client-side Shiki latency in pane:** The 200–400ms WASM cold-start on first highlight cannot be measured until Phase 2 is built. If observed, the server-side highlight route is the documented drop-in fix (ARCHITECTURE.md §Scaling).
-- **`FileItem` type and `sha` field:** `FileItem` in `FileTreeBrowser` does not include `sha`, and the directory listing API does not return it. For Phase 2 read-only viewing this is a non-issue (path is sufficient). If Phase 3 ever adds in-pane editing, the type and API must be extended.
-- **`RepoViewerPane` dead-code status:** The legacy 2-tab pane appears to have no active callers but this was not exhaustively verified across all import paths. Confirm before deleting in Phase 3.
-- **`InlineGitHubViewer` parity:** The projects page `InlineGitHubViewer` is a separate implementation of the pane concept (6 tabs vs 7). Any feature added to `GitHubViewerPane` must also be added to `InlineGitHubViewer` or the two diverge further. Treat this as an explicit checklist item in Phase 2 planning.
+**Overall: HIGH.** Tensions resolved, scope boundaries cited, phase ordering maps to dependencies.
 
 ---
 
-## Sources
-
-### Primary (HIGH confidence)
-
-- `src/components/github-viewer/FileTreeBrowser.tsx` — `window.open` call at FileRow.handleClick; `branch="main"` hardcode confirmed
-- `src/components/github-viewer/GitHubViewerPane.tsx` — 7-tab structure, Code tab renders FileTreeBrowser, `githubInfo` fetch confirmed
-- `src/components/projects/inline-github-viewer.tsx` — 6-tab parallel implementation confirmed
-- `src/app/(viewer)/[owner]/[repo]/blob/[[...path]]/page.tsx` — SSR Shiki flow, BlobContent wiring confirmed
-- `src/lib/shiki.ts` — module-level singleton pattern; `github-dark` theme; `getLanguageFromPath` export confirmed
-- `src/components/viewer/code-view.tsx` — table-based line renderer, `#L{n}` hash support confirmed
-- `src/app/api/github/blob/route.ts` — response shape `{ content (utf-8), sha, size, downloadUrl, htmlUrl }` confirmed
-- `node_modules/shiki/dist/themes.mjs` — `synthwave-84` bundled in installed Shiki 4.0.2 confirmed
-- [Shiki Theme Colors guide](https://shiki.style/guide/theme-colors) — `colorReplacements` API for v4
-- [Shiki Best Performance Practices](https://shiki.style/guide/best-performance) — singleton, `dispose()` requirement
-- [GitHub REST API — Repository Contents](https://docs.github.com/en/rest/repos/contents) — 1 MB / 100 MB limits, `encoding: "none"` for large files
-- [synthwave-84 theme JSON source](https://github.com/shikijs/textmate-grammars-themes/blob/main/packages/tm-themes/themes/synthwave-84.json) — background `#262335` verified
-
-### Secondary (MEDIUM confidence)
-
-- [Next.js App Router singleton issue #65350](https://github.com/vercel/next.js/issues/65350) — `globalThis` pattern for hot reload safety
-- [Slidev Shiki hot-reload issue #1786](https://github.com/slidevjs/slidev/issues/1786) — real-world accumulation confirmation
-- [Monaco editor bundle size discussion](https://github.com/react-monaco-editor/react-monaco-editor/issues/299) — 2 MB bundle size confirmation
-- [GitHub Blog: Crafting a better, faster code view](https://github.blog/engineering/architecture-optimization/crafting-a-better-faster-code-view/) — GitHub's own viewer architecture rationale
-- [GitHub Docs: Creating permanent links to code snippets](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-a-permanent-link-to-a-code-snippet) — `#L{n}-L{m}` permalink format
-
----
-
-*Research completed: 2026-03-22*
-*Ready for roadmap: yes*
+*Last updated: 2026-04-18*
