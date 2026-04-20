@@ -62,7 +62,11 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
   3. Starting two syncs against the same repo simultaneously results in exactly one worker running (single-flight lock holds), and killing the Next.js process mid-sync then restarting marks the orphaned `running` job `failed` on boot.
   4. During heavy sync, a `.db-shm` file is present (WAL active), GitHub 429 responses cause the worker to pause until `X-RateLimit-Reset`, and a 401 mid-sync silently refreshes the token and resumes without surfacing an error to the user.
   5. The Settings page reads and writes `enableAiExplanations` (default `false`) and `graphStalenessMs` (default `300000`) to the `UserSettings` row.
-**Plans**: TBD
+**Plans**: 4 plans in 3 waves
+- [ ] 16-01-PLAN.md — A1 foundation: Prisma schema + WAL pragmas + DTOs + cachedGitHubGraphQL sibling (wave 1; unblocks Phases 17 and 18)
+- [ ] 16-02-PLAN.md — REST sync core: probe, commit/branch/tag fetchers, batched persist, force-push reachability BFS, single-flight lock (wave 2)
+- [ ] 16-03-PLAN.md — Cross-cutting: shared p-queue (concurrency 4), 429 backoff, 401 token refresh, GraphQL PR enrichment (wave 2, parallel with 16-02)
+- [ ] 16-04-PLAN.md — Orchestrator + API routes (POST 202, GET status) + instrumentation.ts startup recovery (wave 3)
 
 ### Phase 17: AI Commit Classifier
 **Goal**: Every synced commit receives a deterministic type label (and optional domain tags and one-line explanation) from the existing Python Scout agent, cached forever and safe from cost runaway.
@@ -129,7 +133,7 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
 | 13. Robust Documentation | v1.1 | 3/3 | Complete | 2026-03-25 |
 | 14. Login Screen Refactor | v1.1 | 3/3 | Complete | 2026-03-25 |
 | 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 9/10 | Paused | - |
-| 16. Data Layer + Sync Foundation | v1.2 | 0/TBD | Not started | - |
+| 16. Data Layer + Sync Foundation | v1.2 | 0/4 | Planned | - |
 | 17. AI Commit Classifier | v1.2 | 0/TBD | Not started | - |
 | 18. Pure-TS Layout Engine | v1.2 | 0/TBD | Not started | - |
 | 19. Per-Repo Graph UI | v1.2 | 0/TBD | Not started | - |
