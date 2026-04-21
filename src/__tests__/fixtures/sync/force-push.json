@@ -1,0 +1,19 @@
+{
+  "repoId": "test-repo-force-push",
+  "oldHistory": [
+    { "sha": "aaa1", "parents": [] },
+    { "sha": "aaa2", "parents": [{ "sha": "aaa1" }] },
+    { "sha": "aaa3", "parents": [{ "sha": "aaa2" }] },
+    { "sha": "aaa4", "parents": [{ "sha": "aaa3" }] }
+  ],
+  "oldTipSha": "aaa4",
+  "newHistory": [
+    { "sha": "aaa1", "parents": [] },
+    { "sha": "aaa2", "parents": [{ "sha": "aaa1" }] },
+    { "sha": "bbb3", "parents": [{ "sha": "aaa2" }] },
+    { "sha": "bbb4", "parents": [{ "sha": "bbb3" }] }
+  ],
+  "newTipSha": "bbb4",
+  "expectedUnreachable": ["aaa3", "aaa4"],
+  "expectedReachable": ["aaa1", "aaa2", "bbb3", "bbb4"]
+}
