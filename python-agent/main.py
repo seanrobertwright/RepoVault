@@ -4,9 +4,14 @@ import shutil
 import subprocess
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 import json
-from models import RecommendationList, RecommendationResponse
+from models import (
+    RecommendationList,
+    RecommendationResponse,
+    ClassifyRequest,
+    ClassifyResponse,
+)
 from langfuse import get_client, observe
 from dotenv import load_dotenv
 
@@ -610,3 +615,83 @@ Respond with ONLY the JSON object. No markdown, no explanation, no preamble."""
         root_span.update(output={"error": str(last_error)})
         langfuse.flush()
         raise HTTPException(status_code=502, detail=f"AI agent failed: {last_error}")
+
+
+# ---------------------------------------------------------------------------
+# Phase 17: commit classifier
+# ---------------------------------------------------------------------------
+
+def _build_classifier_prompt(commits, include_explanation: bool) -> str:
+    type_list = "feat, fix, refactor, perf, docs, test, build, ci, chore, security, revert"
+    domain_list = "auth, db, ui, api, infra"
+    explain_clause = (
+        "Also include a one-sentence `explanation` (max 20 words) per commit."
+        if include_explanation else
+        "Do NOT include explanations — set `explanation` to null."
+    )
+    commits_json = [
+        {
+            "sha": c.sha,
+            "message": c.message,
+            "files": [f.model_dump() for f in c.diffSummary.files],
+            "truncatedFiles": c.diffSummary.truncatedFiles.model_dump() if c.diffSummary.truncatedFiles else None,
+        }
+        for c in commits
+    ]
+    return (
+        "You classify git commits. For each input commit, output ONE object with:\n"
+        f"- `type`: exactly one of [{type_list}]\n"
+        f"- `domains`: zero or more of [{domain_list}]\n"
+        f"- `explanation`: {'a one-line string' if include_explanation else 'null'}\n"
+        "Rules:\n"
+        "- Use message + changed file paths + additions/deletions to decide.\n"
+        "- If ONLY `*.test.*` or `__tests__/` files are touched → type=test.\n"
+        "- If ONLY `.md` files under any path → type=docs.\n"
+        "- Security-relevant (auth, CVE, sanitize, escape, token leak) → type=security.\n"
+        "- Prefer `fix` over `feat` when the message starts with 'fix', 'bug', 'patch'.\n"
+        "Return ONLY valid JSON in this exact shape:\n"
+        '{"results": [{"sha": "<sha>", "type": "<type>", "domains": [], "explanation": null}]}\n\n'
+        f"{explain_clause}\n\n"
+        "Commits:\n"
+        f"{json.dumps(commits_json, indent=2)}"
+    )
+
+
+@app.post("/api/classify-commits")
+async def classify_commits(request: ClassifyRequest) -> ClassifyResponse:
+    model = "claude-haiku-4-5-20251001"
+    prompt = _build_classifier_prompt(request.commits, request.includeExplanation)
+    with langfuse.start_as_current_observation(
+        as_type="span",
+        name="python-agent-classify-commits",
+        input={"batchSize": len(request.commits), "includeExplanation": request.includeExplanation},
+    ) as root_span:
+        root_span.update(metadata={"model": model})
+        last_error: Optional[Exception] = None
+        for attempt in range(2):
+            with langfuse.start_as_current_observation(
+                as_type="generation",
+                name="claude-cli-classification",
+                model=model,
+                input=prompt,
+            ) as gen:
+                try:
+                    raw = await _call_claude(prompt, model)
+                    result = ClassifyResponse.model_validate_json(_extract_json(raw))
+                    gen.update(output=result.model_dump(), metadata={"attempt": attempt + 1})
+                    root_span.update(output=result.model_dump())
+                    langfuse.flush()
+                    return result
+                except RuntimeError as e:
+                    gen.update(metadata={"attempt": attempt + 1, "error_type": "cli_error", "error": str(e)})
+                    root_span.update(output={"error": str(e)})
+                    langfuse.flush()
+                    raise HTTPException(status_code=502, detail=f"Claude CLI error: {e}")
+                except Exception as e:
+                    last_error = e
+                    gen.update(metadata={"attempt": attempt + 1, "error_type": "parse_error", "error": str(e)})
+                    if attempt == 0:
+                        continue
+        root_span.update(output={"error": str(last_error)})
+        langfuse.flush()
+        raise HTTPException(status_code=502, detail=f"Invalid classifier response: {last_error}")
