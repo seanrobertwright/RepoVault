@@ -17,14 +17,14 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 
 ### Commit Sync (Phase A)
 
-- [ ] **SYNC-01**: User can trigger a repo sync via `POST /api/sync/repo/[owner]/[name]` and receive a job ID in a 202 response
+- [x] **SYNC-01**: User can trigger a repo sync via `POST /api/sync/repo/[owner]/[name]` and receive a job ID in a 202 response
 - [x] **SYNC-02**: Sync worker fetches commit history via REST `/commits?per_page=100` with pagination and persists to `Commit` + `CommitParent` tables in batched transactions of 500
 - [x] **SYNC-03**: Sync worker fetches branches and tags via REST and persists to `Branch` + `Tag` tables
 - [x] **SYNC-04**: Sync worker enriches each commit with its associated open-or-merged PR via GraphQL (`commit.associatedPullRequests(first:1)`) and persists to `PullRequest` + `PullRequestCommit`
 - [x] **SYNC-05**: Incremental sync is skipped when the repo's REST `pushed_at` is not newer than `SyncState.lastIncrementalAt`
 - [x] **SYNC-06**: Sync worker walks from `SyncState.lastSyncedTipSha` and marks unreachable commits `unreachable=true` (force-push reconciliation)
-- [ ] **SYNC-07**: On Next.js startup, `recovery.ts` marks any orphaned `running` `SyncJob` rows as `failed`
-- [ ] **SYNC-08**: User can poll `GET /api/sync/repo/[owner]/[name]/status` to receive `{status, progress, total, lastError}`
+- [x] **SYNC-07**: On Next.js startup, `recovery.ts` marks any orphaned `running` `SyncJob` rows as `failed`
+- [x] **SYNC-08**: User can poll `GET /api/sync/repo/[owner]/[name]/status` to receive `{status, progress, total, lastError}`
 - [x] **SYNC-09**: GitHub token is refreshed automatically on 401 responses during sync
 - [x] **SYNC-10**: Sync respects GitHub rate-limit headers — on 429 or `X-RateLimit-Remaining=0`, worker backs off until `X-RateLimit-Reset`
 - [x] **SYNC-11**: Concurrent GitHub API calls are capped at 4 via `p-queue`
@@ -169,14 +169,14 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | DATA-02 | Phase 16 | Complete |
 | DATA-03 | Phase 16 | Complete |
 | DATA-04 | Phase 16 | Complete |
-| SYNC-01 | Phase 16 | Pending |
+| SYNC-01 | Phase 16 | Complete |
 | SYNC-02 | Phase 16 | Complete |
 | SYNC-03 | Phase 16 | Complete |
 | SYNC-04 | Phase 16 | Complete |
 | SYNC-05 | Phase 16 | Complete |
 | SYNC-06 | Phase 16 | Complete |
-| SYNC-07 | Phase 16 | Pending |
-| SYNC-08 | Phase 16 | Pending |
+| SYNC-07 | Phase 16 | Complete |
+| SYNC-08 | Phase 16 | Complete |
 | SYNC-09 | Phase 16 | Complete |
 | SYNC-10 | Phase 16 | Complete |
 | SYNC-11 | Phase 16 | Complete |

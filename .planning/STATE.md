@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
 status: executing
-stopped_at: Completed 16-02-PLAN.md
-last_updated: "2026-04-21T14:00:25.895Z"
-last_activity: "2026-04-21 — 16-02 complete: REST probe + streaming fetchers, batched persist (raw INSERT OR IGNORE due to libsql skipDuplicates gap), BFS force-push reconciliation, single-flight lock (SYNC-02/03/05/06/12 done, 11min, 2 commits)"
+stopped_at: Completed 16-04-PLAN.md — Phase 16 COMPLETE
+last_updated: "2026-04-21T14:14:53.246Z"
+last_activity: "2026-04-21 — 16-04 complete: orchestrator + POST/GET routes + recovery + shouldAutoSync + estimateCommitCount; Phase 16 fully landed (SYNC-01/07/08 done, 10min, 2 commits, 32 new tests)"
 progress:
   total_phases: 4
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
   percent: 71
 ---
 
@@ -25,14 +25,14 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 ## Current Position
 
-Phase: 16 of 19 (Data Layer + Sync Foundation)
-Plan: 4 of 4 (16-01/02/03 complete, next: 16-04 orchestrator + SyncJob workflow)
-Status: In progress
-Last activity: 2026-04-21 — 16-02 complete: REST probe + streaming fetchers, batched persist (raw INSERT OR IGNORE due to libsql skipDuplicates gap), BFS force-push reconciliation, single-flight lock (SYNC-02/03/05/06/12 done, 11min, 2 commits)
+Phase: 16 of 19 (Data Layer + Sync Foundation) — COMPLETE (4/4 plans)
+Plan: 4 of 4 complete — Phase 16 fully landed; next up is Phase 17 (classifier) or Phase 18 (layout-engine; parallelizable)
+Status: Phase 16 complete
+Last activity: 2026-04-21 — 16-04 complete: orchestrator (runSync 7-step Pattern 3) + POST/GET routes + recovery (server restart sweep) + shouldAutoSync (graphStalenessMs=0 Never sentinel) + estimateCommitCount (Link rel=last probe); instrumentation.ts moved to repo root; SYNC-01/07/08 done; 10min, 2 commits, 32 new tests
 
 **Paused:** v1.1 UI Consistency — Phase 15 stopped at 9/10 plans (last activity 2026-03-25). Not formally closed.
 
-Progress: [██████████████░░░░░░] 71% (31/44+ plans complete; v1.2 phase plan counts TBD)
+Progress: [██████████] 100% of Phase 16 (4/4 plans complete); v1.2 overall ~27% (4/16 phase-plans; Phases 17/18/19 remain)
 
 ## Performance Metrics
 
@@ -63,6 +63,7 @@ Progress: [██████████████░░░░░░] 71% (31
 | Phase 16-data-layer-sync-foundation P01 | 7min | 3 tasks | 13 files |
 | Phase 16-data-layer-sync-foundation P03 | 5min | 2 tasks | 9 files |
 | Phase 16-data-layer-sync-foundation P02 | 11min | 2 tasks | 22 files |
+| Phase 16-data-layer-sync-foundation P04 | 10min | 2 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,9 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 16-data-layer-sync-foundation]: 16-02: persistCommits uses raw INSERT OR IGNORE via $executeRawUnsafe — libsql adapter rejects createMany({skipDuplicates:true}); semantically equivalent against Commit.sha and CommitParent composite PK
 - [Phase 16-data-layer-sync-foundation]: 16-02: vitest fileParallelism=false — libsql adapter serializes writes at connection level; concurrent test files deadlock despite busy_timeout=5000
 - [Phase 16-data-layer-sync-foundation]: 16-02: all sync fetchers accept injected fetcher: typeof cachedGitHubFetch — keeps Plans 02/03 file-disjoint; Plan 04 wires Plan 03's queueFetch
+- [Phase 16-data-layer-sync-foundation]: 16-04: instrumentation.ts moved to repo root (Pitfall 6) — merged existing OTel setup with recoverOrphanedJobs sweep; src/instrumentation.ts deleted
+- [Phase 16-data-layer-sync-foundation]: 16-04: CachedFetchResult.link: string | null added (required field) — estimateCommitCount needs the Link header; 3 existing test mocks updated
+- [Phase 16-data-layer-sync-foundation]: 16-04: graphStalenessMs=0 Never sentinel implemented in shouldAutoSync (not deferred); missing UserSettings falls back to 300_000 default
 
 ### Pending Todos
 
@@ -114,6 +118,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-21T14:00:18.715Z
-Stopped at: Completed 16-02-PLAN.md
+Last session: 2026-04-21T14:14:53.243Z
+Stopped at: Completed 16-04-PLAN.md — Phase 16 COMPLETE
 Resume file: None
