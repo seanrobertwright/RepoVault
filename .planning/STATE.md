@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 Phase: 17 of 19 (AI Commit Classifier) — Wave 2 landed (17-02 + 17-03 both complete)
 Plan: 3/3 done — 17-01 (contracts) + 17-02 (orchestrator) + 17-03 (UI/settings) all shipped
 Status: Phase 17 effectively complete (pending final verification gate)
-Last activity: 2026-04-21 — 17-02 complete: classifier orchestrator (runClassifier three-pass reverts → LLM → merges via shared p-queue, cap-aware dequeuing, AIUsage on success+error paths, 5-min stuck-row watchdog) + runSync auto-trigger (queueMicrotask + dynamic import after happy-path releaseSyncLock only) + instrumentation.ts boot sweep. 7min, 4 commits, 26 new tests. Ran in parallel with 17-03 (sibling agent: e6a93f4, ba2579c).
+Last activity: 2026-04-21 — 17-02 + 17-03 both complete (parallel Wave 2). 17-03: /api/ai/spend feed + AISpendIndicator (sidebar, 30s polling) + Settings AIFeaturesCard (toggle + dollar cap + live progress bar) + POST /api/classify/repo/[owner]/[name] manual trigger (202, queueMicrotask via classifier-import.ts indirection); 7min, 4 commits (e6a93f4, ba2579c, 1b61c4f, fa8f00a), 10 tests. Four Rule-3 deviations documented in 17-03-SUMMARY. 17-02: classifier orchestrator (runClassifier three-pass, shared p-queue, cap-aware dequeuing, 5-min watchdog) + runSync auto-trigger + instrumentation.ts boot sweep; 7min, 4 commits, 26 tests.
 
 **Paused:** v1.1 UI Consistency — Phase 15 stopped at 9/10 plans (last activity 2026-03-25). Not formally closed.
 
