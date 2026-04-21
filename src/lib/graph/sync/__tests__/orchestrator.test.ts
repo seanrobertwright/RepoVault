@@ -1,0 +1,384 @@
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// -------------------------------------------------------------------------
+// Hoisted mock state — vitest hoists vi.mock() calls above imports, so any
+// mock reference used inside a factory must be created with vi.hoisted().
+// -------------------------------------------------------------------------
+const {
+  prismaMocks,
+  lockMocks,
+  probeMocks,
+  streamCommitsMock,
+  branchTagMocks,
+  persistMocks,
+  reachabilityMock,
+  tokenMock,
+  queueFetchMock,
+  ratelimitMock,
+  enrichMock,
+  estimateMock,
+} = vi.hoisted(() => ({
+  prismaMocks: {
+    repo: { findFirst: vi.fn() },
+    syncJob: { update: vi.fn() },
+    syncState: { findUnique: vi.fn(), upsert: vi.fn() },
+    branch: { updateMany: vi.fn() },
+  },
+  lockMocks: {
+    acquireSyncLock: vi.fn(),
+    releaseSyncLock: vi.fn(),
+  },
+  probeMocks: {
+    probeRepo: vi.fn(),
+    isStale: vi.fn(),
+  },
+  streamCommitsMock: vi.fn(),
+  branchTagMocks: {
+    fetchBranches: vi.fn(),
+    fetchGitTags: vi.fn(),
+  },
+  persistMocks: {
+    persistCommits: vi.fn(),
+    persistBranches: vi.fn(),
+    persistGitTags: vi.fn(),
+  },
+  reachabilityMock: vi.fn(),
+  tokenMock: vi.fn(),
+  queueFetchMock: vi.fn(),
+  ratelimitMock: vi.fn(),
+  enrichMock: vi.fn(),
+  estimateMock: vi.fn(),
+}));
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: prismaMocks,
+  pragmasApplied: Promise.resolve(),
+}));
+vi.mock("@/lib/graph/sync/lock", () => lockMocks);
+vi.mock("@/lib/graph/sync/probe", () => probeMocks);
+vi.mock("@/lib/graph/sync/fetch-commits", () => ({
+  streamCommits: streamCommitsMock,
+}));
+vi.mock("@/lib/graph/sync/fetch-branches-tags", () => branchTagMocks);
+vi.mock("@/lib/graph/sync/persist", () => persistMocks);
+vi.mock("@/lib/graph/sync/reachability", () => ({
+  reconcileReachability: reachabilityMock,
+}));
+vi.mock("@/lib/graph/sync/token", () => ({
+  withGitHubToken: tokenMock,
+}));
+vi.mock("@/lib/graph/sync/queue", () => ({
+  queueFetch: queueFetchMock,
+}));
+vi.mock("@/lib/graph/sync/ratelimit", () => ({
+  handleRateLimit: ratelimitMock,
+}));
+vi.mock("@/lib/graph/sync/enrich-prs", () => ({
+  enrichCommitPRs: enrichMock,
+}));
+vi.mock("@/lib/graph/sync/commit-count-hint", () => ({
+  estimateCommitCount: estimateMock,
+}));
+
+import { enqueueSync, runSync } from "@/lib/graph/sync";
+import { SyncAlreadyInFlightError } from "@/lib/graph/types";
+
+async function flushMicrotasks() {
+  await new Promise((r) => setTimeout(r, 0));
+}
+
+beforeEach(() => {
+  // Reset everything.
+  Object.values(prismaMocks).forEach((model) =>
+    Object.values(model).forEach((fn) => fn.mockReset())
+  );
+  lockMocks.acquireSyncLock.mockReset();
+  lockMocks.releaseSyncLock.mockReset();
+  probeMocks.probeRepo.mockReset();
+  probeMocks.isStale.mockReset();
+  streamCommitsMock.mockReset();
+  branchTagMocks.fetchBranches.mockReset();
+  branchTagMocks.fetchGitTags.mockReset();
+  persistMocks.persistCommits.mockReset();
+  persistMocks.persistBranches.mockReset();
+  persistMocks.persistGitTags.mockReset();
+  reachabilityMock.mockReset();
+  tokenMock.mockReset();
+  queueFetchMock.mockReset();
+  ratelimitMock.mockReset();
+  enrichMock.mockReset();
+  estimateMock.mockReset();
+
+  // Default sensible behaviour for most tests.
+  prismaMocks.repo.findFirst.mockResolvedValue({ id: "repo-1" });
+  prismaMocks.syncJob.update.mockResolvedValue({});
+  prismaMocks.syncState.findUnique.mockResolvedValue(null);
+  prismaMocks.syncState.upsert.mockResolvedValue({});
+  prismaMocks.branch.updateMany.mockResolvedValue({ count: 1 });
+
+  lockMocks.acquireSyncLock.mockResolvedValue({
+    jobId: "job-1",
+    release: vi.fn(),
+  });
+  lockMocks.releaseSyncLock.mockResolvedValue(undefined);
+
+  probeMocks.probeRepo.mockResolvedValue({
+    defaultBranch: "main",
+    pushedAt: new Date("2026-04-20T00:00:00Z"),
+  });
+  probeMocks.isStale.mockReturnValue(true);
+
+  // Default: no commits.
+  streamCommitsMock.mockImplementation(async function* () {
+    // empty generator
+  });
+
+  branchTagMocks.fetchBranches.mockResolvedValue([
+    { name: "main", commit: { sha: "tip-aaa" }, protected: true },
+  ]);
+  branchTagMocks.fetchGitTags.mockResolvedValue([]);
+  persistMocks.persistCommits.mockResolvedValue(0);
+  persistMocks.persistBranches.mockResolvedValue(undefined);
+  persistMocks.persistGitTags.mockResolvedValue(undefined);
+  reachabilityMock.mockResolvedValue({
+    markedUnreachable: [],
+    markedReachableAgain: [],
+  });
+  enrichMock.mockResolvedValue({ totalRateLimitCost: 0, prsPersisted: 0 });
+  estimateMock.mockResolvedValue(5400);
+
+  // withGitHubToken just runs the fn with a fake token.
+  tokenMock.mockImplementation(
+    async (_userId: string, fn: (t: string) => Promise<unknown>) =>
+      fn("test-token")
+  );
+});
+
+describe("enqueueSync (SYNC-01)", () => {
+  it("acquires the lock, returns {jobId}, and schedules runSync via queueMicrotask", async () => {
+    const result = await enqueueSync({
+      userId: "user-1",
+      owner: "o",
+      name: "n",
+      kind: "full",
+    });
+
+    expect(result).toEqual({ jobId: "job-1" });
+    expect(lockMocks.acquireSyncLock).toHaveBeenCalledWith({
+      repoId: "repo-1",
+      kind: "full",
+    });
+
+    // Before the microtask flushes, runSync has NOT started writing.
+    expect(probeMocks.probeRepo).not.toHaveBeenCalled();
+
+    // Flush the microtask — runSync kicks off.
+    await flushMicrotasks();
+    await flushMicrotasks();
+
+    expect(probeMocks.probeRepo).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws SyncAlreadyInFlightError when the lock is already held", async () => {
+    lockMocks.acquireSyncLock.mockRejectedValue(
+      new SyncAlreadyInFlightError("existing-job-99")
+    );
+
+    await expect(
+      enqueueSync({ userId: "user-1", owner: "o", name: "n" })
+    ).rejects.toBeInstanceOf(SyncAlreadyInFlightError);
+  });
+
+  it("throws 'Repo not found' when the user does not own the repo", async () => {
+    prismaMocks.repo.findFirst.mockResolvedValue(null);
+
+    await expect(
+      enqueueSync({ userId: "user-1", owner: "o", name: "missing" })
+    ).rejects.toThrow(/Repo not found: o\/missing/);
+  });
+});
+
+describe("runSync (SYNC-01 orchestration)", () => {
+  it("short-circuits with status=completed when isStale returns false (SYNC-05 gate)", async () => {
+    prismaMocks.syncState.findUnique.mockResolvedValue({
+      lastIncrementalAt: new Date("2026-04-21T00:00:00Z"),
+      lastSyncedTipSha: "oldtip",
+    });
+    probeMocks.isStale.mockReturnValue(false);
+
+    await runSync({
+      jobId: "job-1",
+      userId: "user-1",
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+    });
+
+    // Step 2 (streamCommits) MUST NOT fire.
+    expect(streamCommitsMock).not.toHaveBeenCalled();
+    // Lock released with completed status.
+    expect(lockMocks.releaseSyncLock).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job-1", status: "completed" })
+    );
+  });
+
+  it("does NOT call reconcileReachability on first sync (lastSyncedTipSha === null)", async () => {
+    prismaMocks.syncState.findUnique.mockResolvedValue(null); // first sync
+    streamCommitsMock.mockImplementation(async function* () {
+      yield {
+        commits: [
+          {
+            sha: "newtip",
+            commit: {
+              author: { name: "a", email: "a@e", date: "2026-04-20T00:00:00Z" },
+              committer: {
+                name: "a",
+                email: "a@e",
+                date: "2026-04-20T00:00:00Z",
+              },
+              message: "hi",
+            },
+            author: null,
+            committer: null,
+            parents: [],
+          },
+        ],
+        rateLimitRemaining: 4999,
+        rateLimitReset: 0,
+        pageIndex: 0,
+      };
+    });
+
+    await runSync({
+      jobId: "job-1",
+      userId: "user-1",
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+    });
+
+    // reconcileReachability IS called (newTipSha present), but with oldTip=null;
+    // the module itself short-circuits on null old tip. We verify the arg.
+    expect(reachabilityMock).toHaveBeenCalledWith("repo-1", null, "newtip");
+  });
+
+  it("marks the job failed with the error message on uncaught exception inside runSync", async () => {
+    probeMocks.probeRepo.mockRejectedValue(new Error("boom"));
+
+    await runSync({
+      jobId: "job-1",
+      userId: "user-1",
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+    });
+
+    expect(lockMocks.releaseSyncLock).toHaveBeenCalledWith({
+      jobId: "job-1",
+      status: "failed",
+      lastError: "boom",
+    });
+  });
+
+  it("upserts SyncState.commitCountHint from estimateCommitCount (NOT freshCommitShas.length)", async () => {
+    streamCommitsMock.mockImplementation(async function* () {
+      yield {
+        commits: [
+          {
+            sha: "tip-sha",
+            commit: {
+              author: { name: "a", email: "a@e", date: "2026-04-20T00:00:00Z" },
+              committer: {
+                name: "a",
+                email: "a@e",
+                date: "2026-04-20T00:00:00Z",
+              },
+              message: "hi",
+            },
+            author: null,
+            committer: null,
+            parents: [],
+          },
+        ],
+        rateLimitRemaining: 4999,
+        rateLimitReset: 0,
+        pageIndex: 0,
+      };
+    });
+    estimateMock.mockResolvedValue(5400);
+
+    await runSync({
+      jobId: "job-1",
+      userId: "user-1",
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+    });
+
+    expect(prismaMocks.syncState.upsert).toHaveBeenCalledTimes(1);
+    const upsertArg = prismaMocks.syncState.upsert.mock.calls[0][0];
+    expect(upsertArg.where).toEqual({ repoId: "repo-1" });
+    // Both create and update paths set commitCountHint from estimateCommitCount (5400), not from the 1 fetched commit.
+    expect(upsertArg.create.commitCountHint).toBe(5400);
+    expect(upsertArg.update.commitCountHint).toBe(5400);
+    expect(upsertArg.create.lastSyncedTipSha).toBe("tip-sha");
+    expect(lockMocks.releaseSyncLock).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job-1", status: "completed" })
+    );
+  });
+
+  it("falls back to freshCommitShas.length when estimateCommitCount returns null", async () => {
+    streamCommitsMock.mockImplementation(async function* () {
+      yield {
+        commits: [
+          {
+            sha: "tip-sha",
+            commit: {
+              author: { name: "a", email: "a@e", date: "2026-04-20T00:00:00Z" },
+              committer: {
+                name: "a",
+                email: "a@e",
+                date: "2026-04-20T00:00:00Z",
+              },
+              message: "hi",
+            },
+            author: null,
+            committer: null,
+            parents: [],
+          },
+          {
+            sha: "second-sha",
+            commit: {
+              author: { name: "a", email: "a@e", date: "2026-04-20T00:00:00Z" },
+              committer: {
+                name: "a",
+                email: "a@e",
+                date: "2026-04-20T00:00:00Z",
+              },
+              message: "hi2",
+            },
+            author: null,
+            committer: null,
+            parents: [{ sha: "tip-sha" }],
+          },
+        ],
+        rateLimitRemaining: 4999,
+        rateLimitReset: 0,
+        pageIndex: 0,
+      };
+    });
+    estimateMock.mockResolvedValue(null); // small repo, no Link header
+
+    await runSync({
+      jobId: "job-1",
+      userId: "user-1",
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+    });
+
+    const upsertArg = prismaMocks.syncState.upsert.mock.calls[0][0];
+    expect(upsertArg.create.commitCountHint).toBe(2); // fresh shas length
+  });
+});

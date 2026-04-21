@@ -64,6 +64,7 @@ describe("shared p-queue singleton (SYNC-11)", () => {
       rateLimitRemaining: 4999,
       rateLimitReset: 0,
       hasMore: false,
+      link: null,
     });
     const result = await queueFetch("https://api.github.com/x", "tok", "user-1");
     expect(fetchSpy).toHaveBeenCalledTimes(1);

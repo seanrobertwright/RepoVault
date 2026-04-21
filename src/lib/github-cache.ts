@@ -23,6 +23,7 @@ interface CacheEntry {
   rateLimitRemaining: number;
   rateLimitReset: number;
   hasMore: boolean;
+  link: string | null;
 }
 
 export interface CachedFetchResult {
@@ -30,6 +31,9 @@ export interface CachedFetchResult {
   rateLimitRemaining: number;
   rateLimitReset: number;
   hasMore: boolean;
+  // Raw `Link` response header (null when absent). Plan 16-04's
+  // estimateCommitCount parses the `rel="last"` page number from here.
+  link: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -76,6 +80,7 @@ export async function cachedGitHubFetch(
       rateLimitRemaining: entry.rateLimitRemaining,
       rateLimitReset: entry.rateLimitReset,
       hasMore: entry.hasMore,
+      link: entry.link,
     };
   }
 
@@ -88,6 +93,7 @@ export async function cachedGitHubFetch(
         rateLimitRemaining: sqliteEntry.rateLimitRemaining,
         rateLimitReset: sqliteEntry.rateLimitReset,
         hasMore: sqliteEntry.hasMore,
+        link: sqliteEntry.link,
       };
     }
   }
@@ -124,6 +130,7 @@ export async function cachedGitHubFetch(
       rateLimitRemaining: entry.rateLimitRemaining,
       rateLimitReset: entry.rateLimitReset,
       hasMore: entry.hasMore,
+      link: entry.link,
     };
   }
 
@@ -162,13 +169,14 @@ export async function cachedGitHubFetch(
     rateLimitRemaining,
     rateLimitReset,
     hasMore,
+    link: linkHeader,
   });
 
   if (userId) {
     writeSqliteCache(url, cache.get(url)!, userId);
   }
 
-  return { data, rateLimitRemaining, rateLimitReset, hasMore };
+  return { data, rateLimitRemaining, rateLimitReset, hasMore, link: linkHeader };
 }
 
 // ---------------------------------------------------------------------------
@@ -186,6 +194,7 @@ async function checkSqliteCache(url: string, userId: string): Promise<CacheEntry
       rateLimitRemaining: -1,
       rateLimitReset: 0,
       hasMore: false,
+      link: null,
     };
     cache.set(url, entry);
     return entry;

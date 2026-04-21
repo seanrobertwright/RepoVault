@@ -12,7 +12,7 @@ const tags = JSON.parse(readFileSync(join(FX, "tags.json"), "utf8"));
 const repo = JSON.parse(readFileSync(join(FX, "repo.json"), "utf8"));
 
 function ok(data: unknown, hasMore: boolean): CachedFetchResult {
-  return { data, hasMore, rateLimitRemaining: 4999, rateLimitReset: 1_800_000_000 };
+  return { data, hasMore, rateLimitRemaining: 4999, rateLimitReset: 1_800_000_000, link: null };
 }
 
 describe("fetchBranches (SYNC-03)", () => {

@@ -11,7 +11,7 @@ const page2 = JSON.parse(readFileSync(join(FX, "commits-page-2.json"), "utf8"));
 const page3 = JSON.parse(readFileSync(join(FX, "commits-page-3.json"), "utf8"));
 
 function ok(data: unknown, hasMore: boolean): CachedFetchResult {
-  return { data, hasMore, rateLimitRemaining: 4999, rateLimitReset: 1_800_000_000 };
+  return { data, hasMore, rateLimitRemaining: 4999, rateLimitReset: 1_800_000_000, link: null };
 }
 
 describe("streamCommits (SYNC-02 REST pagination)", () => {
