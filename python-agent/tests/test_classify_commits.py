@@ -56,3 +56,26 @@ def test_endpoint_rejects_malformed_diff_summary():
     }
     r = client.post("/api/classify-commits", json=body)
     assert r.status_code == 422
+
+
+def test_prompt_contains_determinism_preamble():
+    """CLASS-04 regression (Branch B): Claude CLI has no --temperature flag,
+    so determinism is enforced in the prompt. The preamble MUST remain present."""
+    try:
+        from python_agent.main import _build_classifier_prompt
+    except ImportError:
+        from main import _build_classifier_prompt
+
+    fixture = [CommitInput(
+        sha="a" * 40,
+        message="chore: test",
+        diffSummary=DiffSummary(
+            files=[DiffFile(filename="README.md", additions=1, deletions=0, status="modified")],
+            truncatedFiles=None,
+        ),
+    )]
+    prompt = _build_classifier_prompt(fixture, include_explanation=False)
+    assert "respond deterministically" in prompt, (
+        "Determinism preamble missing from _build_classifier_prompt output. "
+        "See python-agent/main.py _call_claude Branch B comment."
+    )
