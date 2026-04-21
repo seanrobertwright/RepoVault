@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
 status: executing
-stopped_at: Completed 16-01-PLAN.md
-last_updated: "2026-04-21T13:44:36.716Z"
+stopped_at: Completed 16-03-PLAN.md
+last_updated: "2026-04-21T13:52:11.977Z"
 last_activity: "2026-04-21 — 16-01 complete: 10 Prisma models + WAL pragmas + cachedGitHubGraphQL + shared DTOs (DATA-01/02/03/04 done, 7min, 3 commits)"
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
   percent: 71
 ---
 
@@ -61,6 +61,7 @@ Progress: [██████████████░░░░░░] 71% (31
 
 *Updated after each plan completion*
 | Phase 16-data-layer-sync-foundation P01 | 7min | 3 tasks | 13 files |
+| Phase 16-data-layer-sync-foundation P03 | 5min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -82,6 +83,8 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 16-data-layer-sync-foundation]: 16-01: PRAGMA journal_mode=WAL on sibling libsql client (DB-header persistent); synchronous/busy_timeout via prisma.$executeRawUnsafe on adapter's own connection
 - [Phase 16-data-layer-sync-foundation]: 16-01: cachedGitHubGraphQL cache key = graphql:{sha256(normalizedQuery + sortedVarsJSON)} — sibling to cachedGitHubFetch, not a wrapper
 - [Phase 16-data-layer-sync-foundation]: 16-01: GitTag named distinctly from existing Tag (user labels); CommitParent explicit join table with parentIndex for octopus merges
+- [Phase 16-data-layer-sync-foundation]: 16-03: rateLimitReset (REST) is epoch SECONDS from header; rateLimitResetAt (GraphQL) is epoch MS converted in cache helper — Plan 04 must call separate helpers
+- [Phase 16-data-layer-sync-foundation]: 16-03: single PQueue({concurrency:4}) singleton caps REST+GraphQL together (SYNC-11); pauseUntil no-op when already paused prevents stacked setTimeout callbacks
 
 ### Pending Todos
 
@@ -107,6 +110,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-21T13:44:36.711Z
-Stopped at: Completed 16-01-PLAN.md
+Last session: 2026-04-21T13:52:11.974Z
+Stopped at: Completed 16-03-PLAN.md
 Resume file: None

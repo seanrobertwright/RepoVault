@@ -20,14 +20,14 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 - [ ] **SYNC-01**: User can trigger a repo sync via `POST /api/sync/repo/[owner]/[name]` and receive a job ID in a 202 response
 - [ ] **SYNC-02**: Sync worker fetches commit history via REST `/commits?per_page=100` with pagination and persists to `Commit` + `CommitParent` tables in batched transactions of 500
 - [ ] **SYNC-03**: Sync worker fetches branches and tags via REST and persists to `Branch` + `Tag` tables
-- [ ] **SYNC-04**: Sync worker enriches each commit with its associated open-or-merged PR via GraphQL (`commit.associatedPullRequests(first:1)`) and persists to `PullRequest` + `PullRequestCommit`
+- [x] **SYNC-04**: Sync worker enriches each commit with its associated open-or-merged PR via GraphQL (`commit.associatedPullRequests(first:1)`) and persists to `PullRequest` + `PullRequestCommit`
 - [ ] **SYNC-05**: Incremental sync is skipped when the repo's REST `pushed_at` is not newer than `SyncState.lastIncrementalAt`
 - [ ] **SYNC-06**: Sync worker walks from `SyncState.lastSyncedTipSha` and marks unreachable commits `unreachable=true` (force-push reconciliation)
 - [ ] **SYNC-07**: On Next.js startup, `recovery.ts` marks any orphaned `running` `SyncJob` rows as `failed`
 - [ ] **SYNC-08**: User can poll `GET /api/sync/repo/[owner]/[name]/status` to receive `{status, progress, total, lastError}`
-- [ ] **SYNC-09**: GitHub token is refreshed automatically on 401 responses during sync
-- [ ] **SYNC-10**: Sync respects GitHub rate-limit headers — on 429 or `X-RateLimit-Remaining=0`, worker backs off until `X-RateLimit-Reset`
-- [ ] **SYNC-11**: Concurrent GitHub API calls are capped at 4 via `p-queue`
+- [x] **SYNC-09**: GitHub token is refreshed automatically on 401 responses during sync
+- [x] **SYNC-10**: Sync respects GitHub rate-limit headers — on 429 or `X-RateLimit-Remaining=0`, worker backs off until `X-RateLimit-Reset`
+- [x] **SYNC-11**: Concurrent GitHub API calls are capped at 4 via `p-queue`
 - [ ] **SYNC-12**: Only a single sync job runs per repo at a time (SQLite `BEGIN IMMEDIATE` single-flight lock)
 
 ### AI Commit Classifier (Phase B)
@@ -172,14 +172,14 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | SYNC-01 | Phase 16 | Pending |
 | SYNC-02 | Phase 16 | Pending |
 | SYNC-03 | Phase 16 | Pending |
-| SYNC-04 | Phase 16 | Pending |
+| SYNC-04 | Phase 16 | Complete |
 | SYNC-05 | Phase 16 | Pending |
 | SYNC-06 | Phase 16 | Pending |
 | SYNC-07 | Phase 16 | Pending |
 | SYNC-08 | Phase 16 | Pending |
-| SYNC-09 | Phase 16 | Pending |
-| SYNC-10 | Phase 16 | Pending |
-| SYNC-11 | Phase 16 | Pending |
+| SYNC-09 | Phase 16 | Complete |
+| SYNC-10 | Phase 16 | Complete |
+| SYNC-11 | Phase 16 | Complete |
 | SYNC-12 | Phase 16 | Pending |
 | CLASS-01 | Phase 17 | Pending |
 | CLASS-02 | Phase 17 | Pending |
