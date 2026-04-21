@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
 status: executing
-stopped_at: Completed 16-03-PLAN.md
-last_updated: "2026-04-21T13:52:11.977Z"
-last_activity: "2026-04-21 — 16-01 complete: 10 Prisma models + WAL pragmas + cachedGitHubGraphQL + shared DTOs (DATA-01/02/03/04 done, 7min, 3 commits)"
+stopped_at: Completed 16-02-PLAN.md
+last_updated: "2026-04-21T14:00:25.895Z"
+last_activity: "2026-04-21 — 16-02 complete: REST probe + streaming fetchers, batched persist (raw INSERT OR IGNORE due to libsql skipDuplicates gap), BFS force-push reconciliation, single-flight lock (SYNC-02/03/05/06/12 done, 11min, 2 commits)"
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
   percent: 71
 ---
 
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Phase: 16 of 19 (Data Layer + Sync Foundation)
-Plan: 2 of 4 (16-01 complete, next: 16-02 REST bulk commit sync)
+Plan: 4 of 4 (16-01/02/03 complete, next: 16-04 orchestrator + SyncJob workflow)
 Status: In progress
-Last activity: 2026-04-21 — 16-01 complete: 10 Prisma models + WAL pragmas + cachedGitHubGraphQL + shared DTOs (DATA-01/02/03/04 done, 7min, 3 commits)
+Last activity: 2026-04-21 — 16-02 complete: REST probe + streaming fetchers, batched persist (raw INSERT OR IGNORE due to libsql skipDuplicates gap), BFS force-push reconciliation, single-flight lock (SYNC-02/03/05/06/12 done, 11min, 2 commits)
 
 **Paused:** v1.1 UI Consistency — Phase 15 stopped at 9/10 plans (last activity 2026-03-25). Not formally closed.
 
@@ -62,6 +62,7 @@ Progress: [██████████████░░░░░░] 71% (31
 *Updated after each plan completion*
 | Phase 16-data-layer-sync-foundation P01 | 7min | 3 tasks | 13 files |
 | Phase 16-data-layer-sync-foundation P03 | 5min | 2 tasks | 9 files |
+| Phase 16-data-layer-sync-foundation P02 | 11min | 2 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,9 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 16-data-layer-sync-foundation]: 16-01: GitTag named distinctly from existing Tag (user labels); CommitParent explicit join table with parentIndex for octopus merges
 - [Phase 16-data-layer-sync-foundation]: 16-03: rateLimitReset (REST) is epoch SECONDS from header; rateLimitResetAt (GraphQL) is epoch MS converted in cache helper — Plan 04 must call separate helpers
 - [Phase 16-data-layer-sync-foundation]: 16-03: single PQueue({concurrency:4}) singleton caps REST+GraphQL together (SYNC-11); pauseUntil no-op when already paused prevents stacked setTimeout callbacks
+- [Phase 16-data-layer-sync-foundation]: 16-02: persistCommits uses raw INSERT OR IGNORE via $executeRawUnsafe — libsql adapter rejects createMany({skipDuplicates:true}); semantically equivalent against Commit.sha and CommitParent composite PK
+- [Phase 16-data-layer-sync-foundation]: 16-02: vitest fileParallelism=false — libsql adapter serializes writes at connection level; concurrent test files deadlock despite busy_timeout=5000
+- [Phase 16-data-layer-sync-foundation]: 16-02: all sync fetchers accept injected fetcher: typeof cachedGitHubFetch — keeps Plans 02/03 file-disjoint; Plan 04 wires Plan 03's queueFetch
 
 ### Pending Todos
 
@@ -110,6 +114,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-21T13:52:11.974Z
-Stopped at: Completed 16-03-PLAN.md
+Last session: 2026-04-21T14:00:18.715Z
+Stopped at: Completed 16-02-PLAN.md
 Resume file: None
