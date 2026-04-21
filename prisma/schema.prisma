@@ -279,6 +279,7 @@ model UserSettings {
   forkStalenessThreshold Int       @default(10)
   enableAiExplanations   Boolean   @default(false)
   graphStalenessMs       Int       @default(300000)
+  aiDailyCapCents        Int       @default(500)
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   updatedAt    DateTime  @updatedAt
 }
@@ -333,6 +334,8 @@ model AIUsage {
   outputTokens Int
   costEstimate Float
   createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model Embedding {
@@ -471,6 +474,7 @@ model CommitClassification {
   explanation        String?
   modelUsed          String
   classifyingVersion Int      @default(1)
+  status             String   @default("classifying")
   classifiedAt       DateTime @default(now())
 }
 

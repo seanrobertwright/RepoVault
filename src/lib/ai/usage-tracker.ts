@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 const COST_PER_1K: Record<string, { input: number; output: number }> = {
   "claude-sonnet-4-20250514": { input: 0.003, output: 0.015 },
   "claude-haiku-4-20250506": { input: 0.0008, output: 0.004 },
+  "claude-haiku-4-5-20251001": { input: 0.001, output: 0.005 },
   "gpt-4o": { input: 0.0025, output: 0.01 },
   "gpt-4o-mini": { input: 0.00015, output: 0.0006 },
   default: { input: 0.001, output: 0.002 },
@@ -82,3 +83,5 @@ export async function getUsageStats(params?: {
     },
   };
 }
+
+export const __test__ = { estimateCost };
