@@ -133,7 +133,7 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
 | 13. Robust Documentation | v1.1 | 3/3 | Complete | 2026-03-25 |
 | 14. Login Screen Refactor | v1.1 | 3/3 | Complete | 2026-03-25 |
 | 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 9/10 | Paused | - |
-| 16. Data Layer + Sync Foundation | 4/4 | Complete   | 2026-04-21 | - |
+| 16. Data Layer + Sync Foundation | 4/4 | Complete    | 2026-04-21 | - |
 | 17. AI Commit Classifier | v1.2 | 0/TBD | Not started | - |
 | 18. Pure-TS Layout Engine | v1.2 | 0/TBD | Not started | - |
 | 19. Per-Repo Graph UI | v1.2 | 0/TBD | Not started | - |

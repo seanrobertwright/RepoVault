@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-status: executing
+status: completed
 stopped_at: Completed 16-04-PLAN.md — Phase 16 COMPLETE
-last_updated: "2026-04-21T14:14:53.246Z"
-last_activity: "2026-04-21 — 16-04 complete: orchestrator + POST/GET routes + recovery + shouldAutoSync + estimateCommitCount; Phase 16 fully landed (SYNC-01/07/08 done, 10min, 2 commits, 32 new tests)"
+last_updated: "2026-04-21T16:50:43.171Z"
+last_activity: "2026-04-21 — 16-04 complete: orchestrator (runSync 7-step Pattern 3) + POST/GET routes + recovery (server restart sweep) + shouldAutoSync (graphStalenessMs=0 Never sentinel) + estimateCommitCount (Link rel=last probe); instrumentation.ts moved to repo root; SYNC-01/07/08 done; 10min, 2 commits, 32 new tests"
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 4
   completed_plans: 4
-  percent: 71
+  percent: 100
 ---
 
 # Project State
