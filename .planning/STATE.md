@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-status: completed
-stopped_at: Phase 17 context gathered
-last_updated: "2026-04-21T17:41:07.347Z"
-last_activity: "2026-04-21 — 16-04 complete: orchestrator (runSync 7-step Pattern 3) + POST/GET routes + recovery (server restart sweep) + shouldAutoSync (graphStalenessMs=0 Never sentinel) + estimateCommitCount (Link rel=last probe); instrumentation.ts moved to repo root; SYNC-01/07/08 done; 10min, 2 commits, 32 new tests"
+status: in-progress
+stopped_at: Completed 17-01-PLAN.md
+last_updated: "2026-04-21T20:35:00.000Z"
+last_activity: "2026-04-21 — 17-01 complete: classifier schema (CommitClassification.status, UserSettings.aiDailyCapCents, AIUsage(createdAt) index) + haiku-4.5 pricing + POST /api/classify-commits (Pydantic-validated, Langfuse-traced, retry-once) + pytest harness; 6min, 4 commits, 12 new tests (6 vitest + 6 pytest). Wave 1 gate green; unblocks 17-02 and 17-03 in parallel."
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
-  percent: 100
+  total_plans: 7
+  completed_plans: 5
+  percent: 71
 ---
 
 # Project State
@@ -25,14 +25,14 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 ## Current Position
 
-Phase: 16 of 19 (Data Layer + Sync Foundation) — COMPLETE (4/4 plans)
-Plan: 4 of 4 complete — Phase 16 fully landed; next up is Phase 17 (classifier) or Phase 18 (layout-engine; parallelizable)
-Status: Phase 16 complete
-Last activity: 2026-04-21 — 16-04 complete: orchestrator (runSync 7-step Pattern 3) + POST/GET routes + recovery (server restart sweep) + shouldAutoSync (graphStalenessMs=0 Never sentinel) + estimateCommitCount (Link rel=last probe); instrumentation.ts moved to repo root; SYNC-01/07/08 done; 10min, 2 commits, 32 new tests
+Phase: 17 of 19 (AI Commit Classifier) — IN PROGRESS (1/3 plans)
+Plan: 2 of 3 — 17-01 complete (Wave 1 contracts landed); next up Wave 2 — 17-02 (orchestrator) and 17-03 (UI/settings) can execute in parallel
+Status: Phase 17 in progress
+Last activity: 2026-04-21 — 17-01 complete: classifier schema (CommitClassification.status, UserSettings.aiDailyCapCents, AIUsage(createdAt) index) + haiku-4.5 pricing + POST /api/classify-commits (Pydantic-validated, Langfuse-traced, retry-once) + pytest harness; 6min, 4 commits, 12 new tests (6 vitest + 6 pytest). Wave 1 gate green; unblocks 17-02 and 17-03 in parallel.
 
 **Paused:** v1.1 UI Consistency — Phase 15 stopped at 9/10 plans (last activity 2026-03-25). Not formally closed.
 
-Progress: [██████████] 100% of Phase 16 (4/4 plans complete); v1.2 overall ~27% (4/16 phase-plans; Phases 17/18/19 remain)
+Progress: [███░░░░░░░] 33% of Phase 17 (1/3 plans complete); v1.2 overall ~31% (5/16 phase-plans)
 
 ## Performance Metrics
 
@@ -64,6 +64,7 @@ Progress: [██████████] 100% of Phase 16 (4/4 plans complete)
 | Phase 16-data-layer-sync-foundation P03 | 5min | 2 tasks | 9 files |
 | Phase 16-data-layer-sync-foundation P02 | 11min | 2 tasks | 22 files |
 | Phase 16-data-layer-sync-foundation P04 | 10min | 2 tasks | 17 files |
+| Phase 17-ai-commit-classifier P01 | 6min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -93,6 +94,9 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 16-data-layer-sync-foundation]: 16-04: instrumentation.ts moved to repo root (Pitfall 6) — merged existing OTel setup with recoverOrphanedJobs sweep; src/instrumentation.ts deleted
 - [Phase 16-data-layer-sync-foundation]: 16-04: CachedFetchResult.link: string | null added (required field) — estimateCommitCount needs the Link header; 3 existing test mocks updated
 - [Phase 16-data-layer-sync-foundation]: 16-04: graphStalenessMs=0 Never sentinel implemented in shouldAutoSync (not deferred); missing UserSettings falls back to 300_000 default
+- [Phase 17-ai-commit-classifier]: 17-01: Migration applied via scripts/apply-migration-17-01.mjs (libsql direct) — prisma migrate deploy blocked by dev-server WAL lock; helper records migration in _prisma_migrations so CLI stays in sync
+- [Phase 17-ai-commit-classifier]: 17-01: __test__ export pattern (const __test__ = { estimateCost }) exposes private helpers for Vitest without widening public API
+- [Phase 17-ai-commit-classifier]: 17-01: CommitType/Domain are Pydantic Literal enums at module scope — single source of truth reused across ClassifyRequest + ClassifyResult; 422 on invalid enum before LLM is invoked
 
 ### Pending Todos
 
@@ -118,6 +122,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-21T17:41:07.344Z
-Stopped at: Phase 17 context gathered
-Resume file: .planning/phases/17-ai-commit-classifier/17-CONTEXT.md
+Last session: 2026-04-21T20:33:35.510Z
+Stopped at: Completed 17-01-PLAN.md
+Resume file: None

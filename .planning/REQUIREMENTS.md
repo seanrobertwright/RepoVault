@@ -32,17 +32,17 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 
 ### AI Commit Classifier (Phase B)
 
-- [ ] **CLASS-01**: Python AI Scout agent exposes `POST /api/classify-commits` accepting `{commits: [{sha, message, diffSummary}], includeExplanation: boolean}` and returning `{results: [{sha, type, domains[], explanation?}]}`
+- [x] **CLASS-01**: Python AI Scout agent exposes `POST /api/classify-commits` accepting `{commits: [{sha, message, diffSummary}], includeExplanation: boolean}` and returning `{results: [{sha, type, domains[], explanation?}]}`
 - [ ] **CLASS-02**: Next.js `classifier.ts` batches pending (`CommitClassification IS NULL`) commits in groups of 20 per LLM call
 - [ ] **CLASS-03**: Classifier concurrency is capped at 4 batches via `p-queue`
-- [ ] **CLASS-04**: Classifier runs the Python agent at `temperature=0` with a pinned model for deterministic labels
+- [x] **CLASS-04**: Classifier runs the Python agent at `temperature=0` with a pinned model for deterministic labels
 - [ ] **CLASS-05**: Classifications cache by SHA + `classifyingVersion` — unchanged commits are never re-classified
-- [ ] **CLASS-06**: Watchdog resets rows stuck in `classifying` status for more than 5 minutes back to unclassified
-- [ ] **CLASS-07**: Classifier logs token usage per batch to the existing `AIUsage` table
+- [x] **CLASS-06**: Watchdog resets rows stuck in `classifying` status for more than 5 minutes back to unclassified
+- [x] **CLASS-07**: Classifier logs token usage per batch to the existing `AIUsage` table
 - [ ] **CLASS-08**: Revert commits (message prefix `Revert `) and merge commits bypass the LLM and receive deterministic labels
 - [ ] **CLASS-09**: When `UserSettings.enableAiExplanations` is ON, the classifier generates a one-line explanation per commit
-- [ ] **CLASS-10**: When `enableAiExplanations` is OFF, `explanation` is `null` and no explanation-cost tokens are consumed
-- [ ] **CLASS-11**: Classifier supports 11 types (`feat, fix, refactor, perf, docs, test, build, ci, chore, security, revert`) and 5 domains (`auth, db, ui, api, infra`)
+- [x] **CLASS-10**: When `enableAiExplanations` is OFF, `explanation` is `null` and no explanation-cost tokens are consumed
+- [x] **CLASS-11**: Classifier supports 11 types (`feat, fix, refactor, perf, docs, test, build, ci, chore, security, revert`) and 5 domains (`auth, db, ui, api, infra`)
 
 ### Layout Engine (Phase C)
 
@@ -181,17 +181,17 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | SYNC-10 | Phase 16 | Complete |
 | SYNC-11 | Phase 16 | Complete |
 | SYNC-12 | Phase 16 | Complete |
-| CLASS-01 | Phase 17 | Pending |
+| CLASS-01 | Phase 17 | Complete |
 | CLASS-02 | Phase 17 | Pending |
 | CLASS-03 | Phase 17 | Pending |
-| CLASS-04 | Phase 17 | Pending |
+| CLASS-04 | Phase 17 | Complete |
 | CLASS-05 | Phase 17 | Pending |
-| CLASS-06 | Phase 17 | Pending |
-| CLASS-07 | Phase 17 | Pending |
+| CLASS-06 | Phase 17 | Complete |
+| CLASS-07 | Phase 17 | Complete |
 | CLASS-08 | Phase 17 | Pending |
 | CLASS-09 | Phase 17 | Pending |
-| CLASS-10 | Phase 17 | Pending |
-| CLASS-11 | Phase 17 | Pending |
+| CLASS-10 | Phase 17 | Complete |
+| CLASS-11 | Phase 17 | Complete |
 | SETTING-01 | Phase 17 | Pending |
 | LAYOUT-01 | Phase 18 | Pending |
 | LAYOUT-02 | Phase 18 | Pending |
