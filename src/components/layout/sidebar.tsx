@@ -58,6 +58,7 @@ import {
 import { Dropdown } from "@/components/ui/dropdown";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { GlowSelector } from "@/components/layout/glow-selector";
+import { AISpendIndicator } from "@/components/layout/ai-spend-indicator";
 import { DroppableSidebarItem } from "@/components/dnd/droppable-sidebar-item";
 import { useDragDropContext } from "@/components/dnd/drag-drop-provider";
 import { DROPPABLE_IDS } from "@/components/dnd/types";
@@ -593,11 +594,12 @@ export function Sidebar() {
 
       {/* Footer: Theme switcher + User session */}
       <SidebarFooter>
-        {/* Theme switcher dots */}
+        {/* Theme switcher dots + AI spend indicator */}
         {!isCollapsed && (
           <div className="px-2 pb-1 flex flex-col gap-2">
             <ThemeSwitcher />
             <GlowSelector />
+            {session?.user && <AISpendIndicator />}
           </div>
         )}
 
