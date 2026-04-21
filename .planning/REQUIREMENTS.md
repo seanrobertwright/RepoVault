@@ -10,10 +10,10 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 
 ### Data Layer (Phase A)
 
-- [ ] **DATA-01**: User's database includes new Prisma models: `Commit`, `CommitParent` (join w/ `parentIndex`), `Branch`, `Tag`, `PullRequest`, `PullRequestCommit`, `CommitClassification`, `CommitLayout`, `SyncState`, `SyncJob`
-- [ ] **DATA-02**: User's `UserSettings` row gains `enableAiExplanations Boolean @default(false)` and `graphStalenessMs Int @default(300000)` fields
-- [ ] **DATA-03**: SQLite pragmas (`journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`) apply on every Prisma connection
-- [ ] **DATA-04**: `cachedGitHubGraphQL` helper exists as sibling to `cachedGitHubFetch`, keying cache by `hash(query + vars)`
+- [x] **DATA-01**: User's database includes new Prisma models: `Commit`, `CommitParent` (join w/ `parentIndex`), `Branch`, `Tag`, `PullRequest`, `PullRequestCommit`, `CommitClassification`, `CommitLayout`, `SyncState`, `SyncJob`
+- [x] **DATA-02**: User's `UserSettings` row gains `enableAiExplanations Boolean @default(false)` and `graphStalenessMs Int @default(300000)` fields
+- [x] **DATA-03**: SQLite pragmas (`journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`) apply on every Prisma connection
+- [x] **DATA-04**: `cachedGitHubGraphQL` helper exists as sibling to `cachedGitHubFetch`, keying cache by `hash(query + vars)`
 
 ### Commit Sync (Phase A)
 
@@ -165,10 +165,10 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 
 | Requirement | Phase | Status |
 |---|---|---|
-| DATA-01 | Phase 16 | Pending |
-| DATA-02 | Phase 16 | Pending |
-| DATA-03 | Phase 16 | Pending |
-| DATA-04 | Phase 16 | Pending |
+| DATA-01 | Phase 16 | Complete |
+| DATA-02 | Phase 16 | Complete |
+| DATA-03 | Phase 16 | Complete |
+| DATA-04 | Phase 16 | Complete |
 | SYNC-01 | Phase 16 | Pending |
 | SYNC-02 | Phase 16 | Pending |
 | SYNC-03 | Phase 16 | Pending |

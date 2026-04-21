@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-status: planning
-stopped_at: Phase 16 context gathered
-last_updated: "2026-04-19T01:44:40.148Z"
-last_activity: 2026-04-18 — v1.2 GitGowen roadmap created (Phases 16-19, 62/62 requirements mapped)
+status: executing
+stopped_at: Completed 16-01-PLAN.md
+last_updated: "2026-04-21T13:44:36.716Z"
+last_activity: "2026-04-21 — 16-01 complete: 10 Prisma models + WAL pragmas + cachedGitHubGraphQL + shared DTOs (DATA-01/02/03/04 done, 7min, 3 commits)"
 progress:
   total_phases: 4
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 4
+  completed_plans: 1
   percent: 71
 ---
 
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Phase: 16 of 19 (Data Layer + Sync Foundation)
-Plan: — (roadmap just created; ready for `/gsd:plan-phase 16`)
-Status: Ready to plan
-Last activity: 2026-04-18 — v1.2 GitGowen roadmap created (Phases 16-19, 62/62 requirements mapped)
+Plan: 2 of 4 (16-01 complete, next: 16-02 REST bulk commit sync)
+Status: In progress
+Last activity: 2026-04-21 — 16-01 complete: 10 Prisma models + WAL pragmas + cachedGitHubGraphQL + shared DTOs (DATA-01/02/03/04 done, 7min, 3 commits)
 
 **Paused:** v1.1 UI Consistency — Phase 15 stopped at 9/10 plans (last activity 2026-03-25). Not formally closed.
 
@@ -60,6 +60,7 @@ Progress: [██████████████░░░░░░] 71% (31
 - Trend: stable
 
 *Updated after each plan completion*
+| Phase 16-data-layer-sync-foundation P01 | 7min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -78,6 +79,9 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [v1.2 Research]: `cachedGitHubGraphQL` is a sibling helper to `cachedGitHubFetch` (query-body-hash keyed) — do NOT layer onto the existing REST cache
 - [v1.2 Roadmap]: 4 phases (16-19) derived from requirement categories — Phase 16 (DATA+SYNC), Phase 17 (CLASS+SETTING-01), Phase 18 (LAYOUT), Phase 19 (GRAPH+DRAWER+SETTING-02)
 - [v1.2 Roadmap]: Parallelization — Phase 18 can start Day 0 with Phase 16 A1 (biggest schedule lever); Phase 17 unblocks after A1; Phase 19 requires 16+18, benefits from but is not blocked by 17
+- [Phase 16-data-layer-sync-foundation]: 16-01: PRAGMA journal_mode=WAL on sibling libsql client (DB-header persistent); synchronous/busy_timeout via prisma.$executeRawUnsafe on adapter's own connection
+- [Phase 16-data-layer-sync-foundation]: 16-01: cachedGitHubGraphQL cache key = graphql:{sha256(normalizedQuery + sortedVarsJSON)} — sibling to cachedGitHubFetch, not a wrapper
+- [Phase 16-data-layer-sync-foundation]: 16-01: GitTag named distinctly from existing Tag (user labels); CommitParent explicit join table with parentIndex for octopus merges
 
 ### Pending Todos
 
@@ -103,6 +107,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-19T01:44:40.130Z
-Stopped at: Phase 16 context gathered
-Resume file: .planning/phases/16-data-layer-sync-foundation/16-CONTEXT.md
+Last session: 2026-04-21T13:44:36.711Z
+Stopped at: Completed 16-01-PLAN.md
+Resume file: None
