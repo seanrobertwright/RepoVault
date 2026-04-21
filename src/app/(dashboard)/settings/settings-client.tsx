@@ -6,6 +6,7 @@ import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Che
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { TagCreator } from "@/components/tags/tag-creator";
+import { AIFeaturesCard } from "./ai-features-card";
 import { timeAgo } from "@/lib/format";
 
 export function SettingsClient() {
@@ -206,6 +207,9 @@ export function SettingsClient() {
         </CardContent>
       </Card>
 
+      {/* AI Features Section (toggle + daily spend cap + live spend bar) */}
+      <AIFeaturesCardLoader />
+
       {/* GitHub Sync Section */}
       <GitHubSyncCard />
 
@@ -225,6 +229,57 @@ export function SettingsClient() {
       <TagsCard />
     </div>
   );
+}
+
+/**
+ * AIFeaturesCardLoader — fetches initial UserSettings (enableAiExplanations,
+ * aiDailyCapCents) from /api/settings/sync and renders <AIFeaturesCard/>. Keeps
+ * the RSC page.tsx free of AI-specific prisma reads and matches the "each card
+ * loads its own settings" pattern used by the other cards on this page.
+ */
+function AIFeaturesCardLoader() {
+  const [initial, setInitial] = useState<{
+    enableAiExplanations: boolean;
+    aiDailyCapCents: number;
+  } | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (res.ok) {
+          const data = await res.json();
+          setInitial({
+            enableAiExplanations: data.enableAiExplanations ?? false,
+            aiDailyCapCents: data.aiDailyCapCents ?? 500,
+          });
+        } else {
+          setInitial({ enableAiExplanations: false, aiDailyCapCents: 500 });
+        }
+      } catch {
+        setInitial({ enableAiExplanations: false, aiDailyCapCents: 500 });
+      }
+    }
+    load();
+  }, []);
+
+  if (!initial) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>AI Features</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading AI settings...
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return <AIFeaturesCard initialSettings={initial} />;
 }
 
 const SYNC_INTERVALS = [

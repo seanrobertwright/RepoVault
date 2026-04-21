@@ -15,8 +15,8 @@ vi.mock("@/lib/prisma", () => ({
     repo: { findFirst: findFirstMock },
   },
 }));
-vi.mock("@/lib/graph/classifier", () => ({
-  runClassifier: runClassifierMock,
+vi.mock("../classifier-import", () => ({
+  runClassifierDeferred: runClassifierMock,
 }));
 
 import { POST } from "@/app/api/classify/repo/[owner]/[name]/route";

@@ -21,6 +21,8 @@ export async function GET() {
     securityStalenessDays: settings?.securityStalenessDays ?? 30,
     securityDefaultPreset: settings?.securityDefaultPreset ?? "full",
     forkStalenessThreshold: settings?.forkStalenessThreshold ?? 10,
+    enableAiExplanations: settings?.enableAiExplanations ?? false,
+    aiDailyCapCents: settings?.aiDailyCapCents ?? 500,
     lastSyncedAt: settings?.lastSyncedAt?.toISOString() ?? null,
   });
 }
@@ -33,7 +35,7 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number; securityStalenessDays?: number; securityDefaultPreset?: string; forkStalenessThreshold?: number } = {};
+    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number; securityStalenessDays?: number; securityDefaultPreset?: string; forkStalenessThreshold?: number; enableAiExplanations?: boolean; aiDailyCapCents?: number } = {};
 
     if (typeof body.syncInterval === "number") {
       update.syncInterval = body.syncInterval;
@@ -62,6 +64,22 @@ export async function PUT(request: NextRequest) {
     if (typeof body.forkStalenessThreshold === "number" && [5, 10, 20, 50].includes(body.forkStalenessThreshold)) {
       update.forkStalenessThreshold = body.forkStalenessThreshold;
     }
+    if (typeof body.enableAiExplanations === "boolean") {
+      update.enableAiExplanations = body.enableAiExplanations;
+    }
+    if (
+      typeof body.aiDailyCapCents === "number" &&
+      Number.isInteger(body.aiDailyCapCents) &&
+      body.aiDailyCapCents >= 0 &&
+      body.aiDailyCapCents <= 100_000
+    ) {
+      update.aiDailyCapCents = body.aiDailyCapCents;
+    } else if (body.aiDailyCapCents !== undefined) {
+      return NextResponse.json(
+        { error: "aiDailyCapCents must be an integer in [0, 100000]" },
+        { status: 400 }
+      );
+    }
 
     const settings = await prisma.userSettings.upsert({
       where: { userId: session.user.id },
@@ -81,6 +99,8 @@ export async function PUT(request: NextRequest) {
       securityStalenessDays: settings.securityStalenessDays,
       securityDefaultPreset: settings.securityDefaultPreset,
       forkStalenessThreshold: settings.forkStalenessThreshold,
+      enableAiExplanations: settings.enableAiExplanations,
+      aiDailyCapCents: settings.aiDailyCapCents,
       lastSyncedAt: settings.lastSyncedAt?.toISOString() ?? null,
     });
   } catch (error) {
