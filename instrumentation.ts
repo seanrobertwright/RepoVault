@@ -32,6 +32,23 @@ export async function register() {
   }
 
   // ---------------------------------------------------------------------
+  // 1b. Classifier watchdog (Plan 17-02) — delete CommitClassification
+  // rows stuck in status='classifying' older than 5 min, so the next
+  // runClassifier pass retries them from a clean slate.
+  // ---------------------------------------------------------------------
+  try {
+    const { resetStuckClassifications } = await import(
+      "@/lib/graph/classifier/watchdog"
+    );
+    await resetStuckClassifications();
+  } catch (err) {
+    console.error(
+      "instrumentation.register resetStuckClassifications error:",
+      err
+    );
+  }
+
+  // ---------------------------------------------------------------------
   // 2. OpenTelemetry / Langfuse / Anthropic SDK patching.
   // ---------------------------------------------------------------------
   try {

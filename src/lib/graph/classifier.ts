@@ -1,0 +1,246 @@
+/**
+ * Classifier orchestrator — Plan 17-02.
+ *
+ * runClassifier(repoId, userId) processes pending commits for a repo:
+ *   Pass 0. Watchdog reset (Pitfall 4 — serialize vs new writes)
+ *   Pass 1. Reverts → deterministic-revert
+ *   Pass 2. LLM batches of 20 (cap-checked before each batch, shared p-queue)
+ *   Pass 3. Merges → deterministic-merge (first-parent now classified in Pass 2)
+ *
+ * Pending query: Commit rows where unreachable=false AND
+ *   (no CommitClassification OR classifyingVersion < CLASSIFYING_VERSION).
+ *
+ * Bump `CLASSIFYING_VERSION` to force a full re-classify on next run.
+ *
+ * Shared-queue invariant: enqueues each batch via `queue.add(...)` from
+ * @/lib/graph/sync/queue; does NOT create a new PQueue.
+ */
+import { prisma } from "@/lib/prisma";
+import { queue } from "@/lib/graph/sync/queue";
+import { logUsage } from "@/lib/ai/usage-tracker";
+import { chunkCommits, invokePythonAgent } from "./classifier/batch";
+import {
+  isRevert,
+  isMerge,
+  labelDeterministic,
+} from "./classifier/deterministic";
+import { fetchDiffSummary } from "./classifier/diff-summary";
+import { resetStuckClassifications } from "./classifier/watchdog";
+import { checkCap } from "./classifier/cap";
+import type { CommitInput, ClassifyResult } from "./classifier/types";
+
+// Bump this constant to force a full re-classify on the next run.
+export const CLASSIFYING_VERSION = 1;
+
+const PINNED_MODEL = "claude-haiku-4-5-20251001";
+
+// Conservative token estimates used for AIUsage logging when the Python
+// endpoint does not return precise usage figures (current impl doesn't).
+// Keep aligned with Research §Pricing Calibration.
+const TOKENS_PER_COMMIT_INPUT = 250;
+const PROMPT_OVERHEAD_INPUT = 800;
+const TOKENS_PER_COMMIT_OUTPUT_LABELS = 40;
+const TOKENS_PER_COMMIT_OUTPUT_EXPLAIN = 120;
+
+export interface RunClassifierArgs {
+  repoId: string;
+  userId: string;
+}
+
+export interface RunClassifierResult {
+  processed: number;
+  deterministicReverts: number;
+  deterministicMerges: number;
+  llmBatches: number;
+  paused: boolean;
+  reason?: string;
+  resumesAt?: Date;
+}
+
+interface PendingCommit {
+  sha: string;
+  message: string;
+}
+
+export async function runClassifier(
+  args: RunClassifierArgs
+): Promise<RunClassifierResult> {
+  const { repoId, userId } = args;
+
+  // Pass 0: watchdog — delete stuck rows so retry re-queries them.
+  await resetStuckClassifications();
+
+  const settings = await prisma.userSettings.findUnique({ where: { userId } });
+  const includeExplanation = settings?.enableAiExplanations ?? false;
+  const capCents = settings?.aiDailyCapCents ?? 500;
+
+  const repo = await prisma.repo.findUnique({
+    where: { id: repoId },
+    select: { fullName: true },
+  });
+  if (!repo) throw new Error(`runClassifier: repo ${repoId} not found`);
+  const [owner, name] = repo.fullName.split("/");
+
+  const pending: PendingCommit[] = await prisma.commit.findMany({
+    where: {
+      repoId,
+      unreachable: false,
+      OR: [
+        { classification: { is: null } },
+        { classification: { classifyingVersion: { lt: CLASSIFYING_VERSION } } },
+      ],
+    },
+    select: { sha: true, message: true },
+    orderBy: { committedAt: "desc" },
+  });
+
+  let deterministicReverts = 0;
+  let deterministicMerges = 0;
+  let llmBatches = 0;
+
+  // Pass 1: reverts.
+  const nonRevert: PendingCommit[] = [];
+  for (const c of pending) {
+    if (isRevert(c)) {
+      await labelDeterministic(c);
+      deterministicReverts++;
+    } else {
+      nonRevert.push(c);
+    }
+  }
+
+  // Partition merges vs LLM-bound. LLM first, merges last for first-parent
+  // inheritance (Research Pitfall 5).
+  const llmBound: PendingCommit[] = [];
+  const merges: PendingCommit[] = [];
+  for (const c of nonRevert) {
+    if (await isMerge(c.sha)) merges.push(c);
+    else llmBound.push(c);
+  }
+
+  // Pass 2: LLM batches.
+  const batches = chunkCommits(llmBound, 20);
+  for (const batch of batches) {
+    const cap = await checkCap(capCents, includeExplanation);
+    if (cap.blocked) {
+      return {
+        processed:
+          deterministicReverts + deterministicMerges + llmBatches * 20,
+        deterministicReverts,
+        deterministicMerges,
+        llmBatches,
+        paused: true,
+        reason: "daily-cap-reached",
+        resumesAt: cap.resumesAt,
+      };
+    }
+
+    // Mark batch as classifying (fresh classifiedAt for watchdog).
+    await prisma.$transaction(
+      batch.map((c) =>
+        prisma.commitClassification.upsert({
+          where: { commitSha: c.sha },
+          create: {
+            commitSha: c.sha,
+            types: "[]",
+            domains: "[]",
+            modelUsed: PINNED_MODEL,
+            status: "classifying",
+          },
+          update: { status: "classifying", classifiedAt: new Date() },
+        })
+      )
+    );
+
+    // Fetch diff summaries in parallel (queueFetch respects shared p-queue).
+    const inputs: CommitInput[] = await Promise.all(
+      batch.map(async (c) => ({
+        sha: c.sha,
+        message: c.message,
+        diffSummary: await fetchDiffSummary(c.sha, { owner, name }, userId),
+      }))
+    );
+
+    try {
+      // Enqueue classify call on the shared queue (shared-queue invariant).
+      const resp = await queue.add(() =>
+        invokePythonAgent(inputs, includeExplanation)
+      );
+      if (!resp) continue;
+      llmBatches++;
+      const byIndex = new Map<string, ClassifyResult>(
+        resp.results.map((r) => [r.sha, r])
+      );
+      await prisma.$transaction(
+        batch.map((c) => {
+          const r = byIndex.get(c.sha);
+          if (!r) {
+            // Response missing this sha — leave classifying + backdate so
+            // watchdog picks it up on next run.
+            return prisma.commitClassification.update({
+              where: { commitSha: c.sha },
+              data: {
+                classifiedAt: new Date(Date.now() - 6 * 60 * 1000),
+              },
+            });
+          }
+          return prisma.commitClassification.update({
+            where: { commitSha: c.sha },
+            data: {
+              types: JSON.stringify([r.type]),
+              domains: JSON.stringify(r.domains),
+              explanation: includeExplanation ? r.explanation ?? null : null,
+              modelUsed: PINNED_MODEL,
+              classifyingVersion: CLASSIFYING_VERSION,
+              status: "classified",
+              classifiedAt: new Date(),
+            },
+          });
+        })
+      );
+
+      // Log usage (one row per successful batch).
+      const inputTokens =
+        PROMPT_OVERHEAD_INPUT + batch.length * TOKENS_PER_COMMIT_INPUT;
+      const outputTokens =
+        batch.length *
+        (includeExplanation
+          ? TOKENS_PER_COMMIT_OUTPUT_EXPLAIN
+          : TOKENS_PER_COMMIT_OUTPUT_LABELS);
+      await logUsage({
+        feature: "classifier",
+        provider: "anthropic",
+        model: PINNED_MODEL,
+        inputTokens,
+        outputTokens,
+      });
+    } catch (err) {
+      console.error("classifier batch failed:", err);
+      // Log an input-only AIUsage row so the daily-cap accounting reflects
+      // the attempt (prevents runaway retries from blowing the budget).
+      await logUsage({
+        feature: "classifier",
+        provider: "anthropic",
+        model: PINNED_MODEL,
+        inputTokens:
+          PROMPT_OVERHEAD_INPUT + batch.length * TOKENS_PER_COMMIT_INPUT,
+        outputTokens: 0,
+      });
+      // Rows stay as 'classifying'; watchdog will reset them in ≥5 min.
+    }
+  }
+
+  // Pass 3: merges (first-parents now have fresh classifications).
+  for (const c of merges) {
+    await labelDeterministic(c);
+    deterministicMerges++;
+  }
+
+  return {
+    processed: deterministicReverts + deterministicMerges + llmBatches * 20,
+    deterministicReverts,
+    deterministicMerges,
+    llmBatches,
+    paused: false,
+  };
+}

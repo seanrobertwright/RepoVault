@@ -238,6 +238,19 @@ export async function runSync(args: RunSyncArgs): Promise<void> {
         status: "completed",
         lastError: null,
       });
+
+      // Plan 17-02: auto-trigger the classifier on happy-path completion
+      // only (NOT on staleness-skip — no new commits — and NOT on failure).
+      // Dynamic import keeps the classifier graph out of the sync hot path.
+      queueMicrotask(() => {
+        import("@/lib/graph/classifier")
+          .then(({ runClassifier }) =>
+            runClassifier({ repoId: args.repoId, userId: args.userId })
+          )
+          .catch((err) =>
+            console.error("classifier auto-trigger error:", err)
+          );
+      });
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
