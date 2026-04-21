@@ -1,0 +1,153 @@
+// @vitest-environment node
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import { prisma } from "@/lib/prisma";
+import { seedRepo, cleanupUser } from "@/__tests__/helpers/db";
+import {
+  isRevert,
+  isMerge,
+  labelDeterministic,
+} from "@/lib/graph/classifier/deterministic";
+
+/**
+ * Deterministic classifier tests — reverts, merges, and first-parent inheritance.
+ * Uses live dev.db (pattern from Plan 16-02).
+ */
+
+let userId: string;
+let repoId: string;
+
+async function seedCommit(sha: string, message: string): Promise<void> {
+  await prisma.$executeRawUnsafe(
+    `INSERT OR IGNORE INTO "Commit" ` +
+      `("sha","repoId","authorName","authorEmail","authoredAt","committerName","committerEmail","committedAt","message","unreachable","firstSeenAt") ` +
+      `VALUES ('${sha}','${repoId}','t','t@x','2026-01-01T00:00:00.000Z','t','t@x','2026-01-01T00:00:00.000Z','${message.replace(/'/g, "''")}',0,CURRENT_TIMESTAMP)`
+  );
+}
+
+async function seedParent(childSha: string, parentSha: string, idx: number): Promise<void> {
+  await prisma.$executeRawUnsafe(
+    `INSERT OR IGNORE INTO "CommitParent" ("childSha","parentSha","parentIndex") ` +
+      `VALUES ('${childSha}','${parentSha}',${idx})`
+  );
+}
+
+beforeAll(async () => {
+  const seed = await seedRepo("det");
+  userId = seed.userId;
+  repoId = seed.repoId;
+}, 30_000);
+
+afterAll(async () => {
+  await cleanupUser(userId);
+}, 30_000);
+
+beforeEach(async () => {
+  // Clear classifications between tests (but keep commits for merge parent refs).
+  await prisma.commitClassification.deleteMany({
+    where: { commit: { repoId } },
+  });
+});
+
+describe("isRevert", () => {
+  it("matches 'Revert ' prefix exactly (case-sensitive)", () => {
+    expect(isRevert({ message: 'Revert "fix: typo"' })).toBe(true);
+    expect(isRevert({ message: "Revert: x" })).toBe(true);
+  });
+
+  it("does NOT match lowercase revert", () => {
+    expect(isRevert({ message: "revert: typo" })).toBe(false);
+    expect(isRevert({ message: "feat: revert button" })).toBe(false);
+  });
+});
+
+describe("isMerge", () => {
+  it("returns true when commit has >= 2 parents", async () => {
+    await seedCommit("merge001", "Merge branch x");
+    await seedCommit("paren001", "p1");
+    await seedCommit("paren002", "p2");
+    await seedParent("merge001", "paren001", 0);
+    await seedParent("merge001", "paren002", 1);
+    expect(await isMerge("merge001")).toBe(true);
+  });
+
+  it("returns false when commit has 1 parent", async () => {
+    await seedCommit("linear01", "feat: x");
+    await seedCommit("linpar01", "p");
+    await seedParent("linear01", "linpar01", 0);
+    expect(await isMerge("linear01")).toBe(false);
+  });
+});
+
+describe("labelDeterministic", () => {
+  it("writes revert row with modelUsed='deterministic-revert'", async () => {
+    await seedCommit("revert01", 'Revert "feat: x"');
+    const result = await labelDeterministic({
+      sha: "revert01",
+      message: 'Revert "feat: x"',
+    });
+    expect(result).toBe(true);
+    const row = await prisma.commitClassification.findUnique({
+      where: { commitSha: "revert01" },
+    });
+    expect(row?.modelUsed).toBe("deterministic-revert");
+    expect(row?.status).toBe("classified");
+    expect(JSON.parse(row!.types)).toEqual(["revert"]);
+  });
+
+  it("merge with unclassified first-parent writes type='chore' modelUsed='deterministic-merge'", async () => {
+    await seedCommit("mcommit1", "Merge pull request #1");
+    await seedCommit("mp1par01", "feat: a");
+    await seedCommit("mp1par02", "feat: b");
+    await seedParent("mcommit1", "mp1par01", 0);
+    await seedParent("mcommit1", "mp1par02", 1);
+    const result = await labelDeterministic({
+      sha: "mcommit1",
+      message: "Merge pull request #1",
+    });
+    expect(result).toBe(true);
+    const row = await prisma.commitClassification.findUnique({
+      where: { commitSha: "mcommit1" },
+    });
+    expect(row?.modelUsed).toBe("deterministic-merge");
+    expect(JSON.parse(row!.types)).toEqual(["chore"]);
+  });
+
+  it("merge with classified first-parent inherits parent type", async () => {
+    await seedCommit("mcommit2", "Merge branch y");
+    await seedCommit("mp2par01", "feat: x");
+    await seedCommit("mp2par02", "feat: y");
+    await seedParent("mcommit2", "mp2par01", 0);
+    await seedParent("mcommit2", "mp2par02", 1);
+    // Seed classification for the first parent
+    await prisma.commitClassification.create({
+      data: {
+        commitSha: "mp2par01",
+        types: JSON.stringify(["feat"]),
+        domains: "[]",
+        modelUsed: "claude-haiku-4-5-20251001",
+        status: "classified",
+      },
+    });
+    await labelDeterministic({ sha: "mcommit2", message: "Merge branch y" });
+    const row = await prisma.commitClassification.findUnique({
+      where: { commitSha: "mcommit2" },
+    });
+    expect(row?.modelUsed).toBe("deterministic-merge");
+    expect(JSON.parse(row!.types)).toEqual(["feat"]);
+  });
+
+  it("returns false for non-revert non-merge commits (no row written)", async () => {
+    await seedCommit("plain001", "feat: normal");
+    await seedCommit("plainp01", "prev");
+    await seedParent("plain001", "plainp01", 0);
+    const result = await labelDeterministic({
+      sha: "plain001",
+      message: "feat: normal",
+    });
+    expect(result).toBe(false);
+    const row = await prisma.commitClassification.findUnique({
+      where: { commitSha: "plain001" },
+    });
+    expect(row).toBeNull();
+  });
+});
