@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-status: in-progress
-stopped_at: Completed 17-01-PLAN.md
-last_updated: "2026-04-21T20:35:00.000Z"
-last_activity: "2026-04-21 — 17-01 complete: classifier schema (CommitClassification.status, UserSettings.aiDailyCapCents, AIUsage(createdAt) index) + haiku-4.5 pricing + POST /api/classify-commits (Pydantic-validated, Langfuse-traced, retry-once) + pytest harness; 6min, 4 commits, 12 new tests (6 vitest + 6 pytest). Wave 1 gate green; unblocks 17-02 and 17-03 in parallel."
+status: verifying
+stopped_at: Completed 17-02-PLAN.md (parallel with 17-03)
+last_updated: "2026-04-21T20:44:16.862Z"
+last_activity: "2026-04-21 — 17-02 complete: classifier orchestrator (runClassifier three-pass reverts → LLM → merges via shared p-queue, cap-aware dequeuing, AIUsage on success+error paths, 5-min stuck-row watchdog) + runSync auto-trigger (queueMicrotask + dynamic import after happy-path releaseSyncLock only) + instrumentation.ts boot sweep. 7min, 4 commits, 26 new tests. Ran in parallel with 17-03 (sibling agent: e6a93f4, ba2579c)."
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 7
-  completed_plans: 5
-  percent: 71
+  completed_plans: 7
+  percent: 100
 ---
 
 # Project State
@@ -25,14 +25,14 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 ## Current Position
 
-Phase: 17 of 19 (AI Commit Classifier) — IN PROGRESS (1/3 plans)
-Plan: 2 of 3 — 17-01 complete (Wave 1 contracts landed); next up Wave 2 — 17-02 (orchestrator) and 17-03 (UI/settings) can execute in parallel
-Status: Phase 17 in progress
-Last activity: 2026-04-21 — 17-01 complete: classifier schema (CommitClassification.status, UserSettings.aiDailyCapCents, AIUsage(createdAt) index) + haiku-4.5 pricing + POST /api/classify-commits (Pydantic-validated, Langfuse-traced, retry-once) + pytest harness; 6min, 4 commits, 12 new tests (6 vitest + 6 pytest). Wave 1 gate green; unblocks 17-02 and 17-03 in parallel.
+Phase: 17 of 19 (AI Commit Classifier) — Wave 2 landed (17-02 + 17-03 both complete)
+Plan: 3/3 done — 17-01 (contracts) + 17-02 (orchestrator) + 17-03 (UI/settings) all shipped
+Status: Phase 17 effectively complete (pending final verification gate)
+Last activity: 2026-04-21 — 17-02 complete: classifier orchestrator (runClassifier three-pass reverts → LLM → merges via shared p-queue, cap-aware dequeuing, AIUsage on success+error paths, 5-min stuck-row watchdog) + runSync auto-trigger (queueMicrotask + dynamic import after happy-path releaseSyncLock only) + instrumentation.ts boot sweep. 7min, 4 commits, 26 new tests. Ran in parallel with 17-03 (sibling agent: e6a93f4, ba2579c).
 
 **Paused:** v1.1 UI Consistency — Phase 15 stopped at 9/10 plans (last activity 2026-03-25). Not formally closed.
 
-Progress: [███░░░░░░░] 33% of Phase 17 (1/3 plans complete); v1.2 overall ~31% (5/16 phase-plans)
+Progress: [██████████] 100% of Phase 17 (3/3 plans complete, parallel Wave 2); v1.2 overall ~44% (7/16 phase-plans)
 
 ## Performance Metrics
 
@@ -65,6 +65,8 @@ Progress: [███░░░░░░░] 33% of Phase 17 (1/3 plans complete);
 | Phase 16-data-layer-sync-foundation P02 | 11min | 2 tasks | 22 files |
 | Phase 16-data-layer-sync-foundation P04 | 10min | 2 tasks | 17 files |
 | Phase 17-ai-commit-classifier P01 | 6min | 2 tasks | 11 files |
+| Phase 17-ai-commit-classifier P02 | 7min | 2 tasks | 15 files |
+| Phase 17-ai-commit-classifier P03 | 7min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -97,6 +99,14 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 17-ai-commit-classifier]: 17-01: Migration applied via scripts/apply-migration-17-01.mjs (libsql direct) — prisma migrate deploy blocked by dev-server WAL lock; helper records migration in _prisma_migrations so CLI stays in sync
 - [Phase 17-ai-commit-classifier]: 17-01: __test__ export pattern (const __test__ = { estimateCost }) exposes private helpers for Vitest without widening public API
 - [Phase 17-ai-commit-classifier]: 17-01: CommitType/Domain are Pydantic Literal enums at module scope — single source of truth reused across ClassifyRequest + ClassifyResult; 422 on invalid enum before LLM is invoked
+- [Phase 17-ai-commit-classifier]: 17-02: Auto-trigger inserted at src/lib/graph/sync/index.ts:242-253 (queueMicrotask + dynamic import @/lib/graph/classifier after happy-path releaseSyncLock); NOT staleness-skip, NOT failure catch
+- [Phase 17-ai-commit-classifier]: 17-03: Plan assumed /api/settings/route.ts — did not exist. Extended /api/settings/sync PUT whitelist instead (single existing general-settings endpoint)
+- [Phase 17-ai-commit-classifier]: 17-03: classifier-import.ts indirection pattern — wraps dynamic import("@/lib/graph/classifier") so parallel-plan routes can be tested with vi.mock("../classifier-import") (mocking the dynamic specifier directly fails with ERR_MODULE_NOT_FOUND when the physical target is absent)
+- [Phase 17-ai-commit-classifier]: 17-03: AISpendIndicator (sidebar) and AIFeaturesCard progress bar stayed BESPOKE sibling consumers of /api/ai/spend — visual affordances too different (compact pill vs full-width bar) to share a component; Research Open Q #4 resolved
+- [Phase 17-ai-commit-classifier]: 17-03: Repo-page Re-classify button DEFERRED to Phase 19 (repo-page work). Plan 17-03 ships only the POST /api/classify/repo/{owner}/{name} endpoint; UI button lives alongside sync/scan controls in Phase 19
+- [Phase 17-ai-commit-classifier]: 17-02: Three-pass orchestrator (reverts → LLM → merges) — merges inherit first-parent types, so they run LAST after Pass 2 classifies their first-parents via LLM (Research Pitfall 5)
+- [Phase 17-ai-commit-classifier]: 17-02: Error-path AIUsage logging (input tokens only, outputTokens=0) on batch failures — ensures failed spend still counts toward daily cap, preventing runaway retry cost if Python-agent is down
+- [Phase 17-ai-commit-classifier]: 17-02: runSync auto-trigger uses dynamic import('@/lib/graph/classifier') inside queueMicrotask — keeps classifier module graph out of sync hot-path bundle and sidesteps circular-import hazards
 
 ### Pending Todos
 
@@ -122,6 +132,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-21T20:33:35.510Z
-Stopped at: Completed 17-01-PLAN.md
+Last session: 2026-04-21T20:44:16.856Z
+Stopped at: Completed 17-02-PLAN.md (parallel with 17-03)
 Resume file: None

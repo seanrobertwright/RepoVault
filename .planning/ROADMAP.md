@@ -44,7 +44,7 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
 **Milestone Goal:** Ship GitGowen v0.1 — a gorgeous, read-only per-repo commit graph at `/repo/[owner]/[name]/graph` powered by a REST-first/GraphQL-for-enrichment sync pipeline into SQLite, AI commit classification via the existing Python Scout agent, a deterministic pure-TS layout engine, and a Pixi.js v8 WebGL renderer with pan/zoom that scales smoothly to 2,000+ commits across all 6 synthwave themes.
 
 - [x] **Phase 16: Data Layer + Sync Foundation** - New Prisma models, WAL pragmas, REST-first bulk commit sync + GraphQL PR enrichment, force-push reconciliation, token refresh, and single-flight sync orchestration (completed 2026-04-21)
-- [ ] **Phase 17: AI Commit Classifier** - Python `/api/classify-commits` endpoint, deterministic batched classification (types + domains), watchdog, cost controls, and opt-in explanations setting
+- [x] **Phase 17: AI Commit Classifier** - Python `/api/classify-commits` endpoint, deterministic batched classification (types + domains), watchdog, cost controls, and opt-in explanations setting (completed 2026-04-21)
 - [ ] **Phase 18: Pure-TS Layout Engine** - Deterministic first-parent-trunk lane-packer with octopus-merge and orphan support, snapshot-tested via Vitest fixtures, persisted to `CommitLayout`
 - [ ] **Phase 19: Per-Repo Graph UI** - Pixi.js canvas renderer with pan/zoom, viewport virtualization, theme-aware colors, commit drawer, URL state, and leak-free Fast-Refresh lifecycle
 
@@ -137,6 +137,6 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
 | 14. Login Screen Refactor | v1.1 | 3/3 | Complete | 2026-03-25 |
 | 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 9/10 | Paused | - |
 | 16. Data Layer + Sync Foundation | 4/4 | Complete    | 2026-04-21 | - |
-| 17. AI Commit Classifier | 1/3 | In Progress|  | - |
+| 17. AI Commit Classifier | 3/3 | Complete   | 2026-04-21 | - |
 | 18. Pure-TS Layout Engine | v1.2 | 0/TBD | Not started | - |
 | 19. Per-Repo Graph UI | v1.2 | 0/TBD | Not started | - |
