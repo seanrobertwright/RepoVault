@@ -117,7 +117,10 @@ None — no Claude CLI or Anthropic API was invoked during testing (the two endp
 ## Output Checklist (from plan `<output>` block)
 
 - ✅ **Exact line numbers of schema additions documented** — see Task 1 above
-- ⚠️ **Claude CLI `--temperature 0` support** — **NOT investigated in this plan.** Deferred to Plan 17-02's orchestrator determinism smoke test (Research Open Question #1 remains open). The current `_call_claude` invocation passes `--model` but no temperature flag; Plan 17-02 should probe `claude --help` or attempt `--temperature 0` in a smoke test and decide whether to: (a) extend `_call_claude` to forward the flag, or (b) bake determinism into the prompt (cached-per-SHA semantics already provide deterministic output at the application layer via `classifyingVersion`).
+- ✅ **Claude CLI `--temperature 0` support — Research Open Question #1: RESOLVED (Branch B, 2026-04-21 via Plan 17-04).**
+  Investigation: `claude --help | grep -iE "temperature"` returned NO_MATCH, and the live probe `echo "say ok" | claude --model claude-haiku-4-5-20251001 -p --print --temperature 0` errored with `unknown option '--temperature'`. The CLI does not expose a temperature flag.
+  Fix applied: `python-agent/main.py` `_call_claude` now carries an inline verified-limitation comment pointing to (1) pinned model, (2) cache-by-SHA + classifyingVersion in `src/lib/graph/classifier.ts`, and (3) a prompt-level determinism preamble ("respond deterministically; do not vary output between runs for identical inputs") prepended in `_build_classifier_prompt`. Regression locked by `python-agent/tests/test_classify_commits.py::test_prompt_contains_determinism_preamble`.
+  CLASS-04 / ROADMAP Success Criterion 5 now satisfied via the documented three-layer determinism strategy.
 - ✅ **No naming collisions in `python-agent/models.py`** — existing models are `Recommendation*` only; all new `Classify*` / `Diff*` / `CommitInput` / `CommitType` / `Domain` names are fresh. Plan 17-02 can freely mirror these in TS with matching camelCase-to-camelCase field names.
 - ✅ **Plan 16-03 invariant intact:** `grep -rc "concurrency: 4" src/lib/graph/ | grep -v ":0"` returns exactly `src/lib/graph/sync/queue.ts:1` — no new PQueue was introduced by this plan.
 
