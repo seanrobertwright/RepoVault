@@ -93,6 +93,16 @@ def _extract_json(text: str) -> str:
 async def _call_claude(prompt: str, model: str = "claude-haiku-4-5-20251001") -> str:
     """Call Claude CLI and return raw stdout."""
     base = _claude_cmd()
+    # Determinism note (CLASS-04 / Success Criterion 5):
+    # The Claude CLI does not expose a --temperature flag (verified via `claude --help` 2026-04-21 —
+    # see 17-01-SUMMARY.md "Research Open Question #1: RESOLVED / Branch B"). Determinism is therefore
+    # enforced at three other layers:
+    #   1. Pinned model: claude-haiku-4-5-20251001 (same constant in classify_commits and _call_claude default).
+    #   2. Cache-by-SHA + classifyingVersion: src/lib/graph/classifier.ts only re-queries rows where
+    #      classification IS NULL OR classifyingVersion < CLASSIFYING_VERSION; identical commits never
+    #      re-hit the LLM, so output stability is guaranteed at the application layer.
+    #   3. Prompt-level determinism preamble in _build_classifier_prompt (see below).
+    # Do NOT remove this comment or the preamble without bumping CLASSIFYING_VERSION.
     args = ["--model", model, "-p", "--print"]
 
     process = await asyncio.create_subprocess_exec(
@@ -639,6 +649,8 @@ def _build_classifier_prompt(commits, include_explanation: bool) -> str:
         for c in commits
     ]
     return (
+        "IMPORTANT: respond deterministically; do not vary output between runs for identical inputs. "
+        "Given the same commits and includeExplanation flag, produce byte-identical JSON.\n\n"
         "You classify git commits. For each input commit, output ONE object with:\n"
         f"- `type`: exactly one of [{type_list}]\n"
         f"- `domains`: zero or more of [{domain_list}]\n"
