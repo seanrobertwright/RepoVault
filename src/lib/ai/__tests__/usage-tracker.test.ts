@@ -14,8 +14,10 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { logUsage, getUsageStats } from "../usage-tracker";
+import { logUsage, getUsageStats, __test__ } from "../usage-tracker";
 import { prisma } from "@/lib/prisma";
+
+const { estimateCost } = __test__;
 
 describe("usage-tracker", () => {
   beforeEach(() => {
@@ -65,6 +67,24 @@ describe("usage-tracker", () => {
           createdAt: { gte: start, lte: end },
         },
       })
+    );
+  });
+});
+
+describe("estimateCost", () => {
+  it("prices claude-haiku-4-5-20251001 at $1/M input, $5/M output", () => {
+    expect(estimateCost("claude-haiku-4-5-20251001", 1000, 1000)).toBeCloseTo(
+      0.006,
+      10
+    );
+  });
+  it("returns 0 for zero tokens", () => {
+    expect(estimateCost("claude-haiku-4-5-20251001", 0, 0)).toBe(0);
+  });
+  it("falls back to default for unknown model", () => {
+    expect(estimateCost("unknown-model-xyz", 1000, 1000)).toBeCloseTo(
+      0.003,
+      10
     );
   });
 });
