@@ -1,0 +1,58 @@
+import pytest
+from pydantic import ValidationError
+from fastapi.testclient import TestClient
+
+# Mirror the import style used by python-agent/main.py (flat imports, not packaged)
+try:
+    from python_agent.models import (
+        ClassifyRequest, ClassifyResult, ClassifyResponse,
+        DiffSummary, DiffFile, CommitInput,
+    )
+    from python_agent.main import app
+except ImportError:
+    from models import (
+        ClassifyRequest, ClassifyResult, ClassifyResponse,
+        DiffSummary, DiffFile, CommitInput,
+    )
+    from main import app
+
+
+def test_classify_request_parses():
+    req = ClassifyRequest(
+        commits=[CommitInput(sha="abc", message="feat: x", diffSummary=DiffSummary(files=[]))],
+        includeExplanation=False,
+    )
+    assert req.commits[0].sha == "abc"
+    assert req.includeExplanation is False
+
+
+def test_classify_result_rejects_bad_type():
+    ClassifyResult(sha="abc", type="feat", domains=["ui"])
+    with pytest.raises(ValidationError):
+        ClassifyResult(sha="abc", type="NOT_A_TYPE", domains=[])
+
+
+def test_classify_result_rejects_bad_domain():
+    with pytest.raises(ValidationError):
+        ClassifyResult(sha="abc", type="feat", domains=["not_a_domain"])
+
+
+def test_empty_response_valid():
+    resp = ClassifyResponse(results=[])
+    assert resp.model_dump() == {"results": []}
+
+
+def test_endpoint_rejects_missing_commits():
+    client = TestClient(app)
+    r = client.post("/api/classify-commits", json={"includeExplanation": False})
+    assert r.status_code == 422
+
+
+def test_endpoint_rejects_malformed_diff_summary():
+    client = TestClient(app)
+    body = {
+        "commits": [{"sha": "x", "message": "m", "diffSummary": {"files": "not-a-list"}}],
+        "includeExplanation": False,
+    }
+    r = client.post("/api/classify-commits", json=body)
+    assert r.status_code == 422
