@@ -80,7 +80,10 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
   3. With `enableAiExplanations` OFF in Settings, no commit has an `explanation` string and the classifier's logged token counts stay at the labels-only baseline; toggling it ON causes subsequent batches to produce one-line explanations without re-classifying already-labeled commits.
   4. Killing the Python agent mid-batch leaves at most one batch of rows in `classifying` status; within 5 minutes the watchdog returns those rows to unclassified and the next classifier run picks them up.
   5. Two commits in the same batch with identical messages and diffs produce byte-identical `{type, domains[]}` output across runs (temperature=0 + pinned model verified).
-**Plans**: TBD
+**Plans**: 3 plans in 2 waves
+- [ ] 17-01-PLAN.md — Schema migration (CommitClassification.status, UserSettings.aiDailyCapCents, AIUsage createdAt index) + Python /api/classify-commits endpoint + Pydantic models + usage-tracker pricing entry (wave 1; unblocks 17-02 and 17-03)
+- [ ] 17-02-PLAN.md — Next.js classifier orchestrator: batching, shared p-queue, deterministic merge/revert bypass, diff-summary fetch, watchdog, hard-cap enforcement, AIUsage logging, runSync auto-trigger, instrumentation boot sweep (wave 2)
+- [ ] 17-03-PLAN.md — Settings 'AI Features' card + always-visible side-nav spend indicator + manual /api/classify/repo/[owner]/[name] endpoint + /api/ai/spend feed (wave 2, parallel with 17-02)
 
 ### Phase 18: Pure-TS Layout Engine
 **Goal**: Given the commits, parents, and refs for any repo — including octopus merges and orphan branches — the engine returns deterministic, first-parent-preserving lane positions that survive resync without visual reshuffle.
@@ -134,6 +137,6 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
 | 14. Login Screen Refactor | v1.1 | 3/3 | Complete | 2026-03-25 |
 | 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 9/10 | Paused | - |
 | 16. Data Layer + Sync Foundation | 4/4 | Complete    | 2026-04-21 | - |
-| 17. AI Commit Classifier | v1.2 | 0/TBD | Not started | - |
+| 17. AI Commit Classifier | v1.2 | 0/3 | Not started | - |
 | 18. Pure-TS Layout Engine | v1.2 | 0/TBD | Not started | - |
 | 19. Per-Repo Graph UI | v1.2 | 0/TBD | Not started | - |
