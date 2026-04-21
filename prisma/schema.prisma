@@ -96,6 +96,12 @@ model Repo {
   repoTags        RepoTag[]
   repoCollections RepoCollection[]
   projectRepos    ProjectRepo[]
+  commits         Commit[]
+  branches        Branch[]
+  gitTags         GitTag[]
+  pullRequests    PullRequest[]
+  syncState       SyncState?
+  syncJobs        SyncJob[]
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
@@ -271,6 +277,8 @@ model UserSettings {
   securityStalenessDays  Int       @default(30)
   securityDefaultPreset  String    @default("full")
   forkStalenessThreshold Int       @default(10)
+  enableAiExplanations   Boolean   @default(false)
+  graphStalenessMs       Int       @default(300000)
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   updatedAt    DateTime  @updatedAt
 }
@@ -338,4 +346,168 @@ model Embedding {
 
   @@unique([repoFullName, contentType, contentId])
   @@index([repoFullName, contentType])
+}
+
+// ============================================================================
+// Phase 16 — Data Layer + Sync Foundation (DATA-01, DATA-02)
+// Append-only models for commit graph, branches, git tags, PRs, classification,
+// layout cache, and sync state/jobs. Named GitTag (not Tag) to avoid collision
+// with the existing user-label Tag model above.
+// ============================================================================
+
+model Commit {
+  sha            String   @id
+  repoId         String
+  repo           Repo     @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  authorName     String
+  authorEmail    String
+  authorLogin    String?
+  authoredAt     DateTime
+  committerName  String
+  committerEmail String
+  committedAt    DateTime
+
+  message        String
+  messageFull    String?
+  additions      Int?
+  deletions      Int?
+  changedFiles   Int?
+
+  unreachable    Boolean  @default(false)
+  firstSeenAt    DateTime @default(now())
+
+  parents         CommitParent[] @relation("child")
+  children        CommitParent[] @relation("parent")
+  classification  CommitClassification?
+  layout          CommitLayout?
+  prCommits       PullRequestCommit[]
+
+  @@index([repoId, committedAt(sort: Desc)])
+  @@index([repoId, unreachable])
+  @@index([repoId, authorEmail])
+}
+
+model CommitParent {
+  childSha    String
+  parentSha   String
+  parentIndex Int
+  child       Commit @relation("child",  fields: [childSha],  references: [sha], onDelete: Cascade)
+  parent      Commit @relation("parent", fields: [parentSha], references: [sha], onDelete: Cascade)
+
+  @@id([childSha, parentSha])
+  @@index([parentSha])
+  @@index([childSha, parentIndex])
+}
+
+model Branch {
+  id          String   @id @default(cuid())
+  repoId      String
+  repo        Repo     @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  name        String
+  headSha     String
+  isDefault   Boolean  @default(false)
+  isProtected Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([repoId, name])
+  @@index([repoId])
+}
+
+// NOTE: Named GitTag to avoid collision with existing Tag model (repo labels, schema line 103).
+model GitTag {
+  id          String    @id @default(cuid())
+  repoId      String
+  repo        Repo      @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  name        String
+  targetSha   String
+  isAnnotated Boolean   @default(false)
+  taggedAt    DateTime?
+  message     String?
+
+  @@unique([repoId, name])
+  @@index([repoId])
+}
+
+model PullRequest {
+  id             String              @id @default(cuid())
+  repoId         String
+  repo           Repo                @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  number         Int
+  title          String
+  state          String
+  authorLogin    String?
+  baseBranch     String
+  headBranch     String
+  headSha        String
+  mergeCommitSha String?
+  url            String
+  createdAt      DateTime
+  updatedAt      DateTime
+  closedAt       DateTime?
+  mergedAt       DateTime?
+  prCommits      PullRequestCommit[]
+
+  @@unique([repoId, number])
+  @@index([repoId, state])
+  @@index([headSha])
+}
+
+model PullRequestCommit {
+  prId      String
+  pr        PullRequest @relation(fields: [prId], references: [id], onDelete: Cascade)
+  commitSha String
+  commit    Commit      @relation(fields: [commitSha], references: [sha], onDelete: Cascade)
+
+  @@id([prId, commitSha])
+  @@index([commitSha])
+}
+
+model CommitClassification {
+  commitSha          String   @id
+  commit             Commit   @relation(fields: [commitSha], references: [sha], onDelete: Cascade)
+  types              String
+  domains            String
+  explanation        String?
+  modelUsed          String
+  classifyingVersion Int      @default(1)
+  classifiedAt       DateTime @default(now())
+}
+
+model CommitLayout {
+  commitSha     String @id
+  commit        Commit @relation(fields: [commitSha], references: [sha], onDelete: Cascade)
+  x             Int
+  y             Int
+  laneIdx       Int
+  layoutVersion Int @default(1)
+}
+
+model SyncState {
+  repoId            String    @id
+  repo              Repo      @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  lastSyncedTipSha  String?
+  lastIncrementalAt DateTime?
+  lastFullSyncAt    DateTime?
+  commitCountHint   Int?
+  totalBranches     Int       @default(0)
+
+  @@index([lastIncrementalAt])
+}
+
+model SyncJob {
+  id          String    @id @default(cuid())
+  repoId      String
+  repo        Repo      @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  kind        String
+  status      String
+  progress    Int       @default(0)
+  total       Int?
+  lastCursor  String?
+  lastError   String?
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([repoId, status])
+  @@index([status, startedAt])
 }
