@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: GitGowen
 status: verifying
 stopped_at: Completed 17-04-PLAN.md (CLASS-04 gap closure)
-last_updated: "2026-04-21T23:27:41.094Z"
+last_updated: "2026-04-22T00:38:48.781Z"
 last_activity: "2026-04-21 — 17-02 + 17-03 both complete (parallel Wave 2). 17-03: /api/ai/spend feed + AISpendIndicator (sidebar, 30s polling) + Settings AIFeaturesCard (toggle + dollar cap + live progress bar) + POST /api/classify/repo/[owner]/[name] manual trigger (202, queueMicrotask via classifier-import.ts indirection); 7min, 4 commits (e6a93f4, ba2579c, 1b61c4f, fa8f00a), 10 tests. Four Rule-3 deviations documented in 17-03-SUMMARY. 17-02: classifier orchestrator (runClassifier three-pass, shared p-queue, cap-aware dequeuing, 5-min watchdog) + runSync auto-trigger + instrumentation.ts boot sweep; 7min, 4 commits, 26 tests."
 progress:
   total_phases: 4
