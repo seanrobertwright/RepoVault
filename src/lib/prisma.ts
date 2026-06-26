@@ -40,8 +40,16 @@ async function ensureSessionPragmas(client: PrismaClient): Promise<void> {
   await client.$executeRawUnsafe("PRAGMA busy_timeout = 5000;");
 }
 
-function createPrismaClient() {
-  const url = process.env.DATABASE_URL!;
+function createPrismaClient(): PrismaClient {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    // Construction is lazy (see the Proxy below), so this only fires when code
+    // actually issues a query without DATABASE_URL set — never at import time.
+    // That keeps `next build` page-data collection from booting a real client.
+    throw new Error(
+      "DATABASE_URL is not set; cannot initialize the Prisma client.",
+    );
+  }
   const libsqlClient = globalForPrisma.libsql ?? createClient({ url });
   if (process.env.NODE_ENV !== "production") globalForPrisma.libsql = libsqlClient;
   const adapter = new PrismaLibSql({ url });
@@ -55,14 +63,44 @@ function createPrismaClient() {
   return client;
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+// Singleton cache. In dev we stash it on globalThis so HMR reloads reuse one
+// connection; in production a module-level binding is enough (the module is
+// evaluated once).
+let cached: PrismaClient | undefined;
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+function getPrismaClient(): PrismaClient {
+  const existing = globalForPrisma.prisma ?? cached;
+  if (existing) return existing;
+  const client = createPrismaClient();
+  cached = client;
+  if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = client;
+  return client;
+}
+
+/**
+ * Lazily-constructed Prisma client. The real client is only built on first
+ * property access, NOT at module import — so importing this module during
+ * `next build` (page-data collection) does not require DATABASE_URL or open a
+ * libsql connection. Call sites use `prisma.model.method(...)` exactly as before.
+ */
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop, receiver) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, prop, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+}) as PrismaClient;
 
 /**
  * Exposed for tests / boot scripts that need to await pragma application
- * before issuing their first query. Resolves to undefined if the shared
- * Prisma instance was already initialized before this module loaded.
+ * before issuing their first query. Awaiting (or `.then`-ing) this lazily
+ * boots the client if needed, then resolves once PRAGMAs have been applied.
  */
-export const pragmasApplied: Promise<void> =
-  globalForPrisma.pragmasApplied ?? Promise.resolve();
+export const pragmasApplied: Promise<void> = {
+  then(onFulfilled, onRejected) {
+    // Ensure the client (and thus globalForPrisma.pragmasApplied) exists.
+    getPrismaClient();
+    const applied = globalForPrisma.pragmasApplied ?? Promise.resolve();
+    return applied.then(onFulfilled, onRejected);
+  },
+} as Promise<void>;

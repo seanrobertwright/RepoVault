@@ -18,9 +18,12 @@ RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists
 RUN npx prisma generate
 
 # Create the database with migrations applied at build time
+COPY package*.json ./
+RUN npm install
+
 RUN mkdir -p /app/data && DATABASE_URL="file:/app/data/dev.db" npx prisma migrate deploy
 
-RUN npm run build
+RUN DATABASE_URL="file:/app/data/dev.db" npm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner

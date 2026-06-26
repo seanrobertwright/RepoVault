@@ -1,0 +1,5 @@
+# Shell scripts copied into Linux containers must use LF line endings.
+# A CRLF here makes the kernel look for an interpreter named "/bin/sh\r"
+# and fail with "no such file or directory" at container start.
+docker-entrypoint.sh text eol=lf
+*.sh text eol=lf
