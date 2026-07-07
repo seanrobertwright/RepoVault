@@ -16,6 +16,19 @@ export async function GET(request: NextRequest) {
     }
 
     const repos = reposParam.split(",").map((r) => r.trim());
+    if (repos.length > 100) {
+      return NextResponse.json(
+        { error: "Too many repos (max 100)" },
+        { status: 400 }
+      );
+    }
+    const repoShape = /^[\w.-]+\/[\w.-]+$/;
+    if (repos.some((r) => !repoShape.test(r))) {
+      return NextResponse.json(
+        { error: "Invalid repo identifier" },
+        { status: 400 }
+      );
+    }
     const headers = {
       Authorization: `Bearer ${session.accessToken}`,
       Accept: "application/vnd.github.v3+json",

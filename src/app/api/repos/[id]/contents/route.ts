@@ -33,7 +33,12 @@ export async function GET(
       name = repo.name;
     }
 
-    const path = request.nextUrl.searchParams.get("path") || "";
+    const rawPath = request.nextUrl.searchParams.get("path") || "";
+    const segments = rawPath.split("/").filter(Boolean);
+    if (segments.some((s) => s === "..")) {
+      return NextResponse.json({ error: "Invalid path" }, { status: 400 });
+    }
+    const path = segments.map(encodeURIComponent).join("/");
     const ref = request.nextUrl.searchParams.get("ref");
     const url = `https://api.github.com/repos/${owner}/${name}/contents/${path}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`;
 

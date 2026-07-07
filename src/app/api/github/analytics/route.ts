@@ -8,6 +8,10 @@ export const GET = withGitHubSession(async (req, octokit) => {
   if (!owner || !repo) {
     return NextResponse.json({ error: "owner and repo required" }, { status: 400 });
   }
+  const identifierShape = /^[\w.-]+$/;
+  if (!identifierShape.test(owner) || !identifierShape.test(repo)) {
+    return NextResponse.json({ error: "Invalid repo identifier" }, { status: 400 });
+  }
 
   const since = new Date(Date.now() - days * 86400000).toISOString();
 
