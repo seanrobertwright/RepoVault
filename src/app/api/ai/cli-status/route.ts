@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, type SessionWithToken } from "@/lib/auth";
 
-const AGENT_URL = process.env.PYTHON_AGENT_URL || "http://localhost:8010";
+const AGENT_URL = process.env.PYTHON_AGENT_URL || "http://localhost:8008";
 
 async function proxyStatus(endpoint: string): Promise<{ available: boolean; authenticated: boolean; error?: string }> {
   try {
-    const res = await fetch(`${AGENT_URL}${endpoint}`, { signal: AbortSignal.timeout(10000) });
+    const res = await fetch(`${AGENT_URL}${endpoint}`, {
+      headers: { "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "" },
+      signal: AbortSignal.timeout(10000),
+    });
     return await res.json();
   } catch {
     return { available: false, authenticated: false, error: "Could not reach AI agent service." };
@@ -51,6 +54,7 @@ export async function POST(request: NextRequest) {
   try {
     const res = await fetch(`${AGENT_URL}${endpoint}`, {
       method: "POST",
+      headers: { "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "" },
       signal: AbortSignal.timeout(20000),
     });
     const data = await res.json();

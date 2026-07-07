@@ -14,6 +14,7 @@ const AGENT_URL = process.env.PYTHON_AGENT_URL || "http://localhost:8008";
 export async function isGeminiCLIAvailable(): Promise<boolean> {
   try {
     const res = await fetch(`${AGENT_URL}/api/auth/status/gemini`, {
+      headers: { "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "" },
       signal: AbortSignal.timeout(5000),
     });
     const data = await res.json();
@@ -39,7 +40,10 @@ export function createGeminiCLIProvider(model: string): AIProvider {
 
     const res = await fetch(`${AGENT_URL}/api/gemini/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "",
+      },
       body: JSON.stringify({
         messages: messages.map((m) => ({
           role: m.role,

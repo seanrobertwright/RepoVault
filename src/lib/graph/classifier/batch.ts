@@ -32,7 +32,10 @@ export async function invokePythonAgent(
   const body: ClassifyRequest = { commits, includeExplanation };
   const res = await fetch(`${base}/api/classify-commits`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "",
+    },
     body: JSON.stringify(body),
   });
   if (!res.ok) {

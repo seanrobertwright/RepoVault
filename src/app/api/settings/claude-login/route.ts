@@ -9,7 +9,9 @@ export async function GET(_request: NextRequest) {
     }
 
     // Check auth status via the Python agent
-    const res = await fetch(`${process.env.PYTHON_AGENT_URL}/api/auth/status`);
+    const res = await fetch(`${process.env.PYTHON_AGENT_URL}/api/auth/status`, {
+      headers: { "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "" },
+    });
     const data = await res.json();
     return NextResponse.json(data);
   } catch (_error: unknown) {
@@ -30,6 +32,7 @@ export async function POST(_request: NextRequest) {
     // Proxy login request to the Python agent where Claude CLI lives
     const res = await fetch(`${process.env.PYTHON_AGENT_URL}/api/auth/login`, {
       method: "POST",
+      headers: { "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "" },
     });
     const data = await res.json();
     return NextResponse.json(data);
@@ -63,7 +66,10 @@ export async function PATCH(request: NextRequest) {
         // Forward credentials to the Python agent to write to disk
         const res = await fetch(`${process.env.PYTHON_AGENT_URL}/api/auth/credentials`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "",
+          },
           body: JSON.stringify({ credentials: body.credentials }),
         });
         const data = await res.json();
@@ -81,7 +87,10 @@ export async function PATCH(request: NextRequest) {
 
     const res = await fetch(`${process.env.PYTHON_AGENT_URL}/api/auth/callback`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "",
+      },
       body: JSON.stringify({ code }),
     });
     const data = await res.json();
