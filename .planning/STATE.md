@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
 status: planning
-stopped_at: Phase 21 context gathered
-last_updated: "2026-07-07T18:57:47.460Z"
+stopped_at: Phase 21 UI-SPEC approved
+last_updated: "2026-07-07T19:15:50.868Z"
 last_activity: 2026-07-07 — Phase 20 Plan 04 complete (getGitHubAccessToken server-only helper; removed GitHub access token from client session; migrated 52-route wrapper + requireAuthWithToken + 23 direct API-route readers + 5 viewer pages; HARD-08).
 progress:
   total_phases: 9
@@ -164,6 +164,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07T18:57:47.456Z
-Stopped at: Phase 21 context gathered
-Resume file: .planning/phases/21-foundation-correctness-cost-safety/21-CONTEXT.md
+Last session: 2026-07-07T19:15:50.862Z
+Stopped at: Phase 21 UI-SPEC approved
+Resume file: .planning/phases/21-foundation-correctness-cost-safety/21-UI-SPEC.md
