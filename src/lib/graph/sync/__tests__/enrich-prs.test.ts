@@ -21,8 +21,12 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { enrichCommitPRs, COMMIT_PR_QUERY } from "@/lib/graph/sync/enrich-prs";
+import { queue, __resetQueueForTests } from "@/lib/graph/sync/queue";
 
 beforeEach(() => {
+  // FOUND-03: enrichment now routes through the shared p-queue; reset it so a
+  // pause asserted in one test does not bleed into (and hang) the next.
+  __resetQueueForTests();
   graphqlSpy.mockReset();
   prMocks.upsert.mockReset();
   prcMocks.upsert.mockReset();
@@ -207,5 +211,56 @@ describe("enrichCommitPRs (SYNC-04)", () => {
 
     expect(graphqlSpy).toHaveBeenCalledTimes(2);
     expect(result.totalRateLimitCost).toBe(2);
+  });
+
+  it("pauses the shared queue when GraphQL rate-limit remaining hits 0 (FOUND-03)", async () => {
+    const pauseSpy = vi.spyOn(queue, "pause");
+    graphqlSpy.mockResolvedValue({
+      data: (fixture as Record<string, unknown>)["no-pr"],
+      rateLimitCost: 1,
+      rateLimitRemaining: 0, // budget exhausted → must pause the shared queue
+      rateLimitResetAt: Date.now() + 3600_000,
+      fromCache: "network",
+    });
+
+    await enrichCommitPRs({
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+      commitShas: ["aaaa000000000000000000000000000000000009"],
+      token: "tok",
+      userId: "user-1",
+    });
+
+    // handleGraphQLRateLimit → pauseUntil → queue.pause() on remaining:0.
+    expect(pauseSpy).toHaveBeenCalled();
+    expect(queue.isPaused).toBe(true);
+
+    pauseSpy.mockRestore();
+  });
+
+  it("does NOT pause the shared queue while GraphQL budget remains (FOUND-03)", async () => {
+    const pauseSpy = vi.spyOn(queue, "pause");
+    graphqlSpy.mockResolvedValue({
+      data: (fixture as Record<string, unknown>)["no-pr"],
+      rateLimitCost: 1,
+      rateLimitRemaining: 4321, // budget healthy → no pause
+      rateLimitResetAt: Date.now() + 3600_000,
+      fromCache: "network",
+    });
+
+    await enrichCommitPRs({
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+      commitShas: ["aaaa000000000000000000000000000000000010"],
+      token: "tok",
+      userId: "user-1",
+    });
+
+    expect(pauseSpy).not.toHaveBeenCalled();
+    expect(queue.isPaused).toBe(false);
+
+    pauseSpy.mockRestore();
   });
 });
