@@ -14,6 +14,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { withGitHubToken, refreshGitHubToken } from "@/lib/graph/sync/token";
+import { cachedGitHubFetch } from "@/lib/github-cache";
 import { GitHubUnauthorizedError } from "@/lib/graph/types";
 
 const originalEnv = { ...process.env };
@@ -93,6 +94,68 @@ describe("withGitHubToken (SYNC-09)", () => {
     expect(updateArg.data.access_token).toBe("at-2");
     expect(updateArg.data.refresh_token).toBe("rt-2");
     expect(typeof updateArg.data.expires_at).toBe("number");
+  });
+
+  it("refreshes when the REST path (cachedGitHubFetch) throws on 401 and retries (FOUND-02)", async () => {
+    accountMocks.findFirst.mockResolvedValue({
+      id: "acc-1",
+      access_token: "at-1",
+      refresh_token: "rt-1",
+    });
+
+    let apiCalls = 0;
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        // OAuth refresh endpoint hit by refreshGitHubToken.
+        if (url.includes("login/oauth/access_token")) {
+          return new Response(
+            JSON.stringify({
+              access_token: "at-2",
+              refresh_token: "rt-2",
+              expires_in: 28_800,
+              token_type: "bearer",
+              scope: "repo",
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          );
+        }
+        // GitHub REST call: 401 the first time (stale token), 200 after refresh.
+        apiCalls++;
+        if (apiCalls === 1) {
+          return new Response("bad credentials", {
+            status: 401,
+            statusText: "Unauthorized",
+          });
+        }
+        return new Response(JSON.stringify([{ sha: "c1" }]), {
+          status: 200,
+          headers: { "content-type": "application/json", etag: 'W/"e1"' },
+        });
+      });
+
+    // No userId → the SQLite cache tier is skipped, so prisma.githubCache is
+    // never touched; this isolates the 401-refresh contract cleanly.
+    const out = await withGitHubToken("user-1", (token) =>
+      cachedGitHubFetch(
+        "https://api.github.com/repos/o/r/commits#found02-fixture",
+        token
+      )
+    );
+
+    expect(out.data).toEqual([{ sha: "c1" }]);
+    // The REST call was retried after the refresh (2 API hits total).
+    expect(apiCalls).toBe(2);
+    // The OAuth refresh endpoint was invoked.
+    expect(
+      fetchSpy.mock.calls.some((c) =>
+        String(c[0]).includes("login/oauth/access_token")
+      )
+    ).toBe(true);
+    // Account row updated with the refreshed token.
+    expect(accountMocks.update).toHaveBeenCalledTimes(1);
+    expect(accountMocks.update.mock.calls[0][0].data.access_token).toBe("at-2");
   });
 
   it("bubbles 401 unchanged when refresh_token is missing", async () => {
