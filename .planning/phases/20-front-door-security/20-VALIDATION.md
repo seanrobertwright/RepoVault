@@ -52,12 +52,13 @@ created: 2026-07-07
 | 20-03-T2 | 03 | 1 | HARD-12, HARD-10 | grep | `test -f docs/deployment-remote.md && grep -q "AUTH_ALLOWED_GITHUB_LOGINS" docs/deployment-remote.md` | n/a | ⬜ pending |
 | 20-03-T3 | 03 | 1 | HARD-09, HARD-10 | manual | `curl -I http://localhost:6809/` shows CSP/nosniff/Referrer-Policy; rotation confirmed | n/a | ⬜ manual |
 | 20-04-T1 | 04 | 2 | HARD-08 | unit + tsc | `npx vitest run src/lib/auth.getGitHubAccessToken.test.ts && npx tsc --noEmit` | ❌ create in-task | ⬜ pending |
-| 20-04-T2 | 04 | 2 | HARD-08 | grep + tsc | `grep -rl "session.accessToken" src/app/api` shows only requireAuthWithToken routes; `npx tsc --noEmit` | n/a | ⬜ pending |
+| 20-04-T2a | 04 | 2 | HARD-08 | grep + tsc | `grep -rl "session.accessToken" src/app/api/github` empty; `npx tsc --noEmit && npx vitest run src/app/api/github/status/__tests__/route.test.ts` | n/a | ⬜ pending |
+| 20-04-T2b | 04 | 2 | HARD-08 | grep + tsc | `grep -rl "session.accessToken" src/app/api` shows only requireAuthWithToken routes; `npx tsc --noEmit && npx vitest run src/app/api/repos/[id]/contents/__tests__/route.test.ts` | n/a | ⬜ pending |
 | 20-04-T3 | 04 | 2 | HARD-08 | grep + suite | `grep -rc "session.accessToken" 'src/app/(viewer)'` == 0; `npx vitest run` | n/a | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-**Sampling continuity check:** No run of 3 consecutive tasks lacks an automated verify — every task above has a grep/test/tsc command. ✅
+**Sampling continuity check:** No run of 3 consecutive tasks lacks an automated verify — every task above (including the split 20-04-T2a/T2b) has a grep/test/tsc command. ✅
 
 ---
 
@@ -71,7 +72,7 @@ created: 2026-07-07
 - [ ] `src/lib/graph/sync/__tests__/token.test.ts` — HARD-04 env-name switch to GITHUB_ID/SECRET. Edited in 20-01-T1 (already exists).
 - [ ] `python-agent/tests/test_agent_auth.py` — HARD-06 (401 without X-Agent-Token; 200 with; credentials-endpoint gated). Created in 20-02-T1.
 - [ ] `src/lib/auth.getGitHubAccessToken.test.ts` — HARD-08 helper returns Account.access_token / null. Created in 20-04-T1.
-- [ ] Grep-based negative assertions (shell) — HARD-07 (no 7681/1024-1999/ttyd/--reload), HARD-08 (no accessToken in session callback), HARD-10 (.dockerignore excludes). Embedded in the owning task `<verify>`/`<acceptance_criteria>`.
+- [ ] Grep-based negative assertions (shell) — HARD-07 (no 7681/1024-1999/ttyd/--reload), HARD-08 (no accessToken in session callback; no `session.accessToken` under src/app/api/github after T2a nor in the T2b routes after T2b), HARD-10 (.dockerignore excludes). Embedded in the owning task `<verify>`/`<acceptance_criteria>`.
 
 **PYTHON_AGENT_TOKEN plumbing (config Wave 0):** added to `.env.example` (20-02-T2), `docker-compose.yml` app + agent env (20-02-T3), and the deployment doc (20-03-T2).
 
