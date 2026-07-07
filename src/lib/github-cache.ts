@@ -9,8 +9,20 @@
 
 import { LRUCache } from "lru-cache";
 import { prisma } from "@/lib/prisma";
+import { GitHubUnauthorizedError } from "@/lib/graph/types";
 
 const STALE_MS = 5 * 60 * 1000;
+
+function parseRetryAfterSeconds(header: string | null): number | null {
+  if (!header) return null;
+  const trimmed = header.trim();
+  if (/^\d+$/.test(trimmed)) {
+    return Math.ceil(Number.parseInt(trimmed, 10) + Date.now() / 1000);
+  }
+  const asDate = Date.parse(trimmed);
+  if (!Number.isFinite(asDate)) return null;
+  return Math.ceil(asDate / 1000);
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,7 +58,7 @@ const cache = new LRUCache<string, CacheEntry>({ max: 1000 });
 // Helpers
 // ---------------------------------------------------------------------------
 
-class GitHubCacheError extends Error {
+export class GitHubCacheError extends Error {
   constructor(
     message: string,
     public status: number,
@@ -139,6 +151,14 @@ export async function cachedGitHubFetch(
     throw new GitHubCacheError("Not found", 404);
   }
 
+  // 401 — throw the typed error so withGitHubToken (token.ts) refreshes the
+  // access token and retries. Mirrors github-graphql-cache.ts's 401 branch;
+  // without this the REST path threw a generic GitHubCacheError and the token
+  // was never refreshed (FOUND-02).
+  if (response.status === 401) {
+    throw new GitHubUnauthorizedError();
+  }
+
   // 403 with exhausted rate limit
   if (response.status === 403 && rateLimitRemaining === 0) {
     throw new GitHubCacheError(
@@ -146,6 +166,22 @@ export async function cachedGitHubFetch(
       429,
       rateLimitReset
     );
+  }
+
+  // Bare 429 / secondary limits may send Retry-After instead of remaining=0.
+  // Normalize them into the same retryable cache error so queueFetch can pause
+  // the shared queue and re-enqueue once (FOUND-04).
+  if (response.status === 429 || response.status === 403) {
+    const retryAfterReset = parseRetryAfterSeconds(
+      response.headers.get("retry-after")
+    );
+    if (response.status === 429 || retryAfterReset !== null) {
+      throw new GitHubCacheError(
+        "GitHub API rate limit exceeded",
+        429,
+        retryAfterReset ?? rateLimitReset
+      );
+    }
   }
 
   // Other errors
@@ -191,10 +227,13 @@ async function checkSqliteCache(url: string, userId: string): Promise<CacheEntry
       etag: row.etag ?? "",
       data: JSON.parse(row.data),
       fetchedAt: row.fetchedAt.getTime(),
-      rateLimitRemaining: -1,
-      rateLimitReset: 0,
-      hasMore: false,
-      link: null,
+      // FOUND-01: rehydrate the REAL persisted pagination + rate-limit fields.
+      // Previously hardcoded (-1/0/false/null), which truncated a resumed sync
+      // to page 1 and "completed" a 100-commit graph after a process restart.
+      rateLimitRemaining: row.rateLimitRemaining,
+      rateLimitReset: row.rateLimitReset,
+      hasMore: row.hasMore,
+      link: row.link,
     };
     cache.set(url, entry);
     return entry;
@@ -214,6 +253,12 @@ function writeSqliteCache(url: string, entry: CacheEntry, userId: string): void 
       userId,
       fetchedAt: new Date(entry.fetchedAt),
       expiresAt,
+      // FOUND-01: persist pagination + rate-limit so a cold restart rehydrates
+      // the real cursor state instead of the old hardcoded sentinels.
+      hasMore: entry.hasMore,
+      link: entry.link,
+      rateLimitRemaining: entry.rateLimitRemaining,
+      rateLimitReset: entry.rateLimitReset,
     },
     update: {
       etag: entry.etag || null,
@@ -221,6 +266,10 @@ function writeSqliteCache(url: string, entry: CacheEntry, userId: string): void 
       userId,
       fetchedAt: new Date(entry.fetchedAt),
       expiresAt,
+      hasMore: entry.hasMore,
+      link: entry.link,
+      rateLimitRemaining: entry.rateLimitRemaining,
+      rateLimitReset: entry.rateLimitReset,
     },
   }).catch(() => {});
 }
