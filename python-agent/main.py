@@ -1,8 +1,10 @@
 import os
 import re
+import secrets
 import shutil
 import subprocess
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Security
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 import json
@@ -18,7 +20,18 @@ from dotenv import load_dotenv
 # Load .env from parent directory (project root)
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
-app = FastAPI()
+_agent_token = os.environ.get("PYTHON_AGENT_TOKEN", "")
+_api_key_header = APIKeyHeader(name="X-Agent-Token", auto_error=False)
+
+
+def require_agent_token(provided: str = Security(_api_key_header)) -> None:
+    if not _agent_token:
+        raise HTTPException(status_code=503, detail="Agent token not configured")
+    if not provided or not secrets.compare_digest(provided, _agent_token):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-Agent-Token")
+
+
+app = FastAPI(dependencies=[Depends(require_agent_token)])
 
 # Initialize Langfuse client (reads LANGFUSE_* env vars automatically)
 langfuse = get_client()

@@ -42,9 +42,12 @@ def test_empty_response_valid():
     assert resp.model_dump() == {"results": []}
 
 
+AUTH_HEADERS = {"X-Agent-Token": "testtoken"}
+
+
 def test_endpoint_rejects_missing_commits():
     client = TestClient(app)
-    r = client.post("/api/classify-commits", json={"includeExplanation": False})
+    r = client.post("/api/classify-commits", json={"includeExplanation": False}, headers=AUTH_HEADERS)
     assert r.status_code == 422
 
 
@@ -54,7 +57,7 @@ def test_endpoint_rejects_malformed_diff_summary():
         "commits": [{"sha": "x", "message": "m", "diffSummary": {"files": "not-a-list"}}],
         "includeExplanation": False,
     }
-    r = client.post("/api/classify-commits", json=body)
+    r = client.post("/api/classify-commits", json=body, headers=AUTH_HEADERS)
     assert r.status_code == 422
 
 

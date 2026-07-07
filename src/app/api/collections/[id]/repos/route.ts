@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth, type SessionWithToken } from "@/lib/auth";
 
 // POST /api/collections/[id]/repos — add a repo to a collection
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  // TODO: auth check
+  const session = (await auth()) as SessionWithToken | null;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const { id: collectionId } = await params;
     const body = await request.json();
@@ -60,7 +64,10 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  // TODO: auth check
+  const session = (await auth()) as SessionWithToken | null;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const { id: collectionId } = await params;
     const { searchParams } = new URL(request.url);
