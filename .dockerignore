@@ -11,3 +11,7 @@ README.md
 WALKTHROUGH.md
 python-agent/venv
 python-agent/__pycache__
+*.db*
+.planning
+knowledge
+daily
