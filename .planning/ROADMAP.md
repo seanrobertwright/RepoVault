@@ -218,7 +218,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 | 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 10/10 | Complete | 2026-07-07 |
 | 16. Data Layer + Sync Foundation | v1.2 | 4/4 | Complete | 2026-04-21 |
 | 17. AI Commit Classifier | v1.2 | 4/4 | Complete | 2026-04-22 |
-| 20. Front-Door Security | 2/4 | In Progress|  | - |
+| 20. Front-Door Security | 3/4 | In Progress|  | - |
 | 21. Foundation Correctness + Cost Safety | v1.3 | 0/TBD | Not started | - |
 | 22. AI Provider Realignment | v1.3 | 0/TBD | Not started | - |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 0/TBD | Not started | - |

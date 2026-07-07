@@ -1,33 +1,17 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.2
-milestone_name: GitGowen
-status: planning
-stopped_at: Completed 20-01-PLAN.md
-last_updated: "2026-07-07T18:08:30.243Z"
-last_activity: 2026-07-07 — v1.3 registered; v1.1 closed (Phase 15 complete); quick wins committed (security fixes 7164cfc, tests+hygiene 12e1580). Comprehensive review at .agents/code-reviews/2026-07-03-comprehensive-review.md.
-progress:
-  total_phases: 9
-  completed_phases: 2
-  total_plans: 12
-  completed_plans: 10
-  percent: 75
----
-
----
-gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: GitGowen — Harden & Remote
 status: planning
-stopped_at: v1.3 milestone registered; quick wins landed; ready to plan Phase 20
-last_updated: "2026-07-07T00:00:00.000Z"
-last_activity: "2026-07-07 — v1.3 Harden & Remote milestone registered. v1.1 closed (Phase 15 complete: build+typecheck+254/254 tests green). Quick wins committed (7164cfc security fixes: clone RCE→execFile, log-viewer XSS→escapeXML, sign-in allowlist; 12e1580 tests+hygiene: greened 6 scanner tests, untracked dev.db sidecars, removed cruft). Comprehensive review in .agents/code-reviews/2026-07-03-comprehensive-review.md. Next: Phase 20 (Front-Door Security)."
+stopped_at: Completed 20-03-PLAN.md
+last_updated: "2026-07-07T18:25:14.731Z"
+last_activity: "2026-07-07 — Phase 20 (Front-Door Security) in progress: 20-01 (env-name fix), 20-02 (agent auth + ttyd removal), 20-03 (security headers + deployment doc) complete; 20-04 (token migration) remaining. Comprehensive review at .agents/code-reviews/2026-07-03-comprehensive-review.md."
 progress:
-  [████████░░] 75%
+  total_phases: 5
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 4
+  completed_plans: 3
+  percent: 75
 ---
 
 # Project State
@@ -41,15 +25,15 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 ## Current Position
 
-Milestone: v1.3 (Harden & Remote) — just registered
-Phase: 20 of 24 (Front-Door Security) — ready to plan
-Status: planning (quick wins landed; v1.1 closed; v1.2 foundation 16-17 shipped)
-Last activity: 2026-07-07 — v1.3 registered; v1.1 closed (Phase 15 complete); quick wins committed (security fixes 7164cfc, tests+hygiene 12e1580). Comprehensive review at .agents/code-reviews/2026-07-03-comprehensive-review.md.
+Milestone: v1.3 (Harden & Remote) — in progress
+Phase: 20 of 24 (Front-Door Security) — 3 of 4 plans complete
+Status: executing (20-01, 20-02, 20-03 done; 20-04 remaining)
+Last activity: 2026-07-07 — Phase 20 Plan 03 complete (security headers in next.config.ts + docs/deployment-remote.md with OAuth rotation runbook; HARD-09, HARD-10 manual half, HARD-12).
 
-**Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped).
+**Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-03 (HARD-04, HARD-05/06/07, HARD-09/10/12).
 **Now:** v1.3 Phases 20-24 (20 front-door security → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
 
-Progress: v1.3 quick-wins done; Phases 20-24 not yet planned.
+Progress: Phase 20 (Front-Door Security) 3/4 plans done; 20-04 (token migration) remaining. Phases 21-24 not yet planned.
 
 ## Performance Metrics
 
@@ -87,6 +71,7 @@ Progress: v1.3 quick-wins done; Phases 20-24 not yet planned.
 | Phase 17-ai-commit-classifier P04 | 4min | 3 tasks | 4 files |
 | Phase 20-front-door-security P02 | 25min | 3 tasks | 12 files |
 | Phase 20-front-door-security P01 | 8min | 4 tasks | 11 files |
+| Phase 20-front-door-security P03 | 10min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -132,6 +117,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 20-front-door-security]: 20-02: ttyd removed outright (not firewalled) from Dockerfile.agent; app's 6809 port bound to 127.0.0.1 per HARD-12
 - [Phase 20-front-door-security]: 20-01: token.ts prefers GITHUB_ID/GITHUB_SECRET (app-wide names) with legacy GITHUB_CLIENT_ID/SECRET fallback
 - [Phase 20-front-door-security]: 20-01: github/content and github/repos/contents routes audited but left untouched (Octokit client calls, not raw URL interpolation)
+- [Phase 20-front-door-security]: 20-03: Pragmatic unsafe-inline CSP (not nonce-based) chosen for single-user threat model; img-src widened to https: for README markdown images; OAuth rotation documented as manual runbook (HARD-10), not automatable
 
 ### Pending Todos
 
@@ -159,6 +145,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07T18:08:10.890Z
-Stopped at: Completed 20-01-PLAN.md
+Last session: 2026-07-07T18:25:14.655Z
+Stopped at: Completed 20-03-PLAN.md
 Resume file: None
