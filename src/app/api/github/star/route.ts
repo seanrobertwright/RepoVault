@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/github";
 
 const GITHUB_HEADERS = (token: string) => ({
@@ -13,7 +13,11 @@ const GITHUB_HEADERS = (token: string) => ({
 export async function GET(request: NextRequest) {
   try {
     const session = (await auth()) as SessionWithToken | null;
-    if (!session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -26,7 +30,7 @@ export async function GET(request: NextRequest) {
     const response = await fetch(url, {
       method: "GET",
       headers: {
-        Authorization: `Bearer ${session.accessToken}`,
+        Authorization: `Bearer ${accessToken}`,
         Accept: "application/vnd.github.v3+json",
         "X-GitHub-Api-Version": "2022-11-28",
       },
@@ -44,7 +48,11 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const session = (await auth()) as SessionWithToken | null;
-    if (!session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -59,7 +67,7 @@ export async function PUT(request: NextRequest) {
     const url = `https://api.github.com/user/starred/${fullName}`;
     const response = await fetch(url, {
       method: "PUT",
-      headers: GITHUB_HEADERS(session.accessToken),
+      headers: GITHUB_HEADERS(accessToken),
     });
 
     const rateLimit = checkRateLimit(response);
@@ -86,7 +94,11 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const session = (await auth()) as SessionWithToken | null;
-    if (!session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -101,7 +113,7 @@ export async function DELETE(request: NextRequest) {
     const url = `https://api.github.com/user/starred/${fullName}`;
     const response = await fetch(url, {
       method: "DELETE",
-      headers: GITHUB_HEADERS(session.accessToken),
+      headers: GITHUB_HEADERS(accessToken),
     });
 
     const rateLimit = checkRateLimit(response);

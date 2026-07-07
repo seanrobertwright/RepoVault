@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, SessionWithToken } from "@/lib/auth";
 import { createGitHubClient } from "@/lib/github-client";
 
 export async function GET(request: NextRequest) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session?.accessToken) {
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -19,7 +23,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const octokit = createGitHubClient(session.accessToken);
+    const octokit = createGitHubClient(accessToken);
     const { data } = await octokit.rest.repos.getContent({
       owner,
       repo,

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { cachedGitHubFetch } from "@/lib/github-cache";
 
 export async function GET(request: NextRequest) {
   try {
     const session = (await auth()) as SessionWithToken | null;
-    if (!session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -20,7 +24,7 @@ export async function GET(request: NextRequest) {
 
     const url = `https://api.github.com/repos/${owner}/${repo}/branches?per_page=100`;
 
-    const result = await cachedGitHubFetch(url, session.accessToken);
+    const result = await cachedGitHubFetch(url, accessToken);
 
     return NextResponse.json({
       items: result.data,

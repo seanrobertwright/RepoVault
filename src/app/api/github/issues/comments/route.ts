@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { cachedGitHubFetch } from "@/lib/github-cache";
 
 export async function GET(request: NextRequest) {
   try {
     const session = (await auth()) as SessionWithToken | null;
-    if (!session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -21,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     const page = request.nextUrl.searchParams.get("page") || "1";
     const url = `https://api.github.com/repos/${owner}/${repo}/issues/${number}/comments?per_page=30&page=${page}`;
-    const result = await cachedGitHubFetch(url, session.accessToken);
+    const result = await cachedGitHubFetch(url, accessToken);
 
     return NextResponse.json({
       items: result.data,
@@ -42,7 +46,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = (await auth()) as SessionWithToken | null;
-    if (!session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -58,7 +66,7 @@ export async function POST(request: NextRequest) {
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${session.accessToken}`,
+        Authorization: `Bearer ${accessToken}`,
         Accept: "application/vnd.github.v3+json",
         "Content-Type": "application/json",
       },

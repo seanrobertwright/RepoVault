@@ -7,6 +7,7 @@ vi.mock("@/lib/auth", () => ({
     accessToken: "test-token",
     user: { id: "user-1" },
   }),
+  getGitHubAccessToken: async () => "test-token",
 }));
 
 import { GET } from "../route";
