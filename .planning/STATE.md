@@ -1,5 +1,21 @@
 ---
 gsd_state_version: 1.0
+milestone: v1.2
+milestone_name: GitGowen
+status: planning
+stopped_at: Completed 20-01-PLAN.md
+last_updated: "2026-07-07T18:08:30.243Z"
+last_activity: 2026-07-07 — v1.3 registered; v1.1 closed (Phase 15 complete); quick wins committed (security fixes 7164cfc, tests+hygiene 12e1580). Comprehensive review at .agents/code-reviews/2026-07-03-comprehensive-review.md.
+progress:
+  total_phases: 9
+  completed_phases: 2
+  total_plans: 12
+  completed_plans: 10
+  percent: 75
+---
+
+---
+gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: GitGowen — Harden & Remote
 status: planning
@@ -7,7 +23,7 @@ stopped_at: v1.3 milestone registered; quick wins landed; ready to plan Phase 20
 last_updated: "2026-07-07T00:00:00.000Z"
 last_activity: "2026-07-07 — v1.3 Harden & Remote milestone registered. v1.1 closed (Phase 15 complete: build+typecheck+254/254 tests green). Quick wins committed (7164cfc security fixes: clone RCE→execFile, log-viewer XSS→escapeXML, sign-in allowlist; 12e1580 tests+hygiene: greened 6 scanner tests, untracked dev.db sidecars, removed cruft). Comprehensive review in .agents/code-reviews/2026-07-03-comprehensive-review.md. Next: Phase 20 (Front-Door Security)."
 progress:
-  total_phases: 5
+  [████████░░] 75%
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -69,6 +85,8 @@ Progress: v1.3 quick-wins done; Phases 20-24 not yet planned.
 | Phase 17-ai-commit-classifier P02 | 7min | 2 tasks | 15 files |
 | Phase 17-ai-commit-classifier P03 | 7min | 2 tasks | 12 files |
 | Phase 17-ai-commit-classifier P04 | 4min | 3 tasks | 4 files |
+| Phase 20-front-door-security P02 | 25min | 3 tasks | 12 files |
+| Phase 20-front-door-security P01 | 8min | 4 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -110,6 +128,10 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 17-ai-commit-classifier]: 17-02: Error-path AIUsage logging (input tokens only, outputTokens=0) on batch failures — ensures failed spend still counts toward daily cap, preventing runaway retry cost if Python-agent is down
 - [Phase 17-ai-commit-classifier]: 17-02: runSync auto-trigger uses dynamic import('@/lib/graph/classifier') inside queueMicrotask — keeps classifier module graph out of sync hot-path bundle and sidesteps circular-import hazards
 - [Phase 17-ai-commit-classifier]: 17-04: Branch B (prompt-level determinism) — Claude CLI does not expose --temperature flag (verified via 'claude --help' + live probe 'unknown option'); determinism enforced via pinned model + classifyingVersion cache + 'respond deterministically' prompt preamble; regression locked in test_prompt_contains_determinism_preamble
+- [Phase 20-front-door-security]: 20-02: Global FastAPI dependency (not per-route decorators) gates all agent routes uniformly; fail-closed 503 if PYTHON_AGENT_TOKEN unset
+- [Phase 20-front-door-security]: 20-02: ttyd removed outright (not firewalled) from Dockerfile.agent; app's 6809 port bound to 127.0.0.1 per HARD-12
+- [Phase 20-front-door-security]: 20-01: token.ts prefers GITHUB_ID/GITHUB_SECRET (app-wide names) with legacy GITHUB_CLIENT_ID/SECRET fallback
+- [Phase 20-front-door-security]: 20-01: github/content and github/repos/contents routes audited but left untouched (Octokit client calls, not raw URL interpolation)
 
 ### Pending Todos
 
@@ -132,9 +154,11 @@ None yet.
 - [v1.2 Phase 18 Open Q]: Layout persistence invalidation policy on `unreachable=true` — lock-and-append vs recompute; resolve at Phase 18 research
 - [v1.2 Phase 19 Open Q]: 2,000-commit initial-render cap — setting, hard limit, or scroll-triggered? Resolve during Phase 19 UX
 - [v1.1 Paused]: Phase 15-10 (final verification) deferred; v1.1 may be closed out later via `/gsd:audit-milestone` or `/gsd:complete-milestone`
+- Parallel execution of 20-01/20-02/20-03 in the same working directory (not isolated worktrees) caused one commit-attribution collision (20-02 Task 1 landed inside 20-01 commit f95aaa2). Code content verified correct; consider isolating parallel plan execution via worktrees per CLAUDE.md guidance.
+- Commit f95aaa2 (20-01 Task 2) contains unrelated python-agent auth files swept in from a concurrent process sharing this git working directory; content correct, commit boundary mixed. Not reverted per git safety protocol.
 
 ## Session Continuity
 
-Last session: 2026-04-21T23:27:41.091Z
-Stopped at: Completed 17-04-PLAN.md (CLASS-04 gap closure)
+Last session: 2026-07-07T18:08:10.890Z
+Stopped at: Completed 20-01-PLAN.md
 Resume file: None
