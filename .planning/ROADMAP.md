@@ -146,13 +146,14 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 **Goal**: The v1.2 sync/classifier foundation behaves correctly under the failure modes it claims to handle — no silently truncated commit graphs, REST token refresh works, all GitHub traffic respects the shared rate-limit queue, and the classifier cannot double-spend or discard paid results — so Phases 23–24 build on a sound base.
 **Description**: Fixes the correctness bugs found in the 2026-07-03 review (`.agents/code-reviews/2026-07-03-comprehensive-review.md`). Persists/rehydrates `hasMore`/`link`/rate-limit fields in the SQLite `GithubCache` tier (fixes silent commit-graph truncation after a process restart); throws `GitHubUnauthorizedError` on REST 401 so token refresh works for REST, not just GraphQL; routes GraphQL PR enrichment through the shared `queueGraphQL` with `handleGraphQLRateLimit`; adds reactive 429/secondary-limit handling in `queueFetch`; replaces the rate-limit silent `return []` fallback with a typed result the UI can surface; adds missing indexes. Cost-safety: single-flight guard on `runClassifier`; watchdog that cannot delete rows a paused-but-live batch is still processing; writes `classifyingVersion` in both paths; moves the diff-summary `Promise.all` inside the try with per-commit fallback; labels merges oldest-first; adds an `AbortSignal` timeout on the Python-agent fetch; reconciles response SHAs against request SHAs and caps batch size on the Python side.
 **Depends on**: Phase 20 (not strictly, but sequenced after). Can overlap Phase 22.
-**Requirements**: FOUND-01, FOUND-02, FOUND-03, FOUND-04, FOUND-05, FOUND-06, COST-01, COST-02, COST-03, COST-04, COST-05
+**Requirements**: FOUND-01, FOUND-02, FOUND-03, FOUND-04, FOUND-05, FOUND-06, FOUND-07, COST-01, COST-02, COST-03, COST-04, COST-05
 **Success Criteria** (what must be TRUE):
   1. A sync started within the staleness window after a process restart fetches all pages (the SQLite cache tier returns real `hasMore`/`link`), never "completing" with a truncated commit set.
   2. A 401 from a REST sync call triggers a token refresh and the sync resumes; a 429/secondary limit pauses the queue until reset and re-enqueues rather than failing the sync.
   3. Running sync auto-trigger and a manual classify concurrently on the same repo results in each pending commit being submitted to the LLM at most once (no ~2× spend, no double `AIUsage` rows), and a batch paused by rate-limiting is not deleted by the watchdog.
   4. Bumping `CLASSIFYING_VERSION` re-classifies history once and then converges (reverts/merges are not re-pended every run).
   5. The Python `/api/classify-commits` endpoint rejects a response whose SHAs don't match the request, and rejects an over-large batch.
+  6. Syncing a fork whose history overlaps an already-synced upstream retains both repos' commits (composite `(repoId, sha)` PK) — neither graph is silently truncated by `INSERT OR IGNORE`, and classification/layout/reachability stay correctly scoped per repo.
 **Plans**: TBD
 
 ### Phase 22: AI Provider Realignment
