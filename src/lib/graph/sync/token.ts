@@ -24,10 +24,11 @@ export interface RefreshedToken {
 export async function refreshGitHubToken(
   refreshToken: string
 ): Promise<RefreshedToken> {
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+  const clientId = process.env.GITHUB_ID ?? process.env.GITHUB_CLIENT_ID;
+  const clientSecret =
+    process.env.GITHUB_SECRET ?? process.env.GITHUB_CLIENT_SECRET;
   if (!clientId || !clientSecret) {
-    throw new Error("GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET not configured");
+    throw new Error("GITHUB_ID / GITHUB_SECRET not configured");
   }
   const body = new URLSearchParams({
     client_id: clientId,
