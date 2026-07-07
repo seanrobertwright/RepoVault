@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
 status: planning
-stopped_at: Phase 21 planned (6 plans, 4 waves) — verification passed
-last_updated: "2026-07-07T19:42:14.436Z"
+stopped_at: Completed 21-03-PLAN.md
+last_updated: "2026-07-07T19:49:24.438Z"
 last_activity: 2026-07-07 — Phase 20 Plan 04 complete (getGitHubAccessToken server-only helper; removed GitHub access token from client session; migrated 52-route wrapper + requireAuthWithToken + 23 direct API-route readers + 5 viewer pages; HARD-08).
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 18
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 ---
@@ -88,6 +88,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | Phase 20-front-door-security P01 | 8min | 4 tasks | 11 files |
 | Phase 20-front-door-security P03 | 10min | 3 tasks | 2 files |
 | Phase 20-front-door-security P04 | 10min | 4 tasks | 31 files |
+| Phase 21-foundation-correctness-cost-safety P03 | 8min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -137,6 +138,8 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 20-front-door-security]: 20-04: getGitHubAccessToken(userId) added as the sole server-only path to the GitHub token; session({session,user}) callback no longer attaches accessToken to the client-serialized session (HARD-08 closed); requireAuthWithToken still populates session.accessToken server-side via the helper so its 4 import-route consumers + import-repos.ts needed zero changes
 - [Phase 20-front-door-security]: 20-04: Ordering enforced exactly per plan — helper+wrapper (Task 1) → 23 direct API-route readers (Tasks 2a/2b) → 5 viewer pages + callback removal LAST (Task 3); grep-verified zero non-requireAuthWithToken readers remained before the callback edit
 - [Phase 20-front-door-security]: Phase 20 (Front-Door Security) COMPLETE — all 4 plans done (HARD-04, HARD-05/06/07, HARD-08, HARD-09/10/12, HARD-11)
+- [Phase 21-foundation-correctness-cost-safety]: 21-03: enrich-prs.ts routes GraphQL PR enrichment through queueGraphQL + calls handleGraphQLRateLimit per result (FOUND-03) — a GraphQL budget exhaustion now pauses the shared REST+GraphQL queue instead of hard-failing the sync
+- [Phase 21-foundation-correctness-cost-safety]: 21-03: classifier /api/classify-commits reconciles requested vs returned SHA sets (422 on mismatch) with an except HTTPException:raise guard so the 422 bypasses the parse-retry; Pydantic conlist(max_length=20)+field caps 422 over-cap/over-long before the LLM (COST-05)
 
 ### Pending Todos
 
@@ -164,6 +167,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07T19:42:14.432Z
-Stopped at: Phase 21 planned (6 plans, 4 waves) — verification passed
-Resume file: .planning/phases/21-foundation-correctness-cost-safety/21-01-PLAN.md
+Last session: 2026-07-07T19:49:12.331Z
+Stopped at: Completed 21-03-PLAN.md
+Resume file: None
