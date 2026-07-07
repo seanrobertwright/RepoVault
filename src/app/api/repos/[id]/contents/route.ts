@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchGitHub } from "@/lib/github";
 import { logger } from "@/lib/logger";
@@ -11,7 +11,11 @@ export async function GET(
 ) {
   try {
     const session = (await auth()) as SessionWithToken | null;
-    if (!session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -42,7 +46,7 @@ export async function GET(
     const ref = request.nextUrl.searchParams.get("ref");
     const url = `https://api.github.com/repos/${owner}/${name}/contents/${path}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`;
 
-    const response = await fetchGitHub(url, session.accessToken, {
+    const response = await fetchGitHub(url, accessToken, {
       route: "GET /api/repos/[id]/contents",
     });
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { auth, getGitHubAccessToken } from "@/lib/auth";
 import { SessionWithToken } from "@/lib/auth";
 
 const VALID_STATUSES = ["using", "evaluating", "planned", "deprecated"];
@@ -14,6 +14,7 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const accessToken = await getGitHubAccessToken(session.user.id);
 
   try {
     const { id } = await params;
@@ -55,8 +56,8 @@ export async function POST(
         const ghRes = await fetch(
           `https://api.github.com/repos/${entry.repoFullName}`,
           {
-            headers: session.accessToken
-              ? { Authorization: `token ${session.accessToken}` }
+            headers: accessToken
+              ? { Authorization: `token ${accessToken}` }
               : {},
           }
         );

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth, getGitHubAccessToken } from "@/lib/auth";
 import type { SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchStarredRepos, fetchForkedRepos, fetchOwnedRepos } from "@/lib/github";
@@ -14,7 +14,8 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!session.accessToken) {
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) {
     return NextResponse.json(
       { error: "No GitHub access token found. Please re-authenticate." },
       { status: 401 }
@@ -24,9 +25,9 @@ export async function POST() {
   try {
     // Fetch owned, starred, and forked repos in parallel
     const [owned, starred, forked] = await Promise.all([
-      fetchOwnedRepos(session.accessToken),
-      fetchStarredRepos(session.accessToken),
-      fetchForkedRepos(session.accessToken),
+      fetchOwnedRepos(accessToken),
+      fetchStarredRepos(accessToken),
+      fetchForkedRepos(accessToken),
     ]);
 
     // Deduplicate: a repo might appear in multiple lists

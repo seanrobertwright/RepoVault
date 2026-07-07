@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 
 const GITHUB_API = "https://api.github.com";
 
@@ -38,7 +38,11 @@ export async function GET() {
 // POST /api/user-vault — follow a user (vault + GitHub)
 export async function POST(request: NextRequest) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session?.user?.id || !session?.accessToken) {
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -55,7 +59,7 @@ export async function POST(request: NextRequest) {
     try {
       const res = await fetch(
         `${GITHUB_API}/user/following/${encodeURIComponent(login)}`,
-        { method: "PUT", headers: githubHeaders(session.accessToken) }
+        { method: "PUT", headers: githubHeaders(accessToken) }
       );
       if (!res.ok) {
         console.error(
@@ -94,7 +98,11 @@ export async function POST(request: NextRequest) {
 // DELETE /api/user-vault — unfollow a user (vault + GitHub)
 export async function DELETE(request: NextRequest) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session?.user?.id || !session?.accessToken) {
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -111,7 +119,7 @@ export async function DELETE(request: NextRequest) {
     try {
       const res = await fetch(
         `${GITHUB_API}/user/following/${encodeURIComponent(login)}`,
-        { method: "DELETE", headers: githubHeaders(session.accessToken) }
+        { method: "DELETE", headers: githubHeaders(accessToken) }
       );
       if (!res.ok) {
         console.error(

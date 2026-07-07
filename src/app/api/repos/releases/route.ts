@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth, getGitHubAccessToken } from "@/lib/auth";
 import type { SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchRepoReleases } from "@/lib/github";
@@ -11,7 +11,8 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!session.accessToken) {
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) {
     return NextResponse.json(
       { error: "No GitHub access token found. Please re-authenticate." },
       { status: 401 }
@@ -42,7 +43,7 @@ export async function POST() {
       const results = await Promise.allSettled(
         batch.map(async (repo) => {
           const release = await fetchRepoReleases(
-            session.accessToken!,
+            accessToken,
             repo.owner,
             repo.name
           );

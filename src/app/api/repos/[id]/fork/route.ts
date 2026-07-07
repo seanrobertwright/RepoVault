@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchGitHub } from "@/lib/github";
 import { logger } from "@/lib/logger";
@@ -11,7 +11,11 @@ export async function POST(
 ) {
   try {
     const session = (await auth()) as SessionWithToken | null;
-    if (!session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -23,7 +27,7 @@ export async function POST(
 
     const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/forks`;
 
-    const response = await fetchGitHub(url, session.accessToken, {
+    const response = await fetchGitHub(url, accessToken, {
       method: "POST",
       route: "POST /api/repos/[id]/fork",
     });

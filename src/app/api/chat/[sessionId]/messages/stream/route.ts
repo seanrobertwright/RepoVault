@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getAISettings } from "@/lib/ai/ai-settings";
 import { createAIProvider } from "@/lib/ai/provider-factory";
@@ -18,7 +18,14 @@ export async function POST(
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session?.user?.id || !session?.accessToken) {
+  if (!session?.user?.id) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
@@ -59,7 +66,7 @@ export async function POST(
 
   // Load context
   const { userContext } = await buildUserContext(session.user.id);
-  const githubToken = session.accessToken;
+  const githubToken = accessToken;
 
   // Load AI provider — fail fast with specific error
   const aiSettings = await getAISettings();

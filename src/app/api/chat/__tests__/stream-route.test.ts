@@ -9,6 +9,7 @@ vi.mock("@/lib/auth", () => ({
     accessToken: "gho_fake_token",
     expires: "2099-01-01",
   }),
+  getGitHubAccessToken: vi.fn().mockResolvedValue("gho_fake_token"),
 }));
 
 // Mock prisma

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth, getGitHubAccessToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchRepoReleases } from "@/lib/github";
 import { SessionWithToken } from "@/lib/auth";
@@ -10,7 +10,11 @@ export async function POST(request: Request) {
   try {
     const session = (await auth()) as SessionWithToken;
 
-    if (!session?.user?.id || !session?.accessToken) {
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const accessToken = await getGitHubAccessToken(session.user.id);
+    if (!accessToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -52,7 +56,7 @@ export async function POST(request: Request) {
     for (const repo of reposToSync) {
       try {
         const release = await fetchRepoReleases(
-          session.accessToken,
+          accessToken,
           repo.owner,
           repo.name
         );
