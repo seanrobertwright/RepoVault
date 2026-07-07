@@ -8,9 +8,13 @@ A personal dashboard application for managing and organizing GitHub repositories
 
 Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves — no more losing track of repos in a sea of GitHub stars.
 
-## Current Milestone: v1.2 GitGowen
+## Current Milestone: v1.3 GitGowen — Harden & Remote
 
-**Goal:** Ship "GitGowen" — a gorgeous commit graph feature inside RepoVault, inspired by GitKraken. Read-only, GitHub API-driven, web-based. v0.1 lands the per-repo graph foundation; future minor milestones add filters (v0.2), global multi-repo graph (v0.3), and polish (v0.4).
+**Goal:** Make RepoVault safe to run beyond localhost as a single-user app, fix the v1.2 sync/classifier foundation bugs, realign AI providers for remote/BYO-key use, and finish GitGowen v0.1 (the layout engine + Pixi graph UI) on the hardened base. See `.planning/milestones/v1.3-REQUIREMENTS.md` and `v1.3-ROADMAP.md`. Phases 20–22 harden; 23–24 complete GitGowen (the former v1.2 phases 18–19).
+
+## Feature Milestone: v1.2 GitGowen (foundation shipped; UI folded into v1.3)
+
+**Goal:** Ship "GitGowen" — a gorgeous commit graph feature inside RepoVault, inspired by GitKraken. Read-only, GitHub API-driven, web-based. v0.1 lands the per-repo graph foundation; future minor milestones add filters (v0.2), global multi-repo graph (v0.3), and polish (v0.4). **Status:** Phases 16–17 (data + classifier) shipped; Phases 18–19 (layout + UI) not started, re-sequenced into v1.3 as 23–24 so hardening lands first.
 
 **Target features:**
 - Per-repo commit graph tab at `/repo/[owner]/[name]/graph`
@@ -19,7 +23,7 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 - AI commit classifier (conventional-commit types + domain tags) via existing Python AI Scout agent
 - Opt-in per-commit AI explanations setting (`enableAiExplanations`, default OFF)
 
-**Parallel state:** v1.1 UI Consistency is paused at Phase 15 (9/10 plans complete, last activity 2026-03-25). Not formally closed — may be revisited via `/gsd:audit-milestone` or `/gsd:complete-milestone` later.
+**Parallel state:** v1.1 UI Consistency **closed 2026-07-07** — Phase 15 marked complete (build + typecheck + tests green; Phases 16–17 built successfully on its work). The 10th plan (15-10) was a verification gate satisfied by automated checks.
 
 ## Previous Milestone: v1.1 UI Consistency (paused)
 
@@ -82,10 +86,11 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 
 ### Out of Scope
 
-- Multi-user/team features — personal tool, local only
+- Multi-user/team features — **single-user** tool (one GitHub identity), but now internet-reachable (see v1.3 scope change below)
 - Mobile app — web-first, desktop browser target
 - Real-time notifications/push — polling or on-demand refresh is fine
-- Deployment infrastructure — local development server only
+
+> **Scope change (2026-07-03, v1.3):** RepoVault is moving from local-only to **single-user but internet-reachable** (Docker, tailnet, possibly VPS). It stays single-user — no multi-tenant isolation. This supersedes the "Deployment: Local only" constraint below. Security posture is hardened in milestone v1.3 (Harden & Remote). See `.planning/milestones/v1.3-REQUIREMENTS.md`.
 
 ## Context
 
@@ -103,8 +108,8 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 
 - **Tech stack**: Next.js (App Router), TypeScript, Tailwind CSS
 - **Auth**: GitHub OAuth via NextAuth.js — provides API access for imports and GitHub API calls
-- **Database**: SQLite with Prisma ORM — local-only, no external DB services
-- **Deployment**: Local only — `npm run dev` or `npm run build && npm start`
+- **Database**: SQLite with Prisma ORM — single-file, no external DB services
+- **Deployment**: Single-user, self-hosted — local `npm run dev`, or Docker behind a reverse proxy on a tailnet/VPS (v1.3). Requires `AUTH_ALLOWED_GITHUB_LOGINS` set before any remote exposure.
 - **Design**: Cyberpunk/synthwave dark neon theme — must feel visually distinct
 - **GitHub API**: Rate limits apply — cache aggressively, use conditional requests where possible
 - **AI**: CLI providers preferred (no API key management); Claude Code OAuth tokens cannot be reused (Anthropic ToS)
@@ -123,6 +128,9 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 | CLI-first AI providers | Avoid API key management overhead; leverage existing CLI auth (gh, gemini, codex) | ✓ Done |
 | GitHub Copilot over GitHub Models | Use gh CLI auth token against GitHub Models API — no separate API key needed | ✓ Done |
 | Claude Code as subprocess only | Anthropic ToS prohibits reusing Claude Code OAuth tokens; use claude -p pipe mode | ✓ Done |
+| Single-user but internet-reachable (v1.3) | User wants access from anywhere (tailnet/VPS); stays single-user to avoid multi-tenant complexity | ⏳ v1.3 |
+| API-key/OpenRouter/local for remote; CLI providers for local | CLI-session providers can't work per-user on a VPS; keep both modes | ⏳ v1.3 |
+| Codex subscription OAuth not used | ChatGPT sub ≠ OpenAI API (separate billing); token replay to api.openai.com is ToS-grey and likely 401s | ⏳ v1.3 |
 
 ---
-*Last updated: 2026-04-18 after v1.2 GitGowen milestone start*
+*Last updated: 2026-07-07 — v1.3 Harden & Remote milestone started; v1.1 closed*

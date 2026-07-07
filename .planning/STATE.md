@@ -1,17 +1,17 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.2
-milestone_name: GitGowen
-status: verifying
-stopped_at: Completed 17-04-PLAN.md (CLASS-04 gap closure)
-last_updated: "2026-04-22T00:38:48.781Z"
-last_activity: "2026-04-21 — 17-02 + 17-03 both complete (parallel Wave 2). 17-03: /api/ai/spend feed + AISpendIndicator (sidebar, 30s polling) + Settings AIFeaturesCard (toggle + dollar cap + live progress bar) + POST /api/classify/repo/[owner]/[name] manual trigger (202, queueMicrotask via classifier-import.ts indirection); 7min, 4 commits (e6a93f4, ba2579c, 1b61c4f, fa8f00a), 10 tests. Four Rule-3 deviations documented in 17-03-SUMMARY. 17-02: classifier orchestrator (runClassifier three-pass, shared p-queue, cap-aware dequeuing, 5-min watchdog) + runSync auto-trigger + instrumentation.ts boot sweep; 7min, 4 commits, 26 tests."
+milestone: v1.3
+milestone_name: GitGowen — Harden & Remote
+status: planning
+stopped_at: v1.3 milestone registered; quick wins landed; ready to plan Phase 20
+last_updated: "2026-07-07T00:00:00.000Z"
+last_activity: "2026-07-07 — v1.3 Harden & Remote milestone registered. v1.1 closed (Phase 15 complete: build+typecheck+254/254 tests green). Quick wins committed (7164cfc security fixes: clone RCE→execFile, log-viewer XSS→escapeXML, sign-in allowlist; 12e1580 tests+hygiene: greened 6 scanner tests, untracked dev.db sidecars, removed cruft). Comprehensive review in .agents/code-reviews/2026-07-03-comprehensive-review.md. Next: Phase 20 (Front-Door Security)."
 progress:
-  total_phases: 4
-  completed_phases: 2
-  total_plans: 8
-  completed_plans: 8
-  percent: 100
+  total_phases: 5
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -21,18 +21,19 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** v1.2 GitGowen — Phase 16 Data Layer + Sync Foundation (ready to plan)
+**Current focus:** v1.3 GitGowen Harden & Remote — Phase 20 Front-Door Security (ready to plan)
 
 ## Current Position
 
-Phase: 17 of 19 (AI Commit Classifier) — Wave 2 landed (17-02 + 17-03 both complete)
-Plan: 3/3 done — 17-01 (contracts) + 17-02 (orchestrator) + 17-03 (UI/settings) all shipped
-Status: Phase 17 effectively complete (pending final verification gate)
-Last activity: 2026-04-21 — 17-02 + 17-03 both complete (parallel Wave 2). 17-03: /api/ai/spend feed + AISpendIndicator (sidebar, 30s polling) + Settings AIFeaturesCard (toggle + dollar cap + live progress bar) + POST /api/classify/repo/[owner]/[name] manual trigger (202, queueMicrotask via classifier-import.ts indirection); 7min, 4 commits (e6a93f4, ba2579c, 1b61c4f, fa8f00a), 10 tests. Four Rule-3 deviations documented in 17-03-SUMMARY. 17-02: classifier orchestrator (runClassifier three-pass, shared p-queue, cap-aware dequeuing, 5-min watchdog) + runSync auto-trigger + instrumentation.ts boot sweep; 7min, 4 commits, 26 tests.
+Milestone: v1.3 (Harden & Remote) — just registered
+Phase: 20 of 24 (Front-Door Security) — ready to plan
+Status: planning (quick wins landed; v1.1 closed; v1.2 foundation 16-17 shipped)
+Last activity: 2026-07-07 — v1.3 registered; v1.1 closed (Phase 15 complete); quick wins committed (security fixes 7164cfc, tests+hygiene 12e1580). Comprehensive review at .agents/code-reviews/2026-07-03-comprehensive-review.md.
 
-**Paused:** v1.1 UI Consistency — Phase 15 stopped at 9/10 plans (last activity 2026-03-25). Not formally closed.
+**Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped).
+**Now:** v1.3 Phases 20-24 (20 front-door security → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
 
-Progress: [██████████] 100% of Phase 17 (3/3 plans complete, parallel Wave 2); v1.2 overall ~44% (7/16 phase-plans)
+Progress: v1.3 quick-wins done; Phases 20-24 not yet planned.
 
 ## Performance Metrics
 

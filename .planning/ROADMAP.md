@@ -3,8 +3,9 @@
 ## Milestones
 
 - v1.0 Polishing -- Phases 1-6 (shipped 2026-03-22)
-- v1.1 UI Consistency -- Phases 7-15 (paused 2026-03-25, Phase 15 at 9/10 plans)
-- v1.2 GitGowen -- Phases 16-19 (in progress, started 2026-04-18)
+- v1.1 UI Consistency -- Phases 7-15 (shipped 2026-07-07)
+- v1.2 GitGowen -- Phases 16-19 (foundation shipped; Phases 18-19 re-sequenced into v1.3 as 23-24)
+- v1.3 GitGowen Harden & Remote -- Phases 20-24 (in progress, started 2026-07-07)
 
 ## Phases
 
@@ -23,7 +24,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`
 </details>
 
 <details>
-<summary>v1.1 UI Consistency (Phases 7-15) -- PAUSED 2026-03-25 (Phase 15 at 9/10 plans)</summary>
+<summary>v1.1 UI Consistency (Phases 7-15) -- SHIPPED 2026-07-07</summary>
 
 - [x] Phase 7: Infrastructure Fixes (2/2 plans) -- completed 2026-03-22
 - [x] Phase 8: In-Pane File Viewer (3/3 plans) -- completed 2026-03-22
@@ -33,9 +34,9 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`
 - [x] Phase 12: Configurable Glow Intensity (2/2 plans) -- completed 2026-03-24
 - [x] Phase 13: Robust Documentation (3/3 plans) -- completed 2026-03-25
 - [x] Phase 14: Login Screen Refactor (3/3 plans) -- completed 2026-03-25
-- [~] Phase 15: GitHub Viewer Tabs, User Vault, AI & Security (9/10 plans) -- paused 2026-03-25
+- [x] Phase 15: GitHub Viewer Tabs, User Vault, AI & Security (10/10 plans) -- completed 2026-07-07
 
-Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-milestone`.
+Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by automated checks (build + typecheck + 254/254 tests green) plus the fact that Phases 16-17 built successfully on its output.
 
 </details>
 
@@ -45,8 +46,19 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
 
 - [x] **Phase 16: Data Layer + Sync Foundation** - New Prisma models, WAL pragmas, REST-first bulk commit sync + GraphQL PR enrichment, force-push reconciliation, token refresh, and single-flight sync orchestration (completed 2026-04-21)
 - [x] **Phase 17: AI Commit Classifier** - Python `/api/classify-commits` endpoint, deterministic batched classification (types + domains), watchdog, cost controls, and opt-in explanations setting (completed 2026-04-21)
-- [ ] **Phase 18: Pure-TS Layout Engine** - Deterministic first-parent-trunk lane-packer with octopus-merge and orphan support, snapshot-tested via Vitest fixtures, persisted to `CommitLayout`
-- [ ] **Phase 19: Per-Repo Graph UI** - Pixi.js canvas renderer with pan/zoom, viewport virtualization, theme-aware colors, commit drawer, URL state, and leak-free Fast-Refresh lifecycle
+- [→] **Phase 18: Pure-TS Layout Engine** - Re-sequenced into v1.3 as Phase 23 (build after hardening, per "harden foundation first")
+- [→] **Phase 19: Per-Repo Graph UI** - Re-sequenced into v1.3 as Phase 24
+
+### v1.3 GitGowen — Harden & Remote (In Progress, started 2026-07-07)
+
+**Milestone Goal:** Make RepoVault safe to run beyond localhost as a single-user app, fix the v1.2 sync/classifier foundation bugs, realign AI providers for remote/BYO-key use, and finish GitGowen v0.1 on the hardened base. Full detail: `.planning/milestones/v1.3-REQUIREMENTS.md`, `v1.3-ROADMAP.md`.
+
+- [x] **Quick wins** (2026-07-03) — greened tests (254/254), fixed RCE (clone.ts) + XSS (log-viewer) + sign-in allowlist, git hygiene
+- [ ] **Phase 20: Front-Door Security** - agent auth + loopback, remove/gate ttyd, CSP headers, token off session, orphan collections routes, GITHUB_ID mismatch, token rotation (HARD-04…12)
+- [ ] **Phase 21: Foundation Correctness + Cost Safety** - cache pagination, REST token refresh, GraphQL p-queue, 429 handling, classifier double-spend fixes, indexes (FOUND-01…06, COST-01…05)
+- [ ] **Phase 22: AI Provider Realignment** - OpenRouter + Local AI first-class, codex/ToS honesty, GitHub Models relabel (PROV-01…05)
+- [ ] **Phase 23: GitGowen Layout Engine** - the former v1.2 Phase 18 (LAYOUT-01…09)
+- [ ] **Phase 24: GitGowen Graph UI** - the former v1.2 Phase 19 (GRAPH/DRAWER/SETTING-02) + deferred real-repo UAT from Phases 16-17
 
 ## Phase Details
 
@@ -115,9 +127,9 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
 
 ## Progress
 
-**Execution Order:** 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19
+**Execution Order:** 7…15 (v1.1 ✓) → 16 → 17 (v1.2 foundation ✓) → 20 → 21 → 22 → 23 → 24 (v1.3)
 
-(Phases 18 and 17 can execute in parallel with Phase 16 after A1 lands; Phase 19 is serial integration last.)
+(v1.3: harden first — Phase 20 gates remote exposure; 21 fixes the foundation before 23-24 build the GitGowen UI on it; 22 can overlap 21; 23-24 are the former v1.2 Phases 18-19.)
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -135,8 +147,11 @@ Pending v1.1 work can be revisited via `/gsd:audit-milestone` or `/gsd:complete-
 | 12. Configurable Glow Intensity | v1.1 | 2/2 | Complete | 2026-03-24 |
 | 13. Robust Documentation | v1.1 | 3/3 | Complete | 2026-03-25 |
 | 14. Login Screen Refactor | v1.1 | 3/3 | Complete | 2026-03-25 |
-| 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 9/10 | Paused | - |
-| 16. Data Layer + Sync Foundation | 4/4 | Complete    | 2026-04-21 | - |
-| 17. AI Commit Classifier | 4/4 | Complete    | 2026-04-22 | - |
-| 18. Pure-TS Layout Engine | v1.2 | 0/TBD | Not started | - |
-| 19. Per-Repo Graph UI | v1.2 | 0/TBD | Not started | - |
+| 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 10/10 | Complete | 2026-07-07 |
+| 16. Data Layer + Sync Foundation | v1.2 | 4/4 | Complete | 2026-04-21 |
+| 17. AI Commit Classifier | v1.2 | 4/4 | Complete | 2026-04-22 |
+| 20. Front-Door Security | v1.3 | 0/TBD | Not started | - |
+| 21. Foundation Correctness + Cost Safety | v1.3 | 0/TBD | Not started | - |
+| 22. AI Provider Realignment | v1.3 | 0/TBD | Not started | - |
+| 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 0/TBD | Not started | - |
+| 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 0/TBD | Not started | - |
