@@ -703,6 +703,33 @@ async def classify_commits(request: ClassifyRequest) -> ClassifyResponse:
                 try:
                     raw = await _call_claude(prompt, model)
                     result = ClassifyResponse.model_validate_json(_extract_json(raw))
+                    # COST-05: reconcile SHAs — the returned set must exactly
+                    # match the requested set. Reject partial (missing SHAs) or
+                    # fabricated (extra/unknown SHAs) batches with 422 instead of
+                    # persisting classifications keyed to commits we never asked
+                    # about. Runs AFTER a successful parse (post-retry).
+                    requested = {c.sha for c in request.commits}
+                    returned = {r.sha for r in result.results}
+                    if returned != requested:
+                        missing = sorted(requested - returned)
+                        extra = sorted(returned - requested)
+                        gen.update(metadata={
+                            "attempt": attempt + 1,
+                            "error_type": "sha_mismatch",
+                            "missing": len(missing),
+                            "extra": len(extra),
+                        })
+                        root_span.update(output={
+                            "error": "sha_mismatch", "missing": len(missing), "extra": len(extra),
+                        })
+                        langfuse.flush()
+                        raise HTTPException(
+                            status_code=422,
+                            detail=(
+                                f"Classifier SHA mismatch: {len(missing)} requested SHA(s) missing, "
+                                f"{len(extra)} unexpected SHA(s) returned"
+                            ),
+                        )
                     gen.update(output=result.model_dump(), metadata={"attempt": attempt + 1})
                     root_span.update(output=result.model_dump())
                     langfuse.flush()
@@ -712,6 +739,11 @@ async def classify_commits(request: ClassifyRequest) -> ClassifyResponse:
                     root_span.update(output={"error": str(e)})
                     langfuse.flush()
                     raise HTTPException(status_code=502, detail=f"Claude CLI error: {e}")
+                except HTTPException:
+                    # Explicit HTTP errors (e.g. the 422 SHA-mismatch above) are a
+                    # deliberate rejection — do NOT swallow them into the generic
+                    # parse-retry path below.
+                    raise
                 except Exception as e:
                     last_error = e
                     gen.update(metadata={"attempt": attempt + 1, "error_type": "parse_error", "error": str(e)})
