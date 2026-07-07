@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { getLocalScanner, getGitHubScanner, LOCAL_SCANNER_IDS, GITHUB_SCANNER_IDS } from "../index";
 
 describe("scanner registry", () => {
-  it("registers all 6 local scanners", () => {
-    expect(LOCAL_SCANNER_IDS).toHaveLength(6);
+  it("registers all 7 local scanners", () => {
+    expect(LOCAL_SCANNER_IDS).toHaveLength(7);
     for (const id of LOCAL_SCANNER_IDS) {
       expect(getLocalScanner(id)).toBeTypeOf("function");
     }

@@ -9,14 +9,14 @@ import {
 } from "../types";
 
 describe("security types", () => {
-  it("defines all 9 scan tests", () => {
-    expect(SCAN_TESTS).toHaveLength(9);
+  it("defines all 10 scan tests", () => {
+    expect(SCAN_TESTS).toHaveLength(10);
   });
 
   it("defines local and github scan groups", () => {
     const local = SCAN_TESTS.filter((t) => t.group === "local");
     const github = SCAN_TESTS.filter((t) => t.group === "github");
-    expect(local).toHaveLength(6);
+    expect(local).toHaveLength(7);
     expect(github).toHaveLength(3);
   });
 
@@ -27,8 +27,8 @@ describe("security types", () => {
     expect(SCAN_PRESETS.quick.tests).toContain("dependabot");
   });
 
-  it("defines full preset with all 9 tests", () => {
-    expect(SCAN_PRESETS.full.tests).toHaveLength(9);
+  it("defines full preset with all 10 tests", () => {
+    expect(SCAN_PRESETS.full.tests).toHaveLength(10);
   });
 
   it("each scan test has required fields", () => {

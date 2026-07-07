@@ -2,7 +2,7 @@
 
 # dependencies
 node_modules
-/.pnp
+.pnp
 .pnp.*
 .yarn/*
 !.yarn/patches
@@ -64,8 +64,11 @@ test-results/
 playwright-report/
 blob-report/
 
-# Database
+# Database (unanchored so it also matches in git worktrees)
 dev.db
+dev.db-*
+test.db
+test.db-*
 
 .worktrees/
 

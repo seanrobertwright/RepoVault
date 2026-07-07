@@ -134,8 +134,8 @@ describe("runScanOrchestrator", () => {
     const last = lastUpdate();
     expect(last.data.status).toBe("completed");
     const findings = lastUpdateFindings();
-    const cloneFindings = findings.filter((f: { message: string }) =>
-      f.message.includes("clone failed")
+    const cloneFindings = findings.filter((f) =>
+      (f as { message: string }).message.includes("clone failed")
     );
     expect(cloneFindings.length).toBeGreaterThanOrEqual(1);
     expect(cloneFindings[0]).toEqual(

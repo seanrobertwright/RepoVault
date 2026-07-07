@@ -44,7 +44,7 @@ describe("exportMarkdown", () => {
   it("produces markdown with executive summary", () => {
     const md = exportMarkdown(mockReport);
     expect(md).toContain("# Security Report: test/repo");
-    expect(md).toContain("**Score:** 72 / 100");
+    expect(md).toContain("**Scanner Score:** 72 / 100");
     expect(md).toContain("**Grade:** WARNING");
     expect(md).toContain("**Recommendation:** REVIEW");
   });
