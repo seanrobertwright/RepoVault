@@ -2,7 +2,7 @@
 phase: 21
 slug: foundation-correctness-cost-safety
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-07-07
 ---
@@ -20,7 +20,7 @@ created: 2026-07-07
 
 | Property | Value |
 |----------|-------|
-| **Framework** | Vitest 4.1.0 (jsdom + `@vitejs/plugin-react`); Python agent uses pytest (verify `python-agent/test_*.py` + pytest in requirements) |
+| **Framework** | Vitest 4.1.0 (jsdom + `@vitejs/plugin-react`); Python agent uses pytest (`pytest>=8.0.0` confirmed in `python-agent/requirements.txt`) |
 | **Config file** | `vitest.config.ts` (root) — `fileParallelism:false` (libSQL connection-level write serialization; do NOT change) |
 | **Quick run command** | `npx vitest run <path>` (single file) |
 | **Full suite command** | `npm test` (`vitest run`) — baseline 254/254 must stay green |
@@ -41,56 +41,69 @@ created: 2026-07-07
 
 ## Per-Task Verification Map
 
-> Requirement → test seam mapping from RESEARCH.md. Planner MUST fill the Task ID / Plan / Wave
-> columns to match the actual plan breakdown and confirm the File Exists status during Wave 0.
+> Requirement → test seam mapping from RESEARCH.md, mapped to the plan breakdown.
+> **File Exists** confirmed during planning (`ls` / `rlm_tree`): the three ❌ files below do NOT exist and are created in-plan (Nyquist: test-creation is the first step of each `tdd="true"` task).
 
-| Req ID | Behavior | Test Type | Automated Command | File Exists | Status |
-|--------|----------|-----------|-------------------|-------------|--------|
-| FOUND-01 | restart → SQLite tier preserves `hasMore`/`link`/rate-limit | unit/integration | `npx vitest run src/lib/__tests__/github-cache.test.ts` | ❌ W0 (new/verify) | ⬜ pending |
-| FOUND-02 | REST 401 → refresh + retry | unit | `npx vitest run src/lib/graph/sync/__tests__/token.test.ts` | ✅ extend | ⬜ pending |
-| FOUND-03 | GraphQL enrich pauses via shared queue | unit | `npx vitest run src/lib/graph/sync/__tests__/enrich-prs.test.ts` | ✅ extend | ⬜ pending |
-| FOUND-04 | 429 → pauseUntil + re-enqueue + informational lastError | unit | `npx vitest run src/lib/graph/sync/__tests__/queue.test.ts` | ✅ extend | ⬜ pending |
-| FOUND-05 | search/trending 403 → typed `{resetAt}` result | unit | `npx vitest run src/lib/__tests__/github.test.ts` | ❌ W0 (verify/new) | ⬜ pending |
-| FOUND-06 | missing indexes present after migration | schema | `npx vitest run src/lib/graph/__tests__/schema.test.ts` | ✅ extend / migration | ⬜ pending |
-| COST-01 | concurrent runClassifier → one submit only | integration | `npx vitest run src/lib/graph/classifier/__tests__/orchestrator.test.ts` | ✅ extend | ⬜ pending |
-| COST-02 | paused-batch row survives watchdog | integration | `npx vitest run src/lib/graph/classifier/__tests__/watchdog.test.ts` | ✅ extend (boundaries) | ⬜ pending |
-| COST-03 | deterministic path writes classifyingVersion | unit | `npx vitest run src/lib/graph/classifier/__tests__/deterministic.test.ts` | ✅ extend | ⬜ pending |
-| COST-04 | bad diff isolated / merge oldest-first / fetch timeout | unit | `npx vitest run src/lib/graph/classifier/__tests__/{orchestrator,batch}.test.ts` | ✅ extend | ⬜ pending |
-| COST-05 | Python rejects mismatched SHAs + over-cap batch | unit (pytest) | `cd python-agent && pytest` (verify runner) | ❓ verify | ⬜ pending |
-| FOUND-07 | fork-after-upstream retains both commit graphs | integration | `npx vitest run src/lib/graph/sync/__tests__/orchestrator.test.ts` (new case) | ✅ extend | ⬜ pending |
+| Req ID | Behavior | Test Type | Automated Command | File Exists | Plan | Task | Wave |
+|--------|----------|-----------|-------------------|-------------|------|------|------|
+| FOUND-01 | restart → SQLite tier preserves `hasMore`/`link`/rate-limit | unit/integration | `npx vitest run src/lib/__tests__/github-cache.test.ts` | ❌ CREATE in-plan | 21-01 | T2 | 1 |
+| FOUND-02 | REST 401 → refresh + retry | unit | `npx vitest run src/lib/graph/sync/__tests__/token.test.ts` | ✅ extend | 21-01 | T2 | 1 |
+| FOUND-03 | GraphQL enrich pauses via shared queue | unit | `npx vitest run src/lib/graph/sync/__tests__/enrich-prs.test.ts` | ✅ extend | 21-03 | T1 | 1 |
+| FOUND-04 | 429 → pauseUntil + re-enqueue + informational lastError + max-reset | unit | `npx vitest run src/lib/graph/sync/__tests__/queue.test.ts` | ✅ extend | 21-01 | T3 | 1 |
+| FOUND-05 | search/trending 403 → typed `{resetAt}` result | unit | `npx vitest run src/lib/__tests__/github.test.ts` | ❌ CREATE in-plan | 21-02 | T1 | 1 |
+| FOUND-06 | missing indexes present after migration | schema | `npx vitest run src/lib/graph/__tests__/schema.test.ts` | ✅ extend / migration | 21-01 | T1 | 1 |
+| COST-01 | concurrent runClassifier → one submit only | integration | `npx vitest run src/lib/graph/classifier/__tests__/orchestrator.test.ts` | ✅ extend | 21-04 | T2 | 2 |
+| COST-02 | paused-batch row survives watchdog + missing-SHA re-pend | integration | `npx vitest run src/lib/graph/classifier/__tests__/watchdog.test.ts` | ✅ extend (boundaries) | 21-04 | T3 | 2 |
+| COST-03 | deterministic path writes classifyingVersion | unit | `npx vitest run src/lib/graph/classifier/__tests__/deterministic.test.ts` | ✅ extend | 21-05 | T1 | 3 |
+| COST-04 | bad diff isolated / merge oldest-first / fetch timeout | unit | `npx vitest run src/lib/graph/classifier/__tests__/{orchestrator,batch}.test.ts` | ✅ extend | 21-05 | T2 | 3 |
+| COST-05 | Python rejects mismatched SHAs + over-cap batch | unit (pytest) | `cd python-agent && python -m pytest test_classify.py` | ❌ CREATE in-plan | 21-03 | T2 | 1 |
+| FOUND-07 | fork-after-upstream retains both commit graphs | integration | `npx vitest run src/lib/graph/sync/__tests__/orchestrator.test.ts` (new case) | ✅ extend | 21-06 | T3 | 4 |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
-*Note: FOUND-07 (composite `(repoId, sha)` PK) has no requirement ID in v1.3-REQUIREMENTS.md yet — planner must resolve (see Open Question 2 in RESEARCH.md).*
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky (execution updates status)*
+*FOUND-07 resolved: requirement ID now exists in v1.3-REQUIREMENTS.md §Phase 21 and ROADMAP.md — covered by dedicated serialized plan 21-06.*
 
 ---
 
-## Wave 0 Requirements
+## CONTEXT-Mandated Failure-Mode Fixtures → Plan/Task
 
-- [ ] `src/lib/__tests__/github-cache.test.ts` — restart/rehydration coverage for FOUND-01 (verify existence; create if absent)
-- [ ] `src/lib/__tests__/github.test.ts` — typed rate-limit result for FOUND-05 (verify existence; create if absent)
-- [ ] Confirm `python-agent` pytest runner + a test file for COST-05 (verify `python-agent/requirements*.txt` includes pytest)
-- [ ] Migration fixtures: after FOUND-07 / FOUND-01 / FOUND-06 land, update every commit-seeding helper (`db.ts`, per-test `seedCommit`) to thread `repoId` into classification/layout/parent inserts
-- [ ] Shared-queue tests must call `__resetQueueForTests()` in `beforeEach` to avoid cross-test pause bleed
+| Fixture | Requirement(s) | Plan | Task | Command |
+|---------|----------------|------|------|---------|
+| restart-mid-sync (SQLite tier rehydration) | FOUND-01 | 21-01 | T2 | `npx vitest run src/lib/__tests__/github-cache.test.ts` |
+| REST 401 mid-sync (token refresh) | FOUND-02 | 21-01 | T2 | `npx vitest run src/lib/graph/sync/__tests__/token.test.ts` |
+| 429-mid-batch (queue pause/resume) | FOUND-04 | 21-01 | T3 | `npx vitest run src/lib/graph/sync/__tests__/queue.test.ts` |
+| 429-mid-batch (watchdog interaction — paused row survives) | COST-02 | 21-04 | T3 | `npx vitest run src/lib/graph/classifier/__tests__/watchdog.test.ts` |
+| concurrent sync-trigger + manual-classify (single-flight) | COST-01 | 21-04 | T2 | `npx vitest run src/lib/graph/classifier/__tests__/orchestrator.test.ts` |
+| fork-after-upstream (composite PK) | FOUND-07 | 21-06 | T3 | `npx vitest run src/lib/graph/sync/__tests__/orchestrator.test.ts` |
+
+---
+
+## Wave 0 Requirements (test files created in-plan, test-first)
+
+- [x] Confirmed ABSENT (create in-plan): `src/lib/__tests__/github-cache.test.ts` (FOUND-01, 21-01 T2), `src/lib/__tests__/github.test.ts` (FOUND-05, 21-02 T1), `python-agent/test_classify.py` (COST-05, 21-03 T2)
+- [x] Confirmed PRESENT (extend): token/enrich-prs/queue/orchestrator(classifier)/watchdog/deterministic/batch/orchestrator(sync)/schema tests
+- [x] `python-agent/requirements.txt` includes `pytest>=8.0.0` (runner confirmed)
+- [ ] Migration fixtures: after FOUND-07 / FOUND-01 / FOUND-06 / COST-01 land, every commit-seeding helper (`db.ts`, per-test `seedCommit`) threads `repoId` into classification/layout/parent inserts (21-06 T3 sweeps the full suite)
+- [ ] Shared-queue tests must call `__resetQueueForTests()` in `beforeEach` to avoid cross-test pause bleed (enforced in 21-01 T3, 21-03 T1, 21-05 T2)
 
 ---
 
 ## Manual-Only Verifications
 
-| Behavior | Requirement | Why Manual | Test Instructions |
-|----------|-------------|------------|-------------------|
-| Rate-limit inline message + live countdown renders in search/trending panels | FOUND-05 (UI) | Visual/interaction behavior across 6 themes; the automated test covers the typed `{resetAt}` data contract, not the rendered countdown | Trigger a real GitHub search rate limit (or mock the typed result), confirm the `chart-4` warning notice with `mm:ss` countdown appears in place of the empty-state, distinct from genuine-empty and genuine-error states; verify countdown ticks down and switches to "try again now" at zero |
+| Behavior | Requirement | Why Manual | Plan/Task | Test Instructions |
+|----------|-------------|------------|-----------|-------------------|
+| Rate-limit inline message + live countdown renders in search/trending panels | FOUND-05 (UI) | Visual/interaction behavior across 6 themes; the automated test covers the typed `{resetAt}` data contract, not the rendered countdown | 21-02 T3 (checkpoint:human-verify) | Trigger a real GitHub search rate limit (or stub the typed result), confirm the `chart-4` warning notice with `mm:ss` countdown appears in place of the empty-state, distinct from genuine-empty and genuine-error; verify countdown ticks and switches to "try again now" at zero |
 
-*The one UI surface (FOUND-05) has a manual visual check; all backend/correctness behaviors have automated verification.*
+*The one UI surface (FOUND-05) has a blocking human-verify checkpoint (21-02 T3); all backend/correctness behaviors have automated verification.*
 
 ---
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags (use `vitest run`, never `vitest` watch)
-- [ ] Feedback latency < 30s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or a checkpoint (21-02 T3 is the sole human-verify; every code-producing task has an automated command)
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references (3 files created in-plan, test-first)
+- [x] No watch-mode flags (use `vitest run`, never `vitest` watch)
+- [x] Feedback latency < 30s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** ready for execution
