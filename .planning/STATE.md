@@ -1,5 +1,20 @@
 ---
 gsd_state_version: 1.0
+milestone: v1.2
+milestone_name: GitGowen
+status: planning
+stopped_at: Completed 20-04-PLAN.md (Phase 20 Front-Door Security complete)
+last_updated: "2026-07-07T18:46:17.208Z"
+last_activity: 2026-07-07 — Phase 20 Plan 04 complete (getGitHubAccessToken server-only helper; removed GitHub access token from client session; migrated 52-route wrapper + requireAuthWithToken + 23 direct API-route readers + 5 viewer pages; HARD-08).
+progress:
+  total_phases: 9
+  completed_phases: 3
+  total_plans: 12
+  completed_plans: 12
+---
+
+---
+gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: GitGowen — Harden & Remote
 status: planning
