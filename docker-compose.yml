@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile.app
     container_name:  Repo-Vault
     ports:
-      - "6809:6809"
+      - "127.0.0.1:6809:6809"
     environment:
       - DATABASE_URL=file:/app/data/dev.db
       - NEXTAUTH_URL=http://localhost:6809
@@ -15,6 +15,7 @@ services:
       - AUTH_TRUST_HOST=true
       - SEARXNG_URL=http://searxng:8080
       - PYTHON_AGENT_URL=http://agent:8008
+      - PYTHON_AGENT_TOKEN=${PYTHON_AGENT_TOKEN:-}
       - CLAUDE_OAUTH_CREDENTIALS=${CLAUDE_OAUTH_CREDENTIALS:-}
       - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
@@ -30,16 +31,13 @@ services:
       context: .
       dockerfile: Dockerfile.agent
     container_name:  Repo-Vault-Agent
-    ports:
-      - "8008:8008"
-      - "7681:7681"
-      - "1024-1999:1024-1999"  # OAuth callback ports for CLI login flows
     volumes:
       - ./python-agent:/app
       - claude_data:/root
       - db_data:/app/data
     environment:
       - PYTHONUNBUFFERED=1
+      - PYTHON_AGENT_TOKEN=${PYTHON_AGENT_TOKEN:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY:-}
