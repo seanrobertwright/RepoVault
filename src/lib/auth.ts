@@ -4,6 +4,24 @@ import GitHub from "next-auth/providers/github";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 
+/**
+ * Restrict who may sign in. When AUTH_ALLOWED_GITHUB_LOGINS is set (comma-separated
+ * GitHub usernames and/or numeric IDs), only those identities may authenticate.
+ * This MUST be set before exposing the instance beyond localhost — NextAuth's GitHub
+ * provider otherwise admits any GitHub account, which would defeat the single-user model.
+ * Unset/empty = allow all (safe default for local-only development).
+ */
+function isSignInAllowed(login: string | undefined, githubId: string | undefined): boolean {
+  const raw = process.env.AUTH_ALLOWED_GITHUB_LOGINS?.trim();
+  if (!raw) return true;
+  const allowed = raw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (allowed.length === 0) return true;
+  return (
+    (login ? allowed.includes(login.toLowerCase()) : false) ||
+    (githubId ? allowed.includes(githubId.toLowerCase()) : false)
+  );
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   adapter: PrismaAdapter(prisma),
@@ -29,7 +47,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/login",
   },
   callbacks: {
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
+      // Enforce the single-user allowlist before anything else.
+      const login = (profile as { login?: string } | undefined)?.login;
+      if (account?.provider === "github" && !isSignInAllowed(login, account.providerAccountId)) {
+        console.warn(
+          `[auth] Denied sign-in for GitHub identity "${login ?? account.providerAccountId ?? "unknown"}" — not in AUTH_ALLOWED_GITHUB_LOGINS`
+        );
+        return false;
+      }
       // Update the stored access token & scope on every sign-in
       // so new OAuth scopes take effect immediately
       if (account?.provider === "github" && account.access_token && user.id) {

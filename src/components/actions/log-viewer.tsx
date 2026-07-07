@@ -4,7 +4,10 @@ import { useJobLogs } from "@/hooks/use-actions";
 import { useActionsUI } from "@/stores/actions-ui";
 import AnsiToHtml from "ansi-to-html";
 
-const ansiConverter = new AnsiToHtml({ fg: "#d4d4d4", bg: "transparent", newline: true });
+// escapeXML: true HTML-entity-encodes the raw log payload before ANSI→<span>
+// conversion. GitHub Actions logs are attacker-controlled (any browsed repo's
+// workflow can echo markup), and this output is injected via dangerouslySetInnerHTML.
+const ansiConverter = new AnsiToHtml({ fg: "#d4d4d4", bg: "transparent", newline: true, escapeXML: true });
 
 export function LogViewer({ owner, repo, jobId }: { owner: string; repo: string; jobId: string }) {
   const [showFull, setShowFull] = useState(false);
