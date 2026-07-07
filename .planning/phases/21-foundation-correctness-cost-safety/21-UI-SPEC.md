@@ -1,10 +1,11 @@
 ---
 phase: 21
 slug: foundation-correctness-cost-safety
-status: draft
+status: approved
 shadcn_initialized: true
 preset: base-nova
 created: 2026-07-07
+reviewed_at: 2026-07-07
 ---
 
 # Phase 21 — UI Design Contract
