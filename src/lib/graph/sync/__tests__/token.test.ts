@@ -22,8 +22,10 @@ beforeEach(() => {
   accountMocks.findFirst.mockReset();
   accountMocks.update.mockReset();
   accountMocks.update.mockResolvedValue({});
-  process.env.GITHUB_CLIENT_ID = "test-client-id";
-  process.env.GITHUB_CLIENT_SECRET = "test-client-secret";
+  delete process.env.GITHUB_CLIENT_ID;
+  delete process.env.GITHUB_CLIENT_SECRET;
+  process.env.GITHUB_ID = "test-client-id";
+  process.env.GITHUB_SECRET = "test-client-secret";
 });
 
 afterEach(() => {
@@ -149,6 +151,25 @@ describe("refreshGitHubToken", () => {
     expect(body).toContain("grant_type=refresh_token");
     expect(body).toContain("refresh_token=rt-1");
     expect(body).toContain("client_id=test-client-id");
+  });
+
+  it("falls back to GITHUB_CLIENT_ID/SECRET when GITHUB_ID/SECRET are unset", async () => {
+    delete process.env.GITHUB_ID;
+    delete process.env.GITHUB_SECRET;
+    process.env.GITHUB_CLIENT_ID = "legacy-id";
+    process.env.GITHUB_CLIENT_SECRET = "legacy-secret";
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ access_token: "new-at" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    );
+    const out = await refreshGitHubToken("rt-1");
+    expect(out.access_token).toBe("new-at");
+    const body = String((fetchSpy.mock.calls[0][1] as RequestInit).body);
+    expect(body).toContain("client_id=legacy-id");
+    expect(body).toContain("client_secret=legacy-secret");
   });
 
   it("throws when the response contains an error field", async () => {
