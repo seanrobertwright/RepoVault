@@ -125,6 +125,74 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
   5. With `enableAiExplanations` ON and a cached explanation present, the drawer displays it; with the setting OFF, the drawer shows no explanation block. The Settings page lets the user change `graphStalenessMs`, and subsequent tab opens respect the new staleness threshold when deciding whether to background-sync.
 **Plans**: TBD
 
+### Phase 20: Front-Door Security
+**Goal**: RepoVault can be exposed on a tailnet/VPS as a single-user app without an unauthenticated attack surface — only the allowlisted user can authenticate, the Python agent and any dev shell are not reachable from the network, every API route enforces auth, and the browser session no longer carries a write-scoped GitHub token.
+**Description**: Completes the perimeter hardening begun in the v1.3 quick-wins pass (HARD-01 sign-in allowlist, HARD-02 log-viewer XSS, HARD-03 clone RCE — already done). Fixes the `GITHUB_ID`/`GITHUB_CLIENT_ID` env-name mismatch that breaks SYNC-09 token refresh; adds `requireAuth()` to the two orphan `collections` routes; binds the Python agent to loopback and requires a shared-secret header on every route (gating/removing the credentials-write endpoint); removes or password-protects `ttyd` and stops publishing the `1024-1999` port range in Docker; removes the write-scoped GitHub access token from the client-visible session object; adds security headers (CSP `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`) in `next.config.ts`; encodes the `path` param in the repo contents route and caps the fan-out repo lists; rotates the GitHub OAuth token (sidecars were tracked in a repo with a remote) and tightens `.dockerignore`; and adds a reverse-proxy/HTTPS deployment doc. Single-user-but-internet-reachable threat model per memory `scope-single-user-remote`.
+**Depends on**: v1.3 quick wins (HARD-01/02/03, done). Blocks any remote exposure of the app.
+**Requirements**: HARD-04, HARD-05, HARD-06, HARD-07, HARD-08, HARD-09, HARD-10, HARD-11, HARD-12
+**Success Criteria** (what must be TRUE):
+  1. A GitHub account not in `AUTH_ALLOWED_GITHUB_LOGINS` is rejected at sign-in (the `signIn` callback returns false and logs a denial), and with the allowlist set, only the owner's identity can create a session.
+  2. `src/lib/graph/sync/token.ts` reads the same GitHub OAuth env names as the rest of the app (`GITHUB_ID`/`GITHUB_SECRET`), so a 401 during REST sync triggers a real token refresh instead of throwing "not configured".
+  3. `GET/PATCH/DELETE /api/collections/[id]` and `POST/DELETE /api/collections/[id]/repos` return 401 without a valid session (the `// TODO: auth` comments are gone and `requireAuth()` is called), and no route in `src/app/api/**` (excluding the NextAuth handler) lacks an auth check.
+  4. The Python agent process binds `127.0.0.1` (not `0.0.0.0`), rejects requests without the shared-secret header, and the credentials-write endpoint is gated or removed; the Next.js callers send the secret.
+  5. The production Docker image/compose does not expose an unauthenticated root shell (ttyd removed or password-protected + loopback) and does not publish the `1024-1999` range; the GitHub access token no longer appears in the `/api/auth/session` response; `next.config.ts` sets CSP/`X-Content-Type-Options`/`Referrer-Policy`; the repo contents route rejects `..` path segments; the GitHub OAuth token has been rotated and `.dockerignore` excludes `*.db*`.
+**Plans**: 4 plans (3 in wave 1, 1 in wave 2)
+- [ ] 20-01-PLAN.md — Quick perimeter fixes: OAuth env-name (HARD-04), collections auth (HARD-05), path/fan-out hardening (HARD-11), .dockerignore (HARD-10)
+- [ ] 20-02-PLAN.md — Python agent shared-secret + gate credentials, remove ttyd/wide ports, agent internal-only (HARD-06, HARD-07)
+- [ ] 20-03-PLAN.md — Security headers in next.config.ts, OAuth rotation runbook, reverse-proxy/HTTPS deployment doc (HARD-09, HARD-10, HARD-12)
+- [ ] 20-04-PLAN.md — Remove GitHub access token from the client-visible session; server-side lookup only (HARD-08)
+
+### Phase 21: Foundation Correctness + Cost Safety
+**Goal**: The v1.2 sync/classifier foundation behaves correctly under the failure modes it claims to handle — no silently truncated commit graphs, REST token refresh works, all GitHub traffic respects the shared rate-limit queue, and the classifier cannot double-spend or discard paid results — so Phases 23–24 build on a sound base.
+**Description**: Fixes the correctness bugs found in the 2026-07-03 review (`.agents/code-reviews/2026-07-03-comprehensive-review.md`). Persists/rehydrates `hasMore`/`link`/rate-limit fields in the SQLite `GithubCache` tier (fixes silent commit-graph truncation after a process restart); throws `GitHubUnauthorizedError` on REST 401 so token refresh works for REST, not just GraphQL; routes GraphQL PR enrichment through the shared `queueGraphQL` with `handleGraphQLRateLimit`; adds reactive 429/secondary-limit handling in `queueFetch`; replaces the rate-limit silent `return []` fallback with a typed result the UI can surface; adds missing indexes. Cost-safety: single-flight guard on `runClassifier`; watchdog that cannot delete rows a paused-but-live batch is still processing; writes `classifyingVersion` in both paths; moves the diff-summary `Promise.all` inside the try with per-commit fallback; labels merges oldest-first; adds an `AbortSignal` timeout on the Python-agent fetch; reconciles response SHAs against request SHAs and caps batch size on the Python side.
+**Depends on**: Phase 20 (not strictly, but sequenced after). Can overlap Phase 22.
+**Requirements**: FOUND-01, FOUND-02, FOUND-03, FOUND-04, FOUND-05, FOUND-06, COST-01, COST-02, COST-03, COST-04, COST-05
+**Success Criteria** (what must be TRUE):
+  1. A sync started within the staleness window after a process restart fetches all pages (the SQLite cache tier returns real `hasMore`/`link`), never "completing" with a truncated commit set.
+  2. A 401 from a REST sync call triggers a token refresh and the sync resumes; a 429/secondary limit pauses the queue until reset and re-enqueues rather than failing the sync.
+  3. Running sync auto-trigger and a manual classify concurrently on the same repo results in each pending commit being submitted to the LLM at most once (no ~2× spend, no double `AIUsage` rows), and a batch paused by rate-limiting is not deleted by the watchdog.
+  4. Bumping `CLASSIFYING_VERSION` re-classifies history once and then converges (reverts/merges are not re-pended every run).
+  5. The Python `/api/classify-commits` endpoint rejects a response whose SHAs don't match the request, and rejects an over-large batch.
+**Plans**: TBD
+
+### Phase 22: AI Provider Realignment
+**Goal**: A user running RepoVault remotely can configure AI with a ToS-clean, host-independent provider — OpenRouter, a local model, or a BYO API key — as first-class options, and no provider path relies on credential reuse that violates a provider's terms.
+**Description**: Surfaces OpenRouter (`https://openrouter.ai/api/v1`) and Local AI/Ollama (`http://localhost:11434/v1`) as first-class provider options built on the existing `openai-compat` adapter (default endpoints + model handling). Makes `codex-cli` honest about the ChatGPT-subscription limitation (the OAuth-token→`api.openai.com/v1` path is ToS-grey and likely 401s) — gate to the real-API-key path or clearly label/degrade; keep CLI providers for local mode, API-key/OpenRouter/local for remote. Removes/isolates the `scripts/*.py` `claude-agent-sdk` usage (an Anthropic ToS violation per the repo's own `Claude Code ToS.md`). Relabels the `github-copilot` provider to "GitHub Models" (its actual target). See memory `ai-provider-tos-strategy`.
+**Depends on**: Nothing hard. Can overlap Phase 21.
+**Requirements**: PROV-01, PROV-02, PROV-03, PROV-04, PROV-05
+**Success Criteria** (what must be TRUE):
+  1. Settings offers "OpenRouter" and "Local AI" as named provider options with sensible default endpoints, and selecting them routes chat through the `openai-compat` adapter successfully.
+  2. The `codex-cli` provider no longer silently sends a subscription OAuth token to `api.openai.com/v1`; it either uses a real API key or clearly signals the limitation.
+  3. The `scripts/*.py` no longer authenticate via `claude-agent-sdk` + `~/.claude/.credentials.json` (removed, isolated, or migrated to `claude -p`).
+  4. The provider previously labeled "GitHub Copilot" is labeled "GitHub Models" in the UI.
+**Plans**: TBD
+
+### Phase 23: GitGowen Layout Engine
+**Goal**: Given the commits, parents, and refs for any repo — including octopus merges and orphan branches — a pure-TS engine returns deterministic, first-parent-preserving lane positions that survive resync without visual reshuffle. (This is the former v1.2 Phase 18, LAYOUT-01…09, executed on the hardened base.)
+**Description**: Implements the hand-rolled pvigier-style lane-packer in `src/lib/graph/layout/` with zero Pixi/React imports, topological sort with `(committerDate DESC, sha ASC)` tiebreakers, first-parent trunk preservation, closed-lane reuse, octopus-merge and orphan-band support, persistence to `CommitLayout`, and a Vitest fixture suite. Full spec in `.planning/ROADMAP.md` former Phase 18 and `.planning/research/SUMMARY.md` pitfall #4.
+**Depends on**: Phase 16 A1 (schema/DTOs, done). Sequenced after Phase 21 so it builds on the corrected foundation.
+**Requirements**: LAYOUT-01, LAYOUT-02, LAYOUT-03, LAYOUT-04, LAYOUT-05, LAYOUT-06, LAYOUT-07, LAYOUT-08, LAYOUT-09
+**Success Criteria** (what must be TRUE):
+  1. Identical `{commits, parents, refs}` input produces byte-identical `{positions, edges, laneCount}` output, proven by a Vitest snapshot test across every fixture (linear, single-merge, octopus, orphan, force-pushed).
+  2. A linear repo renders as a single first-parent lane; branches merge and close their lane for reuse (minimal width).
+  3. The 3-parent octopus fixture lays out with three incoming edges without crashing; the orphan fixture produces separate weakly-connected bands.
+  4. The layout module imports zero Pixi/React modules (verified by a lint rule or import-graph test).
+  5. After a resync adding tip commits, previously laid-out commits retain their `x/y/laneIdx` from `CommitLayout`; only new/unreachable commits recompute.
+**Plans**: TBD
+
+### Phase 24: GitGowen Graph UI
+**Goal**: A user can open `/repo/[owner]/[name]/graph`, pan/zoom through thousands of commits smoothly in any of the 6 synthwave themes, click a commit to inspect it in a slide-in drawer with AI badges, and share the view by URL — without leaking WebGL contexts across Fast Refresh. (The former v1.2 Phase 19, GRAPH/DRAWER/SETTING-02, plus the deferred real-repo UAT from Phases 16–17.)
+**Description**: Integration phase per the former v1.2 Phase 19 spec — RSC `page.tsx` → `'use client'` `<CommitGraphPanel>` via `dynamic({ssr:false})`, Pixi.js v8 + `pixi-viewport`, viewport virtualization (~500 active objects), lane-colored dots, curved merge strokes, branch/tag chips, deduped avatars, inline classification badges, the leak-free Pixi lifecycle, the slide-in commit drawer reusing v1.1's pattern, `?c={sha}` URL state, and the `graphStalenessMs` setting. Closes with the deferred `human_needed` UAT checklists from Phase 16 & 17 verification against a real repo.
+**Depends on**: Phase 21 (corrected foundation), Phase 23 (layout). Phase 22 beneficial but not blocking.
+**Requirements**: GRAPH-01, GRAPH-02, GRAPH-03, GRAPH-04, GRAPH-05, GRAPH-06, GRAPH-07, GRAPH-08, GRAPH-09, GRAPH-10, GRAPH-11, GRAPH-12, GRAPH-13, GRAPH-14, GRAPH-15, DRAWER-01, DRAWER-02, DRAWER-03, DRAWER-04, DRAWER-05, DRAWER-06, DRAWER-07, DRAWER-08, DRAWER-09, SETTING-02
+**Success Criteria** (what must be TRUE):
+  1. `/repo/[owner]/[name]/graph` renders a Pixi canvas (lane dots, merge strokes, branch/tag chips, avatars, classification badges) that pans and zooms smoothly at 2,000 commits.
+  2. Clicking a commit opens a drawer with full message, author/committer, parents, changed files + stats, type/domain badges, and a copy-SHA button; Esc closes it; hovering a dot or chip shows a tooltip.
+  3. Opening a drawer writes `?c={sha}`; loading a `?c={sha}` URL opens that commit's drawer.
+  4. Switching all 6 themes recolors the canvas without remount flicker and without accumulating WebGL contexts across 20+ Fast-Refresh cycles; empty/rate-limit/network states show themed messaging.
+  5. The deferred Phase 16 & 17 real-repo UAT checklists pass (sync, force-push, kill-mid-sync recovery, cost cap, classifier determinism).
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:** 7…15 (v1.1 ✓) → 16 → 17 (v1.2 foundation ✓) → 20 → 21 → 22 → 23 → 24 (v1.3)
