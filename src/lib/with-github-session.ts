@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { createGitHubClient, type Octokit } from "@/lib/github-client";
 import { logger } from "@/lib/logger";
 
@@ -16,14 +16,22 @@ export function withGitHubSession(handler: GitHubRouteHandler) {
 
     try {
       const session = (await auth()) as SessionWithToken | null;
-      if (!session?.accessToken) {
+      if (!session?.user?.id) {
         logger.warn("auth_no_token", { route });
         return NextResponse.json(
           { error: "Unauthorized" },
           { status: 401 }
         );
       }
-      const octokit = createGitHubClient(session.accessToken);
+      const accessToken = await getGitHubAccessToken(session.user.id);
+      if (!accessToken) {
+        logger.warn("auth_no_token", { route });
+        return NextResponse.json(
+          { error: "Unauthorized" },
+          { status: 401 }
+        );
+      }
+      const octokit = createGitHubClient(accessToken);
       const response = await handler(req, octokit, session);
 
       logger.info("route_ok", {

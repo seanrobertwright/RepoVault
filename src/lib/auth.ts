@@ -142,8 +142,27 @@ export async function requireAuth(): Promise<SessionWithToken> {
 
 export async function requireAuthWithToken(): Promise<SessionWithToken> {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session?.user?.id || !session?.accessToken) {
+  if (!session?.user?.id) {
     throw NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const token = await getGitHubAccessToken(session.user.id);
+  if (!token) {
+    throw NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  session.accessToken = token;
   return session;
+}
+
+/**
+ * Fetch the GitHub access token for a user directly from the Account table.
+ * Server-only — never expose this value to the client. This is the sole
+ * mechanism API routes and server pages should use to obtain the token now
+ * that the session callback no longer attaches it to the client session.
+ */
+export async function getGitHubAccessToken(userId: string): Promise<string | null> {
+  const account = await prisma.account.findFirst({
+    where: { userId, provider: "github" },
+    select: { access_token: true },
+  });
+  return account?.access_token ?? null;
 }
