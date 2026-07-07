@@ -1,4 +1,4 @@
-import { auth, SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, SessionWithToken } from "@/lib/auth";
 import { createGitHubClient } from "@/lib/github-client";
 import { redirect } from "next/navigation";
 import { GitCommit, User } from "lucide-react";
@@ -15,11 +15,15 @@ export default async function CommitsPage({
   const { path: filePath } = await searchParams;
 
   const session = (await auth()) as SessionWithToken | null;
-  if (!session?.accessToken) {
+  if (!session?.user?.id) {
+    redirect("/login");
+  }
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) {
     redirect("/login");
   }
 
-  const octokit = createGitHubClient(session.accessToken);
+  const octokit = createGitHubClient(accessToken);
 
   let commits;
   try {

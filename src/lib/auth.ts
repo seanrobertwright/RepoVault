@@ -73,23 +73,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return true;
     },
     async session({ session, user }) {
-      // Attach the user id to the session
+      // Attach the user id to the session. The GitHub access token is
+      // intentionally NOT attached here (HARD-08) — /api/auth/session is
+      // serialized to the client, and a write-scoped GitHub token has no
+      // business being readable by client-side scripts/extensions/XSS.
+      // Server code fetches it on demand via getGitHubAccessToken(userId).
       session.user.id = user.id;
-
-      // Retrieve the GitHub access token from the Account table
-      const account = await prisma.account.findFirst({
-        where: {
-          userId: user.id,
-          provider: "github",
-        },
-        select: {
-          access_token: true,
-        },
-      });
-
-      if (account?.access_token) {
-        (session as SessionWithToken).accessToken = account.access_token;
-      }
 
       return session;
     },

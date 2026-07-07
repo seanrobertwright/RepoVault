@@ -1,4 +1,4 @@
-import { auth, SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, SessionWithToken } from "@/lib/auth";
 import { createGitHubClient } from "@/lib/github-client";
 import { redirect } from "next/navigation";
 import ReactMarkdown from "react-markdown";
@@ -28,9 +28,11 @@ export default async function RepoOverviewPage({
   const { owner, repo } = await params;
 
   const session = (await auth()) as SessionWithToken | null;
-  if (!session?.accessToken) redirect("/login");
+  if (!session?.user?.id) redirect("/login");
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) redirect("/login");
 
-  const octokit = createGitHubClient(session.accessToken);
+  const octokit = createGitHubClient(accessToken);
 
   // Fetch repo data + README in parallel
   let repoData: RepoOverviewData | null = null;

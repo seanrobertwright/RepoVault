@@ -1,4 +1,4 @@
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CreatePRForm } from "@/components/pulls/create-pr-form";
 
@@ -8,7 +8,9 @@ export default async function NewPullRequestPage({
   params: Promise<{ owner: string; repo: string }>;
 }) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session) redirect("/login");
+  if (!session?.user?.id) redirect("/login");
+  const accessToken = await getGitHubAccessToken(session.user.id);
+  if (!accessToken) redirect("/login");
 
   const { owner, repo } = await params;
 
@@ -16,7 +18,7 @@ export default async function NewPullRequestPage({
   const res = await fetch(
     `https://api.github.com/repos/${owner}/${repo}`,
     {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     }
   );
 
