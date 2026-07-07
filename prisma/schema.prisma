@@ -104,6 +104,8 @@ model Repo {
   syncJobs        SyncJob[]
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model Tag {
@@ -163,6 +165,8 @@ model ChatSession {
   messages  ChatMessage[]
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
+
+  @@index([userId])
 }
 
 model ChatMessage {
@@ -173,6 +177,8 @@ model ChatMessage {
   content     String
   repoResults String?     // JSON string of repo suggestions
   createdAt   DateTime    @default(now())
+
+  @@index([sessionId, createdAt])
 }
 
 // Repo Comparison model
@@ -183,6 +189,8 @@ model Comparison {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 // Recommendation Feedback model
@@ -254,12 +262,16 @@ model FollowedUser {
 
 // GitHub API Cache (persistent across restarts)
 model GithubCache {
-  url       String   @id
-  etag      String?
-  data      String
-  userId    String
-  fetchedAt DateTime
-  expiresAt DateTime
+  url                String   @id
+  etag               String?
+  data               String
+  userId             String
+  fetchedAt          DateTime
+  expiresAt          DateTime
+  hasMore            Boolean  @default(false)
+  link               String?
+  rateLimitRemaining Int      @default(-1)
+  rateLimitReset     Int      @default(0)
 
   @@index([expiresAt])
   @@index([userId])
@@ -313,6 +325,8 @@ model SecurityReport {
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+
+  @@index([userId, createdAt])
 }
 
 model AISettings {

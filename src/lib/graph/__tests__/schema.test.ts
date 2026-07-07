@@ -57,3 +57,41 @@ describe("Prisma schema additions (DATA-01)", () => {
     expect(block![0]).toMatch(/@@id\(\[childSha, parentSha\]\)/);
   });
 });
+
+describe("GithubCache pagination + rate-limit columns (FOUND-01)", () => {
+  it("adds hasMore/link/rateLimitRemaining/rateLimitReset to GithubCache", () => {
+    const schema = readFileSync(SCHEMA_PATH, "utf8");
+    const block = schema.match(/model GithubCache \{[\s\S]*?\n\}/);
+    expect(block).not.toBeNull();
+    // The four new fields the SQLite tier persists + rehydrates across restart.
+    expect(block![0]).toMatch(/hasMore\s+Boolean\s+@default\(false\)/);
+    expect(block![0]).toMatch(/link\s+String\?/);
+    expect(block![0]).toMatch(/rateLimitRemaining\s+Int\s+@default\(-1\)/);
+    expect(block![0]).toMatch(/rateLimitReset\s+Int\s+@default\(0\)/);
+  });
+});
+
+describe("Missing hot-path indexes (FOUND-06)", () => {
+  it("indexes ChatMessage(sessionId, createdAt)", () => {
+    const schema = readFileSync(SCHEMA_PATH, "utf8");
+    const block = schema.match(/model ChatMessage \{[\s\S]*?\n\}/);
+    expect(block![0]).toMatch(/@@index\(\[sessionId, createdAt\]\)/);
+  });
+
+  it("indexes ChatSession(userId), Comparison(userId), Repo(userId)", () => {
+    const schema = readFileSync(SCHEMA_PATH, "utf8");
+    for (const model of ["ChatSession", "Comparison", "Repo"]) {
+      const block = schema.match(new RegExp(`model ${model} \\{[\\s\\S]*?\\n\\}`));
+      expect(block, `${model} block`).not.toBeNull();
+      expect(block![0], `${model} userId index`).toMatch(
+        /@@index\(\[userId\]\)/
+      );
+    }
+  });
+
+  it("indexes SecurityReport(userId, createdAt)", () => {
+    const schema = readFileSync(SCHEMA_PATH, "utf8");
+    const block = schema.match(/model SecurityReport \{[\s\S]*?\n\}/);
+    expect(block![0]).toMatch(/@@index\(\[userId, createdAt\]\)/);
+  });
+});
