@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: GitGowen — Harden & Remote
 status: planning
-stopped_at: Completed 20-03-PLAN.md
-last_updated: "2026-07-07T18:25:14.731Z"
-last_activity: "2026-07-07 — Phase 20 (Front-Door Security) in progress: 20-01 (env-name fix), 20-02 (agent auth + ttyd removal), 20-03 (security headers + deployment doc) complete; 20-04 (token migration) remaining. Comprehensive review at .agents/code-reviews/2026-07-03-comprehensive-review.md."
+stopped_at: Completed 20-04-PLAN.md
+last_updated: "2026-07-07T18:41:00.000Z"
+last_activity: "2026-07-07 — Phase 20 (Front-Door Security) complete: 20-01 (env-name fix), 20-02 (agent auth + ttyd removal), 20-03 (security headers + deployment doc), 20-04 (token migration, HARD-08) all done. Comprehensive review at .agents/code-reviews/2026-07-03-comprehensive-review.md."
 progress:
   total_phases: 5
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
-  percent: 75
+  completed_plans: 4
+  percent: 100
 ---
 
 # Project State
@@ -26,14 +26,14 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 20 of 24 (Front-Door Security) — 3 of 4 plans complete
-Status: executing (20-01, 20-02, 20-03 done; 20-04 remaining)
-Last activity: 2026-07-07 — Phase 20 Plan 03 complete (security headers in next.config.ts + docs/deployment-remote.md with OAuth rotation runbook; HARD-09, HARD-10 manual half, HARD-12).
+Phase: 20 of 24 (Front-Door Security) — 4 of 4 plans complete (phase complete)
+Status: Phase 20 complete — ready for verification / next phase planning
+Last activity: 2026-07-07 — Phase 20 Plan 04 complete (getGitHubAccessToken server-only helper; removed GitHub access token from client session; migrated 52-route wrapper + requireAuthWithToken + 23 direct API-route readers + 5 viewer pages; HARD-08).
 
-**Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-03 (HARD-04, HARD-05/06/07, HARD-09/10/12).
-**Now:** v1.3 Phases 20-24 (20 front-door security → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
+**Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
+**Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
 
-Progress: Phase 20 (Front-Door Security) 3/4 plans done; 20-04 (token migration) remaining. Phases 21-24 not yet planned.
+Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phases 21-24 not yet planned.
 
 ## Performance Metrics
 
@@ -72,6 +72,7 @@ Progress: Phase 20 (Front-Door Security) 3/4 plans done; 20-04 (token migration)
 | Phase 20-front-door-security P02 | 25min | 3 tasks | 12 files |
 | Phase 20-front-door-security P01 | 8min | 4 tasks | 11 files |
 | Phase 20-front-door-security P03 | 10min | 3 tasks | 2 files |
+| Phase 20-front-door-security P04 | 10min | 4 tasks | 31 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,9 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 20-front-door-security]: 20-01: token.ts prefers GITHUB_ID/GITHUB_SECRET (app-wide names) with legacy GITHUB_CLIENT_ID/SECRET fallback
 - [Phase 20-front-door-security]: 20-01: github/content and github/repos/contents routes audited but left untouched (Octokit client calls, not raw URL interpolation)
 - [Phase 20-front-door-security]: 20-03: Pragmatic unsafe-inline CSP (not nonce-based) chosen for single-user threat model; img-src widened to https: for README markdown images; OAuth rotation documented as manual runbook (HARD-10), not automatable
+- [Phase 20-front-door-security]: 20-04: getGitHubAccessToken(userId) added as the sole server-only path to the GitHub token; session({session,user}) callback no longer attaches accessToken to the client-serialized session (HARD-08 closed); requireAuthWithToken still populates session.accessToken server-side via the helper so its 4 import-route consumers + import-repos.ts needed zero changes
+- [Phase 20-front-door-security]: 20-04: Ordering enforced exactly per plan — helper+wrapper (Task 1) → 23 direct API-route readers (Tasks 2a/2b) → 5 viewer pages + callback removal LAST (Task 3); grep-verified zero non-requireAuthWithToken readers remained before the callback edit
+- [Phase 20-front-door-security]: Phase 20 (Front-Door Security) COMPLETE — all 4 plans done (HARD-04, HARD-05/06/07, HARD-08, HARD-09/10/12, HARD-11)
 
 ### Pending Todos
 
@@ -145,6 +149,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07T18:25:14.655Z
-Stopped at: Completed 20-03-PLAN.md
+Last session: 2026-07-07T18:41:00.000Z
+Stopped at: Completed 20-04-PLAN.md (Phase 20 Front-Door Security complete)
 Resume file: None

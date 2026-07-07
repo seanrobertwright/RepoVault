@@ -54,7 +54,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 **Milestone Goal:** Make RepoVault safe to run beyond localhost as a single-user app, fix the v1.2 sync/classifier foundation bugs, realign AI providers for remote/BYO-key use, and finish GitGowen v0.1 on the hardened base. Full detail: `.planning/milestones/v1.3-REQUIREMENTS.md`, `v1.3-ROADMAP.md`.
 
 - [x] **Quick wins** (2026-07-03) — greened tests (254/254), fixed RCE (clone.ts) + XSS (log-viewer) + sign-in allowlist, git hygiene
-- [ ] **Phase 20: Front-Door Security** - agent auth + loopback, remove/gate ttyd, CSP headers, token off session, orphan collections routes, GITHUB_ID mismatch, token rotation (HARD-04…12)
+- [x] **Phase 20: Front-Door Security** - agent auth + loopback, remove/gate ttyd, CSP headers, token off session, orphan collections routes, GITHUB_ID mismatch, token rotation (HARD-04…12) (completed 2026-07-07)
 - [ ] **Phase 21: Foundation Correctness + Cost Safety** - cache pagination, REST token refresh, GraphQL p-queue, 429 handling, classifier double-spend fixes, indexes (FOUND-01…06, COST-01…05)
 - [ ] **Phase 22: AI Provider Realignment** - OpenRouter + Local AI first-class, codex/ToS honesty, GitHub Models relabel (PROV-01…05)
 - [ ] **Phase 23: GitGowen Layout Engine** - the former v1.2 Phase 18 (LAYOUT-01…09)
@@ -218,7 +218,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 | 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 10/10 | Complete | 2026-07-07 |
 | 16. Data Layer + Sync Foundation | v1.2 | 4/4 | Complete | 2026-04-21 |
 | 17. AI Commit Classifier | v1.2 | 4/4 | Complete | 2026-04-22 |
-| 20. Front-Door Security | 3/4 | In Progress|  | - |
+| 20. Front-Door Security | v1.3 | 4/4 | Complete | 2026-07-07 |
 | 21. Foundation Correctness + Cost Safety | v1.3 | 0/TBD | Not started | - |
 | 22. AI Provider Realignment | v1.3 | 0/TBD | Not started | - |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 0/TBD | Not started | - |
