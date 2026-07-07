@@ -26,7 +26,20 @@ export const GET = withGitHubSession(async (req, octokit) => {
   } catch (error: unknown) {
     const status = (error as { status?: number }).status;
     if (status === 422) return NextResponse.json({ error: "Invalid search query" }, { status: 422 });
-    if (status === 403) return NextResponse.json({ error: "Search rate limit exceeded" }, { status: 429 });
+    // FOUND-05: forward { rateLimited, resetAt } on a 403/429 rate limit so the
+    // search Repositories tab renders the chart-4 countdown notice instead of a
+    // generic red error. This route drives Octokit directly (not the github.ts
+    // searchGitHubRepos helper), so resetAt is read from the Octokit error's
+    // x-ratelimit-reset response header (epoch SECONDS — the UI does *1000).
+    // Status 200 keeps the react-query hook on the resolved path so it can read
+    // data.rateLimited (a 4xx would surface as a generic "Search failed").
+    if (status === 403 || status === 429) {
+      const headers = (error as { response?: { headers?: Record<string, string> } })
+        .response?.headers;
+      const resetHeader = headers?.["x-ratelimit-reset"];
+      const resetAt = resetHeader ? Number(resetHeader) : undefined;
+      return NextResponse.json({ rateLimited: true, resetAt });
+    }
     throw error;
   }
 });

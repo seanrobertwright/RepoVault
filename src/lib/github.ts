@@ -55,6 +55,19 @@ export interface NormalizedRelease {
 }
 
 /**
+ * Typed result for the REST search/trending fetchers (FOUND-05).
+ *
+ * Replaces the old silent `return []` on a 403/429 rate limit so callers can
+ * tell "rate-limited (recoverable, here's when)" apart from a genuinely empty
+ * result. `resetAt` is epoch SECONDS (straight from GitHub's
+ * `x-ratelimit-reset` header) — do NOT multiply by 1000 here; the UI does the
+ * seconds→ms conversion.
+ */
+export type RepoFetchResult =
+  | { ok: true; repos: NormalizedRepo[] }
+  | { ok: false; rateLimited: true; resetAt: number | undefined };
+
+/**
  * Check if a GitHub API response hit the rate limit.
  * Returns rate limit info if rate-limited, null otherwise.
  */
@@ -377,22 +390,27 @@ export async function fetchRepoReadmeImage(
 export async function fetchTrendingRepos(
   token: string,
   limit: number = 20
-): Promise<NormalizedRepo[]> {
+): Promise<RepoFetchResult> {
   const date = new Date();
   date.setDate(date.getDate() - 7);
   const dateStr = date.toISOString().split("T")[0];
-  
+
   const query = encodeURIComponent(`created:>${dateStr}`);
   const url = `${GITHUB_API_BASE}/search/repositories?q=${query}&sort=stars&order=desc&per_page=${limit}`;
 
-  const response = await githubFetch(url, token);
-  const data = await response.json();
-
-  if (!data.items) {
-    return [];
+  try {
+    const response = await githubFetch(url, token);
+    const data = await response.json();
+    return { ok: true, repos: data.items ? data.items.map(normalizeRepo) : [] };
+  } catch (error) {
+    if (
+      error instanceof GitHubApiError &&
+      (error.status === 403 || error.status === 429)
+    ) {
+      return { ok: false, rateLimited: true, resetAt: error.rateLimitReset };
+    }
+    throw error;
   }
-
-  return data.items.map(normalizeRepo);
 }
 
 /**
@@ -406,7 +424,7 @@ export async function fetchTrendingByTimeWindow(
     topic?: string;
     limit?: number;
   }
-): Promise<NormalizedRepo[]> {
+): Promise<RepoFetchResult> {
   const daysBack = { day: 1, week: 7, month: 30 }[options.timeWindow];
   const date = new Date();
   date.setDate(date.getDate() - daysBack);
@@ -423,12 +441,14 @@ export async function fetchTrendingByTimeWindow(
   try {
     const response = await githubFetch(url, token);
     const data = await response.json();
-    if (!data.items) return [];
-    return data.items.map(normalizeRepo);
+    return { ok: true, repos: data.items ? data.items.map(normalizeRepo) : [] };
   } catch (error) {
-    if (error instanceof GitHubApiError && error.status === 403) {
+    if (
+      error instanceof GitHubApiError &&
+      (error.status === 403 || error.status === 429)
+    ) {
       console.warn("GitHub search API rate limit hit for trending query");
-      return [];
+      return { ok: false, rateLimited: true, resetAt: error.rateLimitReset };
     }
     throw error;
   }
@@ -442,23 +462,21 @@ export async function searchGitHubRepos(
   token: string,
   query: string,
   limit: number = 10
-): Promise<NormalizedRepo[]> {
+): Promise<RepoFetchResult> {
   const encodedQuery = encodeURIComponent(query);
   const url = `${GITHUB_API_BASE}/search/repositories?q=${encodedQuery}&sort=stars&order=desc&per_page=${limit}`;
 
   try {
     const response = await githubFetch(url, token);
     const data = await response.json();
-
-    if (!data.items) {
-      return [];
-    }
-
-    return data.items.map(normalizeRepo);
+    return { ok: true, repos: data.items ? data.items.map(normalizeRepo) : [] };
   } catch (error) {
-    if (error instanceof GitHubApiError && error.status === 403) {
+    if (
+      error instanceof GitHubApiError &&
+      (error.status === 403 || error.status === 429)
+    ) {
       console.warn("GitHub API rate limit hit during search");
-      return [];
+      return { ok: false, rateLimited: true, resetAt: error.rateLimitReset };
     }
     throw error;
   }

@@ -143,11 +143,23 @@ export async function GET(request: NextRequest) {
     // Fetch explore repos (general trending)
     // Fetch enough repos to satisfy both the explore display and recommendation pool
     const fetchLimit = Math.max(limit, recommendedLimit, 50);
-    const exploreRaw = await fetchTrendingByTimeWindow(account.access_token, {
+    const exploreResult = await fetchTrendingByTimeWindow(account.access_token, {
       timeWindow,
       language: language || undefined,
       limit: fetchLimit,
     });
+
+    // FOUND-05: a GitHub search rate limit is a recoverable degraded state, not
+    // an empty result. Forward { rateLimited, resetAt } so the trending panel can
+    // render the chart-4 countdown notice instead of a bare empty state. Status
+    // 200 keeps the client fetch on the happy path (it reads data.rateLimited).
+    if (!exploreResult.ok) {
+      return NextResponse.json({
+        rateLimited: true,
+        resetAt: exploreResult.resetAt,
+      });
+    }
+    const exploreRaw = exploreResult.repos;
 
     try {
       const userInterests = userRepos.map((r) => ({
