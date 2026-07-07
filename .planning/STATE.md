@@ -89,6 +89,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | Phase 20-front-door-security P03 | 10min | 3 tasks | 2 files |
 | Phase 20-front-door-security P04 | 10min | 4 tasks | 31 files |
 | Phase 21-foundation-correctness-cost-safety P03 | 8min | 2 tasks | 5 files |
+| Phase 21-foundation-correctness-cost-safety P01 | ~30min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -140,6 +141,10 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 20-front-door-security]: Phase 20 (Front-Door Security) COMPLETE — all 4 plans done (HARD-04, HARD-05/06/07, HARD-08, HARD-09/10/12, HARD-11)
 - [Phase 21-foundation-correctness-cost-safety]: 21-03: enrich-prs.ts routes GraphQL PR enrichment through queueGraphQL + calls handleGraphQLRateLimit per result (FOUND-03) — a GraphQL budget exhaustion now pauses the shared REST+GraphQL queue instead of hard-failing the sync
 - [Phase 21-foundation-correctness-cost-safety]: 21-03: classifier /api/classify-commits reconciles requested vs returned SHA sets (422 on mismatch) with an except HTTPException:raise guard so the 422 bypasses the parse-retry; Pydantic conlist(max_length=20)+field caps 422 over-cap/over-long before the LLM (COST-05)
+- [Phase 21-foundation-correctness-cost-safety]: 21-01: DB had all app tables but NO _prisma_migrations table (17-01 bespoke apply-script never created it) — baselined all 10 migrations via `prisma migrate resolve --applied` before applying the new one; NO bespoke apply-script reintroduced (FOUND-01/06 migration reconciled cleanly)
+- [Phase 21-foundation-correctness-cost-safety]: 21-01: hand-authored ADDITIVE `ALTER TABLE ADD COLUMN` migration (not Prisma's RedefineTables rebuild) for the 4 GithubCache columns to avoid DROP TABLE on live cache data; index names match Prisma convention so future migrate dev sees no drift
+- [Phase 21-foundation-correctness-cost-safety]: 21-01: SQLite cache tier now persists+rehydrates hasMore/link/rateLimitRemaining/rateLimitReset (FOUND-01, no more truncated restart graph); REST 401→GitHubUnauthorizedError triggers withGitHubToken refresh (FOUND-02); REST x-ratelimit-reset/Retry-After are epoch SECONDS → *1000 before pauseUntil (ms)
+- [Phase 21-foundation-correctness-cost-safety]: 21-01: reactive 429 in queueFetch/queueGraphQL pauses shared queue, re-enqueues once, sets guarded `Rate limited, resuming at HH:MM` lastError on running SyncJobs (status stays running); pauseUntil now extends to the later reset via module-level pauseResumeAtMs (Open Q #4) (FOUND-04)
 
 ### Pending Todos
 

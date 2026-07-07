@@ -158,7 +158,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
   5. The Python `/api/classify-commits` endpoint rejects a response whose SHAs don't match the request, and rejects an over-large batch.
   6. Syncing a fork whose history overlaps an already-synced upstream retains both repos' commits (composite `(repoId, sha)` PK) — neither graph is silently truncated by `INSERT OR IGNORE`, and classification/layout/reachability stay correctly scoped per repo.
 **Plans**: 6 plans in 4 waves
-- [ ] 21-01-PLAN.md — Sync REST reliability + additive schema: SQLite cache pagination/rate-limit persist (FOUND-01), REST 401 refresh (FOUND-02), reactive 429 + informational lastError + pauseUntil max-reset (FOUND-04), missing indexes (FOUND-06) (wave 1)
+- [x] 21-01-PLAN.md — Sync REST reliability + additive schema: SQLite cache pagination/rate-limit persist (FOUND-01), REST 401 refresh (FOUND-02), reactive 429 + informational lastError + pauseUntil max-reset (FOUND-04), missing indexes (FOUND-06) (wave 1)
 - [ ] 21-02-PLAN.md — Rate-limit UX: typed search/trending result + shared RateLimitNotice with live countdown, per 21-UI-SPEC (FOUND-05) (wave 1)
 - [ ] 21-03-PLAN.md — Boundary hardening: GraphQL PR enrichment via shared queueGraphQL (FOUND-03), Python agent SHA reconciliation + input caps (COST-05) (wave 1)
 - [ ] 21-04-PLAN.md — Classifier single-flight (dedicated ClassifierLock table, COST-01) + watchdog cutoff raise + missing-SHA re-pend (COST-02) (wave 2, depends 21-01)
