@@ -6,14 +6,14 @@ current_phase: 22
 current_phase_name: ai-provider-realignment
 status: executing
 stopped_at: Phase 22 UI-SPEC approved
-last_updated: "2026-07-08T16:48:04.142Z"
+last_updated: "2026-07-08T16:54:54.327Z"
 last_activity: 2026-07-08
 last_activity_desc: Phase 22 execution started
 progress:
   total_phases: 20
   completed_phases: 18
   total_plans: 81
-  completed_plans: 75
+  completed_plans: 76
   percent: 90
 ---
 
@@ -84,6 +84,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | Phase 21-foundation-correctness-cost-safety P04 | ~15min | 3 tasks | 7 files |
 | Phase 21-foundation-correctness-cost-safety P05 | ~12min | 2 tasks | 7 files |
 | Phase 22 P01 | 8min | 3 tasks | 3 files |
+| Phase 22 P02 | 7min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -145,6 +146,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 21-foundation-correctness-cost-safety]: 21-05: COST-04 three sub-fixes — (a) diff Promise.all moved inside the per-batch try with per-commit `.catch`→empty-summary fallback so one 404/403 can't abort the run; (b) `merges.reverse()` before Pass 3 gives oldest-first labeling so a merge-of-merge inherits its first-parent merge's real type not `chore`; (c) `AbortSignal.timeout` (PYTHON_AGENT_TIMEOUT_MS, 60s default) on the agent fetch so a hung agent can't wedge the shared p-queue. Full suite 287/287 green
 - [Phase 21-foundation-correctness-cost-safety]: 21-06: FOUND-07 Commit PK `sha @id`→`@@id([repoId, sha])` with repoId + ON-DELETE-CASCADE composite FKs on CommitParent (`@@id([repoId, childSha, parentSha])`), CommitClassification/CommitLayout (`@@id([repoId, commitSha])`), PullRequestCommit (repoId FK col). persist.ts raw INSERT OR IGNORE now writes (repoId, sha)+(repoId, childSha, parentSha) so a fork synced after its upstream retains its shared-history commits (silent-drop bug fixed); every classifier/reachability/persist/enrich lookup re-keyed by repoId. Hand-authored SQLite table-rebuild migration (generated via `migrate diff` + JOIN backfill) applied server-stopped; drift diff empty. Real-DB fork-after-upstream retention fixture in new file (sync/orchestrator.test.ts is fully mocked). Full suite 290/290 green
 - [Phase ?]: [Phase 22-ai-provider-realignment]: 22-01: single PROVIDER_REGISTRY descriptor array is the sole source of provider identity (D-05); github-copilot relabeled 'GitHub Models' with id preserved (no migration, D-00c); openrouter/local added to AIProviderType union; filterProvidersForMode is a pure remote gate reading no env (D-04)
+- [Phase ?]: [Phase 22-ai-provider-realignment]: 22-02: codex-cli OAuth refresh/replay path deleted; getCodexApiKey resolves a real OPENAI_API_KEY only (env or auth.json), no token fallback; source-guard test + grep gate lock out regression (PROV-03/D-01/T-22-04/05/06)
 
 ### Pending Todos
 
@@ -172,7 +174,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-08T16:47:38.887Z
+Last session: 2026-07-08T16:54:03.229Z
 Stopped at: Phase 22 UI-SPEC approved
 Resume file: .planning/phases/22-ai-provider-realignment/22-UI-SPEC.md
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.
