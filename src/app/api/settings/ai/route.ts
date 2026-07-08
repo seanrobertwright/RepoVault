@@ -60,6 +60,29 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
 
+    // D-04: resolve the deployment mode server-side. The raw mode string never
+    // leaves the server.
+    const mode = process.env.DEPLOYMENT_MODE === "remote" ? "remote" : "local";
+
+    // D-04 write-path gate (CR-01): reject any provider that is not available
+    // in the active deployment mode BEFORE it is persisted. This is the real
+    // security boundary — the GET-side filtered dropdown is only cosmetic, so
+    // an authenticated client could otherwise PUT {"provider":"codex-cli"} in
+    // remote mode and activate a host-credential CLI provider. Because the
+    // filtered list only ever contains known registry descriptors, this check
+    // also rejects arbitrary/unknown provider ids (WR-03 / IN-03).
+    if (typeof body.provider === "string") {
+      const allowed = filterProvidersForMode(mode).some(
+        (p) => p.id === body.provider
+      );
+      if (!allowed) {
+        return NextResponse.json(
+          { error: "Provider is not available in this deployment mode" },
+          { status: 400 }
+        );
+      }
+    }
+
     // SSRF guard: validate the newly-exposed endpoint field before persist.
     if (typeof body.endpointUrl === "string" && body.endpointUrl !== "") {
       if (!isValidEndpointUrl(body.endpointUrl)) {

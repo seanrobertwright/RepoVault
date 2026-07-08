@@ -21,6 +21,17 @@ export async function createAIProvider(
     return null;
   }
 
+  // D-04 execution-path backstop (CR-01): even if a stale DB row survives a
+  // local->remote redeploy (or bypasses the PUT gate), a provider that is not
+  // available in remote mode must NOT be constructable on an internet-reachable
+  // host. This is server-only code, so reading DEPLOYMENT_MODE here is safe (the
+  // registry itself never reads env). The PUT handler is the primary gate; this
+  // is defense in depth on the execution path.
+  const mode = process.env.DEPLOYMENT_MODE === "remote" ? "remote" : "local";
+  if (mode === "remote" && !descriptor.availableInRemote) {
+    return null;
+  }
+
   // CLI providers don't need an API key — the branch is entered off the
   // descriptor flag, then dispatched to the matching CLI create function.
   if (descriptor.isCliProvider) {

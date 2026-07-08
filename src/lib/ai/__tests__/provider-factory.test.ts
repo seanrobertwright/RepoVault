@@ -96,4 +96,41 @@ describe("createAIProvider", () => {
     const provider = await createAIProvider(config);
     expect(provider).toBeNull();
   });
+
+  it("does not construct a CLI provider in remote deployment mode (D-04 execution-path gate, CR-01)", async () => {
+    const saved = process.env.DEPLOYMENT_MODE;
+    process.env.DEPLOYMENT_MODE = "remote";
+    try {
+      const config: AIProviderConfig = {
+        provider: "codex-cli",
+        apiKey: "",
+        model: "gpt-4o-mini",
+        endpointUrl: "",
+      };
+      // availableInRemote === false for every CLI provider, so the factory must
+      // short-circuit to null before any host-credential lookup runs.
+      expect(await createAIProvider(config)).toBeNull();
+    } finally {
+      if (saved === undefined) delete process.env.DEPLOYMENT_MODE;
+      else process.env.DEPLOYMENT_MODE = saved;
+    }
+  });
+
+  it("still constructs a remote-capable provider in remote deployment mode", async () => {
+    const saved = process.env.DEPLOYMENT_MODE;
+    process.env.DEPLOYMENT_MODE = "remote";
+    try {
+      const config: AIProviderConfig = {
+        provider: "openrouter",
+        apiKey: "test-key",
+        model: "openai/gpt-4o-mini",
+        endpointUrl: "",
+      };
+      const provider = await createAIProvider(config);
+      expect(provider).not.toBeNull();
+    } finally {
+      if (saved === undefined) delete process.env.DEPLOYMENT_MODE;
+      else process.env.DEPLOYMENT_MODE = saved;
+    }
+  });
 });
