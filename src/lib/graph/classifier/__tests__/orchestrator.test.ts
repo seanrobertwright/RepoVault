@@ -104,6 +104,8 @@ beforeEach(async () => {
   await prisma.aIUsage.deleteMany({
     where: { feature: "classifier" },
   });
+  // Clear any lingering single-flight lock (COST-01) between tests.
+  await prisma.classifierLock.deleteMany({ where: { repoId } });
 });
 
 // ---------------------------------------------------------------------------
@@ -184,6 +186,58 @@ describe("runClassifier — happy path", () => {
     // invokePythonAgent was called with includeExplanation=false
     expect(invokePythonAgentMock).toHaveBeenCalledTimes(1);
     expect(invokePythonAgentMock.mock.calls[0][1]).toBe(false);
+  });
+});
+
+describe("runClassifier — COST-01 single-flight lock", () => {
+  it("submits the pending set at most once when a sync auto-trigger and a manual classify race the same repo", async () => {
+    // Seed 4 plain feats — one LLM batch's worth of pending work.
+    for (let i = 0; i < 4; i++) {
+      await seedCommit(`sf${String(i).padStart(6, "0")}`, `feat: sf ${i}`);
+    }
+
+    invokePythonAgentMock.mockImplementation(
+      async (inputs: Array<{ sha: string }>) => {
+        // Hold briefly so both concurrent runs overlap in wall-clock time —
+        // the loser must have no-opped at lock-acquire time, not merely
+        // finished before the winner started.
+        await new Promise((r) => setTimeout(r, 50));
+        return {
+          results: inputs.map((c) => ({
+            sha: c.sha,
+            type: "feat",
+            domains: [],
+            explanation: null,
+          })),
+        };
+      }
+    );
+
+    // Fire the two racing entry points concurrently on the SAME repo.
+    const [a, b] = await Promise.all([
+      runClassifier({ repoId, userId }),
+      runClassifier({ repoId, userId }),
+    ]);
+
+    // The Anthropic submit path fires at most once total across both runs.
+    expect(invokePythonAgentMock.mock.calls.length).toBeLessThanOrEqual(1);
+    // Exactly one run did the work; the other no-opped on the DB lock.
+    const batches = [a.llmBatches, b.llmBatches].sort();
+    expect(batches).toEqual([0, 1]);
+
+    // Each pending commit was classified exactly once (no double-write).
+    const rows = await prisma.commitClassification.findMany({
+      where: { commit: { repoId }, modelUsed: "claude-haiku-4-5-20251001" },
+    });
+    expect(rows).toHaveLength(4);
+
+    // Lock released in finally — no lingering row, so a third run can proceed.
+    const lockRows = await prisma.classifierLock.count({ where: { repoId } });
+    expect(lockRows).toBe(0);
+
+    // A subsequent sequential run finds nothing pending and no stale lock.
+    const third = await runClassifier({ repoId, userId });
+    expect(third.llmBatches).toBe(0);
   });
 });
 
