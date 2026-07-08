@@ -196,13 +196,15 @@ export async function runClassifier(
         batch.map((c) => {
           const r = byIndex.get(c.sha);
           if (!r) {
-            // Response missing this sha — leave classifying + backdate so
-            // watchdog picks it up on next run.
-            return prisma.commitClassification.update({
+            // COST-02: the Python response omitted this sha. Re-pend it
+            // DIRECTLY by deleting its classifying row so the next
+            // runClassifier pending query (classification IS NULL) re-selects
+            // it. The old code backdated classifiedAt by 6 min to lean on the
+            // 5-min watchdog; the watchdog cutoff is now 65 min (paused-batch
+            // safety), so a backdate would no longer be reclaimed. Deletion
+            // decouples missing-SHA recovery from the watchdog entirely.
+            return prisma.commitClassification.delete({
               where: { commitSha: c.sha },
-              data: {
-                classifiedAt: new Date(Date.now() - 6 * 60 * 1000),
-              },
             });
           }
           return prisma.commitClassification.update({
@@ -247,7 +249,8 @@ export async function runClassifier(
           PROMPT_OVERHEAD_INPUT + batch.length * TOKENS_PER_COMMIT_INPUT,
         outputTokens: 0,
       });
-      // Rows stay as 'classifying'; watchdog will reset them in ≥5 min.
+      // Rows stay as 'classifying'; watchdog reclaims them after ≥65 min
+      // (raised for paused-batch safety, COST-02).
     }
   }
 
