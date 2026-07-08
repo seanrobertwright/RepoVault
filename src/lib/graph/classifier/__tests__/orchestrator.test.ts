@@ -97,7 +97,10 @@ afterAll(async () => {
 beforeEach(async () => {
   // Reset mocks + clear classifications/AIUsage markers.
   invokePythonAgentMock.mockReset();
-  fetchDiffSummaryMock.mockClear();
+  // Full reset so a per-test mockImplementation (e.g. the COST-04 bad-diff
+  // case) never leaks into a later test; re-establish the happy-path default.
+  fetchDiffSummaryMock.mockReset();
+  fetchDiffSummaryMock.mockResolvedValue({ files: [], truncatedFiles: null });
   await prisma.commitClassification.deleteMany({
     where: { commit: { repoId } },
   });
@@ -282,6 +285,95 @@ describe("runClassifier — COST-02 missing-SHA re-pend", () => {
       where: { commitSha: "miss0001" },
     });
     expect(present?.status).toBe("classified");
+  });
+});
+
+describe("runClassifier — COST-04(a) diff-fetch isolation", () => {
+  it("one failing diff fetch (404) does not abort the run — the batch still submits with an empty-diff fallback", async () => {
+    await seedCommit("bd_ok0001", "feat: good diff");
+    await seedCommit("bd_bad001", "feat: bad diff");
+
+    // Exactly one diff fetch rejects (404). Before COST-04(a) the diff
+    // Promise.all sits OUTSIDE the try, so this one rejection aborts the whole
+    // run and strands the batch in `classifying`.
+    fetchDiffSummaryMock.mockImplementation(async (sha: string) => {
+      if (sha === "bd_bad001") throw new Error("classify diff 404: Not Found");
+      return { files: [], truncatedFiles: null };
+    });
+
+    let received: string[] = [];
+    invokePythonAgentMock.mockImplementation(
+      async (inputs: Array<{ sha: string; diffSummary: unknown }>) => {
+        received = inputs.map((c) => c.sha);
+        return {
+          results: inputs.map((c) => ({
+            sha: c.sha,
+            type: "feat",
+            domains: [],
+            explanation: null,
+          })),
+        };
+      }
+    );
+
+    // Must NOT throw — the bad diff falls back to an empty summary.
+    const result = await runClassifier({ repoId, userId });
+    expect(result.paused).toBe(false);
+
+    // The failing-diff commit was still submitted to the agent (empty diff).
+    expect(received).toEqual(expect.arrayContaining(["bd_ok0001", "bd_bad001"]));
+
+    // Both this test's commits end up classified (batch not stranded).
+    const rows = await prisma.commitClassification.findMany({
+      where: { commitSha: { in: ["bd_ok0001", "bd_bad001"] } },
+    });
+    expect(rows).toHaveLength(2);
+    for (const r of rows) expect(r.status).toBe("classified");
+  });
+});
+
+describe("runClassifier — COST-04(b) merges processed oldest-first", () => {
+  it("a merge-of-merge inherits its first-parent merge's real type (not the chore fallback)", async () => {
+    // Chain: mm_base01 (feat, LLM) <- M1 (merge) <- M2 (merge-of-merge).
+    await seedCommit("mm_base01", "feat: base", new Date("2026-01-01T00:00:00Z"));
+    await seedCommit("mm_sp0001", "feat: sp1", new Date("2026-01-01T00:00:00Z"));
+    await seedCommit("mm_sp0002", "feat: sp2", new Date("2026-01-01T00:00:00Z"));
+    // M1 — the OLDER merge; first parent is the LLM-classified feat.
+    await seedCommit("mm_mrg001", "Merge branch one", new Date("2026-02-01T00:00:00Z"));
+    await seedParent("mm_mrg001", "mm_base01", 0);
+    await seedParent("mm_mrg001", "mm_sp0001", 1);
+    // M2 — the NEWER merge-of-merge; first parent is M1 (a merge).
+    await seedCommit("mm_mrg002", "Merge branch two", new Date("2026-03-01T00:00:00Z"));
+    await seedParent("mm_mrg002", "mm_mrg001", 0);
+    await seedParent("mm_mrg002", "mm_sp0002", 1);
+
+    invokePythonAgentMock.mockImplementation(
+      async (inputs: Array<{ sha: string }>) => ({
+        results: inputs.map((c) => ({
+          sha: c.sha,
+          type: "feat",
+          domains: [],
+          explanation: null,
+        })),
+      })
+    );
+
+    await runClassifier({ repoId, userId });
+
+    const m1 = await prisma.commitClassification.findUnique({
+      where: { commitSha: "mm_mrg001" },
+    });
+    const m2 = await prisma.commitClassification.findUnique({
+      where: { commitSha: "mm_mrg002" },
+    });
+    // M1 inherits its feat first-parent.
+    expect(m1?.modelUsed).toBe("deterministic-merge");
+    expect(JSON.parse(m1!.types)).toEqual(["feat"]);
+    // The crux: M2's first parent is the merge M1. Only oldest-first ordering
+    // classifies M1 BEFORE M2, so M2 inherits M1's real "feat". Newest-first
+    // (the bug) would read an unclassified M1 and fall back to "chore".
+    expect(m2?.modelUsed).toBe("deterministic-merge");
+    expect(JSON.parse(m2!.types)).toEqual(["feat"]);
   });
 });
 

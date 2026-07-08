@@ -22,6 +22,7 @@ beforeEach(() => {
 
 afterEach(() => {
   process.env.PYTHON_AGENT_URL = ORIGINAL_ENV;
+  delete process.env.PYTHON_AGENT_TIMEOUT_MS;
   vi.restoreAllMocks();
 });
 
@@ -92,5 +93,36 @@ describe("invokePythonAgent", () => {
     await expect(invokePythonAgent([fakeInput("a")], false)).rejects.toThrow(
       /classify-commits 502/
     );
+  });
+
+  it("aborts a hung agent fetch via AbortSignal.timeout (COST-04c)", async () => {
+    // A short timeout so the test doesn't wait the 60s production default.
+    process.env.PYTHON_AGENT_TIMEOUT_MS = "20";
+
+    let capturedSignal: unknown;
+    const fetchMock = vi.fn().mockImplementation((_url, init) => {
+      capturedSignal = init?.signal;
+      return new Promise((_resolve, reject) => {
+        if (init?.signal) {
+          // Real hang: only settle when the AbortSignal fires.
+          init.signal.addEventListener("abort", () =>
+            reject(
+              (init.signal.reason as Error) ?? new Error("aborted")
+            )
+          );
+        } else {
+          // Before COST-04c there is no signal — reject immediately so the test
+          // fails fast on the signal-instance assertion instead of hanging.
+          reject(new Error("no-abort-signal-wired"));
+        }
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      invokePythonAgent([fakeInput("a")], false)
+    ).rejects.toThrow();
+    // Proves the fetch was given a timeout AbortSignal (not left to hang).
+    expect(capturedSignal).toBeInstanceOf(AbortSignal);
   });
 });
