@@ -181,13 +181,13 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
   5. The Python `/api/classify-commits` endpoint rejects a response whose SHAs don't match the request, and rejects an over-large batch.
   6. Syncing a fork whose history overlaps an already-synced upstream retains both repos' commits (composite `(repoId, sha)` PK) — neither graph is silently truncated by `INSERT OR IGNORE`, and classification/layout/reachability stay correctly scoped per repo.
 
-**Plans**: 4/6 plans executed
+**Plans**: 5/6 plans executed
 
 - [x] 21-01-PLAN.md — Sync REST reliability + additive schema: SQLite cache pagination/rate-limit persist (FOUND-01), REST 401 refresh (FOUND-02), reactive 429 + informational lastError + pauseUntil max-reset (FOUND-04), missing indexes (FOUND-06) (wave 1)
 - [x] 21-02-PLAN.md — Rate-limit UX: typed search/trending result + shared RateLimitNotice with live countdown, per 21-UI-SPEC (FOUND-05) (wave 1)
 - [x] 21-03-PLAN.md — Boundary hardening: GraphQL PR enrichment via shared queueGraphQL (FOUND-03), Python agent SHA reconciliation + input caps (COST-05) (wave 1)
 - [x] 21-04-PLAN.md — Classifier single-flight (dedicated ClassifierLock table, COST-01) + watchdog cutoff raise + missing-SHA re-pend (COST-02) (wave 2, depends 21-01)
-- [ ] 21-05-PLAN.md — Classifier determinism (classifyingVersion in deterministic path, COST-03) + diff resilience/oldest-first merges/fetch timeout (COST-04) (wave 3, depends 21-04)
+- [x] 21-05-PLAN.md — Classifier determinism (classifyingVersion in deterministic path, COST-03) + diff resilience/oldest-first merges/fetch timeout (COST-04) (wave 3, depends 21-04)
 - [ ] 21-06-PLAN.md — Composite (repoId, sha) PK: schema rewrite + table-rebuild migration + repo-scoped lookups + fork-after-upstream fixture (FOUND-07) — dedicated, serialized (wave 4, depends 21-01/03/04/05)
 
 ### Phase 22: AI Provider Realignment
@@ -263,7 +263,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 | 16. Data Layer + Sync Foundation | v1.2 | 4/4 | Complete | 2026-04-21 |
 | 17. AI Commit Classifier | v1.2 | 4/4 | Complete | 2026-04-22 |
 | 20. Front-Door Security | v1.3 | Complete    | 2026-07-07 | 2026-07-07 |
-| 21. Foundation Correctness + Cost Safety | 1/6 | 4/6 | In Progress|  |
+| 21. Foundation Correctness + Cost Safety | 1/6 | 5/6 | In Progress|  |
 | 22. AI Provider Realignment | v1.3 | 0/TBD | Not started | - |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 0/TBD | Not started | - |
 | 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 0/TBD | Not started | - |

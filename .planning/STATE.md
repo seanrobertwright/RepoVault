@@ -5,16 +5,16 @@ milestone_name: GitGowen
 current_phase: 21
 current_phase_name: foundation-correctness-cost-safety
 status: executing
-stopped_at: Completed 21-04-PLAN.md
-last_updated: "2026-07-08T01:03:51.321Z"
+stopped_at: Completed 21-05-PLAN.md
+last_updated: "2026-07-08T01:30:00.000Z"
 last_activity: 2026-07-08
-last_activity_desc: Phase 21 execution started
+last_activity_desc: Completed 21-05 (COST-03 classifyingVersion + COST-04 diff/merge/timeout resilience)
 progress:
   total_phases: 19
   completed_phases: 17
   total_plans: 75
-  completed_plans: 72
-  percent: 89
+  completed_plans: 74
+  percent: 99
 ---
 
 # Project State
@@ -81,6 +81,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | Phase 21-foundation-correctness-cost-safety P03 | 8min | 2 tasks | 5 files |
 | Phase 21-foundation-correctness-cost-safety P01 | ~30min | 3 tasks | 8 files |
 | Phase 21-foundation-correctness-cost-safety P04 | ~15min | 3 tasks | 7 files |
+| Phase 21-foundation-correctness-cost-safety P05 | ~12min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -138,6 +139,8 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 21-foundation-correctness-cost-safety]: 21-01: reactive 429 in queueFetch/queueGraphQL pauses shared queue, re-enqueues once, sets guarded `Rate limited, resuming at HH:MM` lastError on running SyncJobs (status stays running); pauseUntil now extends to the later reset via module-level pauseResumeAtMs (Open Q #4) (FOUND-04)
 - [Phase 21-foundation-correctness-cost-safety]: 21-04: COST-01 dedicated `ClassifierLock(repoId @id)` table + lock.ts mirrors sync/lock.ts ($transaction findUnique→create preflight, boolean acquire no-op loser, idempotent deleteMany release, self-heal sweep); runClassifier acquires first + releases in finally so concurrent sync-auto-trigger + manual classify submit the pending set once (DB-backed, survives restart)
 - [Phase 21-foundation-correctness-cost-safety]: 21-04: COST-02 watchdog cutoff raised 5min→65min (WATCHDOG_STALE_MS) so a rate-limit-paused (~1hr) batch's paid rows survive; missing-SHA path now DELETES the classifying row (direct re-pend via `classification IS NULL` pending branch) instead of a 6-min backdate, decoupling recovery from the raised cutoff (default classifyingVersion=1 == CLASSIFYING_VERSION means a surviving row would never re-select)
+- [Phase 21-foundation-correctness-cost-safety]: 21-05: COST-03 deterministic writeClassification stamps classifyingVersion on create+update via a new version.ts leaf module (single source of truth) that breaks the classifier↔deterministic import cycle — classifier.ts imports+re-exports the const; bumping CLASSIFYING_VERSION now re-classifies reverts/merges once then converges. Genuine RED came from the UPDATE path (schema default 1 == const 1 makes create-path assertions trivially pass)
+- [Phase 21-foundation-correctness-cost-safety]: 21-05: COST-04 three sub-fixes — (a) diff Promise.all moved inside the per-batch try with per-commit `.catch`→empty-summary fallback so one 404/403 can't abort the run; (b) `merges.reverse()` before Pass 3 gives oldest-first labeling so a merge-of-merge inherits its first-parent merge's real type not `chore`; (c) `AbortSignal.timeout` (PYTHON_AGENT_TIMEOUT_MS, 60s default) on the agent fetch so a hung agent can't wedge the shared p-queue. Full suite 287/287 green
 
 ### Pending Todos
 
@@ -165,7 +168,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07 — Completed 21-04-PLAN.md (Wave 2). COST-01 ClassifierLock single-flight lock (table + lock.ts + runClassifier wiring) and COST-02 watchdog cutoff 5→65min + missing-SHA direct re-pend. 5 atomic commits (2 TDD test→feat pairs + Task 1), full suite 281/281 green, ClassifierLock migration applied+reconciled. Dev server (port 6809) stopped for the WAL-locked migration then restarted.
-Stopped at: 21-04 complete. Wave 2 remaining: 21-05, 21-06 (unblocked).
+Last session: 2026-07-08T01:30:00.000Z
+Stopped at: 21-05 complete. Wave 3 remaining: 21-06 (unblocked).
 Resume file: None
-Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 2 plans.
+Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.
