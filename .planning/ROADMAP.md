@@ -203,7 +203,15 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
   3. The `scripts/*.py` no longer authenticate via `claude-agent-sdk` + `~/.claude/.credentials.json` (removed, isolated, or migrated to `claude -p`).
   4. The provider previously labeled "GitHub Copilot" is labeled "GitHub Models" in the UI.
 
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 22-01-PLAN.md — Provider registry foundation: ProviderDescriptor list + filterProvidersForMode + union extension (D-05)
+- [ ] 22-02-PLAN.md — codex-cli ToS cleanup: delete OAuth refresh/replay path, real-key only (PROV-03/D-01)
+- [ ] 22-03-PLAN.md — Relocate `scripts/*.py` claude-agent-sdk KB tooling out of the shipped repo (PROV-04/D-02)
+- [ ] 22-04-PLAN.md — Registry-driven factory + isConfigured; construct OpenRouter + keyless Local AI (PROV-01/02)
+- [ ] 22-05-PLAN.md — Relabel status/settings displays via registry → "GitHub Models" (PROV-05/D-00c)
+- [ ] 22-06-PLAN.md — Server-side DEPLOYMENT_MODE filter + endpoint SSRF guard + settings-page refactor (D-04)
 
 ### Phase 23: GitGowen Layout Engine
 
