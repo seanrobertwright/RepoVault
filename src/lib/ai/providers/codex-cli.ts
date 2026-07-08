@@ -34,9 +34,13 @@ async function readCodexAuth(): Promise<CodexAuth | null> {
  * Checks: env var → auth file OPENAI_API_KEY field. Never a subscription token.
  */
 async function getCodexApiKey(): Promise<string | null> {
-  return (
-    process.env.OPENAI_API_KEY ?? (await readCodexAuth())?.OPENAI_API_KEY ?? null
-  );
+  // Treat an empty string the same as absent (WR-01) so both this resolver and
+  // isCodexCLIAvailable() agree on what "present" means. Nullish coalescing
+  // would have let OPENAI_API_KEY="" (common in Docker env blocks) mask a valid
+  // key in ~/.codex/auth.json and then fail at first request.
+  const envKey = process.env.OPENAI_API_KEY;
+  if (envKey) return envKey;
+  return (await readCodexAuth())?.OPENAI_API_KEY || null;
 }
 
 export async function isCodexCLIAvailable(): Promise<boolean> {
