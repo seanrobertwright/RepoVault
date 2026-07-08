@@ -162,6 +162,12 @@ export async function createCodexCLIProvider(
         content: m.content,
       }));
 
+      // WR-04: accumulate usage across ALL rounds — including tool-call rounds,
+      // whose token spend was previously dropped and thus under-reported against
+      // the daily cap. The terminal `done` chunk carries the cumulative total.
+      let totalInputTokens = 0;
+      let totalOutputTokens = 0;
+
       for (let round = 0; round < maxRounds; round++) {
         const stream = await client.chat.completions.create(
           {
@@ -179,6 +185,13 @@ export async function createCodexCLIProvider(
         const toolCalls: Map<number, { id: string; name: string; arguments: string }> = new Map();
         let hasToolCalls = false;
         let assistantContent = "";
+        // Capture this round's usage as it arrives; fold it into the running
+        // totals once the round's stream is fully drained. Capturing (rather
+        // than yielding done mid-stream) also fixes the latent ordering bug
+        // where a usage chunk arriving before the tool_calls delta would
+        // prematurely terminate the tool loop.
+        let roundInputTokens = 0;
+        let roundOutputTokens = 0;
 
         for await (const chunk of stream) {
           const delta = chunk.choices?.[0]?.delta;
@@ -199,21 +212,26 @@ export async function createCodexCLIProvider(
             }
           }
 
-          if (chunk.usage && !hasToolCalls) {
-            yield {
-              type: "done",
-              content: "",
-              usage: {
-                inputTokens: chunk.usage.prompt_tokens,
-                outputTokens: chunk.usage.completion_tokens,
-              },
-            };
-            return;
+          if (chunk.usage) {
+            roundInputTokens = chunk.usage.prompt_tokens ?? 0;
+            roundOutputTokens = chunk.usage.completion_tokens ?? 0;
           }
         }
 
+        // Fold this round's usage into the cumulative total regardless of
+        // whether the round issued tool calls.
+        totalInputTokens += roundInputTokens;
+        totalOutputTokens += roundOutputTokens;
+
         if (!hasToolCalls) {
-          yield { type: "done", content: "", usage: undefined };
+          yield {
+            type: "done",
+            content: "",
+            usage: {
+              inputTokens: totalInputTokens,
+              outputTokens: totalOutputTokens,
+            },
+          };
           return;
         }
 
