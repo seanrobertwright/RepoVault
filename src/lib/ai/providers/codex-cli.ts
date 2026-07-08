@@ -10,22 +10,14 @@ import type {
   ToolDefinition,
   ToolExecutor,
 } from "../types";
-import { readFile, writeFile } from "fs/promises";
+import { readFile } from "fs/promises";
 import { homedir } from "os";
 import { join } from "path";
 
 const AUTH_FILE = join(homedir(), ".codex", "auth.json");
-const OPENAI_TOKEN_URL = "https://oauth2.openai.com/token";
 
 interface CodexAuth {
   OPENAI_API_KEY: string | null;
-  tokens?: {
-    id_token: string;
-    access_token: string;
-    refresh_token: string;
-    account_id: string;
-  };
-  last_refresh?: string;
 }
 
 async function readCodexAuth(): Promise<CodexAuth | null> {
@@ -37,89 +29,29 @@ async function readCodexAuth(): Promise<CodexAuth | null> {
   }
 }
 
-async function refreshCodexToken(auth: CodexAuth): Promise<string | null> {
-  if (!auth.tokens?.refresh_token) return null;
-
-  try {
-    const res = await fetch(OPENAI_TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "refresh_token",
-        refresh_token: auth.tokens.refresh_token,
-        client_id: "app_EMoamEEZ73f0CkXaXp7hrann",
-      }),
-    });
-
-    if (!res.ok) return null;
-
-    const data = await res.json();
-    if (data.access_token) {
-      // Update the stored tokens
-      auth.tokens.access_token = data.access_token;
-      if (data.refresh_token) auth.tokens.refresh_token = data.refresh_token;
-      if (data.id_token) auth.tokens.id_token = data.id_token;
-      auth.last_refresh = new Date().toISOString();
-      try {
-        await writeFile(AUTH_FILE, JSON.stringify(auth, null, 2), "utf-8");
-      } catch {
-        // Volume might be read-only from app container; token is still valid in memory
-      }
-      return data.access_token;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function isTokenExpired(token: string): boolean {
-  try {
-    const payload = JSON.parse(
-      Buffer.from(token.split(".")[1], "base64").toString()
-    );
-    return payload.exp * 1000 < Date.now() - 60000; // 1 min buffer
-  } catch {
-    return true;
-  }
-}
-
 /**
- * Get a valid access token, refreshing if needed.
- * Checks: env var → auth file API key → OAuth tokens (with refresh).
+ * Resolve a real OpenAI API key for codex.
+ * Checks: env var → auth file OPENAI_API_KEY field. Never a subscription token.
  */
-async function getCodexAccessToken(): Promise<string | null> {
-  const envKey = process.env.OPENAI_API_KEY;
-  if (envKey) return envKey;
-
-  const auth = await readCodexAuth();
-  if (!auth) return null;
-
-  if (auth.OPENAI_API_KEY) return auth.OPENAI_API_KEY;
-
-  if (!auth.tokens?.access_token) return null;
-
-  if (isTokenExpired(auth.tokens.access_token)) {
-    return refreshCodexToken(auth);
-  }
-
-  return auth.tokens.access_token;
+async function getCodexApiKey(): Promise<string | null> {
+  return (
+    process.env.OPENAI_API_KEY ?? (await readCodexAuth())?.OPENAI_API_KEY ?? null
+  );
 }
 
 export async function isCodexCLIAvailable(): Promise<boolean> {
   if (process.env.OPENAI_API_KEY) return true;
-  const auth = await readCodexAuth();
-  return !!(auth?.tokens?.access_token || auth?.OPENAI_API_KEY);
+  return !!(await readCodexAuth())?.OPENAI_API_KEY;
 }
 
 /**
- * Create a Codex CLI provider that refreshes the OAuth token on every request.
- * Returns a provider as long as credentials exist (env var, API key, or OAuth tokens).
+ * Create a Codex provider backed by a real OpenAI API key.
+ * Returns a provider only when a real OPENAI_API_KEY is resolvable (env or auth file).
  */
 export async function createCodexCLIProvider(
   model: string
 ): Promise<AIProvider | null> {
-  // Verify credentials exist (but don't require a valid access token yet)
+  // Verify a real API key exists (env var or auth.json OPENAI_API_KEY field)
   const available = await isCodexCLIAvailable();
   if (!available) return null;
 
@@ -130,8 +62,11 @@ export async function createCodexCLIProvider(
   }
 
   async function getFreshClient() {
-    const token = await getCodexAccessToken();
-    if (!token) throw new Error("Codex CLI not authenticated. Run 'codex login' or set OPENAI_API_KEY.");
+    const token = await getCodexApiKey();
+    if (!token)
+      throw new Error(
+        "Codex requires a real OPENAI_API_KEY (env var or ~/.codex/auth.json). ChatGPT subscription tokens are not supported for API access."
+      );
     return createClient(token);
   }
 
