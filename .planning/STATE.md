@@ -5,16 +5,16 @@ milestone_name: GitGowen
 current_phase: 22
 current_phase_name: ai-provider-realignment
 status: executing
-stopped_at: Completed 22-05-PLAN.md
-last_updated: "2026-07-08T17:17:48.543Z"
+stopped_at: Completed 22-06-PLAN.md
+last_updated: "2026-07-08T17:26:04.000Z"
 last_activity: 2026-07-08
-last_activity_desc: Phase 22 Plan 05 executed (provider label registry reads)
+last_activity_desc: Completed 22-06 (deployment-mode gate + settings UI)
 progress:
   total_phases: 20
-  completed_phases: 18
+  completed_phases: 19
   total_plans: 81
-  completed_plans: 79
-  percent: 98
+  completed_plans: 81
+  percent: 99
 ---
 
 # Project State
@@ -87,6 +87,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | Phase 22 P02 | 7min | 2 tasks | 2 files |
 | Phase 22 P04 | ~2min | 3 tasks | 3 files |
 | Phase 22 P05 | 3min | 1 tasks | 2 files |
+| Phase 22 P06 | ~8min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -151,6 +152,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase ?]: [Phase 22-ai-provider-realignment]: 22-02: codex-cli OAuth refresh/replay path deleted; getCodexApiKey resolves a real OPENAI_API_KEY only (env or auth.json), no token fallback; source-guard test + grep gate lock out regression (PROV-03/D-01/T-22-04/05/06)
 - [Phase ?]: [Phase 22-ai-provider-realignment]: 22-03: six claude-agent-sdk-importing KB scripts (query/compile/lint/flush + config/utils) relocated to gitignored personal-kb/ and untracked via git rm --cached (NOT git mv, which re-stages into ignored dir); zero tracked .py imports the SDK (T-22-07/PROV-04/D-02). Root pyproject.toml/uv.lock deliberately left in scope of the separate llm-personal-kb project (retained for user's private runnability); naive git-grep gate's 3 residuals (uv.lock + 2 allow-listed planning docs) are metadata/prose, not SDK usage
 - [Phase 22]: 22-04: provider-factory + isConfigured driven off registry descriptor flags (isCliProvider/requiresApiKey), not hardcoded id lists (D-05); OpenRouter/Local ride the openai-compat adapter with descriptor.placeholderKey/defaultEndpoint fallbacks — keyless Local AI constructs on a blank key (Pitfall 1, PROV-01/PROV-02)
+- [Phase 22]: 22-06: GET /api/settings/ai reads DEPLOYMENT_MODE server-side and returns filterProvidersForMode(mode) as availableProviders — mode string never crosses to the client (D-04); PUT validates endpointUrl via new URL() + scheme allowlist (https, or http on localhost/127.0.0.1) returning 400 (SSRF, T-22-17). ai-settings-page.tsx now renders dropdown/endpoint/model/CLI-panel from registry descriptors; deleted PROVIDERS/PROVIDER_MODELS/CLI_PROVIDERS/CLI_MAP; OpenRouter/Local first-class with prefilled editable endpoints + free-text models; keyless Local saves; codex real-key copy + 'GitHub Models' relabel from registry; new markup uses semantic tokens (PROV-01/02/05)
 
 ### Pending Todos
 
@@ -178,7 +180,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-08T17:17:33.980Z
-Stopped at: Completed 22-05-PLAN.md
+Last session: 2026-07-08T17:26:04.000Z
+Stopped at: Completed 22-06-PLAN.md
 Resume file: None
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.
