@@ -6,14 +6,14 @@ current_phase: 22
 current_phase_name: ai-provider-realignment
 status: executing
 stopped_at: Phase 22 UI-SPEC approved
-last_updated: "2026-07-08T16:54:54.327Z"
+last_updated: "2026-07-08T17:02:05.083Z"
 last_activity: 2026-07-08
-last_activity_desc: Phase 22 execution started
+last_activity_desc: Phase 22 Plan 03 complete (claude-agent-sdk KB tooling untracked, PROV-04)
 progress:
   total_phases: 20
   completed_phases: 18
   total_plans: 81
-  completed_plans: 76
+  completed_plans: 77
   percent: 90
 ---
 
@@ -147,6 +147,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 21-foundation-correctness-cost-safety]: 21-06: FOUND-07 Commit PK `sha @id`→`@@id([repoId, sha])` with repoId + ON-DELETE-CASCADE composite FKs on CommitParent (`@@id([repoId, childSha, parentSha])`), CommitClassification/CommitLayout (`@@id([repoId, commitSha])`), PullRequestCommit (repoId FK col). persist.ts raw INSERT OR IGNORE now writes (repoId, sha)+(repoId, childSha, parentSha) so a fork synced after its upstream retains its shared-history commits (silent-drop bug fixed); every classifier/reachability/persist/enrich lookup re-keyed by repoId. Hand-authored SQLite table-rebuild migration (generated via `migrate diff` + JOIN backfill) applied server-stopped; drift diff empty. Real-DB fork-after-upstream retention fixture in new file (sync/orchestrator.test.ts is fully mocked). Full suite 290/290 green
 - [Phase ?]: [Phase 22-ai-provider-realignment]: 22-01: single PROVIDER_REGISTRY descriptor array is the sole source of provider identity (D-05); github-copilot relabeled 'GitHub Models' with id preserved (no migration, D-00c); openrouter/local added to AIProviderType union; filterProvidersForMode is a pure remote gate reading no env (D-04)
 - [Phase ?]: [Phase 22-ai-provider-realignment]: 22-02: codex-cli OAuth refresh/replay path deleted; getCodexApiKey resolves a real OPENAI_API_KEY only (env or auth.json), no token fallback; source-guard test + grep gate lock out regression (PROV-03/D-01/T-22-04/05/06)
+- [Phase ?]: [Phase 22-ai-provider-realignment]: 22-03: six claude-agent-sdk-importing KB scripts (query/compile/lint/flush + config/utils) relocated to gitignored personal-kb/ and untracked via git rm --cached (NOT git mv, which re-stages into ignored dir); zero tracked .py imports the SDK (T-22-07/PROV-04/D-02). Root pyproject.toml/uv.lock deliberately left in scope of the separate llm-personal-kb project (retained for user's private runnability); naive git-grep gate's 3 residuals (uv.lock + 2 allow-listed planning docs) are metadata/prose, not SDK usage
 
 ### Pending Todos
 
@@ -174,7 +175,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-08T16:54:03.229Z
-Stopped at: Phase 22 UI-SPEC approved
-Resume file: .planning/phases/22-ai-provider-realignment/22-UI-SPEC.md
+Last session: 2026-07-08T17:10:00.000Z
+Stopped at: Completed 22-03-PLAN.md
+Resume file: None
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.
