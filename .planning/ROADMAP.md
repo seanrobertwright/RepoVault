@@ -203,12 +203,12 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
   3. The `scripts/*.py` no longer authenticate via `claude-agent-sdk` + `~/.claude/.credentials.json` (removed, isolated, or migrated to `claude -p`).
   4. The provider previously labeled "GitHub Copilot" is labeled "GitHub Models" in the UI.
 
-**Plans**: 6 plans
+**Plans**: 1/6 plans executed
 
 Plans:
 **Wave 1**
 
-- [ ] 22-01-PLAN.md — Provider registry foundation: ProviderDescriptor list + filterProvidersForMode + union extension (D-05)
+- [x] 22-01-PLAN.md — Provider registry foundation: ProviderDescriptor list + filterProvidersForMode + union extension (D-05)
 - [ ] 22-02-PLAN.md — codex-cli ToS cleanup: delete OAuth refresh/replay path, real-key only (PROV-03/D-01)
 - [ ] 22-03-PLAN.md — Relocate `scripts/*.py` claude-agent-sdk KB tooling out of the shipped repo (PROV-04/D-02)
 
@@ -277,6 +277,6 @@ Plans:
 | 17. AI Commit Classifier | v1.2 | 4/4 | Complete | 2026-04-22 |
 | 20. Front-Door Security | v1.3 | Complete    | 2026-07-07 | 2026-07-07 |
 | 21. Foundation Correctness + Cost Safety | 1/6 | 6/6 | Complete    | 2026-07-08 |
-| 22. AI Provider Realignment | v1.3 | 0/TBD | Not started | - |
+| 22. AI Provider Realignment | v1.3 | 1/6 | In Progress|  |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 0/TBD | Not started | - |
 | 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 0/TBD | Not started | - |

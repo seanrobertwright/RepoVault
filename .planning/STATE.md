@@ -2,19 +2,19 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-current_phase: 21
+current_phase: 22
+current_phase_name: ai-provider-realignment
 status: executing
 stopped_at: Phase 22 UI-SPEC approved
-last_updated: "2026-07-08T16:05:58.933Z"
+last_updated: "2026-07-08T16:48:04.142Z"
 last_activity: 2026-07-08
-last_activity_desc: Phase 21 complete
+last_activity_desc: Phase 22 execution started
 progress:
   total_phases: 20
   completed_phases: 18
-  total_plans: 75
-  completed_plans: 74
+  total_plans: 81
+  completed_plans: 75
   percent: 90
-current_phase_name: foundation-correctness-cost-safety
 ---
 
 # Project State
@@ -24,14 +24,14 @@ current_phase_name: foundation-correctness-cost-safety
 See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 21 — foundation-correctness-cost-safety
+**Current focus:** Phase 22 — ai-provider-realignment
 
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 21
-Status: Ready to execute
-Last activity: 2026-07-08 — Phase 21 complete
+Phase: 22 (ai-provider-realignment) — EXECUTING
+Status: Executing Phase 22
+Last activity: 2026-07-08 — Phase 22 execution started
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
@@ -83,6 +83,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | Phase 21-foundation-correctness-cost-safety P01 | ~30min | 3 tasks | 8 files |
 | Phase 21-foundation-correctness-cost-safety P04 | ~15min | 3 tasks | 7 files |
 | Phase 21-foundation-correctness-cost-safety P05 | ~12min | 2 tasks | 7 files |
+| Phase 22 P01 | 8min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -143,6 +144,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 21-foundation-correctness-cost-safety]: 21-05: COST-03 deterministic writeClassification stamps classifyingVersion on create+update via a new version.ts leaf module (single source of truth) that breaks the classifier↔deterministic import cycle — classifier.ts imports+re-exports the const; bumping CLASSIFYING_VERSION now re-classifies reverts/merges once then converges. Genuine RED came from the UPDATE path (schema default 1 == const 1 makes create-path assertions trivially pass)
 - [Phase 21-foundation-correctness-cost-safety]: 21-05: COST-04 three sub-fixes — (a) diff Promise.all moved inside the per-batch try with per-commit `.catch`→empty-summary fallback so one 404/403 can't abort the run; (b) `merges.reverse()` before Pass 3 gives oldest-first labeling so a merge-of-merge inherits its first-parent merge's real type not `chore`; (c) `AbortSignal.timeout` (PYTHON_AGENT_TIMEOUT_MS, 60s default) on the agent fetch so a hung agent can't wedge the shared p-queue. Full suite 287/287 green
 - [Phase 21-foundation-correctness-cost-safety]: 21-06: FOUND-07 Commit PK `sha @id`→`@@id([repoId, sha])` with repoId + ON-DELETE-CASCADE composite FKs on CommitParent (`@@id([repoId, childSha, parentSha])`), CommitClassification/CommitLayout (`@@id([repoId, commitSha])`), PullRequestCommit (repoId FK col). persist.ts raw INSERT OR IGNORE now writes (repoId, sha)+(repoId, childSha, parentSha) so a fork synced after its upstream retains its shared-history commits (silent-drop bug fixed); every classifier/reachability/persist/enrich lookup re-keyed by repoId. Hand-authored SQLite table-rebuild migration (generated via `migrate diff` + JOIN backfill) applied server-stopped; drift diff empty. Real-DB fork-after-upstream retention fixture in new file (sync/orchestrator.test.ts is fully mocked). Full suite 290/290 green
+- [Phase ?]: [Phase 22-ai-provider-realignment]: 22-01: single PROVIDER_REGISTRY descriptor array is the sole source of provider identity (D-05); github-copilot relabeled 'GitHub Models' with id preserved (no migration, D-00c); openrouter/local added to AIProviderType union; filterProvidersForMode is a pure remote gate reading no env (D-04)
 
 ### Pending Todos
 
@@ -170,7 +172,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-08T14:46:07.710Z
+Last session: 2026-07-08T16:47:38.887Z
 Stopped at: Phase 22 UI-SPEC approved
 Resume file: .planning/phases/22-ai-provider-realignment/22-UI-SPEC.md
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.
