@@ -26,6 +26,10 @@ import {
 } from "./classifier/deterministic";
 import { fetchDiffSummary } from "./classifier/diff-summary";
 import { resetStuckClassifications } from "./classifier/watchdog";
+import {
+  acquireClassifierLock,
+  releaseClassifierLock,
+} from "./classifier/lock";
 import { checkCap } from "./classifier/cap";
 import type { CommitInput, ClassifyResult } from "./classifier/types";
 
@@ -67,6 +71,23 @@ export async function runClassifier(
 ): Promise<RunClassifierResult> {
   const { repoId, userId } = args;
 
+  // COST-01: single-flight lock. The sync auto-trigger (sync/index.ts) and a
+  // manual POST /api/classify/repo/[owner]/[name] can race the same repo; the
+  // second caller must no-op so we never double-submit the pending set (~2x
+  // Anthropic spend). DB-backed so it holds across process/worker and restart.
+  const locked = await acquireClassifierLock({ repoId });
+  if (!locked) {
+    return {
+      processed: 0,
+      deterministicReverts: 0,
+      deterministicMerges: 0,
+      llmBatches: 0,
+      paused: false,
+      reason: "already-running",
+    };
+  }
+
+  try {
   // Pass 0: watchdog — delete stuck rows so retry re-queries them.
   await resetStuckClassifications();
 
@@ -243,4 +264,9 @@ export async function runClassifier(
     llmBatches,
     paused: false,
   };
+  } finally {
+    // COST-01: release the single-flight lock even on throw / early return
+    // (the cap-blocked path also returns from inside this try).
+    await releaseClassifierLock({ repoId });
+  }
 }
