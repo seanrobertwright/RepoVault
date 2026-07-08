@@ -37,6 +37,42 @@ describe("createAIProvider", () => {
     expect(provider).toHaveProperty("streamChat");
   });
 
+  it("returns an AIProvider for openrouter with a real key and default endpoint", async () => {
+    const config: AIProviderConfig = {
+      provider: "openrouter",
+      apiKey: "test-key",
+      model: "openai/gpt-4o-mini",
+      endpointUrl: "",
+    };
+    const provider = await createAIProvider(config);
+    expect(provider).not.toBeNull();
+    expect(provider).toHaveProperty("chat");
+    expect(provider).toHaveProperty("streamChat");
+  });
+
+  it("returns null for openrouter with an empty apiKey", async () => {
+    const config: AIProviderConfig = {
+      provider: "openrouter",
+      apiKey: "",
+      model: "openai/gpt-4o-mini",
+      endpointUrl: "",
+    };
+    expect(await createAIProvider(config)).toBeNull();
+  });
+
+  it("returns an AIProvider for local AI with a blank apiKey (Pitfall 1)", async () => {
+    const config: AIProviderConfig = {
+      provider: "local",
+      apiKey: "",
+      model: "llama3.1",
+      endpointUrl: "",
+    };
+    const provider = await createAIProvider(config);
+    expect(provider).not.toBeNull();
+    expect(provider).toHaveProperty("chat");
+    expect(provider).toHaveProperty("streamChat");
+  });
+
   it("returns an AIProvider for anthropic", async () => {
     const config: AIProviderConfig = {
       provider: "anthropic",
