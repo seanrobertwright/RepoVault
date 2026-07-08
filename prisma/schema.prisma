@@ -492,6 +492,11 @@ model CommitClassification {
   classifiedAt       DateTime @default(now())
 }
 
+model ClassifierLock {
+  repoId    String   @id
+  startedAt DateTime @default(now())
+}
+
 model CommitLayout {
   commitSha     String @id
   commit        Commit @relation(fields: [commitSha], references: [sha], onDelete: Cascade)
