@@ -277,6 +277,6 @@ Plans:
 | 17. AI Commit Classifier | v1.2 | 4/4 | Complete | 2026-04-22 |
 | 20. Front-Door Security | v1.3 | Complete    | 2026-07-07 | 2026-07-07 |
 | 21. Foundation Correctness + Cost Safety | 1/6 | 6/6 | Complete    | 2026-07-08 |
-| 22. AI Provider Realignment | v1.3 | 6/6 | Complete   | 2026-07-08 |
+| 22. AI Provider Realignment | v1.3 | 6/6 | Complete    | 2026-07-08 |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 0/TBD | Not started | - |
 | 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 0/TBD | Not started | - |
