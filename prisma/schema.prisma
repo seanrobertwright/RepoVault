@@ -373,7 +373,7 @@ model Embedding {
 // ============================================================================
 
 model Commit {
-  sha            String   @id
+  sha            String
   repoId         String
   repo           Repo     @relation(fields: [repoId], references: [id], onDelete: Cascade)
 
@@ -400,19 +400,23 @@ model Commit {
   layout          CommitLayout?
   prCommits       PullRequestCommit[]
 
+  @@id([repoId, sha])
   @@index([repoId, committedAt(sort: Desc)])
   @@index([repoId, unreachable])
   @@index([repoId, authorEmail])
 }
 
 model CommitParent {
+  repoId      String
   childSha    String
   parentSha   String
   parentIndex Int
-  child       Commit @relation("child",  fields: [childSha],  references: [sha], onDelete: Cascade)
-  parent      Commit @relation("parent", fields: [parentSha], references: [sha], onDelete: Cascade)
+  // Both endpoints of a parent edge live in the SAME repo, so a single shared
+  // repoId column backs both composite FKs into Commit(repoId, sha) (FOUND-07).
+  child       Commit @relation("child",  fields: [repoId, childSha],  references: [repoId, sha], onDelete: Cascade)
+  parent      Commit @relation("parent", fields: [repoId, parentSha], references: [repoId, sha], onDelete: Cascade)
 
-  @@id([childSha, parentSha])
+  @@id([repoId, childSha, parentSha])
   @@index([parentSha])
   @@index([childSha, parentIndex])
 }
@@ -473,16 +477,18 @@ model PullRequest {
 model PullRequestCommit {
   prId      String
   pr        PullRequest @relation(fields: [prId], references: [id], onDelete: Cascade)
+  repoId    String
   commitSha String
-  commit    Commit      @relation(fields: [commitSha], references: [sha], onDelete: Cascade)
+  commit    Commit      @relation(fields: [repoId, commitSha], references: [repoId, sha], onDelete: Cascade)
 
   @@id([prId, commitSha])
   @@index([commitSha])
 }
 
 model CommitClassification {
-  commitSha          String   @id
-  commit             Commit   @relation(fields: [commitSha], references: [sha], onDelete: Cascade)
+  repoId             String
+  commitSha          String
+  commit             Commit   @relation(fields: [repoId, commitSha], references: [repoId, sha], onDelete: Cascade)
   types              String
   domains            String
   explanation        String?
@@ -490,6 +496,8 @@ model CommitClassification {
   classifyingVersion Int      @default(1)
   status             String   @default("classifying")
   classifiedAt       DateTime @default(now())
+
+  @@id([repoId, commitSha])
 }
 
 model ClassifierLock {
@@ -498,12 +506,15 @@ model ClassifierLock {
 }
 
 model CommitLayout {
-  commitSha     String @id
-  commit        Commit @relation(fields: [commitSha], references: [sha], onDelete: Cascade)
+  repoId        String
+  commitSha     String
+  commit        Commit @relation(fields: [repoId, commitSha], references: [repoId, sha], onDelete: Cascade)
   x             Int
   y             Int
   laneIdx       Int
   layoutVersion Int @default(1)
+
+  @@id([repoId, commitSha])
 }
 
 model SyncState {
