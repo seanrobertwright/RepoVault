@@ -23,13 +23,25 @@ export function chunkCommits<T>(items: T[], size = 20): T[][] {
   return out;
 }
 
+// COST-04(c): hard cap on the agent round-trip. A hung Python agent otherwise
+// holds a shared p-queue slot indefinitely, cascading into the watchdog race.
+// Overridable via env for tests; default 60s in production.
+const DEFAULT_AGENT_FETCH_TIMEOUT_MS = 60_000;
+
 export async function invokePythonAgent(
   commits: CommitInput[],
   includeExplanation: boolean
 ): Promise<ClassifyResponse> {
   const base = process.env.PYTHON_AGENT_URL;
   if (!base) throw new Error("PYTHON_AGENT_URL is required");
+  const timeoutMs = process.env.PYTHON_AGENT_TIMEOUT_MS
+    ? Number(process.env.PYTHON_AGENT_TIMEOUT_MS)
+    : DEFAULT_AGENT_FETCH_TIMEOUT_MS;
   const body: ClassifyRequest = { commits, includeExplanation };
+  // AbortSignal.timeout rejects the fetch with a TimeoutError once elapsed; the
+  // orchestrator's per-batch catch treats it as a normal batch failure (rows
+  // stay `classifying`, reclaimed by the watchdog) — no uncaught rejection, no
+  // wedged queue slot. Node 18+/undici supports AbortSignal.timeout.
   const res = await fetch(`${base}/api/classify-commits`, {
     method: "POST",
     headers: {
@@ -37,6 +49,7 @@ export async function invokePythonAgent(
       "X-Agent-Token": process.env.PYTHON_AGENT_TOKEN ?? "",
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");

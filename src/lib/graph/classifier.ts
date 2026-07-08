@@ -32,7 +32,11 @@ import {
 } from "./classifier/lock";
 import { checkCap } from "./classifier/cap";
 import { CLASSIFYING_VERSION } from "./classifier/version";
-import type { CommitInput, ClassifyResult } from "./classifier/types";
+import type {
+  CommitInput,
+  ClassifyResult,
+  DiffSummary,
+} from "./classifier/types";
 
 // Re-exported from the leaf module (./classifier/version) to break the
 // classifier <-> deterministic import cycle (COST-03, Pitfall 5). Bump the
@@ -176,16 +180,30 @@ export async function runClassifier(
       )
     );
 
-    // Fetch diff summaries in parallel (queueFetch respects shared p-queue).
-    const inputs: CommitInput[] = await Promise.all(
-      batch.map(async (c) => ({
-        sha: c.sha,
-        message: c.message,
-        diffSummary: await fetchDiffSummary(c.sha, { owner, name }, userId),
-      }))
-    );
-
     try {
+      // COST-04(a): fetch diff summaries INSIDE the try, with a per-commit
+      // fallback. Previously this Promise.all sat OUTSIDE the try, so a single
+      // 404/403 diff rejected the whole run and stranded the batch in
+      // `classifying`. Each diff now falls back to an empty summary on failure
+      // (`.catch`), so one bad diff can't abort the batch — the rest submit.
+      const inputs: CommitInput[] = await Promise.all(
+        batch.map((c) =>
+          fetchDiffSummary(c.sha, { owner, name }, userId)
+            .catch((diffErr) => {
+              console.error(
+                `classifier: diff fetch failed for ${c.sha}, using empty summary:`,
+                diffErr
+              );
+              return { files: [], truncatedFiles: null } as DiffSummary;
+            })
+            .then((diffSummary) => ({
+              sha: c.sha,
+              message: c.message,
+              diffSummary,
+            }))
+        )
+      );
+
       // Enqueue classify call on the shared queue (shared-queue invariant).
       const resp = await queue.add(() =>
         invokePythonAgent(inputs, includeExplanation)
@@ -258,6 +276,12 @@ export async function runClassifier(
   }
 
   // Pass 3: merges (first-parents now have fresh classifications).
+  // COST-04(b): process OLDEST-first. `merges` inherits committedAt:desc
+  // (newest-first) from the pending query (:orderBy), but labelDeterministic
+  // reads the first-parent's classification — so a merge-of-merge must have its
+  // OLDER first-parent merge labeled BEFORE it, otherwise it reads an
+  // unclassified parent and falls back to `chore`. Reversing gives oldest-first.
+  merges.reverse();
   for (const c of merges) {
     await labelDeterministic(c);
     deterministicMerges++;
