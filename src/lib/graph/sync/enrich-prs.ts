@@ -140,7 +140,9 @@ export async function enrichCommitPRs(
         where: {
           prId_commitSha: { prId: persisted.id, commitSha: sha },
         },
-        create: { prId: persisted.id, commitSha: sha },
+        // FOUND-07: PullRequestCommit now carries repoId for the composite FK
+        // into Commit(repoId, sha).
+        create: { prId: persisted.id, repoId: args.repoId, commitSha: sha },
         update: {},
       });
       prsPersisted++;

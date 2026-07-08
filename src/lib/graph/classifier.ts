@@ -95,8 +95,8 @@ export async function runClassifier(
   }
 
   try {
-  // Pass 0: watchdog — delete stuck rows so retry re-queries them.
-  await resetStuckClassifications();
+  // Pass 0: watchdog — delete this repo's stuck rows so retry re-queries them.
+  await resetStuckClassifications(repoId);
 
   const settings = await prisma.userSettings.findUnique({ where: { userId } });
   const includeExplanation = settings?.enableAiExplanations ?? false;
@@ -130,7 +130,7 @@ export async function runClassifier(
   const nonRevert: PendingCommit[] = [];
   for (const c of pending) {
     if (isRevert(c)) {
-      await labelDeterministic(c);
+      await labelDeterministic(repoId, c);
       deterministicReverts++;
     } else {
       nonRevert.push(c);
@@ -142,7 +142,7 @@ export async function runClassifier(
   const llmBound: PendingCommit[] = [];
   const merges: PendingCommit[] = [];
   for (const c of nonRevert) {
-    if (await isMerge(c.sha)) merges.push(c);
+    if (await isMerge(repoId, c.sha)) merges.push(c);
     else llmBound.push(c);
   }
 
@@ -167,8 +167,9 @@ export async function runClassifier(
     await prisma.$transaction(
       batch.map((c) =>
         prisma.commitClassification.upsert({
-          where: { commitSha: c.sha },
+          where: { repoId_commitSha: { repoId, commitSha: c.sha } },
           create: {
+            repoId,
             commitSha: c.sha,
             types: "[]",
             domains: "[]",
@@ -225,11 +226,11 @@ export async function runClassifier(
             // safety), so a backdate would no longer be reclaimed. Deletion
             // decouples missing-SHA recovery from the watchdog entirely.
             return prisma.commitClassification.delete({
-              where: { commitSha: c.sha },
+              where: { repoId_commitSha: { repoId, commitSha: c.sha } },
             });
           }
           return prisma.commitClassification.update({
-            where: { commitSha: c.sha },
+            where: { repoId_commitSha: { repoId, commitSha: c.sha } },
             data: {
               types: JSON.stringify([r.type]),
               domains: JSON.stringify(r.domains),
@@ -283,7 +284,7 @@ export async function runClassifier(
   // unclassified parent and falls back to `chore`. Reversing gives oldest-first.
   merges.reverse();
   for (const c of merges) {
-    await labelDeterministic(c);
+    await labelDeterministic(repoId, c);
     deterministicMerges++;
   }
 

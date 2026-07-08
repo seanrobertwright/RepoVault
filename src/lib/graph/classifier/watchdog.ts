@@ -18,10 +18,20 @@ import { prisma } from "@/lib/prisma";
 
 const WATCHDOG_STALE_MS = 65 * 60 * 1000;
 
-export async function resetStuckClassifications(): Promise<number> {
+export async function resetStuckClassifications(
+  repoId?: string
+): Promise<number> {
   const cutoff = new Date(Date.now() - WATCHDOG_STALE_MS);
+  // FOUND-07: CommitClassification rows now carry repoId. When a caller runs
+  // the watchdog as part of a specific repo's classify pass, scope the sweep to
+  // that repo so it never reclaims another repo's live (paused) batch; with no
+  // repoId the global sweep remains valid for a cron/maintenance caller.
   const res = await prisma.commitClassification.deleteMany({
-    where: { status: "classifying", classifiedAt: { lt: cutoff } },
+    where: {
+      status: "classifying",
+      classifiedAt: { lt: cutoff },
+      ...(repoId ? { repoId } : {}),
+    },
   });
   return res.count;
 }

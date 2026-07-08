@@ -18,12 +18,15 @@ export function isRevert(commit: { message: string }): boolean {
   return commit.message.startsWith("Revert ") || commit.message.startsWith("Revert:");
 }
 
-export async function isMerge(sha: string): Promise<boolean> {
-  const count = await prisma.commitParent.count({ where: { childSha: sha } });
+export async function isMerge(repoId: string, sha: string): Promise<boolean> {
+  const count = await prisma.commitParent.count({
+    where: { repoId, childSha: sha },
+  });
   return count >= 2;
 }
 
 async function writeClassification(
+  repoId: string,
   commitSha: string,
   type: CommitType,
   domains: string[],
@@ -31,8 +34,9 @@ async function writeClassification(
 ): Promise<void> {
   const now = new Date();
   await prisma.commitClassification.upsert({
-    where: { commitSha },
+    where: { repoId_commitSha: { repoId, commitSha } },
     create: {
+      repoId,
       commitSha,
       types: JSON.stringify([type]),
       domains: JSON.stringify(domains),
@@ -59,17 +63,26 @@ async function writeClassification(
  * Attempt deterministic classification. Returns true if the commit was
  * classified deterministically (caller should remove from LLM-bound list).
  */
-export async function labelDeterministic(commit: {
-  sha: string;
-  message: string;
-}): Promise<boolean> {
+export async function labelDeterministic(
+  repoId: string,
+  commit: {
+    sha: string;
+    message: string;
+  }
+): Promise<boolean> {
   if (isRevert(commit)) {
-    await writeClassification(commit.sha, "revert", [], "deterministic-revert");
+    await writeClassification(
+      repoId,
+      commit.sha,
+      "revert",
+      [],
+      "deterministic-revert"
+    );
     return true;
   }
-  if (await isMerge(commit.sha)) {
+  if (await isMerge(repoId, commit.sha)) {
     const firstParent = await prisma.commitParent.findFirst({
-      where: { childSha: commit.sha, parentIndex: 0 },
+      where: { repoId, childSha: commit.sha, parentIndex: 0 },
       include: { parent: { include: { classification: true } } },
     });
     const raw = firstParent?.parent.classification?.types;
@@ -82,7 +95,13 @@ export async function labelDeterministic(commit: {
         /* keep chore fallback */
       }
     }
-    await writeClassification(commit.sha, inherited, [], "deterministic-merge");
+    await writeClassification(
+      repoId,
+      commit.sha,
+      inherited,
+      [],
+      "deterministic-merge"
+    );
     return true;
   }
   return false;

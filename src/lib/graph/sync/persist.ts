@@ -7,9 +7,12 @@
  * We use raw SQL instead of `createMany({skipDuplicates})` because the
  * `@prisma/adapter-libsql` driver does NOT support the skipDuplicates flag
  * on SQLite at the time of Plan 16-02 landing (observed: `Unknown argument
- * 'skipDuplicates'`). The (sha) Commit PK and (childSha, parentSha)
- * CommitParent PK make `INSERT OR IGNORE` semantically equivalent to what
- * skipDuplicates:true would have done — re-seeing a commit is a no-op.
+ * 'skipDuplicates'`). The (repoId, sha) Commit PK and (repoId, childSha,
+ * parentSha) CommitParent PK make `INSERT OR IGNORE` semantically equivalent
+ * to what skipDuplicates:true would have done — re-seeing a commit within the
+ * SAME repo is a no-op, while a fork that shares history with an already-synced
+ * upstream keeps its own (repoId, sha) rows instead of being silently dropped
+ * (FOUND-07).
  *
  * persistBranches / persistGitTags use DELETE + INSERT instead (per repo) —
  * branch head SHAs and tag targets MOVE, so skipDuplicates would leave stale
@@ -63,8 +66,9 @@ export function commitToRow(repoId: string, c: GitHubCommit) {
   };
 }
 
-export function commitParentRows(c: GitHubCommit) {
+export function commitParentRows(repoId: string, c: GitHubCommit) {
   return c.parents.map((p, idx) => ({
+    repoId,
     childSha: c.sha,
     parentSha: p.sha,
     parentIndex: idx,
@@ -117,12 +121,17 @@ function buildCommitParentInsert(rows: CommitParentRow[]): string {
     .map(
       (r) =>
         "(" +
-        [sqlQuote(r.childSha), sqlQuote(r.parentSha), String(r.parentIndex)].join(",") +
+        [
+          sqlQuote(r.repoId),
+          sqlQuote(r.childSha),
+          sqlQuote(r.parentSha),
+          String(r.parentIndex),
+        ].join(",") +
         ")"
     )
     .join(",");
   return (
-    'INSERT OR IGNORE INTO "CommitParent" ("childSha","parentSha","parentIndex") VALUES ' +
+    'INSERT OR IGNORE INTO "CommitParent" ("repoId","childSha","parentSha","parentIndex") VALUES ' +
     values
   );
 }
@@ -144,7 +153,7 @@ export async function persistCommits(args: {
   for (let i = 0; i < args.commits.length; i += BATCH) {
     const slice = args.commits.slice(i, i + BATCH);
     const commitRows = slice.map((c) => commitToRow(args.repoId, c));
-    const parentRows = slice.flatMap(commitParentRows);
+    const parentRows = slice.flatMap((c) => commitParentRows(args.repoId, c));
 
     await prisma.$transaction(async (tx) => {
       if (commitRows.length > 0) {
