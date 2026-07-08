@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { TagCreator } from "@/components/tags/tag-creator";
 import { AIFeaturesCard } from "./ai-features-card";
 import { timeAgo } from "@/lib/format";
+import { getProviderDescriptor } from "@/lib/ai/provider-registry";
 
 export function SettingsClient() {
   const [aiStatus, setAiStatus] = useState<{
@@ -91,16 +92,6 @@ export function SettingsClient() {
     }
   };
 
-  const PROVIDER_LABELS: Record<string, string> = {
-    none: "Disabled",
-    "claude-cli": "Claude Code CLI",
-    "codex-cli": "Codex CLI (OpenAI)",
-    "gemini-cli": "Gemini CLI",
-    anthropic: "Claude (API Key)",
-    "github-copilot": "GitHub Copilot",
-    "openai-compat": "OpenAI-compatible",
-  };
-
   return (
     <div className="flex flex-col gap-8">
       {/* Theme Section */}
@@ -160,7 +151,7 @@ export function SettingsClient() {
                 ) : aiStatus.connected === true ? (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    Connected to {PROVIDER_LABELS[aiStatus.provider] || aiStatus.provider}
+                    Connected to {getProviderDescriptor(aiStatus.provider)?.label ?? aiStatus.provider}
                     {aiStatus.model && ` (${aiStatus.model})`}
                   </>
                 ) : aiStatus.connected === false ? (
@@ -171,7 +162,7 @@ export function SettingsClient() {
                 ) : (
                   <>
                     <Zap className="w-4 h-4" />
-                    {PROVIDER_LABELS[aiStatus.provider] || aiStatus.provider} configured
+                    {getProviderDescriptor(aiStatus.provider)?.label ?? aiStatus.provider} configured
                     {aiStatus.model && ` (${aiStatus.model})`}
                     {" — click Test Connection to verify"}
                   </>

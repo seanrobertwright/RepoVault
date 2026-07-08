@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Brain, Loader2 } from "lucide-react";
 import { useAISettings } from "@/hooks/use-ai";
+import { getProviderDescriptor } from "@/lib/ai/provider-registry";
 
 export function AIStatusIndicator() {
   const { data, isLoading } = useAISettings();
@@ -14,15 +15,6 @@ export function AIStatusIndicator() {
     isConfigured: data?.isConfigured || false,
   };
 
-  const PROVIDER_SHORT: Record<string, string> = {
-    "claude-cli": "Claude",
-    "codex-cli": "Codex",
-    "gemini-cli": "Gemini",
-    anthropic: "Claude",
-    "github-copilot": "Copilot",
-    "openai-compat": "OpenAI",
-  };
-
   if (status.loading) {
     return (
       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-800/50 border border-gray-700/50 text-xs text-gray-500">
@@ -32,7 +24,7 @@ export function AIStatusIndicator() {
     );
   }
 
-  const providerLabel = PROVIDER_SHORT[status.provider] || "";
+  const providerLabel = getProviderDescriptor(status.provider)?.shortLabel ?? "";
   const modelShort = status.model?.split("-")[0] || status.model || "";
 
   return (
