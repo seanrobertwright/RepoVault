@@ -133,4 +133,4 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 | Codex subscription OAuth not used | ChatGPT sub ≠ OpenAI API (separate billing); token replay to api.openai.com is ToS-grey and likely 401s | ⏳ v1.3 |
 
 ---
-*Last updated: 2026-07-07 — v1.3 Harden & Remote milestone started; v1.1 closed*
+*Last updated: 2026-07-08 — Phase 21 (Foundation Correctness + Cost Safety) complete: sync/classifier correctness + cost-safety fixes verified (FOUND-01…07, COST-01…05); v1.3 Harden & Remote milestone in progress; v1.1 closed*
