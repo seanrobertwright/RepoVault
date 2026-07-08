@@ -10,6 +10,7 @@ import {
   useSearchVault,
 } from "@/hooks/use-search";
 import Link from "next/link";
+import { RateLimitNotice } from "@/components/rate-limit-notice";
 
 type Tab = "vault" | "repositories" | "issues" | "prs" | "users";
 
@@ -183,6 +184,19 @@ function SearchResults({
 
   const data = results.data;
   if (!data) return null;
+
+  // FOUND-05: a GitHub search rate limit is recoverable — render the chart-4
+  // countdown notice (distinct from the muted genuine-empty and the red genuine
+  // error), with retry re-running this tab's existing query.
+  if (data.rateLimited) {
+    return (
+      <RateLimitNotice
+        resetAt={data.resetAt}
+        onRetry={() => results.refetch()}
+        variant="search"
+      />
+    );
+  }
 
   const totalCount: number = data.totalCount ?? 0;
   const items: Record<string, unknown>[] = data.items ?? [];

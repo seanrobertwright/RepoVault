@@ -17,6 +17,7 @@ import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { timeAgo } from "@/lib/format";
+import { RateLimitNotice } from "@/components/rate-limit-notice";
 
 interface ForYouRepo {
   githubId: number;
@@ -123,6 +124,11 @@ function TrendingClientInner() {
   const [repoStatuses, setRepoStatuses] = useState<Record<string, { starred: boolean; forked: boolean }>>({});
   const [statusLoading, setStatusLoading] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
+  // FOUND-05: the trending-fetch rate limit (from /api/trending), distinct from
+  // the `rateLimited` boolean above which governs the per-card star/fork status
+  // buttons. Holds the reset epoch (seconds) so the notice can count down; null
+  // when not rate-limited.
+  const [trendingRateLimit, setTrendingRateLimit] = useState<number | null>(null);
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
   const [trendingLimit, setTrendingLimit] = useState<number>(10);
   const [recommendedLimit, setRecommendedLimit] = useState<number>(10);
@@ -161,6 +167,7 @@ function TrendingClientInner() {
   const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false, repoLimit?: number, recLimit?: number) => {
     setLoading(true);
     setError(null);
+    setTrendingRateLimit(null);
     const params = new URLSearchParams();
     params.set('window', tw);
     if (lang) params.set('language', lang);
@@ -181,6 +188,17 @@ function TrendingClientInner() {
       const res = await fetch(`/api/trending?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to fetch");
+
+      // FOUND-05: recoverable rate limit — show the chart-4 countdown notice in
+      // the Trending section instead of an ambiguous empty list. resetAt is
+      // epoch seconds; the notice does the *1000.
+      if (data.rateLimited) {
+        setForYou([]);
+        setExplore([]);
+        setMeta(null);
+        setTrendingRateLimit(data.resetAt ?? Math.floor(Date.now() / 1000));
+        return;
+      }
 
       setForYou(data.forYou || []);
       setExplore(data.explore || []);
@@ -465,7 +483,13 @@ function TrendingClientInner() {
             Trending on GitHub
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">{explore.length}</span>
           </h2>
-          {explore.length === 0 ? (
+          {trendingRateLimit !== null ? (
+            <RateLimitNotice
+              resetAt={trendingRateLimit}
+              onRetry={() => fetchTrending(timeWindow, language, true)}
+              variant="trending"
+            />
+          ) : explore.length === 0 ? (
             <div className="bg-card rounded-xl border border-gray-700/50 py-16 text-center">
               <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-foreground font-medium mb-2">No trending repos found</h3>
