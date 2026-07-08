@@ -7,6 +7,7 @@ import {
   isMerge,
   labelDeterministic,
 } from "@/lib/graph/classifier/deterministic";
+import { CLASSIFYING_VERSION } from "@/lib/graph/classifier";
 
 /**
  * Deterministic classifier tests — reverts, merges, and first-parent inheritance.
@@ -149,5 +150,66 @@ describe("labelDeterministic", () => {
       where: { commitSha: "plain001" },
     });
     expect(row).toBeNull();
+  });
+});
+
+describe("classifyingVersion (COST-03)", () => {
+  it("stamps classifyingVersion=CLASSIFYING_VERSION on the create path (revert)", async () => {
+    await seedCommit("cv_rev01", 'Revert "feat: x"');
+    await labelDeterministic({ sha: "cv_rev01", message: 'Revert "feat: x"' });
+    const row = await prisma.commitClassification.findUnique({
+      where: { commitSha: "cv_rev01" },
+    });
+    expect(row?.classifyingVersion).toBe(CLASSIFYING_VERSION);
+  });
+
+  it("stamps classifyingVersion on the UPDATE path so a stale row converges (revert re-classified)", async () => {
+    await seedCommit("cv_rev02", 'Revert "fix: y"');
+    // Pre-existing STALE row at version 0 — as if written before a
+    // CLASSIFYING_VERSION bump. Without COST-03, the deterministic upsert's
+    // `update` branch never touches classifyingVersion, so the row stays at 0
+    // and the pending query (classifyingVersion < CLASSIFYING_VERSION)
+    // re-selects this revert forever (never converges).
+    await prisma.commitClassification.create({
+      data: {
+        commitSha: "cv_rev02",
+        types: JSON.stringify(["chore"]),
+        domains: "[]",
+        modelUsed: "old",
+        classifyingVersion: 0,
+        status: "classified",
+      },
+    });
+    await labelDeterministic({ sha: "cv_rev02", message: 'Revert "fix: y"' });
+    const row = await prisma.commitClassification.findUnique({
+      where: { commitSha: "cv_rev02" },
+    });
+    expect(row?.classifyingVersion).toBe(CLASSIFYING_VERSION);
+    // Convergence: the row is no longer strictly below the current version, so
+    // the deterministic write is not re-pended on the next run.
+    expect(row!.classifyingVersion < CLASSIFYING_VERSION).toBe(false);
+  });
+
+  it("stamps classifyingVersion on the UPDATE path for merges too", async () => {
+    await seedCommit("cv_mrg01", "Merge branch stale");
+    await seedCommit("cv_mp101", "feat: a");
+    await seedCommit("cv_mp102", "feat: b");
+    await seedParent("cv_mrg01", "cv_mp101", 0);
+    await seedParent("cv_mrg01", "cv_mp102", 1);
+    await prisma.commitClassification.create({
+      data: {
+        commitSha: "cv_mrg01",
+        types: JSON.stringify(["chore"]),
+        domains: "[]",
+        modelUsed: "old",
+        classifyingVersion: 0,
+        status: "classified",
+      },
+    });
+    await labelDeterministic({ sha: "cv_mrg01", message: "Merge branch stale" });
+    const row = await prisma.commitClassification.findUnique({
+      where: { commitSha: "cv_mrg01" },
+    });
+    expect(row?.classifyingVersion).toBe(CLASSIFYING_VERSION);
   });
 });
