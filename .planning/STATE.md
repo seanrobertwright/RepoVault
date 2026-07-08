@@ -172,6 +172,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07T19:49:12.331Z
-Stopped at: Completed 21-03-PLAN.md
+Last session: 2026-07-07 — Phase 21 Wave 1 complete. 21-01 (cache/queue reliability + indexes, FOUND-01/02/04/06), 21-02 (typed rate-limit result + RateLimitNotice UI, FOUND-05; Task 3 human checkpoint approved), 21-03 (queue-routed enrichment + classifier SHA reconciliation, FOUND-03/COST-05) all committed with SUMMARYs. 21-02 Task 2 UI was recovered from the crashed agent's uncommitted working tree, re-verified (tsc + 278/278 suite + next build), and committed as 070d093.
+Stopped at: Wave 1 complete (21-01/02/03). Wave 2 (21-04/05/06) unblocked.
 Resume file: None
+Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; resolve before/independent of Wave 2.
