@@ -2,28 +2,20 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
 import { LogIn, RefreshCw, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import {
+  getProviderDescriptor,
+  type ProviderDescriptor,
+} from "@/lib/ai/provider-registry";
 
-const PROVIDERS = [
-  { value: "none", label: "Disabled" },
-  { value: "claude-cli", label: "Claude Code CLI (uses claude -p)" },
-  { value: "codex-cli", label: "OpenAI / Codex CLI (auto-detected)" },
-  { value: "gemini-cli", label: "Gemini CLI (auto-detected)" },
-  { value: "github-copilot", label: "GitHub Copilot (uses gh CLI)" },
-  { value: "anthropic", label: "Claude (API Key)" },
-  { value: "openai-compat", label: "OpenAI-compatible (API Key)" },
-] as const;
-
-const PROVIDER_MODELS: Record<string, string[]> = {
-  "claude-cli": ["sonnet", "opus", "haiku"],
-  "codex-cli": ["gpt-4o", "gpt-4o-mini", "o3-mini"],
-  "gemini-cli": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
-  "github-copilot": ["gpt-4o", "gpt-4o-mini", "claude-sonnet-4", "claude-sonnet-4.5", "gemini-2.5-pro", "gpt-4.1"],
-  anthropic: ["claude-sonnet-4-20250514", "claude-haiku-4-20250506"],
-  "openai-compat": ["gpt-4o", "gpt-4o-mini", "custom"],
+// The /api/ai/cli-status endpoint keys its response by these short ids. This is
+// an API-response shape (not provider identity), so it stays a local lookup
+// distinct from the registry descriptors.
+const CLI_STATUS_KEYS: Record<string, string> = {
+  "claude-cli": "claude",
+  "codex-cli": "codex",
+  "gemini-cli": "gemini",
+  "github-copilot": "github",
 };
-
-// CLI providers don't need API keys
-const CLI_PROVIDERS = new Set(["claude-cli", "codex-cli", "gemini-cli", "github-copilot"]);
 
 const AI_FEATURES = [
   { key: "prSummary", label: "PR Summary Generation" },
@@ -68,7 +60,10 @@ export function AISettingsPage() {
     return <div className="p-6 text-gray-400">Loading AI settings...</div>;
   }
 
-  const isCLIProvider = CLI_PROVIDERS.has(provider);
+  const descriptor = getProviderDescriptor(provider);
+  const isCLIProvider = !!descriptor?.isCliProvider;
+  // Server-filtered list (D-04): the client renders exactly what the server sent.
+  const availableProviders: ProviderDescriptor[] = settings?.availableProviders ?? [];
 
   return (
     <div className="p-6 max-w-2xl">
@@ -82,13 +77,17 @@ export function AISettingsPage() {
         <select
           value={provider}
           onChange={(e) => {
-            setProvider(e.target.value);
-            setModel(PROVIDER_MODELS[e.target.value]?.[0] ?? "");
+            const next = e.target.value;
+            setProvider(next);
+            const d = getProviderDescriptor(next);
+            // Prefill default model + endpoint from the registry (both editable).
+            setModel(d?.defaultModel ?? "");
+            setEndpointUrl(d?.defaultEndpoint ?? "");
           }}
           className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
         >
-          {PROVIDERS.map((p) => (
-            <option key={p.value} value={p.value}>
+          {availableProviders.map((p) => (
+            <option key={p.id} value={p.id}>
               {p.label}
             </option>
           ))}
@@ -102,13 +101,23 @@ export function AISettingsPage() {
             <CLIStatusPanel provider={provider} />
           )}
 
-          {/* API Key (only for non-CLI providers) */}
+          {/* API Key (only for non-CLI providers). Local AI is keyless — the field
+              stays optional and Save is never blocked (UI-SPEC interaction contract 3). */}
           {!isCLIProvider && (
             <div className="mb-6">
               <label className="block text-sm font-medium text-gray-300 mb-2">
-                API Key {settings.hasApiKey && <span className="text-green-400">(saved)</span>}
+                API Key
+                {descriptor?.requiresApiKey === false && (
+                  <span className="text-gray-500"> (optional)</span>
+                )}
+                {settings.hasApiKey && <span className="text-green-400"> (saved)</span>}
               </label>
-              {!settings?.encryptionConfigured ? (
+              {descriptor?.requiresApiKey === false ? (
+                <p className="text-sm text-muted-foreground">
+                  No API key needed. Make sure your local server (Ollama / LM Studio) is
+                  running at the endpoint above.
+                </p>
+              ) : !settings?.encryptionConfigured ? (
                 <div className="p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg">
                   <p className="text-sm text-yellow-300">
                     Set <code className="bg-gray-800 px-1 rounded">AI_ENCRYPTION_KEY</code> env var to save API keys.
@@ -116,48 +125,78 @@ export function AISettingsPage() {
                   </p>
                 </div>
               ) : (
-                <input
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder={settings.hasApiKey ? "Enter new key to update" : "Enter API key"}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
-                />
+                <>
+                  <input
+                    type="password"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder={settings.hasApiKey ? "Enter new key to update" : "Enter API key"}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
+                  />
+                  {provider === "openrouter" && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Enter your OpenRouter API key. Uses the OpenAI-compatible endpoint above.
+                    </p>
+                  )}
+                </>
               )}
             </div>
           )}
 
-          {/* Model */}
+          {/* Model — free-text for providers without a fixed catalog (openrouter/local) */}
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-300 mb-2">
               Model
             </label>
-            <select
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
-            >
-              {(PROVIDER_MODELS[provider] ?? []).map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+            {descriptor?.models ? (
+              <select
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
+              >
+                {descriptor.models.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  placeholder={provider === "openrouter" ? "openai/gpt-4o-mini" : "llama3.1"}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {provider === "openrouter"
+                    ? "Any OpenRouter model slug (provider/model)."
+                    : "The model name you have pulled locally (e.g. ollama pull llama3.1)."}
+                </p>
+              </>
+            )}
           </div>
 
-          {/* Custom Endpoint (openai-compat only) */}
-          {provider === "openai-compat" && (
+          {/* Endpoint URL — exposed for openai-compat / openrouter / local */}
+          {descriptor?.endpointEditable && (
             <div className="mb-6">
               <label className="block text-sm font-medium text-gray-300 mb-2">
-                Custom Endpoint URL
+                {provider === "openai-compat" ? "Custom Endpoint URL" : "Endpoint URL"}
               </label>
               <input
                 type="url"
                 value={endpointUrl}
                 onChange={(e) => setEndpointUrl(e.target.value)}
-                placeholder="https://api.openai.com/v1 (leave blank for default)"
+                placeholder={
+                  descriptor.defaultEndpoint ??
+                  "https://api.openai.com/v1 (leave blank for default)"
+                }
                 className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
               />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Prefilled with the default endpoint — edit only if your server runs elsewhere.
+              </p>
             </div>
           )}
 
@@ -270,34 +309,20 @@ export function AISettingsPage() {
 
 // --- CLI Status Panel ---
 
-const CLI_MAP: Record<string, { key: string; name: string; description: string; envVar?: string }> = {
-  "claude-cli": {
-    key: "claude",
-    name: "Claude Code CLI",
-    description: "Uses claude -p subprocess. Requires Claude Code to be installed and authenticated. In Docker, set CLAUDE_OAUTH_CREDENTIALS in your environment.",
-  },
-  "codex-cli": {
-    key: "codex",
-    name: "Codex CLI (OpenAI)",
-    description: "Uses OAuth credentials or API key. In Docker, set OPENAI_API_KEY in your environment.",
-    envVar: "OPENAI_API_KEY",
-  },
-  "gemini-cli": {
-    key: "gemini",
-    name: "Gemini CLI",
-    description: "Uses OAuth credentials or API key. In Docker, set GOOGLE_GENERATIVE_AI_API_KEY in your environment.",
-    envVar: "GOOGLE_GENERATIVE_AI_API_KEY",
-  },
-  "github-copilot": {
-    key: "github",
-    name: "GitHub Copilot",
-    description: "Uses GitHub CLI (gh) authentication. In Docker, set GH_TOKEN in your environment.",
-    envVar: "GH_TOKEN",
-  },
-};
-
 function CLIStatusPanel({ provider }: { provider: string }) {
-  const cli = CLI_MAP[provider];
+  // Build the panel's view model from the registry descriptor (identity, copy,
+  // env var) plus the cli-status API key — no local provider map remains.
+  const descriptor = getProviderDescriptor(provider);
+  const statusKey = CLI_STATUS_KEYS[provider];
+  const cli =
+    descriptor && statusKey
+      ? {
+          key: statusKey,
+          name: descriptor.shortLabel,
+          description: descriptor.cliDescription ?? "",
+          envVar: descriptor.cliEnvVar,
+        }
+      : null;
   const [status, setStatus] = useState<{
     checking: boolean;
     available: boolean;
