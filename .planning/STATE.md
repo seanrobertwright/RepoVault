@@ -5,15 +5,15 @@ milestone_name: GitGowen
 current_phase: 21
 current_phase_name: foundation-correctness-cost-safety
 status: executing
-stopped_at: Completed 21-05-PLAN.md
-last_updated: "2026-07-08T01:30:00.000Z"
+stopped_at: Completed 21-06-PLAN.md (FOUND-07 composite PK)
+last_updated: "2026-07-08T01:45:50.713Z"
 last_activity: 2026-07-08
-last_activity_desc: Completed 21-05 (COST-03 classifyingVersion + COST-04 diff/merge/timeout resilience)
+last_activity_desc: Phase 21 execution started
 progress:
   total_phases: 19
-  completed_phases: 17
+  completed_phases: 18
   total_plans: 75
-  completed_plans: 74
+  completed_plans: 75
   percent: 99
 ---
 
@@ -141,6 +141,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 21-foundation-correctness-cost-safety]: 21-04: COST-02 watchdog cutoff raised 5min→65min (WATCHDOG_STALE_MS) so a rate-limit-paused (~1hr) batch's paid rows survive; missing-SHA path now DELETES the classifying row (direct re-pend via `classification IS NULL` pending branch) instead of a 6-min backdate, decoupling recovery from the raised cutoff (default classifyingVersion=1 == CLASSIFYING_VERSION means a surviving row would never re-select)
 - [Phase 21-foundation-correctness-cost-safety]: 21-05: COST-03 deterministic writeClassification stamps classifyingVersion on create+update via a new version.ts leaf module (single source of truth) that breaks the classifier↔deterministic import cycle — classifier.ts imports+re-exports the const; bumping CLASSIFYING_VERSION now re-classifies reverts/merges once then converges. Genuine RED came from the UPDATE path (schema default 1 == const 1 makes create-path assertions trivially pass)
 - [Phase 21-foundation-correctness-cost-safety]: 21-05: COST-04 three sub-fixes — (a) diff Promise.all moved inside the per-batch try with per-commit `.catch`→empty-summary fallback so one 404/403 can't abort the run; (b) `merges.reverse()` before Pass 3 gives oldest-first labeling so a merge-of-merge inherits its first-parent merge's real type not `chore`; (c) `AbortSignal.timeout` (PYTHON_AGENT_TIMEOUT_MS, 60s default) on the agent fetch so a hung agent can't wedge the shared p-queue. Full suite 287/287 green
+- [Phase 21-foundation-correctness-cost-safety]: 21-06: FOUND-07 Commit PK `sha @id`→`@@id([repoId, sha])` with repoId + ON-DELETE-CASCADE composite FKs on CommitParent (`@@id([repoId, childSha, parentSha])`), CommitClassification/CommitLayout (`@@id([repoId, commitSha])`), PullRequestCommit (repoId FK col). persist.ts raw INSERT OR IGNORE now writes (repoId, sha)+(repoId, childSha, parentSha) so a fork synced after its upstream retains its shared-history commits (silent-drop bug fixed); every classifier/reachability/persist/enrich lookup re-keyed by repoId. Hand-authored SQLite table-rebuild migration (generated via `migrate diff` + JOIN backfill) applied server-stopped; drift diff empty. Real-DB fork-after-upstream retention fixture in new file (sync/orchestrator.test.ts is fully mocked). Full suite 290/290 green
 
 ### Pending Todos
 
@@ -168,7 +169,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-08T01:30:00.000Z
-Stopped at: 21-05 complete. Wave 3 remaining: 21-06 (unblocked).
+Last session: 2026-07-08T01:45:50.703Z
+Stopped at: 21-06 complete (FOUND-07 composite PK). All Phase 21 plans (01-06) executed.
 Resume file: None
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.
