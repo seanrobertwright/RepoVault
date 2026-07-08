@@ -85,6 +85,17 @@ reports/
 # Cloned reference repo (not part of this project)
 claude-memory-compiler/
 
+# Personal knowledge-base tooling relocated out of the shipped repo (PROV-04 / D-02).
+# Reuses ~/.claude credentials via claude-agent-sdk; the user's private auth choice
+# is out of RepoVault's scope. Unanchored (no leading /) for worktree-safety.
+personal-kb/
+scripts/query.py
+scripts/compile.py
+scripts/lint.py
+scripts/flush.py
+scripts/config.py
+scripts/utils.py
+
 # uv / Python
 .venv/
 .python-version
