@@ -66,6 +66,8 @@ export type AIProviderType =
   | "anthropic"
   | "github-copilot"
   | "openai-compat"
+  | "openrouter"
+  | "local"
   | "codex-cli"
   | "gemini-cli"
   | "claude-cli"
