@@ -2,31 +2,19 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-status: planning
-stopped_at: Completed 21-03-PLAN.md
-last_updated: "2026-07-07T19:49:24.438Z"
-last_activity: 2026-07-07 — Phase 20 Plan 04 complete (getGitHubAccessToken server-only helper; removed GitHub access token from client session; migrated 52-route wrapper + requireAuthWithToken + 23 direct API-route readers + 5 viewer pages; HARD-08).
+current_phase: 21
+current_phase_name: foundation-correctness-cost-safety
+status: executing
+stopped_at: Completed 21-04-PLAN.md
+last_updated: "2026-07-08T01:03:51.321Z"
+last_activity: 2026-07-08
+last_activity_desc: Phase 21 execution started
 progress:
-  total_phases: 9
-  completed_phases: 3
-  total_plans: 18
-  completed_plans: 13
----
-
----
-gsd_state_version: 1.0
-milestone: v1.3
-milestone_name: GitGowen — Harden & Remote
-status: planning
-stopped_at: Completed 20-04-PLAN.md
-last_updated: "2026-07-07T18:41:00.000Z"
-last_activity: "2026-07-07 — Phase 20 (Front-Door Security) complete: 20-01 (env-name fix), 20-02 (agent auth + ttyd removal), 20-03 (security headers + deployment doc), 20-04 (token migration, HARD-08) all done. Comprehensive review at .agents/code-reviews/2026-07-03-comprehensive-review.md."
-progress:
-  total_phases: 5
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
-  percent: 100
+  total_phases: 19
+  completed_phases: 17
+  total_plans: 75
+  completed_plans: 72
+  percent: 89
 ---
 
 # Project State
@@ -36,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** v1.3 GitGowen Harden & Remote — Phase 20 Front-Door Security (ready to plan)
+**Current focus:** Phase 21 — foundation-correctness-cost-safety
 
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 20 of 24 (Front-Door Security) — 4 of 4 plans complete (phase complete)
-Status: Phase 20 complete — ready for verification / next phase planning
-Last activity: 2026-07-07 — Phase 20 Plan 04 complete (getGitHubAccessToken server-only helper; removed GitHub access token from client session; migrated 52-route wrapper + requireAuthWithToken + 23 direct API-route readers + 5 viewer pages; HARD-08).
+Phase: 21 (foundation-correctness-cost-safety) — EXECUTING
+Status: Executing Phase 21
+Last activity: 2026-07-08 — Phase 21 execution started
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
@@ -53,6 +41,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 31
 - Average duration: 5.2min
 - Total execution time: 2.7 hours
@@ -72,6 +61,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | 15-missing-github-viewer-tabs | 7 | 31min | 4.4min |
 
 **Recent Trend:**
+
 - Last 5 plans: 15-03 (5min), 15-05 (7min), 15-06 (7min), 15-08 (8min), 15-07 (6min)
 - Trend: stable
 
@@ -90,6 +80,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | Phase 20-front-door-security P04 | 10min | 4 tasks | 31 files |
 | Phase 21-foundation-correctness-cost-safety P03 | 8min | 2 tasks | 5 files |
 | Phase 21-foundation-correctness-cost-safety P01 | ~30min | 3 tasks | 8 files |
+| Phase 21-foundation-correctness-cost-safety P04 | ~15min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -145,6 +136,8 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 21-foundation-correctness-cost-safety]: 21-01: hand-authored ADDITIVE `ALTER TABLE ADD COLUMN` migration (not Prisma's RedefineTables rebuild) for the 4 GithubCache columns to avoid DROP TABLE on live cache data; index names match Prisma convention so future migrate dev sees no drift
 - [Phase 21-foundation-correctness-cost-safety]: 21-01: SQLite cache tier now persists+rehydrates hasMore/link/rateLimitRemaining/rateLimitReset (FOUND-01, no more truncated restart graph); REST 401→GitHubUnauthorizedError triggers withGitHubToken refresh (FOUND-02); REST x-ratelimit-reset/Retry-After are epoch SECONDS → *1000 before pauseUntil (ms)
 - [Phase 21-foundation-correctness-cost-safety]: 21-01: reactive 429 in queueFetch/queueGraphQL pauses shared queue, re-enqueues once, sets guarded `Rate limited, resuming at HH:MM` lastError on running SyncJobs (status stays running); pauseUntil now extends to the later reset via module-level pauseResumeAtMs (Open Q #4) (FOUND-04)
+- [Phase 21-foundation-correctness-cost-safety]: 21-04: COST-01 dedicated `ClassifierLock(repoId @id)` table + lock.ts mirrors sync/lock.ts ($transaction findUnique→create preflight, boolean acquire no-op loser, idempotent deleteMany release, self-heal sweep); runClassifier acquires first + releases in finally so concurrent sync-auto-trigger + manual classify submit the pending set once (DB-backed, survives restart)
+- [Phase 21-foundation-correctness-cost-safety]: 21-04: COST-02 watchdog cutoff raised 5min→65min (WATCHDOG_STALE_MS) so a rate-limit-paused (~1hr) batch's paid rows survive; missing-SHA path now DELETES the classifying row (direct re-pend via `classification IS NULL` pending branch) instead of a 6-min backdate, decoupling recovery from the raised cutoff (default classifyingVersion=1 == CLASSIFYING_VERSION means a surviving row would never re-select)
 
 ### Pending Todos
 
@@ -172,7 +165,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07 — Phase 21 Wave 1 complete. 21-01 (cache/queue reliability + indexes, FOUND-01/02/04/06), 21-02 (typed rate-limit result + RateLimitNotice UI, FOUND-05; Task 3 human checkpoint approved), 21-03 (queue-routed enrichment + classifier SHA reconciliation, FOUND-03/COST-05) all committed with SUMMARYs. 21-02 Task 2 UI was recovered from the crashed agent's uncommitted working tree, re-verified (tsc + 278/278 suite + next build), and committed as 070d093.
-Stopped at: Wave 1 complete (21-01/02/03). Wave 2 (21-04/05/06) unblocked.
+Last session: 2026-07-07 — Completed 21-04-PLAN.md (Wave 2). COST-01 ClassifierLock single-flight lock (table + lock.ts + runClassifier wiring) and COST-02 watchdog cutoff 5→65min + missing-SHA direct re-pend. 5 atomic commits (2 TDD test→feat pairs + Task 1), full suite 281/281 green, ClassifierLock migration applied+reconciled. Dev server (port 6809) stopped for the WAL-locked migration then restarted.
+Stopped at: 21-04 complete. Wave 2 remaining: 21-05, 21-06 (unblocked).
 Resume file: None
-Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; resolve before/independent of Wave 2.
+Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 2 plans.
