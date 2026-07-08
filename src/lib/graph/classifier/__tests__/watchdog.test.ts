@@ -6,7 +6,9 @@ import { resetStuckClassifications } from "@/lib/graph/classifier/watchdog";
 
 /**
  * Watchdog tests — resetStuckClassifications() deletes rows where
- * status='classifying' AND classifiedAt older than 5 minutes.
+ * status='classifying' AND classifiedAt older than the WATCHDOG_STALE_MS
+ * cutoff (65 min, COST-02). The cutoff must exceed the worst-case ~1hr
+ * rate-limit queue pause so a paused-but-live batch is never discarded.
  */
 
 let userId: string;
@@ -37,18 +39,29 @@ beforeEach(async () => {
 });
 
 describe("resetStuckClassifications", () => {
-  it("deletes stuck classifying rows older than 5 minutes, leaves others alone", async () => {
-    await seedCommit("stuck001");
-    await seedCommit("fresh001");
-    await seedCommit("done0001");
+  it("deletes only classifying rows older than the 65-min cutoff; retains newer + non-classifying", async () => {
+    await seedCommit("old00070"); // 70 min classifying — DELETED
+    await seedCommit("stuck010"); // 10 min classifying — RETAINED (below cutoff)
+    await seedCommit("fresh001"); // 1 min classifying — RETAINED
+    await seedCommit("done0070"); // 70 min classified — RETAINED (not classifying)
 
+    const seventyMinAgo = new Date(Date.now() - 70 * 60 * 1000);
     const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000);
     const oneMinAgo = new Date(Date.now() - 1 * 60 * 1000);
-    const twentyMinAgo = new Date(Date.now() - 20 * 60 * 1000);
 
     await prisma.commitClassification.create({
       data: {
-        commitSha: "stuck001",
+        commitSha: "old00070",
+        types: "[]",
+        domains: "[]",
+        modelUsed: "claude-haiku-4-5-20251001",
+        status: "classifying",
+        classifiedAt: seventyMinAgo,
+      },
+    });
+    await prisma.commitClassification.create({
+      data: {
+        commitSha: "stuck010",
         types: "[]",
         domains: "[]",
         modelUsed: "claude-haiku-4-5-20251001",
@@ -68,12 +81,12 @@ describe("resetStuckClassifications", () => {
     });
     await prisma.commitClassification.create({
       data: {
-        commitSha: "done0001",
+        commitSha: "done0070",
         types: '["feat"]',
         domains: "[]",
         modelUsed: "claude-haiku-4-5-20251001",
         status: "classified",
-        classifiedAt: twentyMinAgo,
+        classifiedAt: seventyMinAgo,
       },
     });
 
@@ -82,9 +95,14 @@ describe("resetStuckClassifications", () => {
 
     expect(
       await prisma.commitClassification.findUnique({
-        where: { commitSha: "stuck001" },
+        where: { commitSha: "old00070" },
       })
     ).toBeNull();
+    expect(
+      await prisma.commitClassification.findUnique({
+        where: { commitSha: "stuck010" },
+      })
+    ).not.toBeNull();
     expect(
       await prisma.commitClassification.findUnique({
         where: { commitSha: "fresh001" },
@@ -92,7 +110,33 @@ describe("resetStuckClassifications", () => {
     ).not.toBeNull();
     expect(
       await prisma.commitClassification.findUnique({
-        where: { commitSha: "done0001" },
+        where: { commitSha: "done0070" },
+      })
+    ).not.toBeNull();
+  });
+
+  it("does NOT delete a 30-min-old batch paused by rate-limiting (429-mid-batch fixture)", async () => {
+    // A batch p-queue-paused by a 429 can sit in status='classifying' for up
+    // to the ~1hr primary rate-limit window. At 30 min it is paused-but-live
+    // and its paid/in-flight rows must survive the watchdog (COST-02).
+    await seedCommit("paused30");
+    const thirtyMinAgo = new Date(Date.now() - 30 * 60 * 1000);
+    await prisma.commitClassification.create({
+      data: {
+        commitSha: "paused30",
+        types: "[]",
+        domains: "[]",
+        modelUsed: "claude-haiku-4-5-20251001",
+        status: "classifying",
+        classifiedAt: thirtyMinAgo,
+      },
+    });
+
+    const count = await resetStuckClassifications();
+    expect(count).toBe(0);
+    expect(
+      await prisma.commitClassification.findUnique({
+        where: { commitSha: "paused30" },
       })
     ).not.toBeNull();
   });

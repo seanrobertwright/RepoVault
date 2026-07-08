@@ -225,11 +225,18 @@ describe("runClassifier — COST-01 single-flight lock", () => {
     const batches = [a.llmBatches, b.llmBatches].sort();
     expect(batches).toEqual([0, 1]);
 
-    // Each pending commit was classified exactly once (no double-write).
+    // Each of this test's pending commits was classified exactly once by the
+    // LLM path (no double-write). Scope to the sf* shas — the shared dev.db
+    // retains commits seeded by earlier tests in this file.
+    const sfShas = [0, 1, 2, 3].map((i) => `sf${String(i).padStart(6, "0")}`);
     const rows = await prisma.commitClassification.findMany({
-      where: { commit: { repoId }, modelUsed: "claude-haiku-4-5-20251001" },
+      where: { commitSha: { in: sfShas } },
     });
     expect(rows).toHaveLength(4);
+    for (const r of rows) {
+      expect(r.modelUsed).toBe("claude-haiku-4-5-20251001");
+      expect(r.status).toBe("classified");
+    }
 
     // Lock released in finally — no lingering row, so a third run can proceed.
     const lockRows = await prisma.classifierLock.count({ where: { repoId } });
@@ -238,6 +245,43 @@ describe("runClassifier — COST-01 single-flight lock", () => {
     // A subsequent sequential run finds nothing pending and no stale lock.
     const third = await runClassifier({ repoId, userId });
     expect(third.llmBatches).toBe(0);
+  });
+});
+
+describe("runClassifier — COST-02 missing-SHA re-pend", () => {
+  it("re-pends a commit the python response omitted (deletes its classifying row) so the next run re-selects it — not merely backdated", async () => {
+    await seedCommit("miss0001", "feat: present");
+    await seedCommit("miss0002", "feat: omitted");
+
+    // Python response omits miss0002 from every batch's results.
+    invokePythonAgentMock.mockImplementation(
+      async (inputs: Array<{ sha: string }>) => ({
+        results: inputs
+          .filter((c) => c.sha !== "miss0002")
+          .map((c) => ({
+            sha: c.sha,
+            type: "feat",
+            domains: [],
+            explanation: null,
+          })),
+      })
+    );
+
+    await runClassifier({ repoId, userId });
+
+    // The omitted sha has NO classification row → the pending query
+    // (classification IS NULL) re-selects it next run, independent of the
+    // 65-min watchdog cutoff. It is NOT left classifying-with-backdate.
+    const omitted = await prisma.commitClassification.findUnique({
+      where: { commitSha: "miss0002" },
+    });
+    expect(omitted).toBeNull();
+
+    // The present sha was classified normally.
+    const present = await prisma.commitClassification.findUnique({
+      where: { commitSha: "miss0001" },
+    });
+    expect(present?.status).toBe("classified");
   });
 });
 
