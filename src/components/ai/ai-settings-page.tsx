@@ -56,7 +56,11 @@ export function AISettingsPage() {
     updateSettings.mutate(data as Parameters<typeof updateSettings.mutate>[0]);
   };
 
-  if (isLoading) {
+  // WR-02: also guard on a missing `settings`. On a fetch error useAISettings
+  // returns isLoading=false with settings=undefined; without this guard the
+  // provider!=="none" block renders and the non-optional `settings.hasApiKey`
+  // dereferences (lines below) crash the whole settings page.
+  if (isLoading || !settings) {
     return <div className="p-6 text-gray-400">Loading AI settings...</div>;
   }
 
