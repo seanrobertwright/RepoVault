@@ -206,9 +206,14 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 **Plans**: 6 plans
 
 Plans:
+**Wave 1**
+
 - [ ] 22-01-PLAN.md — Provider registry foundation: ProviderDescriptor list + filterProvidersForMode + union extension (D-05)
 - [ ] 22-02-PLAN.md — codex-cli ToS cleanup: delete OAuth refresh/replay path, real-key only (PROV-03/D-01)
 - [ ] 22-03-PLAN.md — Relocate `scripts/*.py` claude-agent-sdk KB tooling out of the shipped repo (PROV-04/D-02)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 22-04-PLAN.md — Registry-driven factory + isConfigured; construct OpenRouter + keyless Local AI (PROV-01/02)
 - [ ] 22-05-PLAN.md — Relabel status/settings displays via registry → "GitHub Models" (PROV-05/D-00c)
 - [ ] 22-06-PLAN.md — Server-side DEPLOYMENT_MODE filter + endpoint SSRF guard + settings-page refactor (D-04)
