@@ -72,8 +72,8 @@ async function seedCommit(
 
 async function seedParent(child: string, parent: string, idx: number) {
   await prisma.$executeRawUnsafe(
-    `INSERT OR IGNORE INTO "CommitParent" ("childSha","parentSha","parentIndex") ` +
-      `VALUES ('${child}','${parent}',${idx})`
+    `INSERT OR IGNORE INTO "CommitParent" ("repoId","childSha","parentSha","parentIndex") ` +
+      `VALUES ('${repoId}','${child}','${parent}',${idx})`
   );
 }
 
@@ -233,7 +233,7 @@ describe("runClassifier — COST-01 single-flight lock", () => {
     // retains commits seeded by earlier tests in this file.
     const sfShas = [0, 1, 2, 3].map((i) => `sf${String(i).padStart(6, "0")}`);
     const rows = await prisma.commitClassification.findMany({
-      where: { commitSha: { in: sfShas } },
+      where: { repoId, commitSha: { in: sfShas } },
     });
     expect(rows).toHaveLength(4);
     for (const r of rows) {
@@ -276,13 +276,13 @@ describe("runClassifier — COST-02 missing-SHA re-pend", () => {
     // (classification IS NULL) re-selects it next run, independent of the
     // 65-min watchdog cutoff. It is NOT left classifying-with-backdate.
     const omitted = await prisma.commitClassification.findUnique({
-      where: { commitSha: "miss0002" },
+      where: { repoId_commitSha: { repoId, commitSha: "miss0002" } },
     });
     expect(omitted).toBeNull();
 
     // The present sha was classified normally.
     const present = await prisma.commitClassification.findUnique({
-      where: { commitSha: "miss0001" },
+      where: { repoId_commitSha: { repoId, commitSha: "miss0001" } },
     });
     expect(present?.status).toBe("classified");
   });
@@ -325,7 +325,7 @@ describe("runClassifier — COST-04(a) diff-fetch isolation", () => {
 
     // Both this test's commits end up classified (batch not stranded).
     const rows = await prisma.commitClassification.findMany({
-      where: { commitSha: { in: ["bd_ok0001", "bd_bad001"] } },
+      where: { repoId, commitSha: { in: ["bd_ok0001", "bd_bad001"] } },
     });
     expect(rows).toHaveLength(2);
     for (const r of rows) expect(r.status).toBe("classified");
@@ -361,10 +361,10 @@ describe("runClassifier — COST-04(b) merges processed oldest-first", () => {
     await runClassifier({ repoId, userId });
 
     const m1 = await prisma.commitClassification.findUnique({
-      where: { commitSha: "mm_mrg001" },
+      where: { repoId_commitSha: { repoId, commitSha: "mm_mrg001" } },
     });
     const m2 = await prisma.commitClassification.findUnique({
-      where: { commitSha: "mm_mrg002" },
+      where: { repoId_commitSha: { repoId, commitSha: "mm_mrg002" } },
     });
     // M1 inherits its feat first-parent.
     expect(m1?.modelUsed).toBe("deterministic-merge");
@@ -411,6 +411,7 @@ describe("runClassifier — CLASSIFYING_VERSION staleness", () => {
     // Write a classification with classifyingVersion=0 (less than CLASSIFYING_VERSION=1)
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "stale0001",
         types: JSON.stringify(["chore"]),
         domains: "[]",
@@ -435,7 +436,7 @@ describe("runClassifier — CLASSIFYING_VERSION staleness", () => {
     expect(result.llmBatches).toBeGreaterThanOrEqual(1);
 
     const row = await prisma.commitClassification.findUnique({
-      where: { commitSha: "stale0001" },
+      where: { repoId_commitSha: { repoId, commitSha: "stale0001" } },
     });
     expect(row?.classifyingVersion).toBe(CLASSIFYING_VERSION);
     expect(JSON.parse(row!.types)).toEqual(["fix"]);

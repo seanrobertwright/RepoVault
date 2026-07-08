@@ -137,8 +137,11 @@ describe("persistCommits (SYNC-02)", () => {
     const parentInserts = executeRawCalls.filter((s) => s.includes('INTO "CommitParent"'));
     expect(parentInserts.length).toBe(1);
     const sql = parentInserts[0];
-    // Each tuple is (childSha, parentSha, parentIndex). Order = p1111(0), p2222(1), p3333(2).
-    expect(sql).toMatch(/\('merge0','p1111',0\),\('merge0','p2222',1\),\('merge0','p3333',2\)/);
+    // Each tuple is (repoId, childSha, parentSha, parentIndex) after FOUND-07.
+    // Order = p1111(0), p2222(1), p3333(2), all scoped to the fixture repoId.
+    expect(sql).toMatch(
+      /\('test-repo-octopus','merge0','p1111',0\),\('test-repo-octopus','merge0','p2222',1\),\('test-repo-octopus','merge0','p3333',2\)/
+    );
 
     // The three root commits contribute 0 parent rows each — so the only tuples
     // in the CommitParent insert are the three merge tuples above.

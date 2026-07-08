@@ -53,8 +53,9 @@ describe("Prisma schema additions (DATA-01)", () => {
     expect(block![0]).toMatch(/parentIndex\s+Int/);
     expect(block![0]).toMatch(/childSha/);
     expect(block![0]).toMatch(/parentSha/);
-    // Composite PK to enable createMany({skipDuplicates:true})
-    expect(block![0]).toMatch(/@@id\(\[childSha, parentSha\]\)/);
+    // FOUND-07: the PK is repo-scoped ((repoId, childSha, parentSha)) so a fork
+    // and its upstream keep independent parent edges for shared shas.
+    expect(block![0]).toMatch(/@@id\(\[repoId, childSha, parentSha\]\)/);
   });
 });
 

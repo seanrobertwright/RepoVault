@@ -27,8 +27,8 @@ async function seedCommit(sha: string, message: string): Promise<void> {
 
 async function seedParent(childSha: string, parentSha: string, idx: number): Promise<void> {
   await prisma.$executeRawUnsafe(
-    `INSERT OR IGNORE INTO "CommitParent" ("childSha","parentSha","parentIndex") ` +
-      `VALUES ('${childSha}','${parentSha}',${idx})`
+    `INSERT OR IGNORE INTO "CommitParent" ("repoId","childSha","parentSha","parentIndex") ` +
+      `VALUES ('${repoId}','${childSha}','${parentSha}',${idx})`
   );
 }
 
@@ -68,27 +68,27 @@ describe("isMerge", () => {
     await seedCommit("paren002", "p2");
     await seedParent("merge001", "paren001", 0);
     await seedParent("merge001", "paren002", 1);
-    expect(await isMerge("merge001")).toBe(true);
+    expect(await isMerge(repoId, "merge001")).toBe(true);
   });
 
   it("returns false when commit has 1 parent", async () => {
     await seedCommit("linear01", "feat: x");
     await seedCommit("linpar01", "p");
     await seedParent("linear01", "linpar01", 0);
-    expect(await isMerge("linear01")).toBe(false);
+    expect(await isMerge(repoId, "linear01")).toBe(false);
   });
 });
 
 describe("labelDeterministic", () => {
   it("writes revert row with modelUsed='deterministic-revert'", async () => {
     await seedCommit("revert01", 'Revert "feat: x"');
-    const result = await labelDeterministic({
+    const result = await labelDeterministic(repoId, {
       sha: "revert01",
       message: 'Revert "feat: x"',
     });
     expect(result).toBe(true);
     const row = await prisma.commitClassification.findUnique({
-      where: { commitSha: "revert01" },
+      where: { repoId_commitSha: { repoId, commitSha: "revert01" } },
     });
     expect(row?.modelUsed).toBe("deterministic-revert");
     expect(row?.status).toBe("classified");
@@ -101,13 +101,13 @@ describe("labelDeterministic", () => {
     await seedCommit("mp1par02", "feat: b");
     await seedParent("mcommit1", "mp1par01", 0);
     await seedParent("mcommit1", "mp1par02", 1);
-    const result = await labelDeterministic({
+    const result = await labelDeterministic(repoId, {
       sha: "mcommit1",
       message: "Merge pull request #1",
     });
     expect(result).toBe(true);
     const row = await prisma.commitClassification.findUnique({
-      where: { commitSha: "mcommit1" },
+      where: { repoId_commitSha: { repoId, commitSha: "mcommit1" } },
     });
     expect(row?.modelUsed).toBe("deterministic-merge");
     expect(JSON.parse(row!.types)).toEqual(["chore"]);
@@ -122,6 +122,7 @@ describe("labelDeterministic", () => {
     // Seed classification for the first parent
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "mp2par01",
         types: JSON.stringify(["feat"]),
         domains: "[]",
@@ -129,9 +130,9 @@ describe("labelDeterministic", () => {
         status: "classified",
       },
     });
-    await labelDeterministic({ sha: "mcommit2", message: "Merge branch y" });
+    await labelDeterministic(repoId, { sha: "mcommit2", message: "Merge branch y" });
     const row = await prisma.commitClassification.findUnique({
-      where: { commitSha: "mcommit2" },
+      where: { repoId_commitSha: { repoId, commitSha: "mcommit2" } },
     });
     expect(row?.modelUsed).toBe("deterministic-merge");
     expect(JSON.parse(row!.types)).toEqual(["feat"]);
@@ -141,13 +142,13 @@ describe("labelDeterministic", () => {
     await seedCommit("plain001", "feat: normal");
     await seedCommit("plainp01", "prev");
     await seedParent("plain001", "plainp01", 0);
-    const result = await labelDeterministic({
+    const result = await labelDeterministic(repoId, {
       sha: "plain001",
       message: "feat: normal",
     });
     expect(result).toBe(false);
     const row = await prisma.commitClassification.findUnique({
-      where: { commitSha: "plain001" },
+      where: { repoId_commitSha: { repoId, commitSha: "plain001" } },
     });
     expect(row).toBeNull();
   });
@@ -156,9 +157,9 @@ describe("labelDeterministic", () => {
 describe("classifyingVersion (COST-03)", () => {
   it("stamps classifyingVersion=CLASSIFYING_VERSION on the create path (revert)", async () => {
     await seedCommit("cv_rev01", 'Revert "feat: x"');
-    await labelDeterministic({ sha: "cv_rev01", message: 'Revert "feat: x"' });
+    await labelDeterministic(repoId, { sha: "cv_rev01", message: 'Revert "feat: x"' });
     const row = await prisma.commitClassification.findUnique({
-      where: { commitSha: "cv_rev01" },
+      where: { repoId_commitSha: { repoId, commitSha: "cv_rev01" } },
     });
     expect(row?.classifyingVersion).toBe(CLASSIFYING_VERSION);
   });
@@ -172,6 +173,7 @@ describe("classifyingVersion (COST-03)", () => {
     // re-selects this revert forever (never converges).
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "cv_rev02",
         types: JSON.stringify(["chore"]),
         domains: "[]",
@@ -180,9 +182,9 @@ describe("classifyingVersion (COST-03)", () => {
         status: "classified",
       },
     });
-    await labelDeterministic({ sha: "cv_rev02", message: 'Revert "fix: y"' });
+    await labelDeterministic(repoId, { sha: "cv_rev02", message: 'Revert "fix: y"' });
     const row = await prisma.commitClassification.findUnique({
-      where: { commitSha: "cv_rev02" },
+      where: { repoId_commitSha: { repoId, commitSha: "cv_rev02" } },
     });
     expect(row?.classifyingVersion).toBe(CLASSIFYING_VERSION);
     // Convergence: the row is no longer strictly below the current version, so
@@ -198,6 +200,7 @@ describe("classifyingVersion (COST-03)", () => {
     await seedParent("cv_mrg01", "cv_mp102", 1);
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "cv_mrg01",
         types: JSON.stringify(["chore"]),
         domains: "[]",
@@ -206,9 +209,9 @@ describe("classifyingVersion (COST-03)", () => {
         status: "classified",
       },
     });
-    await labelDeterministic({ sha: "cv_mrg01", message: "Merge branch stale" });
+    await labelDeterministic(repoId, { sha: "cv_mrg01", message: "Merge branch stale" });
     const row = await prisma.commitClassification.findUnique({
-      where: { commitSha: "cv_mrg01" },
+      where: { repoId_commitSha: { repoId, commitSha: "cv_mrg01" } },
     });
     expect(row?.classifyingVersion).toBe(CLASSIFYING_VERSION);
   });

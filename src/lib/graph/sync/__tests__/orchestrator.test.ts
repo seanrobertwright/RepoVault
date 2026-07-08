@@ -382,3 +382,91 @@ describe("runSync (SYNC-01 orchestration)", () => {
     expect(upsertArg.create.commitCountHint).toBe(2); // fresh shas length
   });
 });
+
+describe("fork-after-upstream (FOUND-07)", () => {
+  it("persists BOTH the upstream and the fork under their OWN repoId even when they share commit history", async () => {
+    // Overlapping history: shared_x <- shared_y, then a repo-specific tip.
+    const page = (tip: string) => ({
+      commits: [
+        {
+          sha: tip,
+          commit: {
+            author: { name: "a", email: "a@e", date: "2026-04-20T00:00:00Z" },
+            committer: { name: "a", email: "a@e", date: "2026-04-20T00:00:00Z" },
+            message: `tip ${tip}`,
+          },
+          author: null,
+          committer: null,
+          parents: [{ sha: "shared_y" }],
+        },
+        {
+          sha: "shared_y",
+          commit: {
+            author: { name: "a", email: "a@e", date: "2026-04-19T00:00:00Z" },
+            committer: { name: "a", email: "a@e", date: "2026-04-19T00:00:00Z" },
+            message: "shared y",
+          },
+          author: null,
+          committer: null,
+          parents: [{ sha: "shared_x" }],
+        },
+        {
+          sha: "shared_x",
+          commit: {
+            author: { name: "a", email: "a@e", date: "2026-04-18T00:00:00Z" },
+            committer: { name: "a", email: "a@e", date: "2026-04-18T00:00:00Z" },
+            message: "shared x",
+          },
+          author: null,
+          committer: null,
+          parents: [],
+        },
+      ],
+      rateLimitRemaining: 4999,
+      rateLimitReset: 0,
+      pageIndex: 0,
+    });
+
+    // Sync the upstream first.
+    streamCommitsMock.mockImplementation(async function* () {
+      yield page("up_only");
+    });
+    await runSync({
+      jobId: "job-up",
+      userId: "user-1",
+      repoId: "repo-upstream",
+      owner: "o",
+      name: "upstream",
+    });
+
+    // Sync the fork AFTER — it shares shared_x/shared_y, adds its own tip.
+    streamCommitsMock.mockImplementation(async function* () {
+      yield page("fork_only");
+    });
+    await runSync({
+      jobId: "job-fork",
+      userId: "user-1",
+      repoId: "repo-fork",
+      owner: "o",
+      name: "fork",
+    });
+
+    // persistCommits was invoked once per repo, each scoped to its OWN repoId and
+    // carrying the shared-history commits — the orchestrator does NOT dedup the
+    // fork's shared shas against the upstream. The (repoId, sha) PK (verified at
+    // the DB layer in fork-after-upstream.test.ts) is what lets both survive.
+    const calls = persistMocks.persistCommits.mock.calls.map(
+      (c) => c[0] as { repoId: string; commits: Array<{ sha: string }> }
+    );
+    const upCall = calls.find((c) => c.repoId === "repo-upstream");
+    const forkCall = calls.find((c) => c.repoId === "repo-fork");
+    expect(upCall).toBeDefined();
+    expect(forkCall).toBeDefined();
+    expect(upCall!.commits.map((c) => c.sha)).toEqual(
+      expect.arrayContaining(["shared_x", "shared_y", "up_only"])
+    );
+    expect(forkCall!.commits.map((c) => c.sha)).toEqual(
+      expect.arrayContaining(["shared_x", "shared_y", "fork_only"])
+    );
+  });
+});

@@ -42,8 +42,8 @@ async function seedHistory(
     for (let idx = 0; idx < e.parents.length; idx++) {
       const p = e.parents[idx];
       await prisma.$executeRawUnsafe(
-        `INSERT OR IGNORE INTO "CommitParent" ("childSha","parentSha","parentIndex") ` +
-          `VALUES ('${e.sha}','${p.sha}',${idx})`
+        `INSERT OR IGNORE INTO "CommitParent" ("repoId","childSha","parentSha","parentIndex") ` +
+          `VALUES ('${repoId}','${e.sha}','${p.sha}',${idx})`
       );
     }
   }

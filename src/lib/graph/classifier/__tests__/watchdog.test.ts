@@ -51,6 +51,7 @@ describe("resetStuckClassifications", () => {
 
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "old00070",
         types: "[]",
         domains: "[]",
@@ -61,6 +62,7 @@ describe("resetStuckClassifications", () => {
     });
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "stuck010",
         types: "[]",
         domains: "[]",
@@ -71,6 +73,7 @@ describe("resetStuckClassifications", () => {
     });
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "fresh001",
         types: "[]",
         domains: "[]",
@@ -81,6 +84,7 @@ describe("resetStuckClassifications", () => {
     });
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "done0070",
         types: '["feat"]',
         domains: "[]",
@@ -90,27 +94,27 @@ describe("resetStuckClassifications", () => {
       },
     });
 
-    const count = await resetStuckClassifications();
+    const count = await resetStuckClassifications(repoId);
     expect(count).toBe(1);
 
     expect(
       await prisma.commitClassification.findUnique({
-        where: { commitSha: "old00070" },
+        where: { repoId_commitSha: { repoId, commitSha: "old00070" } },
       })
     ).toBeNull();
     expect(
       await prisma.commitClassification.findUnique({
-        where: { commitSha: "stuck010" },
+        where: { repoId_commitSha: { repoId, commitSha: "stuck010" } },
       })
     ).not.toBeNull();
     expect(
       await prisma.commitClassification.findUnique({
-        where: { commitSha: "fresh001" },
+        where: { repoId_commitSha: { repoId, commitSha: "fresh001" } },
       })
     ).not.toBeNull();
     expect(
       await prisma.commitClassification.findUnique({
-        where: { commitSha: "done0070" },
+        where: { repoId_commitSha: { repoId, commitSha: "done0070" } },
       })
     ).not.toBeNull();
   });
@@ -123,6 +127,7 @@ describe("resetStuckClassifications", () => {
     const thirtyMinAgo = new Date(Date.now() - 30 * 60 * 1000);
     await prisma.commitClassification.create({
       data: {
+        repoId,
         commitSha: "paused30",
         types: "[]",
         domains: "[]",
@@ -132,17 +137,17 @@ describe("resetStuckClassifications", () => {
       },
     });
 
-    const count = await resetStuckClassifications();
+    const count = await resetStuckClassifications(repoId);
     expect(count).toBe(0);
     expect(
       await prisma.commitClassification.findUnique({
-        where: { commitSha: "paused30" },
+        where: { repoId_commitSha: { repoId, commitSha: "paused30" } },
       })
     ).not.toBeNull();
   });
 
   it("returns 0 when no stuck rows exist", async () => {
-    const count = await resetStuckClassifications();
+    const count = await resetStuckClassifications(repoId);
     expect(count).toBe(0);
   });
 });
