@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { encrypt, decrypt, isEncryptionConfigured } from "./encryption";
+import { getProviderDescriptor } from "./provider-registry";
 import type { AIProviderConfig } from "./types";
 
 export interface AISettingsConfig extends AIProviderConfig {
@@ -30,6 +31,11 @@ export async function getAISettings(): Promise<AISettingsConfig> {
     }
   }
 
+  // Configured-state derives from the single registry descriptor (D-05), not a
+  // hardcoded id list: CLI providers and keyless providers (requiresApiKey ===
+  // false, e.g. Local AI) are configured without a key; key providers need one.
+  const descriptor = getProviderDescriptor(settings.provider);
+
   return {
     provider: settings.provider as AIProviderConfig["provider"],
     apiKey: decryptedKey,
@@ -37,11 +43,10 @@ export async function getAISettings(): Promise<AISettingsConfig> {
     endpointUrl: settings.endpointUrl,
     features: JSON.parse(settings.features),
     isConfigured:
-      settings.provider === "claude-cli" ||
-      settings.provider === "codex-cli" ||
-      settings.provider === "gemini-cli" ||
-      settings.provider === "github-copilot" ||
-      (decryptedKey !== "" && settings.provider !== "none"),
+      settings.provider !== "none" &&
+      (descriptor?.isCliProvider === true ||
+        descriptor?.requiresApiKey === false ||
+        decryptedKey !== ""),
   };
 }
 
