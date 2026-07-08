@@ -1,4 +1,5 @@
 import type { AIProvider, AIProviderConfig } from "./types";
+import { getProviderDescriptor } from "./provider-registry";
 import { createAnthropicProvider } from "./providers/anthropic";
 import { createGitHubCopilotProvider } from "./providers/github-copilot";
 import { createOpenAICompatProvider } from "./providers/openai-compat";
@@ -13,25 +14,34 @@ export async function createAIProvider(
     return null;
   }
 
-  // CLI providers don't need an API key
-  if (config.provider === "claude-cli") {
-    return createClaudeCLIProvider(config.model);
+  // Registry is the single source of provider identity (D-05). Unknown ids
+  // (no descriptor) cannot be constructed.
+  const descriptor = getProviderDescriptor(config.provider);
+  if (!descriptor) {
+    return null;
   }
 
-  if (config.provider === "codex-cli") {
-    return createCodexCLIProvider(config.model);
+  // CLI providers don't need an API key — the branch is entered off the
+  // descriptor flag, then dispatched to the matching CLI create function.
+  if (descriptor.isCliProvider) {
+    switch (config.provider) {
+      case "claude-cli":
+        return createClaudeCLIProvider(config.model);
+      case "codex-cli":
+        return createCodexCLIProvider(config.model);
+      case "gemini-cli":
+        return createGeminiCLIProvider(config.model);
+      case "github-copilot":
+        return createGitHubCopilotProvider(config.model);
+      default:
+        return null;
+    }
   }
 
-  if (config.provider === "gemini-cli") {
-    return createGeminiCLIProvider(config.model);
-  }
-
-  if (config.provider === "github-copilot") {
-    return createGitHubCopilotProvider(config.model);
-  }
-
-  // API key providers require a key
-  if (!config.apiKey) {
+  // Only providers that require a key are null-gated on an empty key.
+  // Keyless providers (e.g. Local AI, requiresApiKey === false) fall through
+  // and receive the descriptor placeholder key below.
+  if (descriptor.requiresApiKey && !config.apiKey) {
     return null;
   }
 
@@ -39,10 +49,15 @@ export async function createAIProvider(
     case "anthropic":
       return createAnthropicProvider(config.apiKey, config.model);
     case "openai-compat":
+    case "openrouter":
+    case "local":
+      // OpenRouter and Local AI ride the existing openai-compat adapter
+      // (D-00a — no new adapter). Local AI injects the placeholder key
+      // ("ollama") so a blank key still constructs (Pitfall 1).
       return createOpenAICompatProvider(
-        config.apiKey,
+        config.apiKey || descriptor.placeholderKey || "",
         config.model,
-        config.endpointUrl || undefined
+        config.endpointUrl || descriptor.defaultEndpoint
       );
     default:
       return null;
