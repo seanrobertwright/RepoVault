@@ -31,10 +31,13 @@ import {
   releaseClassifierLock,
 } from "./classifier/lock";
 import { checkCap } from "./classifier/cap";
+import { CLASSIFYING_VERSION } from "./classifier/version";
 import type { CommitInput, ClassifyResult } from "./classifier/types";
 
-// Bump this constant to force a full re-classify on the next run.
-export const CLASSIFYING_VERSION = 1;
+// Re-exported from the leaf module (./classifier/version) to break the
+// classifier <-> deterministic import cycle (COST-03, Pitfall 5). Bump the
+// constant there to force a full re-classify on the next run.
+export { CLASSIFYING_VERSION };
 
 const PINNED_MODEL = "claude-haiku-4-5-20251001";
 

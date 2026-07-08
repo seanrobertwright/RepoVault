@@ -11,6 +11,7 @@
  * 'deterministic-merge' — Plan 17-03's UI distinguishes these from LLM rows.
  */
 import { prisma } from "@/lib/prisma";
+import { CLASSIFYING_VERSION } from "./version";
 import type { CommitType } from "./types";
 
 export function isRevert(commit: { message: string }): boolean {
@@ -36,6 +37,10 @@ async function writeClassification(
       types: JSON.stringify([type]),
       domains: JSON.stringify(domains),
       modelUsed,
+      // COST-03: stamp the current version so a re-classified revert/merge is
+      // not re-pended forever after a CLASSIFYING_VERSION bump. Mirrors the LLM
+      // path (classifier.ts). The schema default (1) is NOT relied upon.
+      classifyingVersion: CLASSIFYING_VERSION,
       status: "classified",
       classifiedAt: now,
     },
@@ -43,6 +48,7 @@ async function writeClassification(
       types: JSON.stringify([type]),
       domains: JSON.stringify(domains),
       modelUsed,
+      classifyingVersion: CLASSIFYING_VERSION,
       status: "classified",
       classifiedAt: now,
     },
