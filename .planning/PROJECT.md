@@ -49,6 +49,9 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 - GitHub Frontend Proxy: PR workflow, notifications, code editing (Phases 1-3b)
 - Phase 4 design spec ready (User/Social and Security features)
 
+### v1.3 GitGowen — Harden & Remote (in progress)
+- **Phase 22 complete (2026-07-08):** AI Provider Realignment — OpenRouter + Local AI now first-class providers, codex-cli made ToS-honest (real `OPENAI_API_KEY` only; OAuth replay removed), `claude-agent-sdk` removed from the shipped repo, "GitHub Copilot" → "GitHub Models" relabel (id preserved), all providers driven by a single registry, and a `DEPLOYMENT_MODE` gate that blocks CLI providers when internet-reachable (enforced end-to-end) with an endpoint-URL SSRF guard.
+
 ## Requirements
 
 ### Validated
@@ -83,6 +86,9 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 - ✓ AI provider integration (multi-provider, CLI + API key)
 - ✓ AI-powered PR summaries, code review, issue triage, CI failure analysis
 - ✓ Semantic search with embeddings
+- ✓ OpenRouter and Local AI as first-class AI providers (v1.3 Phase 22 — PROV-01, PROV-02)
+- ✓ codex-cli honest real-key-only auth; `claude-agent-sdk` removed from shipped repo (v1.3 Phase 22 — PROV-03, PROV-04)
+- ✓ "GitHub Copilot" relabeled "GitHub Models"; registry-driven providers + deployment-mode gate blocking CLI providers when remote (v1.3 Phase 22 — PROV-05, D-04)
 
 ### Out of Scope
 
