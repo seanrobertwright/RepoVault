@@ -36,15 +36,39 @@ import { LAYOUT_SPACING } from "./spacing";
 void LAYOUT_VERSION;
 void LAYOUT_SPACING;
 
+// Sentinel marking a local lane slot that is pre-reserved for a frozen commit
+// (D-01 lock-and-append): allocLane must never hand a reserved slot to an
+// unfrozen commit. A Symbol can never collide with a real sha string, so the
+// `lanes[i] === c.sha` reservation checks stay correct and the frozen-empty
+// path (which never seeds RESERVED) is byte-identical to before.
+const RESERVED: unique symbol = Symbol("reserved-frozen-lane");
+type LaneSlot = string | null | typeof RESERVED;
+
 /**
  * Return the lowest-index free lane (value `null`) in `lanes`, or append a new
  * lane and return its index. Lowest-index-free reuse is the determinism rule
  * (Pattern 3): lanes are only reused-when-null or appended, never shifted, so a
  * given input always yields the same lane assignment.
+ *
+ * When `isReserved` is supplied (frozen-aware path only), any local lane whose
+ * ABSOLUTE index is reserved by the frozen map is skipped — a fresh lane is
+ * appended past the reserved band instead. `isReserved` is undefined on the
+ * frozen-empty path, so this reduces to the original `indexOf(null)` behavior
+ * exactly (guaranteed no-op for the committed snapshot). Termination holds: the
+ * reserved set is finite, so the append loop always reaches a non-reserved lane.
  */
-function allocLane(lanes: (string | null)[]): number {
-  const free = lanes.indexOf(null);
-  if (free !== -1) return free;
+function allocLane(
+  lanes: LaneSlot[],
+  isReserved?: (localIdx: number) => boolean
+): number {
+  for (let i = 0; i < lanes.length; i++) {
+    if (lanes[i] === null && (!isReserved || !isReserved(i))) return i;
+  }
+  let i = lanes.length;
+  while (isReserved && isReserved(i)) {
+    lanes.push(RESERVED);
+    i++;
+  }
   lanes.push(null);
   return lanes.length - 1;
 }
@@ -127,23 +151,81 @@ export function layout(
   const rawEdges: Edge[] = [];
   let laneBase = 0; // disjoint lane-range offset for the current component.
 
+  // Frozen-aware packing (D-01, closes 23-VERIFICATION Truth 5 / CR-01). The
+  // reserved-lane set is derived ONLY from the `frozen` map — never from
+  // input.commits — so lanes vacated by now-unreachable commits (already dropped
+  // from `frozen` by persist.ts readFrozenPositions) stay reusable for new
+  // commits (D-01 reclaim). Everything below is gated on `frozenActive`, so the
+  // frozen-empty / undefined path is a strict no-op (committed snapshot stable).
+  const frozenActive = frozen !== undefined && frozen.size > 0;
+  const reservedLanes: Set<number> = new Set();
+  if (frozenActive) for (const v of frozen!.values()) reservedLanes.add(v.laneIdx);
+
   for (const root of componentRoots) {
     // This component's slice of the global topo order (preserves topo order).
     const slice = order.filter((c) => find(idxOf.get(c.sha)!) === root);
-    const lanes: (string | null)[] = []; // local column → sha reserved for it.
+    const lanes: LaneSlot[] = []; // local column → sha reserved for it.
+
+    // Pre-reserve this component's frozen lanes so allocLane can never hand a
+    // frozen lane to an unfrozen commit. Reservation is keyed on the absolute
+    // frozen laneIdx translated into this component's local window (laneBase).
+    if (frozenActive) {
+      for (const c of slice) {
+        const f = frozen!.get(c.sha);
+        if (f === undefined) continue;
+        const local = f.laneIdx - laneBase;
+        if (local < 0) continue; // frozen lane belongs to an earlier band.
+        while (lanes.length <= local) lanes.push(null);
+        lanes[local] = RESERVED;
+      }
+    }
+    const isReserved = frozenActive
+      ? (localIdx: number): boolean => reservedLanes.has(laneBase + localIdx)
+      : undefined;
 
     for (const c of slice) {
+      const cFrozen = frozenActive ? frozen!.get(c.sha) : undefined;
       // (1) Find c's lane. Keep the lowest lane reserved for c; free the rest
       //     (their incoming edges were already recorded at the child step, so
       //     freeing here just closes merged-in branches for reuse — LAYOUT-05).
       let myLane = -1;
-      for (let i = 0; i < lanes.length; i++) {
-        if (lanes[i] === c.sha) {
-          if (myLane === -1) myLane = i;
-          else lanes[i] = null;
+      if (cFrozen !== undefined) {
+        // FORCE FROZEN PLACEMENT: a frozen commit keeps its exact laneIdx so
+        // its unfrozen children's first-parent edges route correctly. Free any
+        // stray reservations a child left on a DIFFERENT lane.
+        const localTarget = cFrozen.laneIdx - laneBase;
+        for (let i = 0; i < lanes.length; i++) {
+          if (lanes[i] === c.sha && i !== localTarget) lanes[i] = null;
+        }
+        if (localTarget >= 0) {
+          while (lanes.length <= localTarget) lanes.push(null);
+          myLane = localTarget;
+        }
+      } else {
+        for (let i = 0; i < lanes.length; i++) {
+          if (lanes[i] === c.sha) {
+            if (myLane === -1) myLane = i;
+            else lanes[i] = null;
+          }
+        }
+        // FIRST-PARENT-FROZEN CONTINUATION: an unfrozen commit whose first
+        // parent is frozen continues that parent's frozen lane so the trunk
+        // stays straight across the frozen boundary (fromLane === toLane).
+        // Only when the parent's lane is still reserved-and-unclaimed (the
+        // frozen parent is the current top of its lane); otherwise a second
+        // divergent child would stack into the same lane, so fall through to
+        // reserved-aware allocation.
+        if (myLane === -1 && frozenActive && c.parentShas.length >= 1) {
+          const fp = frozen!.get(c.parentShas[0]);
+          if (fp !== undefined) {
+            const local = fp.laneIdx - laneBase;
+            if (local >= 0 && local < lanes.length && lanes[local] === RESERVED) {
+              myLane = local;
+            }
+          }
         }
       }
-      if (myLane === -1) myLane = allocLane(lanes); // tip / branch head / orphan root.
+      if (myLane === -1) myLane = allocLane(lanes, isReserved); // tip / branch head / orphan root.
 
       const absLane = laneBase + myLane;
       computedLane.set(c.sha, absLane);
@@ -169,7 +251,7 @@ export function layout(
         // Merge parents (LAYOUT-06): each extra parent claims its own lane.
         for (let pi = 1; pi < c.parentShas.length; pi++) {
           const pp = c.parentShas[pi];
-          const pLane = allocLane(lanes);
+          const pLane = allocLane(lanes, isReserved);
           rawEdges.push({
             childSha: c.sha,
             parentSha: pp,
