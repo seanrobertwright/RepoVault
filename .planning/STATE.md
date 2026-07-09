@@ -5,16 +5,16 @@ milestone_name: GitGowen
 current_phase: 23
 current_phase_name: gitgowen-layout-engine
 status: executing
-stopped_at: Phase 23 Plan 02 complete (deterministic topo-sort)
-last_updated: "2026-07-09T14:13:37Z"
+stopped_at: Phase 23 Plan 03 complete (active-lanes layout engine)
+last_updated: "2026-07-09T14:26:33Z"
 last_activity: 2026-07-09
-last_activity_desc: Phase 23 Plan 02 executed (deterministic Kahn topo-sort + unit test, LAYOUT-03)
+last_activity_desc: Phase 23 Plan 03 executed (active-lanes packer engine + barrel + 5-fixture snapshot, LAYOUT-01/02/04/05/06/07/09)
 progress:
   total_phases: 21
   completed_phases: 19
   total_plans: 85
-  completed_plans: 83
-  percent: 97
+  completed_plans: 84
+  percent: 98
 ---
 
 # Project State
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 Milestone: v1.3 (Harden & Remote) — in progress
 Phase: 23 (gitgowen-layout-engine) — EXECUTING
-Status: Executing Phase 23 (Wave 2 complete)
-Last activity: 2026-07-09 — Phase 23 Plan 02 (topo-sort, LAYOUT-03) complete
+Status: Executing Phase 23 (Wave 3 complete)
+Last activity: 2026-07-09 — Phase 23 Plan 03 (active-lanes layout engine, LAYOUT-01/02/04/05/06/07/09) complete
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
@@ -158,6 +158,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 22]: 22-06: GET /api/settings/ai reads DEPLOYMENT_MODE server-side and returns filterProvidersForMode(mode) as availableProviders — mode string never crosses to the client (D-04); PUT validates endpointUrl via new URL() + scheme allowlist (https, or http on localhost/127.0.0.1) returning 400 (SSRF, T-22-17). ai-settings-page.tsx now renders dropdown/endpoint/model/CLI-panel from registry descriptors; deleted PROVIDERS/PROVIDER_MODELS/CLI_PROVIDERS/CLI_MAP; OpenRouter/Local first-class with prefilled editable endpoints + free-text models; keyless Local saves; codex real-key copy + 'GitHub Models' relabel from registry; new markup uses semantic tokens (PROV-01/02/05)
 - [Phase 23-gitgowen-layout-engine]: 23-01: layout DTO contract (LayoutCommit/LayoutInput/Position/Edge/LayoutResult + LayoutCycleError) + LAYOUT_VERSION=1 and LAYOUT_SPACING leaves live as framework-free modules under src/lib/graph/layout/; LAYOUT-01 zero-Pixi/React enforced BOTH by a scoped eslint no-restricted-imports override (persist.ts excepted) AND a redundant no-framework.test.ts that dynamically enumerates layout sources so plans 02-04 auto-covered; five LAYOUT-09 fixtures (linear, single-merge with sha-ASC tie, octopus 3-parent, orphan 2 WCCs, force-pushed >=2 unreachable + old/new tip). Full suite 315/315 green
 - [Phase 23-gitgowen-layout-engine]: 23-02: topo-sort.ts exports deterministic iterative Kahn topoSort (LAYOUT-03) — reverse child→parent walk, ready-set comparator (committerDate DESC, sha ASC) with committerDate ONLY a tiebreak (Pitfall 1: naive date-sort is NOT topological); out-of-set parent SHAs skipped as boundaries (windowed 2000-slice), LayoutCycleError thrown when emitted!=input; imports only ./types (auto-covered by no-framework guard, now 5 cases). 7 unit tests lock validity/date-vs-topo/sha-tiebreak/boundary/cycle/2000-chain iterative safety. Full suite 323/323 green
+- [Phase 23-gitgowen-layout-engine]: 23-03: engine.ts exports layout(input, frozen?) — pvigier active-lanes packer (LAYOUT-01/04/05/06/07): topoSort walk + iterative union-find WCC bands in disjoint lane ranges, first-parent trunk continuation, lowest-index-free lane reuse, octopus parents 1..N-1 each claim a lane (none dropped), root-anchored rows (reversed topo emission) + optional frozen lock-and-append seam for plan 04 (D-01), raw grid ints only (no LAYOUT_SPACING applied, D-02), unreachable pass-through (D-04). Roots (parentShas.length 0) handled as lane-terminus; the "assert >=1" is a guard on the first-parent access path. index.ts barrel re-exports layout + LAYOUT_VERSION/LAYOUT_SPACING + DTO types (classifier import-then-export cycle-break). 13 tests + committed 5-fixture snapshot lock byte-identical output (2nd run needs no -u, LAYOUT-02/09). Full suite 338/338 green. NEXT (23-04): add persist.ts to the barrel (only layout file allowed to import Prisma) and feed frozen positions for lock-and-append resync.
 
 ### Pending Todos
 
@@ -185,7 +186,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-09T14:13:37Z
-Stopped at: Phase 23 Plan 02 complete — deterministic topo-sort (LAYOUT-03)
-Resume file: .planning/phases/23-gitgowen-layout-engine/23-03-PLAN.md
-Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.
+Last session: 2026-07-09T14:26:33Z
+Stopped at: Phase 23 Plan 03 complete — active-lanes layout engine (LAYOUT-01/02/04/05/06/07/09)
+Resume file: .planning/phases/23-gitgowen-layout-engine/23-04-PLAN.md
+Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 4 plan.

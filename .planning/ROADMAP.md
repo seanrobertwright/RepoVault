@@ -131,7 +131,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 
 - [x] 23-01-PLAN.md — Wave 1 foundation: layout DTOs (LayoutCommit/LayoutInput/Position/Edge/LayoutResult + LayoutCycleError), LAYOUT_VERSION/LAYOUT_SPACING leaves, zero-Pixi/React ESLint guard + no-framework test, five LAYOUT-09 fixtures (LAYOUT-01)
 - [x] 23-02-PLAN.md — Wave 2: deterministic iterative Kahn topo-sort with (committerDate DESC, sha ASC) tiebreak, boundary-skip + cycle guard + 2000-chain iterative safety (LAYOUT-03)
-- [ ] 23-03-PLAN.md — Wave 3: active-lanes packer (TBD)
+- [x] 23-03-PLAN.md — Wave 3: pvigier active-lanes packer engine + public barrel + committed 5-fixture snapshot suite; first-parent trunk, lane reuse, octopus, WCC bands, unreachable pass-through, frozen lock-and-append seam (LAYOUT-01/02/04/05/06/07/09)
 - [ ] 23-04-PLAN.md — Wave 4: layout persistence (TBD)
 
 ### Phase 19: Per-Repo Graph UI
@@ -251,7 +251,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 23-03-PLAN.md — pvigier active-lanes packer engine + public barrel + snapshot suite across all 5 fixtures (Wave 3)
+- [x] 23-03-PLAN.md — pvigier active-lanes packer engine + public barrel + snapshot suite across all 5 fixtures (Wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
