@@ -63,7 +63,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 
 - [x] **Phase 21: Foundation Correctness + Cost Safety** - cache pagination, REST token refresh, GraphQL p-queue, 429 handling, classifier double-spend fixes, indexes (FOUND-01…06, COST-01…05) (completed 2026-07-08)
 - [x] **Phase 22: AI Provider Realignment** - OpenRouter + Local AI first-class, codex/ToS honesty, GitHub Models relabel (PROV-01…05) (completed 2026-07-08)
-- [ ] **Phase 23: GitGowen Layout Engine** - the former v1.2 Phase 18 (LAYOUT-01…09)
+- [x] **Phase 23: GitGowen Layout Engine** - the former v1.2 Phase 18 (LAYOUT-01…09) — complete 2026-07-09 (4/4 plans)
 - [ ] **Phase 24: GitGowen Graph UI** - the former v1.2 Phase 19 (GRAPH/DRAWER/SETTING-02) + deferred real-repo UAT from Phases 16-17
 
 ## Phase Details
@@ -132,7 +132,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 - [x] 23-01-PLAN.md — Wave 1 foundation: layout DTOs (LayoutCommit/LayoutInput/Position/Edge/LayoutResult + LayoutCycleError), LAYOUT_VERSION/LAYOUT_SPACING leaves, zero-Pixi/React ESLint guard + no-framework test, five LAYOUT-09 fixtures (LAYOUT-01)
 - [x] 23-02-PLAN.md — Wave 2: deterministic iterative Kahn topo-sort with (committerDate DESC, sha ASC) tiebreak, boundary-skip + cycle guard + 2000-chain iterative safety (LAYOUT-03)
 - [x] 23-03-PLAN.md — Wave 3: pvigier active-lanes packer engine + public barrel + committed 5-fixture snapshot suite; first-parent trunk, lane reuse, octopus, WCC bands, unreachable pass-through, frozen lock-and-append seam (LAYOUT-01/02/04/05/06/07/09)
-- [ ] 23-04-PLAN.md — Wave 4: layout persistence (TBD)
+- [x] 23-04-PLAN.md — Wave 4: CommitLayout persistence adapter (persist.ts, only Prisma-touching layout file) — repo-scoped reads, fresh-reachable freeze + stale/unreachable recompute, raw ON CONFLICT upsert stamping LAYOUT_VERSION, real-DB lock-and-append test (LAYOUT-08)
 
 ### Phase 19: Per-Repo Graph UI
 
@@ -247,7 +247,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 23-02-PLAN.md — Deterministic Kahn topological sort with (committerDate DESC, sha ASC) tiebreak + cycle guard (Wave 2)
+- [x] 23-02-PLAN.md — Deterministic Kahn topological sort with (committerDate DESC, sha ASC) tiebreak + cycle guard (Wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -255,7 +255,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 23-04-PLAN.md — CommitLayout persistence adapter with lock-and-append resync + real-DB test (Wave 4)
+- [x] 23-04-PLAN.md — CommitLayout persistence adapter with lock-and-append resync + real-DB test (Wave 4) — LAYOUT-08 complete 2026-07-09
 
 ### Phase 24: GitGowen Graph UI
 
@@ -301,5 +301,5 @@ Plans:
 | 20. Front-Door Security | v1.3 | 4/4 | Complete | 2026-07-07 |
 | 21. Foundation Correctness + Cost Safety | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 22. AI Provider Realignment | v1.3 | 6/6 | Complete | 2026-07-08 |
-| 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 1/4 | In Progress|  |
+| 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 4/4 | Complete | 2026-07-09 |
 | 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 0/TBD | Not started | - |

@@ -53,7 +53,7 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 - [x] **LAYOUT-05**: Closed lanes are reused for new branches to minimize graph width
 - [x] **LAYOUT-06**: Octopus merges (parents.length > 2) layout correctly without crashing — fixture with a 3-parent merge passes
 - [x] **LAYOUT-07**: Orphan branches (no common ancestor) render as separate weakly-connected bands
-- [ ] **LAYOUT-08**: Layout results persist to `CommitLayout` table, then resync preserves existing positions where possible
+- [x] **LAYOUT-08**: Layout results persist to `CommitLayout` table, then resync preserves existing positions where possible
 - [x] **LAYOUT-09**: Vitest fixtures cover: linear history, single-merge, octopus, orphan, force-pushed range
 
 ### Per-Repo Graph UI (Phase D)
@@ -201,7 +201,7 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | LAYOUT-05 | Phase 23 | Complete |
 | LAYOUT-06 | Phase 23 | Complete |
 | LAYOUT-07 | Phase 23 | Complete |
-| LAYOUT-08 | Phase 18 | Pending |
+| LAYOUT-08 | Phase 23 | Complete |
 | LAYOUT-09 | Phase 18 | Complete |
 | GRAPH-01 | Phase 19 | Pending |
 | GRAPH-02 | Phase 19 | Pending |
