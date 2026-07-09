@@ -63,7 +63,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 
 - [x] **Phase 21: Foundation Correctness + Cost Safety** - cache pagination, REST token refresh, GraphQL p-queue, 429 handling, classifier double-spend fixes, indexes (FOUND-01…06, COST-01…05) (completed 2026-07-08)
 - [x] **Phase 22: AI Provider Realignment** - OpenRouter + Local AI first-class, codex/ToS honesty, GitHub Models relabel (PROV-01…05) (completed 2026-07-08)
-- [x] **Phase 23: GitGowen Layout Engine** - the former v1.2 Phase 18 (LAYOUT-01…09) — 4/4 plans executed 2026-07-09; verification found 1 blocking gap (frozen-lane packing), gap closure pending (completed 2026-07-09)
+- [x] **Phase 23: GitGowen Layout Engine** - the former v1.2 Phase 18 (LAYOUT-01…09) — 5/5 plans (incl. 23-05 gap closure: frozen-aware lane packing); re-verification passed 9/9 (completed 2026-07-09)
 - [ ] **Phase 24: GitGowen Graph UI** - the former v1.2 Phase 19 (GRAPH/DRAWER/SETTING-02) + deferred real-repo UAT from Phases 16-17
 
 ## Phase Details

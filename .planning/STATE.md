@@ -34,9 +34,9 @@ Status: Phase 23 complete — GitGowen layout engine (pure engine + durable pers
 Last activity: 2026-07-09 — Phase 23 complete
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
-**Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
+**Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
 
-Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phases 21-24 not yet planned.
+Progress: Phases 20-23 complete (23: 5/5 plans incl. gap closure, verification passed 9/9). Next: Phase 24 (GitGowen Graph UI — former v1.2 Phase 19: GRAPH/DRAWER/SETTING-02 + deferred real-repo UAT from Phases 16-17), not yet planned.
 
 ## Performance Metrics
 
