@@ -436,20 +436,23 @@ import { join } from "node:path";
 
 **All algorithm-shape and pattern claims are `[CITED]` (pvigier blog) or `[VERIFIED]` (codebase/schema).** The four assumptions above are the only `[ASSUMED]` items and all are low-risk with clear fallbacks.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Persist `unreachable` on `CommitLayout`, or read from `Commit`?**
    - What we know: `Commit.unreachable` is already populated by `reachability.ts`; the output DTO can carry it via a join. CONTEXT D-04 requires the flag *in the output*, not necessarily in the table.
    - What's unclear: whether Phase 24 wants the flag denormalized onto `CommitLayout` for a single-table read.
    - Recommendation: **read from `Commit.unreachable`** (no migration). Revisit only if Phase 24's query pattern demands denormalization — then an additive column is trivial.
+   - RESOLVED: Plans read `Commit.unreachable` in `persist.ts` — no `CommitLayout` column added, no migration. Matches the recommendation.
 
 2. **`x` vs `laneIdx` semantics.**
    - What we know: schema has both `x` and `laneIdx` (ints).
    - What's unclear: whether `x` is meant to equal `laneIdx` (column grid) with `y` = row grid, or carry a distinct value.
    - Recommendation: treat `x = laneIdx` (column), `y = row`; document in the plan. No migration either way.
+   - RESOLVED: Plans 23-03 and 23-04 treat `x = laneIdx` (column) and `y = row`; no migration. Matches the recommendation.
 
 3. **Orphan band separation: lane-range offset vs vertical row gap?** (Claude's discretion, LAYOUT-07)
    - Recommendation: lane-range offset (bands occupy disjoint lane columns) keeps `y` append-stable per component; a vertical gap complicates row-index stability. Planner may choose; snapshot locks whichever is picked.
+   - RESOLVED: Plan 23-03 Step B implements the lane-range-offset arrangement (disjoint lane columns per weakly-connected component). Matches the recommendation.
 
 ## Environment Availability
 
