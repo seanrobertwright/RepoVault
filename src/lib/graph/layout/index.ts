@@ -16,6 +16,10 @@ export { LAYOUT_VERSION };
 export { LAYOUT_SPACING } from "./spacing";
 export { layout } from "./engine";
 
+// persist.ts is the barrel's only Prisma-touching re-export (Pitfall 7). It is
+// on the plan-01 ESLint ignore list and excluded from no-framework.test.ts.
+export { computeAndPersistLayout } from "./persist";
+
 export type {
   LayoutCommit,
   LayoutInput,
