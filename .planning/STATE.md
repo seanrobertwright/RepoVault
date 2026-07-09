@@ -4,16 +4,16 @@ milestone: v1.2
 milestone_name: GitGowen
 current_phase: 22
 status: executing
-stopped_at: Completed 22-06-PLAN.md
-last_updated: "2026-07-08T20:19:11.905Z"
+stopped_at: Phase 23 context gathered
+last_updated: "2026-07-09T12:30:07.285Z"
 last_activity: 2026-07-08
 last_activity_desc: Phase 22 complete
 progress:
-  total_phases: 20
+  total_phases: 21
   completed_phases: 19
   total_plans: 81
   completed_plans: 80
-  percent: 95
+  percent: 90
 current_phase_name: ai-provider-realignment
 ---
 
@@ -181,7 +181,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-08T17:26:04.000Z
-Stopped at: Completed 22-06-PLAN.md
-Resume file: None
+Last session: 2026-07-09T12:30:07.267Z
+Stopped at: Phase 23 context gathered
+Resume file: .planning/phases/23-gitgowen-layout-engine/23-CONTEXT.md
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.
