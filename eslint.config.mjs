@@ -19,6 +19,29 @@ const eslintConfig = defineConfig([
       "react-hooks/incompatible-library": "warn",
     },
   },
+  // LAYOUT-01: the pure layout engine must never import Pixi or React.
+  // persist.ts is the sole exception (it may import Prisma, but never Pixi/React).
+  {
+    files: ["src/lib/graph/layout/**/*.ts"],
+    ignores: ["src/lib/graph/layout/persist.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["pixi.js", "@pixi/*", "pixi-viewport"],
+              message: "LAYOUT-01: layout engine must not import Pixi.",
+            },
+            {
+              group: ["react", "react-dom", "react/*"],
+              message: "LAYOUT-01: layout engine must not import React.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
