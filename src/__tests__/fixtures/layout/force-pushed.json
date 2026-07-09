@@ -1,0 +1,17 @@
+{
+  "name": "force-pushed",
+  "oldTipSha": "o04",
+  "newTipSha": "n04",
+  "commits": [
+    { "sha": "c01", "committerDate": 1700000000000, "parentShas": [], "unreachable": false },
+    { "sha": "c02", "committerDate": 1700000060000, "parentShas": ["c01"], "unreachable": false },
+    { "sha": "o03", "committerDate": 1700000120000, "parentShas": ["c02"], "unreachable": true },
+    { "sha": "o04", "committerDate": 1700000180000, "parentShas": ["o03"], "unreachable": true },
+    { "sha": "n03", "committerDate": 1700000200000, "parentShas": ["c02"], "unreachable": false },
+    { "sha": "n04", "committerDate": 1700000260000, "parentShas": ["n03"], "unreachable": false }
+  ],
+  "refs": {
+    "branches": [{ "name": "main", "headSha": "n04", "isDefault": true }],
+    "tags": []
+  }
+}

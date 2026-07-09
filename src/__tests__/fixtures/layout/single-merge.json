@@ -1,0 +1,15 @@
+{
+  "name": "single-merge",
+  "commits": [
+    { "sha": "c01", "committerDate": 1700000000000, "parentShas": [], "unreachable": false },
+    { "sha": "c02", "committerDate": 1700000060000, "parentShas": ["c01"], "unreachable": false },
+    { "sha": "c03", "committerDate": 1700000120000, "parentShas": ["c02"], "unreachable": false },
+    { "sha": "s01", "committerDate": 1700000120000, "parentShas": ["c02"], "unreachable": false },
+    { "sha": "m04", "committerDate": 1700000180000, "parentShas": ["c03", "s01"], "unreachable": false },
+    { "sha": "c05", "committerDate": 1700000240000, "parentShas": ["m04"], "unreachable": false }
+  ],
+  "refs": {
+    "branches": [{ "name": "main", "headSha": "c05", "isDefault": true }],
+    "tags": []
+  }
+}

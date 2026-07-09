@@ -1,0 +1,17 @@
+{
+  "name": "orphan",
+  "commits": [
+    { "sha": "c01", "committerDate": 1700000000000, "parentShas": [], "unreachable": false },
+    { "sha": "c02", "committerDate": 1700000060000, "parentShas": ["c01"], "unreachable": false },
+    { "sha": "c03", "committerDate": 1700000120000, "parentShas": ["c02"], "unreachable": false },
+    { "sha": "d01", "committerDate": 1700000030000, "parentShas": [], "unreachable": false },
+    { "sha": "d02", "committerDate": 1700000090000, "parentShas": ["d01"], "unreachable": false }
+  ],
+  "refs": {
+    "branches": [
+      { "name": "main", "headSha": "c03", "isDefault": true },
+      { "name": "orphan-feature", "headSha": "d02", "isDefault": false }
+    ],
+    "tags": []
+  }
+}
