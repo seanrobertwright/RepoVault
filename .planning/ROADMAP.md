@@ -63,7 +63,7 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 
 - [x] **Phase 21: Foundation Correctness + Cost Safety** - cache pagination, REST token refresh, GraphQL p-queue, 429 handling, classifier double-spend fixes, indexes (FOUND-01…06, COST-01…05) (completed 2026-07-08)
 - [x] **Phase 22: AI Provider Realignment** - OpenRouter + Local AI first-class, codex/ToS honesty, GitHub Models relabel (PROV-01…05) (completed 2026-07-08)
-- [ ] **Phase 23: GitGowen Layout Engine** - the former v1.2 Phase 18 (LAYOUT-01…09) — 4/4 plans executed 2026-07-09; verification found 1 blocking gap (frozen-lane packing), gap closure pending
+- [x] **Phase 23: GitGowen Layout Engine** - the former v1.2 Phase 18 (LAYOUT-01…09) — 4/4 plans executed 2026-07-09; verification found 1 blocking gap (frozen-lane packing), gap closure pending (completed 2026-07-09)
 - [ ] **Phase 24: GitGowen Graph UI** - the former v1.2 Phase 19 (GRAPH/DRAWER/SETTING-02) + deferred real-repo UAT from Phases 16-17
 
 ## Phase Details
@@ -238,7 +238,7 @@ Plans:
   4. The layout module imports zero Pixi/React modules (verified by a lint rule or import-graph test).
   5. After a resync adding tip commits, previously laid-out commits retain their `x/y/laneIdx` from `CommitLayout`; only new/unreachable commits recompute.
 
-**Plans**: 4/5 plans executed (23-05 gap-closure pending — closes verification Truth 5 / CR-01 frozen-lane packing)
+**Plans**: 5/5 plans complete
 
 Plans:
 **Wave 1**
@@ -259,7 +259,7 @@ Plans:
 
 **Gap closure** *(post-verification; runs standalone via `/gsd-execute-phase 23 --gaps-only`)*
 
-- [ ] 23-05-PLAN.md — Frozen-aware Step C lane packing (pre-reserve frozen lanes + first-parent-frozen continuation) + regression suite reproducing the verifier's collision scenario (LAYOUT-04, LAYOUT-08; closes Truth 5 / CR-01)
+- [x] 23-05-PLAN.md — Frozen-aware Step C lane packing (pre-reserve frozen lanes + first-parent-frozen continuation) + regression suite reproducing the verifier's collision scenario (LAYOUT-04, LAYOUT-08; closes Truth 5 / CR-01)
 
 ### Phase 24: GitGowen Graph UI
 
@@ -305,5 +305,5 @@ Plans:
 | 20. Front-Door Security | v1.3 | 4/4 | Complete | 2026-07-07 |
 | 21. Foundation Correctness + Cost Safety | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 22. AI Provider Realignment | v1.3 | 6/6 | Complete | 2026-07-08 |
-| 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 4/4 | Complete | 2026-07-09 |
+| 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 5/5 | Complete   | 2026-07-09 |
 | 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 0/TBD | Not started | - |
