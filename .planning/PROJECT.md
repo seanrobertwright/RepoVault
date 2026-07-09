@@ -50,6 +50,7 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 - Phase 4 design spec ready (User/Social and Security features)
 
 ### v1.3 GitGowen — Harden & Remote (in progress)
+- **Phase 23 complete (2026-07-09):** GitGowen Layout Engine — pure, deterministic lane-assignment engine (`layout(input, frozen?)`) with append-only stability across resyncs: frozen positions byte-stable, frozen-aware lane packing (no collisions with frozen branches, first-parent trunk continuation), D-01 lane reclaim for unreachable commits, and CommitLayout persistence via lock-and-append (LAYOUT-01…09 verified 9/9; 5 plans incl. one gap-closure cycle).
 - **Phase 22 complete (2026-07-08):** AI Provider Realignment — OpenRouter + Local AI now first-class providers, codex-cli made ToS-honest (real `OPENAI_API_KEY` only; OAuth replay removed), `claude-agent-sdk` removed from the shipped repo, "GitHub Copilot" → "GitHub Models" relabel (id preserved), all providers driven by a single registry, and a `DEPLOYMENT_MODE` gate that blocks CLI providers when internet-reachable (enforced end-to-end) with an endpoint-URL SSRF guard.
 
 ## Requirements
@@ -139,4 +140,4 @@ Users can find any repo they've saved instantly, organized by purpose and tech, 
 | Codex subscription OAuth not used | ChatGPT sub ≠ OpenAI API (separate billing); token replay to api.openai.com is ToS-grey and likely 401s | ⏳ v1.3 |
 
 ---
-*Last updated: 2026-07-08 — Phase 21 (Foundation Correctness + Cost Safety) complete: sync/classifier correctness + cost-safety fixes verified (FOUND-01…07, COST-01…05); v1.3 Harden & Remote milestone in progress; v1.1 closed*
+*Last updated: 2026-07-09 — Phase 23 (GitGowen Layout Engine) complete: deterministic frozen-stable lane layout + CommitLayout persistence verified (LAYOUT-01…09); v1.3 Harden & Remote milestone in progress; v1.1 closed*
