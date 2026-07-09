@@ -48,7 +48,7 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 
 - [x] **LAYOUT-01**: Pure-TS layout module in `src/lib/graph/layout/` accepts `{commits, parents, refs}` and returns `{positions, edges, laneCount}` with zero Pixi/React imports
 - [ ] **LAYOUT-02**: Layout output is byte-identical for identical input (deterministic — verified by Vitest snapshot test)
-- [ ] **LAYOUT-03**: Commits are topologically ordered with `(committerDate DESC, sha ASC)` tiebreakers
+- [x] **LAYOUT-03**: Commits are topologically ordered with `(committerDate DESC, sha ASC)` tiebreakers
 - [ ] **LAYOUT-04**: A commit's first parent (`parentIndex=0`) shares the same lane as the child whenever possible (first-parent trunk preservation)
 - [ ] **LAYOUT-05**: Closed lanes are reused for new branches to minimize graph width
 - [ ] **LAYOUT-06**: Octopus merges (parents.length > 2) layout correctly without crashing — fixture with a 3-parent merge passes
@@ -196,7 +196,7 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | SETTING-01 | Phase 17 | Complete |
 | LAYOUT-01 | Phase 18 | Complete |
 | LAYOUT-02 | Phase 18 | Pending |
-| LAYOUT-03 | Phase 18 | Pending |
+| LAYOUT-03 | Phase 23 | Complete |
 | LAYOUT-04 | Phase 18 | Pending |
 | LAYOUT-05 | Phase 18 | Pending |
 | LAYOUT-06 | Phase 18 | Pending |

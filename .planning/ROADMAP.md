@@ -127,7 +127,12 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
   4. Layout output for any repo imports zero Pixi or React modules (verified by a lint rule or test asserting on import graph) — the engine runs in Node, in the browser, and in test workers identically.
   5. After a resync that adds new commits to the tip, previously laid-out commits retain their `x / y / laneIdx` values from `CommitLayout`; only new and unreachable-reconciled commits recompute.
 
-**Plans**: TBD
+**Plans**: 4 plans in 4 waves (2/4 complete)
+
+- [x] 23-01-PLAN.md — Wave 1 foundation: layout DTOs (LayoutCommit/LayoutInput/Position/Edge/LayoutResult + LayoutCycleError), LAYOUT_VERSION/LAYOUT_SPACING leaves, zero-Pixi/React ESLint guard + no-framework test, five LAYOUT-09 fixtures (LAYOUT-01)
+- [x] 23-02-PLAN.md — Wave 2: deterministic iterative Kahn topo-sort with (committerDate DESC, sha ASC) tiebreak, boundary-skip + cycle guard + 2000-chain iterative safety (LAYOUT-03)
+- [ ] 23-03-PLAN.md — Wave 3: active-lanes packer (TBD)
+- [ ] 23-04-PLAN.md — Wave 4: layout persistence (TBD)
 
 ### Phase 19: Per-Repo Graph UI
 
