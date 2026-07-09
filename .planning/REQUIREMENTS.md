@@ -46,7 +46,7 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 
 ### Layout Engine (Phase C)
 
-- [ ] **LAYOUT-01**: Pure-TS layout module in `src/lib/graph/layout/` accepts `{commits, parents, refs}` and returns `{positions, edges, laneCount}` with zero Pixi/React imports
+- [x] **LAYOUT-01**: Pure-TS layout module in `src/lib/graph/layout/` accepts `{commits, parents, refs}` and returns `{positions, edges, laneCount}` with zero Pixi/React imports
 - [ ] **LAYOUT-02**: Layout output is byte-identical for identical input (deterministic — verified by Vitest snapshot test)
 - [ ] **LAYOUT-03**: Commits are topologically ordered with `(committerDate DESC, sha ASC)` tiebreakers
 - [ ] **LAYOUT-04**: A commit's first parent (`parentIndex=0`) shares the same lane as the child whenever possible (first-parent trunk preservation)
@@ -54,7 +54,7 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 - [ ] **LAYOUT-06**: Octopus merges (parents.length > 2) layout correctly without crashing — fixture with a 3-parent merge passes
 - [ ] **LAYOUT-07**: Orphan branches (no common ancestor) render as separate weakly-connected bands
 - [ ] **LAYOUT-08**: Layout results persist to `CommitLayout` table, then resync preserves existing positions where possible
-- [ ] **LAYOUT-09**: Vitest fixtures cover: linear history, single-merge, octopus, orphan, force-pushed range
+- [x] **LAYOUT-09**: Vitest fixtures cover: linear history, single-merge, octopus, orphan, force-pushed range
 
 ### Per-Repo Graph UI (Phase D)
 
@@ -138,6 +138,7 @@ Explicitly excluded from v1.2 (and all GitGowen minor milestones unless noted).
 The v1.1 UI Consistency milestone is paused at Phase 15 (9/10 plans complete). Its requirements live in the git history of this file and can be revisited via `/gsd:audit-milestone` or `/gsd:complete-milestone` when ready.
 
 v1.1 pending requirements for later reference:
+
 - VIEW-10, VIEW-11, VIEW-12 (viewer consistency)
 - FILE-01 through FILE-05 (in-app file viewer)
 - CARD-01 (card styling)
@@ -193,7 +194,7 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | CLASS-10 | Phase 17 | Complete |
 | CLASS-11 | Phase 17 | Complete |
 | SETTING-01 | Phase 17 | Complete |
-| LAYOUT-01 | Phase 18 | Pending |
+| LAYOUT-01 | Phase 18 | Complete |
 | LAYOUT-02 | Phase 18 | Pending |
 | LAYOUT-03 | Phase 18 | Pending |
 | LAYOUT-04 | Phase 18 | Pending |
@@ -201,7 +202,7 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | LAYOUT-06 | Phase 18 | Pending |
 | LAYOUT-07 | Phase 18 | Pending |
 | LAYOUT-08 | Phase 18 | Pending |
-| LAYOUT-09 | Phase 18 | Pending |
+| LAYOUT-09 | Phase 18 | Complete |
 | GRAPH-01 | Phase 19 | Pending |
 | GRAPH-02 | Phase 19 | Pending |
 | GRAPH-03 | Phase 19 | Pending |

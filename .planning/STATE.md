@@ -2,19 +2,19 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-current_phase: 22
+current_phase: 23
+current_phase_name: gitgowen-layout-engine
 status: executing
-stopped_at: Phase 23 UI-SPEC approved
-last_updated: "2026-07-09T13:54:22.494Z"
-last_activity: 2026-07-08
-last_activity_desc: Phase 22 complete
+stopped_at: Phase 23 Plan 01 complete (layout foundation)
+last_updated: "2026-07-09T14:07:34.845Z"
+last_activity: 2026-07-09
+last_activity_desc: Phase 23 Plan 01 executed (layout DTOs, constants, lint guard, fixtures)
 progress:
   total_phases: 21
   completed_phases: 19
-  total_plans: 81
-  completed_plans: 80
-  percent: 90
-current_phase_name: ai-provider-realignment
+  total_plans: 85
+  completed_plans: 82
+  percent: 96
 ---
 
 # Project State
@@ -24,14 +24,14 @@ current_phase_name: ai-provider-realignment
 See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 22 — ai-provider-realignment
+**Current focus:** Phase 23 — gitgowen-layout-engine
 
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 22
-Status: Ready to execute
-Last activity: 2026-07-08 — Phase 22 complete
+Phase: 23 (gitgowen-layout-engine) — EXECUTING
+Status: Executing Phase 23
+Last activity: 2026-07-09 — Phase 23 execution started
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
@@ -89,6 +89,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | Phase 22 P04 | ~2min | 3 tasks | 3 files |
 | Phase 22 P05 | 3min | 1 tasks | 2 files |
 | Phase 22 P06 | ~8min | 2 tasks | 2 files |
+| Phase 23 P01 | 5min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -154,6 +155,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase ?]: [Phase 22-ai-provider-realignment]: 22-03: six claude-agent-sdk-importing KB scripts (query/compile/lint/flush + config/utils) relocated to gitignored personal-kb/ and untracked via git rm --cached (NOT git mv, which re-stages into ignored dir); zero tracked .py imports the SDK (T-22-07/PROV-04/D-02). Root pyproject.toml/uv.lock deliberately left in scope of the separate llm-personal-kb project (retained for user's private runnability); naive git-grep gate's 3 residuals (uv.lock + 2 allow-listed planning docs) are metadata/prose, not SDK usage
 - [Phase 22]: 22-04: provider-factory + isConfigured driven off registry descriptor flags (isCliProvider/requiresApiKey), not hardcoded id lists (D-05); OpenRouter/Local ride the openai-compat adapter with descriptor.placeholderKey/defaultEndpoint fallbacks — keyless Local AI constructs on a blank key (Pitfall 1, PROV-01/PROV-02)
 - [Phase 22]: 22-06: GET /api/settings/ai reads DEPLOYMENT_MODE server-side and returns filterProvidersForMode(mode) as availableProviders — mode string never crosses to the client (D-04); PUT validates endpointUrl via new URL() + scheme allowlist (https, or http on localhost/127.0.0.1) returning 400 (SSRF, T-22-17). ai-settings-page.tsx now renders dropdown/endpoint/model/CLI-panel from registry descriptors; deleted PROVIDERS/PROVIDER_MODELS/CLI_PROVIDERS/CLI_MAP; OpenRouter/Local first-class with prefilled editable endpoints + free-text models; keyless Local saves; codex real-key copy + 'GitHub Models' relabel from registry; new markup uses semantic tokens (PROV-01/02/05)
+- [Phase 23-gitgowen-layout-engine]: 23-01: layout DTO contract (LayoutCommit/LayoutInput/Position/Edge/LayoutResult + LayoutCycleError) + LAYOUT_VERSION=1 and LAYOUT_SPACING leaves live as framework-free modules under src/lib/graph/layout/; LAYOUT-01 zero-Pixi/React enforced BOTH by a scoped eslint no-restricted-imports override (persist.ts excepted) AND a redundant no-framework.test.ts that dynamically enumerates layout sources so plans 02-04 auto-covered; five LAYOUT-09 fixtures (linear, single-merge with sha-ASC tie, octopus 3-parent, orphan 2 WCCs, force-pushed >=2 unreachable + old/new tip). Full suite 315/315 green
 
 ### Pending Todos
 
@@ -181,7 +183,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-09T13:18:20.869Z
-Stopped at: Phase 23 UI-SPEC approved
-Resume file: .planning/phases/23-gitgowen-layout-engine/23-UI-SPEC.md
+Last session: 2026-07-09T14:07:34.835Z
+Stopped at: Phase 23 Plan 01 complete — layout foundation (DTOs, constants, lint guard, fixtures)
+Resume file: .planning/phases/23-gitgowen-layout-engine/23-02-PLAN.md
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.

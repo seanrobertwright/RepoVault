@@ -85,10 +85,10 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
 
 **Plans**: 4 plans in 3 waves
 
-- [ ] 16-01-PLAN.md — A1 foundation: Prisma schema + WAL pragmas + DTOs + cachedGitHubGraphQL sibling (wave 1; unblocks Phases 17 and 18)
-- [ ] 16-02-PLAN.md — REST sync core: probe, commit/branch/tag fetchers, batched persist, force-push reachability BFS, single-flight lock (wave 2)
-- [ ] 16-03-PLAN.md — Cross-cutting: shared p-queue (concurrency 4), 429 backoff, 401 token refresh, GraphQL PR enrichment (wave 2, parallel with 16-02)
-- [ ] 16-04-PLAN.md — Orchestrator + API routes (POST 202, GET status) + instrumentation.ts startup recovery (wave 3)
+- [x] 16-01-PLAN.md — A1 foundation: Prisma schema + WAL pragmas + DTOs + cachedGitHubGraphQL sibling (wave 1; unblocks Phases 17 and 18)
+- [x] 16-02-PLAN.md — REST sync core: probe, commit/branch/tag fetchers, batched persist, force-push reachability BFS, single-flight lock (wave 2)
+- [x] 16-03-PLAN.md — Cross-cutting: shared p-queue (concurrency 4), 429 backoff, 401 token refresh, GraphQL PR enrichment (wave 2, parallel with 16-02)
+- [x] 16-04-PLAN.md — Orchestrator + API routes (POST 202, GET status) + instrumentation.ts startup recovery (wave 3)
 
 ### Phase 17: AI Commit Classifier
 
@@ -105,11 +105,12 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
   4. Killing the Python agent mid-batch leaves at most one batch of rows in `classifying` status; within 5 minutes the watchdog returns those rows to unclassified and the next classifier run picks them up.
   5. Two commits in the same batch with identical messages and diffs produce byte-identical `{type, domains[]}` output across runs (temperature=0 + pinned model verified).
 
-**Plans**: 3 plans in 2 waves
+**Plans**: 4 plans in 2 waves
 
-- [ ] 17-01-PLAN.md — Schema migration (CommitClassification.status, UserSettings.aiDailyCapCents, AIUsage createdAt index) + Python /api/classify-commits endpoint + Pydantic models + usage-tracker pricing entry (wave 1; unblocks 17-02 and 17-03)
-- [ ] 17-02-PLAN.md — Next.js classifier orchestrator: batching, shared p-queue, deterministic merge/revert bypass, diff-summary fetch, watchdog, hard-cap enforcement, AIUsage logging, runSync auto-trigger, instrumentation boot sweep (wave 2)
-- [ ] 17-03-PLAN.md — Settings 'AI Features' card + always-visible side-nav spend indicator + manual /api/classify/repo/[owner]/[name] endpoint + /api/ai/spend feed (wave 2, parallel with 17-02)
+- [x] 17-01-PLAN.md — Schema migration (CommitClassification.status, UserSettings.aiDailyCapCents, AIUsage createdAt index) + Python /api/classify-commits endpoint + Pydantic models + usage-tracker pricing entry (wave 1; unblocks 17-02 and 17-03)
+- [x] 17-02-PLAN.md — Next.js classifier orchestrator: batching, shared p-queue, deterministic merge/revert bypass, diff-summary fetch, watchdog, hard-cap enforcement, AIUsage logging, runSync auto-trigger, instrumentation boot sweep (wave 2)
+- [x] 17-03-PLAN.md — Settings 'AI Features' card + always-visible side-nav spend indicator + manual /api/classify/repo/[owner]/[name] endpoint + /api/ai/spend feed (wave 2, parallel with 17-02)
+- [x] 17-04-PLAN.md — Gap closure: deterministic Claude CLI invocation for CLASS-04 (temperature-zero argv or prompt-level determinism preamble, regression-locked) (wave 1)
 
 ### Phase 18: Pure-TS Layout Engine
 
@@ -159,12 +160,12 @@ Phase 15 closed: the 10th plan (15-10) was a verification gate, satisfied by aut
   4. The Python agent process binds `127.0.0.1` (not `0.0.0.0`), rejects requests without the shared-secret header, and the credentials-write endpoint is gated or removed; the Next.js callers send the secret.
   5. The production Docker image/compose does not expose an unauthenticated root shell (ttyd removed or password-protected + loopback) and does not publish the `1024-1999` range; the GitHub access token no longer appears in the `/api/auth/session` response; `next.config.ts` sets CSP/`X-Content-Type-Options`/`Referrer-Policy`; the repo contents route rejects `..` path segments; the GitHub OAuth token has been rotated and `.dockerignore` excludes `*.db*`.
 
-**Plans**: 4 plans (3 in wave 1, 1 in wave 2)
+**Plans**: 4/4 plans complete (3 in wave 1, 1 in wave 2)
 
-- [ ] 20-01-PLAN.md — Quick perimeter fixes: OAuth env-name (HARD-04), collections auth (HARD-05), path/fan-out hardening (HARD-11), .dockerignore (HARD-10)
-- [ ] 20-02-PLAN.md — Python agent shared-secret + gate credentials, remove ttyd/wide ports, agent internal-only (HARD-06, HARD-07)
-- [ ] 20-03-PLAN.md — Security headers in next.config.ts, OAuth rotation runbook, reverse-proxy/HTTPS deployment doc (HARD-09, HARD-10, HARD-12)
-- [ ] 20-04-PLAN.md — Remove GitHub access token from the client-visible session; server-side lookup only (HARD-08)
+- [x] 20-01-PLAN.md — Quick perimeter fixes: OAuth env-name (HARD-04), collections auth (HARD-05), path/fan-out hardening (HARD-11), .dockerignore (HARD-10)
+- [x] 20-02-PLAN.md — Python agent shared-secret + gate credentials, remove ttyd/wide ports, agent internal-only (HARD-06, HARD-07)
+- [x] 20-03-PLAN.md — Security headers in next.config.ts, OAuth rotation runbook, reverse-proxy/HTTPS deployment doc (HARD-09, HARD-10, HARD-12)
+- [x] 20-04-PLAN.md — Remove GitHub access token from the client-visible session; server-side lookup only (HARD-08)
 
 ### Phase 21: Foundation Correctness + Cost Safety
 
@@ -232,12 +233,12 @@ Plans:
   4. The layout module imports zero Pixi/React modules (verified by a lint rule or import-graph test).
   5. After a resync adding tip commits, previously laid-out commits retain their `x/y/laneIdx` from `CommitLayout`; only new/unreachable commits recompute.
 
-**Plans**: 4 plans
+**Plans**: 1/4 plans executed
 
 Plans:
 **Wave 1**
 
-- [ ] 23-01-PLAN.md — Framework-free foundation: DTO types, LAYOUT_SPACING + LAYOUT_VERSION leaves, ESLint zero-Pixi/React guard, 5 fixtures (Wave 1)
+- [x] 23-01-PLAN.md — Framework-free foundation: DTO types, LAYOUT_SPACING + LAYOUT_VERSION leaves, ESLint zero-Pixi/React guard, 5 fixtures (Wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -292,8 +293,8 @@ Plans:
 | 15. GitHub Viewer Tabs, User Vault, AI & Security | v1.1 | 10/10 | Complete | 2026-07-07 |
 | 16. Data Layer + Sync Foundation | v1.2 | 4/4 | Complete | 2026-04-21 |
 | 17. AI Commit Classifier | v1.2 | 4/4 | Complete | 2026-04-22 |
-| 20. Front-Door Security | v1.3 | Complete    | 2026-07-07 | 2026-07-07 |
-| 21. Foundation Correctness + Cost Safety | 1/6 | 6/6 | Complete    | 2026-07-08 |
-| 22. AI Provider Realignment | v1.3 | 6/6 | Complete    | 2026-07-08 |
-| 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 0/TBD | Not started | - |
+| 20. Front-Door Security | v1.3 | 4/4 | Complete | 2026-07-07 |
+| 21. Foundation Correctness + Cost Safety | v1.3 | 6/6 | Complete | 2026-07-08 |
+| 22. AI Provider Realignment | v1.3 | 6/6 | Complete | 2026-07-08 |
+| 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 1/4 | In Progress|  |
 | 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 0/TBD | Not started | - |
