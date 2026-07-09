@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: GitGowen
 current_phase: 22
 status: executing
-stopped_at: Phase 23 context gathered
-last_updated: "2026-07-09T12:30:07.285Z"
+stopped_at: Phase 23 UI-SPEC approved
+last_updated: "2026-07-09T13:54:22.494Z"
 last_activity: 2026-07-08
 last_activity_desc: Phase 22 complete
 progress:
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 Milestone: v1.3 (Harden & Remote) — in progress
 Phase: 22
-Status: Executing Phase 22
+Status: Ready to execute
 Last activity: 2026-07-08 — Phase 22 complete
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
@@ -181,7 +181,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-09T12:30:07.267Z
-Stopped at: Phase 23 context gathered
-Resume file: .planning/phases/23-gitgowen-layout-engine/23-CONTEXT.md
+Last session: 2026-07-09T13:18:20.869Z
+Stopped at: Phase 23 UI-SPEC approved
+Resume file: .planning/phases/23-gitgowen-layout-engine/23-UI-SPEC.md
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve before/independent of remaining Wave 3 plans.

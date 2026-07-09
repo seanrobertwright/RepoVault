@@ -235,9 +235,20 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
+**Wave 1**
+
 - [ ] 23-01-PLAN.md — Framework-free foundation: DTO types, LAYOUT_SPACING + LAYOUT_VERSION leaves, ESLint zero-Pixi/React guard, 5 fixtures (Wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 23-02-PLAN.md — Deterministic Kahn topological sort with (committerDate DESC, sha ASC) tiebreak + cycle guard (Wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 23-03-PLAN.md — pvigier active-lanes packer engine + public barrel + snapshot suite across all 5 fixtures (Wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
 - [ ] 23-04-PLAN.md — CommitLayout persistence adapter with lock-and-append resync + real-DB test (Wave 4)
 
 ### Phase 24: GitGowen Graph UI
