@@ -1,0 +1,381 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`layout engine snapshots (LAYOUT-02/09) > force-pushed fixture produces a stable layout snapshot 1`] = `
+{
+  "edges": [
+    {
+      "childSha": "c02",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c01",
+      "toLane": 0,
+    },
+    {
+      "childSha": "n03",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c02",
+      "toLane": 0,
+    },
+    {
+      "childSha": "n04",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "n03",
+      "toLane": 0,
+    },
+    {
+      "childSha": "o03",
+      "fromLane": 1,
+      "parentIndex": 0,
+      "parentSha": "c02",
+      "toLane": 0,
+    },
+    {
+      "childSha": "o04",
+      "fromLane": 1,
+      "parentIndex": 0,
+      "parentSha": "o03",
+      "toLane": 1,
+    },
+  ],
+  "laneCount": 2,
+  "positions": [
+    {
+      "laneIdx": 0,
+      "row": 0,
+      "sha": "c01",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 1,
+      "sha": "c02",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 1,
+      "row": 2,
+      "sha": "o03",
+      "unreachable": true,
+    },
+    {
+      "laneIdx": 1,
+      "row": 3,
+      "sha": "o04",
+      "unreachable": true,
+    },
+    {
+      "laneIdx": 0,
+      "row": 4,
+      "sha": "n03",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 5,
+      "sha": "n04",
+      "unreachable": false,
+    },
+  ],
+}
+`;
+
+exports[`layout engine snapshots (LAYOUT-02/09) > linear fixture produces a stable layout snapshot 1`] = `
+{
+  "edges": [
+    {
+      "childSha": "c02",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c01",
+      "toLane": 0,
+    },
+    {
+      "childSha": "c03",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c02",
+      "toLane": 0,
+    },
+    {
+      "childSha": "c04",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c03",
+      "toLane": 0,
+    },
+    {
+      "childSha": "c05",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c04",
+      "toLane": 0,
+    },
+  ],
+  "laneCount": 1,
+  "positions": [
+    {
+      "laneIdx": 0,
+      "row": 0,
+      "sha": "c01",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 1,
+      "sha": "c02",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 2,
+      "sha": "c03",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 3,
+      "sha": "c04",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 4,
+      "sha": "c05",
+      "unreachable": false,
+    },
+  ],
+}
+`;
+
+exports[`layout engine snapshots (LAYOUT-02/09) > octopus fixture produces a stable layout snapshot 1`] = `
+{
+  "edges": [
+    {
+      "childSha": "oct",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "p01",
+      "toLane": 0,
+    },
+    {
+      "childSha": "oct",
+      "fromLane": 0,
+      "parentIndex": 1,
+      "parentSha": "p02",
+      "toLane": 1,
+    },
+    {
+      "childSha": "oct",
+      "fromLane": 0,
+      "parentIndex": 2,
+      "parentSha": "p03",
+      "toLane": 2,
+    },
+    {
+      "childSha": "p01",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c01",
+      "toLane": 0,
+    },
+    {
+      "childSha": "p02",
+      "fromLane": 1,
+      "parentIndex": 0,
+      "parentSha": "c01",
+      "toLane": 0,
+    },
+    {
+      "childSha": "p03",
+      "fromLane": 2,
+      "parentIndex": 0,
+      "parentSha": "c01",
+      "toLane": 0,
+    },
+  ],
+  "laneCount": 3,
+  "positions": [
+    {
+      "laneIdx": 0,
+      "row": 0,
+      "sha": "c01",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 1,
+      "sha": "p01",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 1,
+      "row": 2,
+      "sha": "p02",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 2,
+      "row": 3,
+      "sha": "p03",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 4,
+      "sha": "oct",
+      "unreachable": false,
+    },
+  ],
+}
+`;
+
+exports[`layout engine snapshots (LAYOUT-02/09) > orphan fixture produces a stable layout snapshot 1`] = `
+{
+  "edges": [
+    {
+      "childSha": "c02",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c01",
+      "toLane": 0,
+    },
+    {
+      "childSha": "c03",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c02",
+      "toLane": 0,
+    },
+    {
+      "childSha": "d02",
+      "fromLane": 1,
+      "parentIndex": 0,
+      "parentSha": "d01",
+      "toLane": 1,
+    },
+  ],
+  "laneCount": 2,
+  "positions": [
+    {
+      "laneIdx": 0,
+      "row": 0,
+      "sha": "c01",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 1,
+      "row": 1,
+      "sha": "d01",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 2,
+      "sha": "c02",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 1,
+      "row": 3,
+      "sha": "d02",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 4,
+      "sha": "c03",
+      "unreachable": false,
+    },
+  ],
+}
+`;
+
+exports[`layout engine snapshots (LAYOUT-02/09) > single-merge fixture produces a stable layout snapshot 1`] = `
+{
+  "edges": [
+    {
+      "childSha": "c02",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c01",
+      "toLane": 0,
+    },
+    {
+      "childSha": "c03",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c02",
+      "toLane": 0,
+    },
+    {
+      "childSha": "c05",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "m04",
+      "toLane": 0,
+    },
+    {
+      "childSha": "m04",
+      "fromLane": 0,
+      "parentIndex": 0,
+      "parentSha": "c03",
+      "toLane": 0,
+    },
+    {
+      "childSha": "m04",
+      "fromLane": 0,
+      "parentIndex": 1,
+      "parentSha": "s01",
+      "toLane": 1,
+    },
+    {
+      "childSha": "s01",
+      "fromLane": 1,
+      "parentIndex": 0,
+      "parentSha": "c02",
+      "toLane": 0,
+    },
+  ],
+  "laneCount": 2,
+  "positions": [
+    {
+      "laneIdx": 0,
+      "row": 0,
+      "sha": "c01",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 1,
+      "sha": "c02",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 1,
+      "row": 2,
+      "sha": "s01",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 3,
+      "sha": "c03",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 4,
+      "sha": "m04",
+      "unreachable": false,
+    },
+    {
+      "laneIdx": 0,
+      "row": 5,
+      "sha": "c05",
+      "unreachable": false,
+    },
+  ],
+}
+`;
