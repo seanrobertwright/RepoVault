@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
 current_phase: 23
-current_phase_name: gitgowen-layout-engine
-status: executing
-stopped_at: Phase 23 Plan 05 complete (frozen-aware lane packing gap-closure) — Phase 23 COMPLETE (5/5 plans, verification gap closed)
-last_updated: "2026-07-09T17:09:52.017Z"
+status: verifying
+stopped_at: Phase 23 Plan 05 complete — frozen-aware lane packing gap-closure (LAYOUT-04/08); Phase 23 GitGowen layout engine COMPLETE (5/5 plans, 23-VERIFICATION Truth 5 / CR-01 closed)
+last_updated: "2026-07-09T17:17:33.852Z"
 last_activity: 2026-07-09
-last_activity_desc: Phase 23 Plan 05 (frozen-aware Step C lane packer + regression suite, LAYOUT-04/08) complete — closes 23-VERIFICATION Truth 5 / CR-01
+last_activity_desc: Phase 23 complete
 progress:
   total_phases: 21
   completed_phases: 20
   total_plans: 86
   completed_plans: 85
   percent: 95
+current_phase_name: gitgowen-layout-engine
 ---
 
 # Project State
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 23 (gitgowen-layout-engine) — COMPLETE (5/5 plans; gap-closure plan 05 done)
+Phase: 23
 Status: Phase 23 complete — GitGowen layout engine (pure engine + durable persistence adapter + frozen-aware resync) shipped; blocking verification gap closed
-Last activity: 2026-07-09 — Phase 23 Plan 05 (frozen-aware Step C lane packer + regression suite, LAYOUT-04/08) complete
+Last activity: 2026-07-09 — Phase 23 complete
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety → 22 provider realignment → 23-24 finish GitGowen).
@@ -42,7 +42,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 
 **Velocity:**
 
-- Total plans completed: 43
+- Total plans completed: 48
 - Average duration: 5.2min
 - Total execution time: 2.7 hours
 
@@ -61,6 +61,7 @@ Progress: Phase 20 (Front-Door Security) 4/4 plans done — phase complete. Phas
 | 15-missing-github-viewer-tabs | 7 | 31min | 4.4min |
 | 21 | 6 | - | - |
 | 22 | 6 | - | - |
+| 23 | 5 | - | - |
 
 **Recent Trend:**
 
