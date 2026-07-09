@@ -232,7 +232,13 @@ Plans:
   4. The layout module imports zero Pixi/React modules (verified by a lint rule or import-graph test).
   5. After a resync adding tip commits, previously laid-out commits retain their `x/y/laneIdx` from `CommitLayout`; only new/unreachable commits recompute.
 
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 23-01-PLAN.md — Framework-free foundation: DTO types, LAYOUT_SPACING + LAYOUT_VERSION leaves, ESLint zero-Pixi/React guard, 5 fixtures (Wave 1)
+- [ ] 23-02-PLAN.md — Deterministic Kahn topological sort with (committerDate DESC, sha ASC) tiebreak + cycle guard (Wave 2)
+- [ ] 23-03-PLAN.md — pvigier active-lanes packer engine + public barrel + snapshot suite across all 5 fixtures (Wave 3)
+- [ ] 23-04-PLAN.md — CommitLayout persistence adapter with lock-and-append resync + real-DB test (Wave 4)
 
 ### Phase 24: GitGowen Graph UI
 
