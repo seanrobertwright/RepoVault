@@ -4,16 +4,16 @@ milestone: v1.2
 milestone_name: GitGowen
 current_phase: 23
 status: verifying
-stopped_at: Phase 23 Plan 05 complete — frozen-aware lane packing gap-closure (LAYOUT-04/08); Phase 23 GitGowen layout engine COMPLETE (5/5 plans, 23-VERIFICATION Truth 5 / CR-01 closed)
-last_updated: "2026-07-09T17:17:33.852Z"
+stopped_at: Phase 24 UI-SPEC approved
+last_updated: "2026-07-09T19:18:52.376Z"
 last_activity: 2026-07-09
 last_activity_desc: Phase 23 complete
 progress:
-  total_phases: 21
+  total_phases: 22
   completed_phases: 20
   total_plans: 86
   completed_plans: 85
-  percent: 95
+  percent: 91
 current_phase_name: gitgowen-layout-engine
 ---
 
@@ -191,7 +191,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-09T17:08:28Z
-Stopped at: Phase 23 Plan 05 complete — frozen-aware lane packing gap-closure (LAYOUT-04/08); Phase 23 GitGowen layout engine COMPLETE (5/5 plans, 23-VERIFICATION Truth 5 / CR-01 closed)
-Resume file: None — Phase 23 done + verified. Next: re-run Phase 23 verification, then Phase 24 (graph render) planning, or milestone audit.
+Last session: 2026-07-09T19:18:52.361Z
+Stopped at: Phase 24 UI-SPEC approved
+Resume file: .planning/phases/24-gitgowen-graph-ui/24-UI-SPEC.md
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.
