@@ -238,7 +238,7 @@ Plans:
   4. The layout module imports zero Pixi/React modules (verified by a lint rule or import-graph test).
   5. After a resync adding tip commits, previously laid-out commits retain their `x/y/laneIdx` from `CommitLayout`; only new/unreachable commits recompute.
 
-**Plans**: 1/4 plans executed
+**Plans**: 4/5 plans executed (23-05 gap-closure pending — closes verification Truth 5 / CR-01 frozen-lane packing)
 
 Plans:
 **Wave 1**
@@ -256,6 +256,10 @@ Plans:
 **Wave 4** *(blocked on Wave 3 completion)*
 
 - [x] 23-04-PLAN.md — CommitLayout persistence adapter with lock-and-append resync + real-DB test (Wave 4) — LAYOUT-08 complete 2026-07-09
+
+**Gap closure** *(post-verification; runs standalone via `/gsd-execute-phase 23 --gaps-only`)*
+
+- [ ] 23-05-PLAN.md — Frozen-aware Step C lane packing (pre-reserve frozen lanes + first-parent-frozen continuation) + regression suite reproducing the verifier's collision scenario (LAYOUT-04, LAYOUT-08; closes Truth 5 / CR-01)
 
 ### Phase 24: GitGowen Graph UI
 
