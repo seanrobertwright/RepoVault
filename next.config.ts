@@ -17,6 +17,13 @@ const csp = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Next.js dev-tools overlay ("N Issues" pill). This is a FRAMEWORK affordance
+  // rendered only by `next dev` — it is NOT an application error surface and never
+  // appears in the production/standalone build. Repositioned to bottom-right so it
+  // no longer parks under the bottom-left nav (D-07).
+  devIndicators: {
+    position: "bottom-right",
+  },
   serverExternalPackages: [
     "@arizeai/openinference-instrumentation-anthropic",
     "@opentelemetry/sdk-node",
