@@ -329,7 +329,7 @@ Plans:
 **Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), without touching the six-theme system or the Tron identity.
 **Requirements**: TBD
 **Depends on:** Phase 24
-**Plans:** 7/8 plans complete (25-08 gap closure pending — closes 25-UAT Test 6 / D-06)
+**Plans:** 8/8 plans complete (25-08 executed — h-full wired through dashboard wrappers; awaiting orchestrator re-verification of Phase 25 / human UAT Test 6)
 
 Plans:
 
@@ -355,4 +355,4 @@ Plans:
 **Gap Closure (Wave 1)** *(closes 25-VERIFICATION.md truth #13 + operator-approved D-05 WR-01 findings)*
 
 - [x] 25-07-PLAN.md — Calm Projects page title + de-red false-destructive create buttons/chrome (Projects "New Project"/"Create Project", Collections "New Collection", Scout "New Chat" + chat chrome), preserving genuine destructive affordances (D-01, D-02, D-05) [gap closure]
-- [ ] 25-08-PLAN.md — Equal-height repo cards: wire `h-full` through the two dashboard grid wrappers (dashboard-client grid item + DraggableRepoCard) so RepoCard's existing h-full/mt-auto footer equalizes heights; closes 25-UAT Test 6 (D-06) [gap closure]
+- [x] 25-08-PLAN.md — Equal-height repo cards: wire `h-full` through the two dashboard grid wrappers (dashboard-client grid item + DraggableRepoCard) so RepoCard's existing h-full/mt-auto footer equalizes heights; closes 25-UAT Test 6 (D-06) [gap closure]
