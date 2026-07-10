@@ -72,19 +72,19 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 - [x] **GRAPH-12**: Empty-repo, rate-limit (with retry-at), and network-error states display clear messaging
 - [x] **GRAPH-13**: Pixi Application lifecycle is leak-free across Next.js Fast Refresh — AbortController-guarded init and full `destroy(true, {children:true, texture:true, textureSource:true})` on unmount
 - [x] **GRAPH-14**: Graph handles at least 2,000 commits smoothly; 10,000 commits is usable (if degraded)
-- [ ] **GRAPH-15**: Hovering a commit dot shows a floating tooltip with subject + author + relative date *(differentiator)*
+- [x] **GRAPH-15**: Hovering a commit dot shows a floating tooltip with subject + author + relative date *(differentiator)*
 
 ### Commit Drawer (Phase D)
 
-- [ ] **DRAWER-01**: Clicking a commit opens a slide-in drawer that reuses the existing v1.1 slide-in pattern
-- [ ] **DRAWER-02**: Drawer shows full commit message, author, committer, parents list, changed-file list, and stats (additions / deletions / files changed)
-- [ ] **DRAWER-03**: Drawer shows commit type badge and all assigned domain badges
-- [ ] **DRAWER-04**: Drawer includes a copy-SHA button that copies the full 40-char SHA to the clipboard *(differentiator)*
-- [ ] **DRAWER-05**: Esc closes the drawer
-- [ ] **DRAWER-06**: Opening the drawer writes `?c={sha}` to the URL; navigating to a URL with `?c={sha}` opens the matching commit's drawer
-- [ ] **DRAWER-07**: When `enableAiExplanations` is ON and an explanation exists for the commit, the drawer displays it
-- [ ] **DRAWER-08**: Hovering a branch or tag chip in the graph shows a tooltip with ref name + tip date *(differentiator)*
-- [ ] **DRAWER-09**: Drawer file-list entries link out to the existing v1.1 file viewer (no diff viewer rebuild)
+- [x] **DRAWER-01**: Clicking a commit opens a slide-in drawer that reuses the existing v1.1 slide-in pattern
+- [x] **DRAWER-02**: Drawer shows full commit message, author, committer, parents list, changed-file list, and stats (additions / deletions / files changed)
+- [x] **DRAWER-03**: Drawer shows commit type badge and all assigned domain badges
+- [x] **DRAWER-04**: Drawer includes a copy-SHA button that copies the full 40-char SHA to the clipboard *(differentiator)*
+- [x] **DRAWER-05**: Esc closes the drawer
+- [x] **DRAWER-06**: Opening the drawer writes `?c={sha}` to the URL; navigating to a URL with `?c={sha}` opens the matching commit's drawer
+- [x] **DRAWER-07**: When `enableAiExplanations` is ON and an explanation exists for the commit, the drawer displays it
+- [x] **DRAWER-08**: Hovering a branch or tag chip in the graph shows a tooltip with ref name + tip date *(differentiator)*
+- [x] **DRAWER-09**: Drawer file-list entries link out to the existing v1.1 file viewer (no diff viewer rebuild)
 
 ### Settings (Phase B + D)
 
@@ -217,16 +217,16 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | GRAPH-12 | Phase 19 | Complete |
 | GRAPH-13 | Phase 19 | Complete |
 | GRAPH-14 | Phase 19 | Complete |
-| GRAPH-15 | Phase 19 | Pending |
-| DRAWER-01 | Phase 19 | Pending |
-| DRAWER-02 | Phase 19 | Pending |
-| DRAWER-03 | Phase 19 | Pending |
-| DRAWER-04 | Phase 19 | Pending |
-| DRAWER-05 | Phase 19 | Pending |
-| DRAWER-06 | Phase 19 | Pending |
-| DRAWER-07 | Phase 19 | Pending |
-| DRAWER-08 | Phase 19 | Pending |
-| DRAWER-09 | Phase 19 | Pending |
+| GRAPH-15 | Phase 19 | Complete |
+| DRAWER-01 | Phase 19 | Complete |
+| DRAWER-02 | Phase 19 | Complete |
+| DRAWER-03 | Phase 19 | Complete |
+| DRAWER-04 | Phase 19 | Complete |
+| DRAWER-05 | Phase 19 | Complete |
+| DRAWER-06 | Phase 19 | Complete |
+| DRAWER-07 | Phase 19 | Complete |
+| DRAWER-08 | Phase 19 | Complete |
+| DRAWER-09 | Phase 19 | Complete |
 | SETTING-02 | Phase 19 | Complete |
 
 Orphaned requirements: none.
