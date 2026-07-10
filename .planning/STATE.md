@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: GitGowen
 current_phase: 25
 current_phase_name: repovault-improvements-see-docs-repository-design-improvemen
-status: phase-complete
+status: gaps-found
 stopped_at: "25-05 complete (D-07) — FINAL plan of Phase 25: Next.js dev-tools overlay ('N Issues' pill) repositioned to bottom-right via next.config.ts devIndicators (framework dev-only, never in production build) + next-config.test.ts guarding devIndicators/output-standalone/CSP; notification unread badge de-alarmed from bg-destructive to bg-primary/text-primary-foreground (D-05 color semantics), theme-switcher six dots + AI-status green 'connected' pill left untouched (scope fence). type-check clean, full suite 489/489, dev-overlay/badge human UAT pending /gsd-verify-work. Phase 25 all 6 plans complete."
 last_updated: "2026-07-10T16:06:38.879Z"
 last_activity: 2026-07-10
@@ -29,8 +29,8 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — COMPLETE (6/6 plans)
-Status: Phase 25 COMPLETE — all 6 plans landed (25-01, 25-02, 25-03, 25-04, 25-05, 25-06). Human visual UAT still pending via /gsd-verify-work.
+Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — all 6 plans executed; verification GAPS_FOUND (12/13 must-haves), phase NOT complete
+Status: Phase 25 plans 6/6 landed (25-01…25-06), but phase-goal verification found 1 gap: src/app/(dashboard)/projects/projects-client.tsx <h1> still uses the pre-phase glow idiom (text-3xl font-bold + inline textShadow), unowned by any plan — 25-06's "no silent screen drop" must-have unmet. Close via /gsd-plan-phase 25 --gaps. Human visual UAT also pending via /gsd-verify-work.
 Last activity: 2026-07-10 — 25-05 complete (D-07): Next.js dev overlay repositioned via next.config.ts devIndicators; notification badge de-alarmed to theme accent; scope-fence theme dots + AI-status green preserved
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
