@@ -23,6 +23,7 @@ export async function GET() {
     forkStalenessThreshold: settings?.forkStalenessThreshold ?? 10,
     enableAiExplanations: settings?.enableAiExplanations ?? false,
     aiDailyCapCents: settings?.aiDailyCapCents ?? 500,
+    graphStalenessMs: settings?.graphStalenessMs ?? 300000,
     lastSyncedAt: settings?.lastSyncedAt?.toISOString() ?? null,
   });
 }
@@ -35,7 +36,7 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number; securityStalenessDays?: number; securityDefaultPreset?: string; forkStalenessThreshold?: number; enableAiExplanations?: boolean; aiDailyCapCents?: number } = {};
+    const update: { syncInterval?: number; lastSyncedAt?: Date; glowLevel?: string; trendingRepoCount?: number; recommendedRepoCount?: number; scoutMinRepos?: number; securityStalenessDays?: number; securityDefaultPreset?: string; forkStalenessThreshold?: number; enableAiExplanations?: boolean; aiDailyCapCents?: number; graphStalenessMs?: number } = {};
 
     if (typeof body.syncInterval === "number") {
       update.syncInterval = body.syncInterval;
@@ -80,6 +81,17 @@ export async function PUT(request: NextRequest) {
         { status: 400 }
       );
     }
+    if (
+      typeof body.graphStalenessMs === "number" &&
+      [0, 60000, 300000, 900000, 3600000].includes(body.graphStalenessMs)
+    ) {
+      update.graphStalenessMs = body.graphStalenessMs;
+    } else if (body.graphStalenessMs !== undefined) {
+      return NextResponse.json(
+        { error: "graphStalenessMs must be one of 0, 60000, 300000, 900000, 3600000" },
+        { status: 400 }
+      );
+    }
 
     const settings = await prisma.userSettings.upsert({
       where: { userId: session.user.id },
@@ -101,6 +113,7 @@ export async function PUT(request: NextRequest) {
       forkStalenessThreshold: settings.forkStalenessThreshold,
       enableAiExplanations: settings.enableAiExplanations,
       aiDailyCapCents: settings.aiDailyCapCents,
+      graphStalenessMs: settings.graphStalenessMs,
       lastSyncedAt: settings.lastSyncedAt?.toISOString() ?? null,
     });
   } catch (error) {
