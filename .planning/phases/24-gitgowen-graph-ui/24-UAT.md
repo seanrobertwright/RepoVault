@@ -8,6 +8,10 @@ updated: 2026-07-10T14:55:00Z
 
 ## Current Test
 
+[paused — Lane A re-test #2: graph now RENDERS (layout fix confirmed: throwaway repo layout=9, classifications=9), but the canvas is colorless (oklch→gray fallback bug). Fixing before resuming.]
+
+## Current Test (archived)
+
 number: 1
 name: Lane A — Real-repo authentic history (re-test #2; layout-pipeline + theme-control fixes landed via 24-09)
 expected: |
@@ -21,11 +25,13 @@ awaiting: user response
 ### 1. Lane A — Real-repo authentic history
 expected: A1 WAL .db-shm during sync; A2 authentic render (dots/strokes/chips/avatars/badges); A3 type badges on every dot; A4 AI explanation in drawer + no re-run of classified commits; A5 six-theme in-place recolor with no flicker (fixed badge colors constant); A6 graphStalenessMs preset survives reload; A7 rate-limit shows themed retry-at + self-recovers (opportunistic).
 result: issue
-reported: "A2/A3 graph shows 'NO COMMITS YET / 0 commits' though the repo has commits (throwaway repo: 9 commits synced in Commit table). A1 WAL file present (normal). A4/A5/A6/A7 could not execute — theme picker + settings live in the dashboard sidenav which disappears on the full-page graph route; A5 (theme recolor) unrunnable without theme control on the graph screen."
-severity: blocker
-root_cause: "TWO independent defects. (1) BLOCKER — layout never computed: loadGraphData (graph-data.ts:110) renders from prisma.commitLayout.findMany, but computeAndPersistLayout (src/lib/graph/layout/persist.ts:179, exported at layout/index.ts:21) is NEVER called from any production code (only definition/export/tests reference it; src/lib/graph/sync/index.ts has zero layout references). Verified in DB: throwaway repo has Commit=9, CommitLayout=0, 3 completed SyncJobs. So the graph is empty for EVERY repo even when commits sync — the Phase 23 engine was built + unit-tested but never wired into the runtime (sync→layout gap). (2) MAJOR — chrome/theme loss: the Graph tab (24-08, Approach A) navigates to the (viewer) route group, whose layout has no dashboard sidebar; ThemeSwitcher lives only in src/components/layout/sidebar.tsx:600 (and settings), so theme control + AI spend + nav are absent on the graph screen, blocking A4/A5/A6 and defeating GRAPH-11's premise that a user can recolor the live canvas."
-artifacts: ["src/lib/graph/layout/persist.ts", "src/lib/graph/sync/index.ts", "src/app/(viewer)/[owner]/[repo]/graph/graph-data.ts", "src/components/layout/theme-switcher.tsx", "src/app/(viewer)/[owner]/[repo]/layout.tsx"]
-missing: ["a runtime trigger that calls computeAndPersistLayout after sync (and/or on graph load)", "theme control reachable from the graph view"]
+reported: "Re-test #2 (after 24-08 nav + 24-09 layout/theme fixes): graph now RENDERS 9 commits (dots + strokes + 'main' chip). A5 PASS (theme switcher on toolbar works). A1 PASS (WAL .db-shm present during sync = WAL active; the checklist's 'gone when idle' was wrong — WAL files persist until checkpoint, this is correct). REMAINING: A2 'looks like shit' — colorless/gray dots+strokes, oversized overlapping avatar rings; A3 FAIL no type badges visible; A6 blocked — 'graph is colorless, stays white, no text'. A4 not tested."
+severity: major
+root_cause: "PRIMARY (confirmed): colorless canvas. Lane colors are oklch() (globals.css:37-41 per theme). cssColorToNumber (theme-colors.ts) converts non-hex via a Canvas2D fillStyle STRING round-trip that only accepts /^#[0-9a-f]{6}$/ output; Chrome does NOT serialize oklch()→#rrggbb through fillStyle, so every lane + chip + avatar-ring color falls to FALLBACK_LANE_COLOR (0x808080 gray) → the whole canvas renders gray/colorless. 24-03-SUMMARY explicitly deferred this exact oklch→hex path to UAT; UAT caught it. Fix: read the actual rendered pixel via Canvas2D getImageData (robust for oklch/hsl/named/any CSS color). SECONDARY: avatars 32px (AVATAR_RADIUS 16) at rowHeight 32 crowd/overlap; badges absent despite data present (CommitClassification=9 in DB) — rendering/visibility issue to investigate; 'no text' likely by-design (no inline commit labels; chips like 'main' DO render). POSITIVE: 24-09 layout fix confirmed on real data (throwaway repo CommitLayout backfilled 0→9)."
+artifacts: ["src/components/graph/theme-colors.ts", "src/components/graph/scene/avatars.ts", "src/components/graph/scene/badges.ts", "src/app/(viewer)/[owner]/[repo]/graph/CommitGraphPanel.tsx"]
+missing: ["robust oklch→tint conversion (getImageData) so lane/chip/avatar colors render", "avatar sizing that doesn't crowd at default zoom", "visible type badges given classification data exists"]
+
+resolved_gaps_note: "The two 24-09 gaps (layout never computed [BLOCKER]; theme control on graph [MAJOR]) are RESOLVED — confirmed live: graph renders, layout backfilled 0→9, theme switcher present + working (A5 pass)."
 
 ### 2. Lane B — Throwaway-repo destructive (force-push reconciliation, ghost toggle, kill-mid-sync)
 expected: Throwaway repo ONLY (seed via scripts/uat/seed-throwaway-repo.mjs). B1 force-push → pre-force commits NOT deleted, flagged unreachable=true. B2 "Show rewritten history" ON = ghosted (α≈0.35 + dashed) but still clickable (drawer opens, ?c= written); OFF hides; toggle resets to OFF on revisit. B3 kill dev process mid-sync → on restart the orphaned running SyncJob swept to failed (lastError="server restart"), graph loads uncorrupted, fresh sync completes. B4 confirm only the prefix-guarded throwaway repo was touched, then --cleanup.
