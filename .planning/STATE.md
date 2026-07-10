@@ -5,15 +5,15 @@ milestone_name: GitGowen
 current_phase: 25
 current_phase_name: repovault-improvements-see-docs-repository-design-improvemen
 status: executing
-stopped_at: "25-01 complete (D-01/D-02 visual baseline): Light default glow at both coupled sites; global h1,h2 rule scoped to Rajdhani sentence case; Orbitron re-asserted on sidebar wordmark only. 24-07 human UAT (Lanes A-E) still pending /gsd-verify-work"
-last_updated: "2026-07-10T15:11:33.089Z"
+stopped_at: "25-02 complete (D-03/D-05/D-01/D-02 dashboard): 7-box stat wall collapsed into one neutral display-only summary strip; owned/starred/forked + language filters relocated to the search row (filtering preserved); dashboard title de-glowed to calm sentence-case sans. 24-07 human UAT (Lanes A-E) + 25-02 dashboard visual UAT still pending /gsd-verify-work"
+last_updated: "2026-07-10T15:23:37.690Z"
 last_activity: 2026-07-10
-last_activity_desc: "25-01 complete (2 tasks): flipped default glow Medium->Light at both coupled read-sites (GlowProvider defaultLevel + layout.tsx FOUC inline script), stored prefs preserved; scoped the global h1,h2 rule off Orbitron+uppercase so page titles/section headings inherit Rajdhani sentence case, with Orbitron (--font-heading) re-asserted on the sidebar RepoVault wordmark only. New glow-provider.test.tsx 3/3 green; type-check + build clean. Commits 1b27def (feat) / 98a4b67 (feat)."
+last_activity_desc: 25-02 complete (D-03 summary strip + D-05 neutral counts + filter relocation + D-01/D-02 dashboard title)
 progress:
   total_phases: 23
   completed_phases: 20
-  total_plans: 100
-  completed_plans: 93
+  total_plans: 101
+  completed_plans: 94
   percent: 87
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 Milestone: v1.3 (Harden & Remote) — in progress
 Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — EXECUTING
-Status: Executing Phase 25 (Plan 01 of 6 complete)
-Last activity: 2026-07-10 — 25-01 complete (D-01 Light default glow + D-02 heading typography reset)
+Status: Executing Phase 25 (Plan 02 of 6 complete)
+Last activity: 2026-07-10 — 25-02 complete (D-03 dashboard summary strip + D-05 neutral counts + filter relocation + D-01/D-02 dashboard title)
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
@@ -100,6 +100,7 @@ Progress: Phases 20-23 complete (23: 5/5 plans incl. gap closure, verification p
 | Phase 24 P06 | ~13min | 3 tasks | 13 files |
 | Phase 24 P08 | ~10min | 2 tasks | 2 files |
 | Phase 25 P01 | ~9min | 2 tasks | 5 files |
+| Phase 25 P02 | 7min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -178,6 +179,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 24-gitgowen-graph-ui]: 24-08 (gap closure, GRAPH-01): the GitGowen graph was unreachable from the PRIMARY slide-in viewer (GitHubViewerPane) that every dashboard surface opens — the Graph tab had only been wired into the route-based (viewer)/layout.tsx. Fix = Approach A (navigate, don't inline): added a 'Graph' entry to the pane's scrollable tab track (Network icon, immediately after Commits per D-01 order) rendering a Next.js <Link href={`/${repo.owner}/${repo.name}/graph`}> styled with the inactive-tab className idiom. Deliberately did NOT add 'graph' to the Tab union or a branch to the L509-606 content ternary (avoids a fall-through-to-About bug); modeled tabs as a discriminated union ({id:Tab} | {id:'graph',href:string}) and narrowed with `"href" in tab` in the .map (plain `tab.href` truthiness did NOT narrow — empty-string edge; TS2345). Reuses the existing auth+ownership-scoped loadGraphData route verbatim — the notFound() IDOR gate stays server-side, link adds zero authorization surface (T-24-08-01/02 accept). Test scaffolding deviation (Rule 3): the plan specified ToastProvider but the pane's FollowUserButton child calls react-query useQuery — added a QueryClientProvider wrapper too, else 'No QueryClient set'. Verified: tsc clean, eslint 0 errors, vitest GitHubViewerPane.test.tsx 1/1 green. Commits 2156c0a/51c1f81.
 - [Phase 25-repovault-improvements]: 25-01: D-01 default glow flipped Medium->Light at BOTH coupled read-sites together — GlowProvider `defaultLevel` prop default AND the layout.tsx FOUC inline-script fallback (`localStorage.getItem('thegridcn-glow')||'light'`); changing only one causes a pre-hydration flash / split baseline. Stored preferences (localStorage `thegridcn-glow` + DB seed) still win over the default (type, localStorage read, DB-seed branch untouched). New glow-provider.test.tsx locks light-default-for-new-devices + stored-'heavy'-not-overridden + explicit-override-honored (3/3). The `light` glow CSS level already existed (globals.css) — no new token.
 - [Phase 25-repovault-improvements]: 25-01: D-02 the global `h1, h2` rule was the root cause of blocky uppercase headings — stripped its Orbitron `font-family` + `text-transform: uppercase` so headings inherit `--font-sans` (Rajdhani) sentence case (kept a subtle `letter-spacing: 0.01em` rather than deleting the block). Orbitron (`--font-heading`) re-asserted on the sidebar RepoVault wordmark ONLY via the Tailwind arbitrary utility `font-[family-name:var(--font-heading)]` (className idiom, not inline style). `--font-heading` token and the independent `.readme-h1`/`.readme-h2` rules left untouched. Establishes the calmed-down visual baseline the rest of Phase 25 is judged against.
+- [Phase 25-repovault-improvements]: 25-02: D-03/D-05/D-01/D-02 dashboard slice. stats-bar.tsx rewritten from a 7-box grid (per-card `--destructive`/`--ring`/`--chart-*` colors + inline `<select>` + filter-toggle cards) into ONE flex display-only summary strip: `{repos} · {starred} · {forked} · {owned} · {languages}` in neutral tokens (`text-foreground` numbers / `text-muted-foreground` nouns / 1px `bg-border` dividers) with a right-aligned `✦ N AI matches` `<Link href="/trending">` (accent only on the ✦ mark); forks-behind warning PRESERVED as a genuine `--destructive` warning. StatsBarProps trimmed to display props only. LANDMINE avoided: the language filter + owned/starred/forked source toggles were RELOCATED to the search row (DropdownSelect for language mirroring SortDropdown; neutral mono toggle chips for sources — active state uses `primary` as an interactive affordance, NOT a category-count color, so D-05-compliant) and stay wired to the existing `handleToggle*`/`handleLanguageChange` handlers — filtering not orphaned. Dashboard `<h1>` de-glowed: dropped inline `textShadow`, `text-primary`→`text-foreground`, `text-3xl font-bold`→`text-2xl font-semibold`. TDD (RED 36b1a8b → GREEN 62ffc01) new stats-bar.test.tsx 4/4; type-check clean, full suite 467/467, build OK. Commits 36b1a8b/62ffc01/3926add.
 - [Phase 24-gitgowen-graph-ui]: 24-01: vanilla Pixi v8 (no React reconciler, D-15) mounted via dynamic({ssr:false}) island (graph-client.tsx) so the RSC never imports Pixi. usePixiApp = leak-free lifecycle (GRAPH-13): AbortController-guarded app.init + full destroy(true,{children,texture,textureSource}) in try/catch, destroying only when init completed; onReady read through a ref so the mount effect never re-runs. pixi-viewport pan/zoom drag().pinch().wheel().decelerate().clampZoom({0.05,4}) (GRAPH-04), backgroundAlpha 0 for D-03 card show-through. useGraphLayout is a pure grid->pixel seam over @/lib/graph/layout (LAYOUT_SPACING; sha-joined edges w/ graceful omission; unreachable preserved), zero layout logic re-implemented. Tabs: Overview|Code|Commits|Graph|Issues|PRs|Actions (human-confirmed, D-01). e2e/graph-lifecycle self-seeds its repo + runs serial (libsql deadlock, fact 16-02). Proven: vitest graph-data 4/4 + use-graph-layout 5/5, tsc 0 errors, playwright 2/2 (single canvas across 4 nav cycles + no context-lost + drag/wheel clamp).
 
 ### Pending Todos
@@ -207,8 +209,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-10T15:11:33.089Z
-Stopped at: 25-01 complete (D-01 Light default glow + D-02 heading typography reset — visual baseline for Phase 25)
-Resume file: .planning/phases/25-repovault-improvements-see-docs-repository-design-improvemen/25-01-SUMMARY.md
-Next: continue Phase 25 Wave 1 — 25-02 (Dashboard summary strip + neutral counts + filter relocation) and 25-06 (calm remaining page titles) are wave-1 siblings unblocked by this baseline. Human UAT for D-02 recommended (visual): fresh device reads as Light glow; page titles/section headings render in Rajdhani sentence case; sidebar RepoVault wordmark keeps the Orbitron pixel face; README headings unchanged. Separately, 24-07 human UAT (Lanes A-E in 24-UAT-CHECKLIST.md) still pending /gsd-verify-work.
+Last session: 2026-07-10T15:23:37.690Z
+Stopped at: 25-02 complete (D-03 dashboard summary strip + D-05 neutral counts + filter relocation + D-01/D-02 dashboard title)
+Resume file: .planning/phases/25-repovault-improvements-see-docs-repository-design-improvemen/25-02-SUMMARY.md
+Next: continue Phase 25 Wave 1 — 25-06 (calm remaining page titles) is the remaining wave-1 sibling unblocked by the 25-01 baseline. Recommended human UAT for 25-02 (visual, per plan verification / research A3): on the dashboard confirm the summary strip leads above the repo grid, the language + owned/starred/forked filters still filter the grid from the search row, and the title reads as calm sentence-case sans with no glow. Separately, 24-07 human UAT (Lanes A-E in 24-UAT-CHECKLIST.md) still pending /gsd-verify-work.
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.
