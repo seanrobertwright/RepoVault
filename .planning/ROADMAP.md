@@ -275,14 +275,14 @@ Plans:
   4. Switching all 6 themes recolors the canvas without remount flicker and without accumulating WebGL contexts across 20+ Fast-Refresh cycles; empty/rate-limit/network states show themed messaging.
   5. The deferred Phase 16 & 17 real-repo UAT checklists pass (sync, force-push, kill-mid-sync recovery, cost cap, classifier determinism).
 
-**Plans**: 4/7 plans executed
+**Plans**: 6/7 plans executed
 
 - [x] 24-01-PLAN.md
 - [x] 24-02-PLAN.md
 - [x] 24-03-PLAN.md
 - [x] 24-04-PLAN.md
-- [ ] 24-05-PLAN.md
-- [ ] 24-06-PLAN.md
+- [x] 24-05-PLAN.md
+- [x] 24-06-PLAN.md
 - [ ] 24-07-PLAN.md
 
 ## Progress
@@ -314,19 +314,20 @@ Plans:
 | 21. Foundation Correctness + Cost Safety | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 22. AI Provider Realignment | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 5/5 | Complete    | 2026-07-09 |
-| 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 4/7 | In Progress|  |
+| 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 6/7 | In Progress|  |
 
 ### Phase 25: Repovault Improvements - see "docs/Repository design improvements"
 
 **Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), without touching the six-theme system or the Tron identity.
 **Requirements**: TBD
 **Depends on:** Phase 24
-**Plans:** 5 plans
+**Plans:** 6 plans
 
 Plans:
 
 - [ ] 25-01-PLAN.md — Global theme calm-down: Light glow default + heading typography reset (D-01, D-02) [wave 1]
 - [ ] 25-02-PLAN.md — Dashboard summary strip + neutral counts + filter relocation (D-03, D-05, D-01/D-02 dashboard title) [wave 1]
+- [ ] 25-06-PLAN.md — Calm remaining page titles: Settings, Scout, Trending, All Repos, Collection/Project detail, Compare wrapper (D-01, D-02) [wave 1]
 - [ ] 25-03-PLAN.md — Repo card stabilization: equal height + de-glow + neutral colors (D-06, D-01, D-05) [wave 2]
 - [ ] 25-04-PLAN.md — Purposeful empty states: shared EmptyState + Compare/Collections (D-04, D-01/D-02 titles) [wave 2]
 - [ ] 25-05-PLAN.md — Dev-overlay config + rainbow-accent audit (D-07) [wave 3]
