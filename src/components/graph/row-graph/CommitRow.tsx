@@ -25,6 +25,10 @@ export interface CommitRowProps {
   laneColor: string;
   /** Shared grid template so rows align with the sticky column header. */
   gridTemplate: string;
+  /** True when this row is the `?c=`-selected commit (highlight + aria-current). */
+  isActive?: boolean;
+  /** Row select (24-12): click / Enter / Space → open the detail drawer at this sha. */
+  onSelect?: (sha: string) => void;
 }
 
 function ChipTag({ chip, laneColor }: { chip: ChipVM; laneColor: string }) {
@@ -62,15 +66,39 @@ function ChipTag({ chip, laneColor }: { chip: ChipVM; laneColor: string }) {
   );
 }
 
-export function CommitRow({ vm, laneColor, gridTemplate }: CommitRowProps) {
+export function CommitRow({
+  vm,
+  laneColor,
+  gridTemplate,
+  isActive = false,
+  onSelect,
+}: CommitRowProps) {
   const badgeHex = vm.primaryType ? hexColor(badgeColorForType(vm.primaryType)) : null;
+
+  const select = () => onSelect?.(vm.sha);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    // Enter / Space activate the row (DRAWER-06 keyboard parity with a button).
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      select();
+    }
+  };
 
   return (
     <div
       data-sha={vm.sha}
       data-unreachable={vm.unreachable ? "true" : undefined}
+      data-active={isActive ? "true" : undefined}
+      role="button"
+      tabIndex={0}
+      aria-current={isActive ? "true" : undefined}
+      onClick={select}
+      onKeyDown={onKeyDown}
       className={cn(
-        "grid items-center border-b border-border/40 text-sm",
+        "grid cursor-pointer items-center border-b border-border/40 text-sm outline-none transition-colors",
+        "hover:bg-[var(--background-hover,rgba(127,127,127,0.06))]",
+        "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        isActive && "bg-[color-mix(in_oklab,var(--primary)_14%,transparent)]",
         vm.unreachable && "opacity-40"
       )}
       style={{ gridTemplateColumns: gridTemplate, height: ROW_HEIGHT }}

@@ -5,14 +5,23 @@ import { Network } from "lucide-react";
 import { useTheme } from "@/components/providers/theme-provider";
 import { readLaneColors } from "@/components/graph/theme-colors";
 import { useGraphSync } from "@/components/graph/use-graph-sync";
+import { useCommitUrlState } from "@/components/graph/use-commit-url-state";
 import { GraphToolbar } from "@/components/graph/GraphToolbar";
+import { CommitDrawer } from "@/components/graph/CommitDrawer";
+import {
+  deriveParents,
+  parseClassification,
+} from "@/components/graph/commit-drawer-data";
 import {
   GraphProgressSkeleton,
   GraphEmptyState,
   GraphRateLimitState,
   GraphNetworkErrorState,
 } from "@/components/graph/graph-states";
-import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type {
+  GraphDataDTO,
+  GraphCommitMetaDTO,
+} from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
 import { buildRowItems } from "./row-graph-model";
 import { layoutRowItems, buildGutterModel } from "./row-graph-geometry";
 import { RowGraphList } from "./RowGraphList";
@@ -57,6 +66,30 @@ export default function RowGraphPanel({
       hasData,
       lastSyncedAt: data.lastSyncedAt,
     });
+
+  // DRAWER-06: validated `?c={sha}` deep-link URL state (24-12). `activeSha` is
+  // always a full sha already in the user-scoped positions set (or null) — the raw
+  // param never escapes `resolveCommitSha`. Row clicks call `openCommit(vm.sha)`.
+  const { activeSha, openCommit, closeCommit } = useCommitUrlState(data.positions);
+
+  // sha → per-commit meta (types/domains/explanation) for the drawer, derived from
+  // the SAME RSC data the rows already hold (no new fetch).
+  const metaBySha = useMemo(() => {
+    const m = new Map<string, GraphCommitMetaDTO>();
+    for (const c of data.commitMeta) m.set(c.sha, c);
+    return m;
+  }, [data.commitMeta]);
+
+  const drawerParents = useMemo(
+    () => deriveParents(data.edges, activeSha),
+    [data.edges, activeSha]
+  );
+  const drawerClassification = useMemo(() => {
+    if (!activeSha) return null;
+    const meta = metaBySha.get(activeSha);
+    const parsed = parseClassification(meta?.types, meta?.domains);
+    return { ...parsed, explanation: meta?.explanation ?? null };
+  }, [activeSha, metaBySha]);
 
   // GRAPH-08: the default-branch head's raw lane, which the geometry swap maps to
   // the leftmost display column. Falls back to lane 0 when no default is marked.
@@ -130,6 +163,8 @@ export default function RowGraphPanel({
           gutterModel={gutterModel}
           laneColors={laneColors}
           laneCount={data.laneCount}
+          activeSha={activeSha}
+          onSelectCommit={openCommit}
         />
       </div>
     );
@@ -157,6 +192,22 @@ export default function RowGraphPanel({
         />
         {surface}
       </div>
+
+      {/* DRAWER-01..09: slide-in commit inspector, driven entirely by the
+          validated `?c={sha}` url-state (24-12). Reused verbatim from the retired
+          Pixi panel — same contract, new renderer. */}
+      <CommitDrawer
+        owner={owner}
+        name={repo}
+        sha={activeSha}
+        classification={drawerClassification}
+        aiExplanationsEnabled={data.aiExplanationsEnabled}
+        parents={drawerParents}
+        onOpenChange={(open) => {
+          if (!open) closeCommit();
+        }}
+        onSelectSha={openCommit}
+      />
     </div>
   );
 }

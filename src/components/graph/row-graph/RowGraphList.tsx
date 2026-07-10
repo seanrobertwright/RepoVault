@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { laneColorFor } from "@/components/graph/theme-colors";
 import { CommitRow } from "./CommitRow";
 import { RowGraphGutter, hexColor } from "./RowGraphGutter";
@@ -29,6 +30,10 @@ export interface RowGraphListProps {
   /** `--chart-1..5` tint numbers; a change re-tints gutter + branch chips in place. */
   laneColors: number[];
   laneCount: number;
+  /** The `?c=`-selected commit sha (24-12), or null. Highlights + scrolls its row. */
+  activeSha?: string | null;
+  /** Row select (24-12) → open the detail drawer at this sha. */
+  onSelectCommit?: (sha: string) => void;
 }
 
 export function RowGraphList({
@@ -37,6 +42,8 @@ export function RowGraphList({
   gutterModel,
   laneColors,
   laneCount,
+  activeSha = null,
+  onSelectCommit,
 }: RowGraphListProps) {
   const graphWidth = gutterWidth(laneCount);
   const gridTemplate = `${BRANCH_COL_WIDTH}px ${graphWidth}px minmax(0,1fr) auto`;
@@ -44,6 +51,15 @@ export function RowGraphList({
   // sha → display lane (from the gutter dots) so a row's branch chip matches its
   // dot color. Reuses the geometry layer's lane swap — no recompute here.
   const laneBySha = new Map(gutterModel.dots.map((d) => [d.sha, d.laneIdx]));
+
+  // Deep-link (DRAWER-06): scroll the `?c=`-selected row into view on change so a
+  // shared `?c={sha}` link lands on its commit even when it is far down the list.
+  const activeRowRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (activeSha && activeRowRef.current) {
+      activeRowRef.current.scrollIntoView({ block: "center", behavior: "auto" });
+    }
+  }, [activeSha]);
 
   return (
     <div className="relative overflow-auto" data-testid="row-graph-list">
@@ -95,9 +111,21 @@ export function RowGraphList({
           }
           const laneIdx = laneBySha.get(item.vm.sha) ?? 0;
           const laneColor = hexColor(laneColorFor(laneIdx, laneColors));
+          const isActive = item.vm.sha === activeSha;
           return (
-            <div key={item.vm.sha} className="absolute z-[2]" style={style}>
-              <CommitRow vm={item.vm} laneColor={laneColor} gridTemplate={gridTemplate} />
+            <div
+              key={item.vm.sha}
+              ref={isActive ? activeRowRef : undefined}
+              className="absolute z-[2]"
+              style={style}
+            >
+              <CommitRow
+                vm={item.vm}
+                laneColor={laneColor}
+                gridTemplate={gridTemplate}
+                isActive={isActive}
+                onSelect={onSelectCommit}
+              />
             </div>
           );
         })}
