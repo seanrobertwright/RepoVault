@@ -2,6 +2,7 @@
 
 import { RefreshCw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { cn } from "@/lib/utils";
 
 export interface GraphToolbarProps {
@@ -31,46 +32,55 @@ export function GraphToolbar({
   onToggleRewritten,
 }: GraphToolbarProps) {
   return (
-    <div className="flex h-10 items-center justify-end gap-2 border-b border-border px-2">
-      {isSyncing && (
-        <span
-          role="status"
-          className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground"
-        >
-          <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-          Syncing…
-        </span>
-      )}
+    <div className="flex h-10 items-center justify-between gap-2 border-b border-border px-2">
+      {/* Plan 24-09: the reused compact ThemeSwitcher (six theme dots). It
+          self-manages the theme via the app-wide ThemeProvider context and
+          needs no props, so GraphToolbar's contract is unchanged. Clicking a dot
+          re-tints the live Pixi canvas via CommitGraphPanel's useTheme effect
+          (GRAPH-11). */}
+      <ThemeSwitcher />
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-pressed={showRewritten}
-        onClick={onToggleRewritten}
-        className={cn(
-          "min-h-8",
-          showRewritten && "bg-accent text-accent-foreground"
+      <div className="flex items-center gap-2">
+        {isSyncing && (
+          <span
+            role="status"
+            className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground"
+          >
+            <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+            Syncing…
+          </span>
         )}
-      >
-        Show rewritten history
-      </Button>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={onRefresh}
-        disabled={isSyncing}
-        aria-busy={isSyncing}
-        className="min-h-8"
-      >
-        <RefreshCw
-          className={cn("size-3.5", isSyncing && "animate-spin")}
-          aria-hidden="true"
-        />
-        Refresh
-      </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-pressed={showRewritten}
+          onClick={onToggleRewritten}
+          className={cn(
+            "min-h-8",
+            showRewritten && "bg-accent text-accent-foreground"
+          )}
+        >
+          Show rewritten history
+        </Button>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onRefresh}
+          disabled={isSyncing}
+          aria-busy={isSyncing}
+          className="min-h-8"
+        >
+          <RefreshCw
+            className={cn("size-3.5", isSyncing && "animate-spin")}
+            aria-hidden="true"
+          />
+          Refresh
+        </Button>
+      </div>
     </div>
   );
 }

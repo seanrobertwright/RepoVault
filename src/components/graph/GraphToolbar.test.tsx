@@ -1,14 +1,22 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import { GraphToolbar } from "./GraphToolbar";
 
 afterEach(() => cleanup());
 
+// Plan 24-09: GraphToolbar now renders ThemeSwitcher, whose useTheme() THROWS
+// without a ThemeProvider. Wrap every render/rerender in the provider.
+function renderToolbar(ui: ReactElement) {
+  return render(<ThemeProvider>{ui}</ThemeProvider>);
+}
+
 describe("GraphToolbar", () => {
   it("calls onRefresh when Refresh is clicked (idle)", () => {
     const onRefresh = vi.fn();
-    render(
+    renderToolbar(
       <GraphToolbar
         onRefresh={onRefresh}
         isSyncing={false}
@@ -21,7 +29,7 @@ describe("GraphToolbar", () => {
   });
 
   it("spins the RefreshCw icon and disables Refresh while syncing", () => {
-    render(
+    renderToolbar(
       <GraphToolbar
         onRefresh={() => {}}
         isSyncing={true}
@@ -37,7 +45,7 @@ describe("GraphToolbar", () => {
 
   it("reflects showRewritten via aria-pressed and toggles on click", () => {
     const onToggle = vi.fn();
-    const { rerender } = render(
+    const { rerender } = renderToolbar(
       <GraphToolbar
         onRefresh={() => {}}
         isSyncing={false}
@@ -51,12 +59,14 @@ describe("GraphToolbar", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
 
     rerender(
-      <GraphToolbar
-        onRefresh={() => {}}
-        isSyncing={false}
-        showRewritten={true}
-        onToggleRewritten={onToggle}
-      />
+      <ThemeProvider>
+        <GraphToolbar
+          onRefresh={() => {}}
+          isSyncing={false}
+          showRewritten={true}
+          onToggleRewritten={onToggle}
+        />
+      </ThemeProvider>
     );
     expect(
       screen.getByRole("button", { name: /show rewritten history/i })
@@ -64,7 +74,7 @@ describe("GraphToolbar", () => {
   });
 
   it("renders the Syncing… pill only while syncing", () => {
-    const { rerender } = render(
+    const { rerender } = renderToolbar(
       <GraphToolbar
         onRefresh={() => {}}
         isSyncing={false}
@@ -75,13 +85,35 @@ describe("GraphToolbar", () => {
     expect(screen.queryByText(/syncing/i)).toBeNull();
 
     rerender(
+      <ThemeProvider>
+        <GraphToolbar
+          onRefresh={() => {}}
+          isSyncing={true}
+          showRewritten={false}
+          onToggleRewritten={() => {}}
+        />
+      </ThemeProvider>
+    );
+    expect(screen.getByText(/syncing/i)).toBeInTheDocument();
+  });
+
+  it("surfaces the theme control on the toolbar (GRAPH-11, Plan 24-09)", () => {
+    renderToolbar(
       <GraphToolbar
         onRefresh={() => {}}
-        isSyncing={true}
+        isSyncing={false}
         showRewritten={false}
         onToggleRewritten={() => {}}
       />
     );
-    expect(screen.getByText(/syncing/i)).toBeInTheDocument();
+    // The reused ThemeSwitcher renders one dot button per theme, each with an
+    // aria-label "Switch to {label} theme".
+    expect(
+      screen.getByRole("button", { name: /switch to tron theme/i })
+    ).toBeInTheDocument();
+    // All six theme dots are present.
+    expect(
+      screen.getAllByRole("button", { name: /switch to .+ theme/i })
+    ).toHaveLength(6);
   });
 });
