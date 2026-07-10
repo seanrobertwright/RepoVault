@@ -239,6 +239,24 @@ export async function runSync(args: RunSyncArgs): Promise<void> {
         lastError: null,
       });
 
+      // Plan 24-09: auto-trigger the GitGowen layout compute on happy-path
+      // completion only (same gating as the 17-02 classifier trigger below —
+      // NOT on the staleness-skip early return and NOT on the catch/failure
+      // path). Layout depends only on the commit DAG, not on classification, so
+      // the two triggers are independent and their order does not matter.
+      // Dynamic import keeps the layout module graph off the sync hot path;
+      // fire-and-forget (never awaited on the HTTP path) with a .catch so a
+      // layout failure logs and can never break or slow sync.
+      queueMicrotask(() => {
+        import("@/lib/graph/layout")
+          .then(({ computeAndPersistLayout }) =>
+            computeAndPersistLayout(args.repoId)
+          )
+          .catch((err) =>
+            console.error("layout auto-trigger error:", err)
+          );
+      });
+
       // Plan 17-02: auto-trigger the classifier on happy-path completion
       // only (NOT on staleness-skip — no new commits — and NOT on failure).
       // Dynamic import keeps the classifier graph out of the sync hot path.

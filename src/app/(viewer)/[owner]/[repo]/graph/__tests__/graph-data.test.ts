@@ -4,11 +4,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // T-24-01 / T-24-02: prove loadGraphData scopes EVERY Prisma read by userId so a
 // crafted owner/name can never load another user's graph. jsdom is unnecessary
 // (pure server logic) — run in the node env per RESEARCH Pitfall 5.
-const { authMock, prismaMocks } = vi.hoisted(() => ({
+const { authMock, prismaMocks, layoutMock } = vi.hoisted(() => ({
   authMock: vi.fn(),
   prismaMocks: {
     repo: { findFirst: vi.fn() },
-    commitLayout: { findMany: vi.fn() },
+    commit: { count: vi.fn() },
+    commitLayout: { findMany: vi.fn(), count: vi.fn() },
     commitParent: { findMany: vi.fn() },
     branch: { findMany: vi.fn() },
     gitTag: { findMany: vi.fn() },
@@ -16,6 +17,7 @@ const { authMock, prismaMocks } = vi.hoisted(() => ({
     syncState: { findUnique: vi.fn() },
     userSettings: { findUnique: vi.fn() },
   },
+  layoutMock: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -25,18 +27,32 @@ vi.mock("@/lib/prisma", () => ({
   prisma: prismaMocks,
   pragmasApplied: Promise.resolve(),
 }));
+// Plan 24-09: mock the layout barrel so the lazy on-load backfill is observable
+// without touching the DB. Position/Edge are type-only imports (erased at
+// runtime), so only the value exports need mocking.
+vi.mock("@/lib/graph/layout", () => ({
+  computeAndPersistLayout: layoutMock,
+  LAYOUT_VERSION: 1,
+}));
 
 import { loadGraphData } from "../graph-data";
 
 beforeEach(() => {
   prismaMocks.repo.findFirst.mockReset();
+  prismaMocks.commit.count.mockReset();
   prismaMocks.commitLayout.findMany.mockReset();
+  prismaMocks.commitLayout.count.mockReset();
   prismaMocks.commitParent.findMany.mockReset();
   prismaMocks.branch.findMany.mockReset();
   prismaMocks.gitTag.findMany.mockReset();
   prismaMocks.commitClassification.findMany.mockReset();
   prismaMocks.syncState.findUnique.mockReset();
   prismaMocks.userSettings.findUnique.mockReset();
+  layoutMock.mockReset();
+  layoutMock.mockResolvedValue({ written: 0, laneCount: 0 });
+  // Default backfill-gate counts: empty repo (no commits) → gate is a no-op.
+  prismaMocks.commit.count.mockResolvedValue(0);
+  prismaMocks.commitLayout.count.mockResolvedValue(0);
   // Default: never synced → lastSyncedAt null. Owned-repo tests override this.
   prismaMocks.syncState.findUnique.mockResolvedValue(null);
   // Default: AI explanations off (UserSettings default). Tests override as needed.
@@ -77,6 +93,9 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
 
   it("returns layout data for an owned repo and scopes every read by repoId", async () => {
     prismaMocks.repo.findFirst.mockResolvedValue({ id: "repo-1" });
+    // Layout already current (2 commits, 2 fresh rows) → backfill gate skips.
+    prismaMocks.commit.count.mockResolvedValue(2);
+    prismaMocks.commitLayout.count.mockResolvedValue(2);
     const dateA = new Date("2026-07-09T10:00:00Z");
     const dateB = new Date("2026-07-08T09:00:00Z");
     prismaMocks.commitLayout.findMany.mockResolvedValue([
@@ -198,6 +217,8 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
     });
     // lastSyncedAt is the SyncState timestamp as epoch ms (D-04 staleness gate).
     expect(result!.lastSyncedAt).toBe(lastIncrementalAt.getTime());
+    // Layout was already current → no backfill compute on this load.
+    expect(layoutMock).not.toHaveBeenCalled();
   });
 
   it("omits an edge whose endpoint sha is missing from positions (no throw)", async () => {
@@ -227,5 +248,76 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
     const result = await loadGraphData("me", "my-repo", "userA");
 
     expect(result!.edges).toEqual([]);
+  });
+});
+
+describe("loadGraphData lazy layout backfill (Plan 24-09, GAP 1)", () => {
+  const layoutRow = (sha: string, laneIdx: number, y: number) => ({
+    commitSha: sha,
+    laneIdx,
+    y,
+    commit: {
+      unreachable: false,
+      authorLogin: null,
+      authorName: "A",
+      message: "msg",
+      committedAt: new Date("2026-07-01T00:00:00Z"),
+    },
+  });
+
+  it("backfills a missing/stale layout (commit.count > freshLayoutCount) BEFORE reading commitLayout, scoped to repo.id", async () => {
+    prismaMocks.repo.findFirst.mockResolvedValue({ id: "repo-1" });
+    // 3 commits, ZERO fresh layout rows → the current-DB gap state.
+    prismaMocks.commit.count.mockResolvedValue(3);
+    prismaMocks.commitLayout.count.mockResolvedValue(0);
+    prismaMocks.commitLayout.findMany.mockResolvedValue([
+      layoutRow("aaa", 0, 0),
+      layoutRow("bbb", 0, 1),
+      layoutRow("ccc", 0, 2),
+    ]);
+    prismaMocks.commitParent.findMany.mockResolvedValue([]);
+    prismaMocks.branch.findMany.mockResolvedValue([]);
+    prismaMocks.gitTag.findMany.mockResolvedValue([]);
+    prismaMocks.commitClassification.findMany.mockResolvedValue([]);
+
+    const result = await loadGraphData("me", "my-repo", "userA");
+
+    // Backfill ran exactly once for the owner-resolved repo.id.
+    expect(layoutMock).toHaveBeenCalledTimes(1);
+    expect(layoutMock).toHaveBeenCalledWith("repo-1");
+    // The count gate + compute are scoped to repo.id (never weaken ownership).
+    expect(prismaMocks.commit.count.mock.calls[0][0].where).toEqual({
+      repoId: "repo-1",
+    });
+    expect(prismaMocks.commitLayout.count.mock.calls[0][0].where).toEqual({
+      repoId: "repo-1",
+      layoutVersion: 1,
+    });
+    // Compute precedes the commitLayout.findMany read (order matters — the read
+    // must see the freshly-persisted rows).
+    expect(layoutMock.mock.invocationCallOrder[0]).toBeLessThan(
+      prismaMocks.commitLayout.findMany.mock.invocationCallOrder[0]
+    );
+    // The read then returns the (now populated) positions.
+    expect(result!.positions).toHaveLength(3);
+  });
+
+  it("is a strict no-op when the layout is already current (freshLayoutCount >= commitCount)", async () => {
+    prismaMocks.repo.findFirst.mockResolvedValue({ id: "repo-1" });
+    prismaMocks.commit.count.mockResolvedValue(3);
+    prismaMocks.commitLayout.count.mockResolvedValue(3);
+    prismaMocks.commitLayout.findMany.mockResolvedValue([
+      layoutRow("aaa", 0, 0),
+      layoutRow("bbb", 0, 1),
+      layoutRow("ccc", 0, 2),
+    ]);
+    prismaMocks.commitParent.findMany.mockResolvedValue([]);
+    prismaMocks.branch.findMany.mockResolvedValue([]);
+    prismaMocks.gitTag.findMany.mockResolvedValue([]);
+    prismaMocks.commitClassification.findMany.mockResolvedValue([]);
+
+    await loadGraphData("me", "my-repo", "userA");
+
+    expect(layoutMock).not.toHaveBeenCalled();
   });
 });

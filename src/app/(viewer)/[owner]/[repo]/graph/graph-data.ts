@@ -2,6 +2,7 @@
 // client component (Prisma has no browser build), which is what keeps this module
 // server-only — matching the repo convention (no `server-only` npm package).
 import { prisma } from "@/lib/prisma";
+import { computeAndPersistLayout, LAYOUT_VERSION } from "@/lib/graph/layout";
 import type { Position, Edge } from "@/lib/graph/layout";
 
 /**
@@ -104,6 +105,32 @@ export async function loadGraphData(
     select: { id: true },
   });
   if (!repo) return null;
+
+  // Plan 24-09 lazy backfill (GAP 1): the Phase 23 layout engine is otherwise
+  // never invoked in production, so a repo synced before this wire-up (or on its
+  // very first graph view, before the after-sync trigger has run) has commits
+  // but ZERO CommitLayout rows and would render an empty "0 commits" graph.
+  // Behind the ownership gate (repo.id is only knowable when the userId-scoped
+  // findFirst matched — T-24-09-01 IDOR mitigation), count the commits vs. the
+  // FRESH layout rows (layoutVersion: LAYOUT_VERSION captures BOTH the empty
+  // case and the stale-version case in one predicate). When the layout is
+  // missing/stale, backfill it once BEFORE the read; a current repo does zero
+  // writes per load (T-24-09-02 DoS mitigation). A transient compute error is
+  // logged and degrades to the pre-existing empty-graph state — never crashes
+  // the RSC route.
+  const [commitCount, freshLayoutCount] = await Promise.all([
+    prisma.commit.count({ where: { repoId: repo.id } }),
+    prisma.commitLayout.count({
+      where: { repoId: repo.id, layoutVersion: LAYOUT_VERSION },
+    }),
+  ]);
+  if (commitCount > 0 && freshLayoutCount < commitCount) {
+    try {
+      await computeAndPersistLayout(repo.id);
+    } catch (err) {
+      console.error("layout backfill error:", err);
+    }
+  }
 
   const [layoutRows, parentRows, branchRows, tagRows, classRows, syncState, settings] =
     await Promise.all([

@@ -18,6 +18,7 @@ const {
   ratelimitMock,
   enrichMock,
   estimateMock,
+  layoutMock,
 } = vi.hoisted(() => ({
   prismaMocks: {
     repo: { findFirst: vi.fn() },
@@ -49,6 +50,7 @@ const {
   ratelimitMock: vi.fn(),
   enrichMock: vi.fn(),
   estimateMock: vi.fn(),
+  layoutMock: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -80,6 +82,12 @@ vi.mock("@/lib/graph/sync/enrich-prs", () => ({
 vi.mock("@/lib/graph/sync/commit-count-hint", () => ({
   estimateCommitCount: estimateMock,
 }));
+// Plan 24-09: mock the layout barrel so the after-sync trigger is observable
+// without touching the DB. The classifier's real dynamic import stays unmocked
+// (its errors are swallowed) exactly as before.
+vi.mock("@/lib/graph/layout", () => ({
+  computeAndPersistLayout: layoutMock,
+}));
 
 import { enqueueSync, runSync } from "@/lib/graph/sync";
 import { SyncAlreadyInFlightError } from "@/lib/graph/types";
@@ -109,6 +117,8 @@ beforeEach(() => {
   ratelimitMock.mockReset();
   enrichMock.mockReset();
   estimateMock.mockReset();
+  layoutMock.mockReset();
+  layoutMock.mockResolvedValue({ written: 0, laneCount: 0 });
 
   // Default sensible behaviour for most tests.
   prismaMocks.repo.findFirst.mockResolvedValue({ id: "repo-1" });
@@ -380,6 +390,71 @@ describe("runSync (SYNC-01 orchestration)", () => {
 
     const upsertArg = prismaMocks.syncState.upsert.mock.calls[0][0];
     expect(upsertArg.create.commitCountHint).toBe(2); // fresh shas length
+  });
+
+  it("auto-triggers computeAndPersistLayout(repoId) on happy-path completion (Plan 24-09)", async () => {
+    // One streamed commit → happy-path completion → layout trigger fires.
+    streamCommitsMock.mockImplementation(async function* () {
+      yield {
+        commits: [
+          {
+            sha: "tip-sha",
+            commit: {
+              author: { name: "a", email: "a@e", date: "2026-04-20T00:00:00Z" },
+              committer: {
+                name: "a",
+                email: "a@e",
+                date: "2026-04-20T00:00:00Z",
+              },
+              message: "hi",
+            },
+            author: null,
+            committer: null,
+            parents: [],
+          },
+        ],
+        rateLimitRemaining: 4999,
+        rateLimitReset: 0,
+        pageIndex: 0,
+      };
+    });
+
+    await runSync({
+      jobId: "job-1",
+      userId: "user-1",
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+    });
+    // The trigger is a fire-and-forget queueMicrotask scheduled after the lock
+    // release; drain the event loop so the dynamic import resolves.
+    await flushMicrotasks();
+    await flushMicrotasks();
+
+    expect(layoutMock).toHaveBeenCalledTimes(1);
+    expect(layoutMock).toHaveBeenCalledWith("repo-1");
+  });
+
+  it("does NOT auto-trigger layout on the staleness-skip early return (Plan 24-09)", async () => {
+    prismaMocks.syncState.findUnique.mockResolvedValue({
+      lastIncrementalAt: new Date("2026-04-21T00:00:00Z"),
+      lastSyncedTipSha: "oldtip",
+    });
+    probeMocks.isStale.mockReturnValue(false);
+
+    await runSync({
+      jobId: "job-1",
+      userId: "user-1",
+      repoId: "repo-1",
+      owner: "o",
+      name: "n",
+    });
+    await flushMicrotasks();
+    await flushMicrotasks();
+
+    // No new commits → the after-sync layout trigger must not fire (same gating
+    // as the 17-02 classifier trigger).
+    expect(layoutMock).not.toHaveBeenCalled();
   });
 });
 
