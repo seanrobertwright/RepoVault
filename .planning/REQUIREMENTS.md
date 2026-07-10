@@ -58,10 +58,10 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 
 ### Per-Repo Graph UI (Phase D)
 
-- [ ] **GRAPH-01**: `/repo/[owner]/[name]/graph` is a navigable tab in the existing viewer layout
+- [x] **GRAPH-01**: `/repo/[owner]/[name]/graph` is a navigable tab in the existing viewer layout
 - [ ] **GRAPH-02**: First visit triggers background sync if data is missing or stale; a progress skeleton displays commit count as it grows
 - [ ] **GRAPH-03**: Pixi canvas renders lane-colored commit dots with curved merge strokes
-- [ ] **GRAPH-04**: User can pan (drag) and zoom (wheel/pinch) smoothly via `pixi-viewport`
+- [x] **GRAPH-04**: User can pan (drag) and zoom (wheel/pinch) smoothly via `pixi-viewport`
 - [ ] **GRAPH-05**: Viewport virtualization keeps at most ~500 Pixi objects active regardless of total commit count
 - [ ] **GRAPH-06**: Branch chips float near their HEAD commit in lane color
 - [ ] **GRAPH-07**: Tag chips render visually distinct from branch chips (shape or color family)
@@ -70,7 +70,7 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 - [ ] **GRAPH-10**: AI classification type badge displays inline on each commit row
 - [ ] **GRAPH-11**: Graph renders correctly across all 6 existing RepoVault synthwave themes; switching themes updates canvas colors without remount leak
 - [ ] **GRAPH-12**: Empty-repo, rate-limit (with retry-at), and network-error states display clear messaging
-- [ ] **GRAPH-13**: Pixi Application lifecycle is leak-free across Next.js Fast Refresh — AbortController-guarded init and full `destroy(true, {children:true, texture:true, textureSource:true})` on unmount
+- [x] **GRAPH-13**: Pixi Application lifecycle is leak-free across Next.js Fast Refresh — AbortController-guarded init and full `destroy(true, {children:true, texture:true, textureSource:true})` on unmount
 - [ ] **GRAPH-14**: Graph handles at least 2,000 commits smoothly; 10,000 commits is usable (if degraded)
 - [ ] **GRAPH-15**: Hovering a commit dot shows a floating tooltip with subject + author + relative date *(differentiator)*
 
@@ -203,10 +203,10 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | LAYOUT-07 | Phase 23 | Complete |
 | LAYOUT-08 | Phase 23 | Complete |
 | LAYOUT-09 | Phase 18 | Complete |
-| GRAPH-01 | Phase 19 | Pending |
+| GRAPH-01 | Phase 19 | Complete |
 | GRAPH-02 | Phase 19 | Pending |
 | GRAPH-03 | Phase 19 | Pending |
-| GRAPH-04 | Phase 19 | Pending |
+| GRAPH-04 | Phase 19 | Complete |
 | GRAPH-05 | Phase 19 | Pending |
 | GRAPH-06 | Phase 19 | Pending |
 | GRAPH-07 | Phase 19 | Pending |
@@ -215,7 +215,7 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | GRAPH-10 | Phase 19 | Pending |
 | GRAPH-11 | Phase 19 | Pending |
 | GRAPH-12 | Phase 19 | Pending |
-| GRAPH-13 | Phase 19 | Pending |
+| GRAPH-13 | Phase 19 | Complete |
 | GRAPH-14 | Phase 19 | Pending |
 | GRAPH-15 | Phase 19 | Pending |
 | DRAWER-01 | Phase 19 | Pending |

@@ -2,19 +2,19 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-current_phase: 23
+current_phase: 24
+current_phase_name: gitgowen-graph-ui
 status: executing
 stopped_at: Phase 24 UI-SPEC approved
-last_updated: "2026-07-10T01:57:18.055Z"
-last_activity: 2026-07-09
-last_activity_desc: Phase 23 complete
+last_updated: "2026-07-10T10:29:01.333Z"
+last_activity: 2026-07-10
+last_activity_desc: Phase 24 execution started
 progress:
   total_phases: 22
   completed_phases: 20
-  total_plans: 86
-  completed_plans: 85
+  total_plans: 93
+  completed_plans: 86
   percent: 91
-current_phase_name: gitgowen-layout-engine
 ---
 
 # Project State
@@ -24,14 +24,14 @@ current_phase_name: gitgowen-layout-engine
 See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 23 — gitgowen-layout-engine
+**Current focus:** Phase 24 — gitgowen-graph-ui
 
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 23
-Status: Ready to execute
-Last activity: 2026-07-09 — Phase 23 complete
+Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 01 of 07 complete)
+Status: Executing Phase 24
+Last activity: 2026-07-10 — 24-01 complete (Pixi canvas foundation: leak-free lifecycle GRAPH-13, pan/zoom GRAPH-04, auth-guarded route GRAPH-01); next 24-02
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
@@ -94,6 +94,7 @@ Progress: Phases 20-23 complete (23: 5/5 plans incl. gap closure, verification p
 | Phase 23 P02 | 3min | 2 tasks | 2 files |
 | Phase 23 P04 | ~12min | 2 tasks | 3 files |
 | Phase 23 P05 | 9min | 2 tasks | 2 files |
+| Phase 24 P01 | ~15min | 4 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -164,6 +165,8 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 23-gitgowen-layout-engine]: 23-04: persist.ts (LAYOUT-08) is the ONLY layout file importing Prisma (Pitfall 7) — buildLayoutInput reads repo-scoped Commit/CommitParent/Branch/GitTag into LayoutInput (unreachable READ from Commit, D-04); readFrozenPositions joins CommitLayout→Commit.unreachable in one query and freezes ONLY rows with layoutVersion === LAYOUT_VERSION AND reachable (stale `< LAYOUT_VERSION` + unreachable rows recompute, their lanes reusable, D-01/D-03/D-04); computeAndPersistLayout runs layout(input, frozen) then upserts via raw INSERT ... ON CONFLICT DO UPDATE ($executeRawUnsafe, 500-row chunks — no createMany skip-flag, libsql fact 16-02) stamping LAYOUT_VERSION explicitly (never @default(1), mirrors deterministic.ts). Barrel adds `export { computeAndPersistLayout } from "./persist"`. Real-DB test (seedRepo/cleanupUser, own 5-commit trunk+branch seed via raw INSERT OR IGNORE, branch via prisma.branch.create for cuid/updatedAt) proves: existing reachable x/y/laneIdx byte-identical after appending a tip, new tip row > prior max, manually-staled row (layoutVersion 0) recomputes to LAYOUT_VERSION while frozen rows stay put, all writes carry seeded repoId. No schema change / no migration (RESEARCH A1). Full suite 342/342 green (+4). Phase 23 COMPLETE.
 - [Phase 23-gitgowen-layout-engine]: 23-05: engine.ts Step C packer is now frozen-aware (closes 23-VERIFICATION Truth 5 / CR-01, LAYOUT-04/08) — reserved-lane set derived from the `frozen` map ONLY (never input.commits, preserving D-01 reclaim); frozen lanes pre-reserved (RESERVED unique-symbol sentinel in the lane column array so `lanes[i]===sha` checks stay correct); frozen commits FORCED to their exact laneIdx during packing; an unfrozen commit whose first parent is frozen CONTINUES that parent's lane (fromLane===toLane trunk edge), gated on the parent's slot still holding RESERVED so two divergent children never stack. allocLane gained an optional isReserved predicate that reduces to the original indexOf(null) when omitted — frozen-empty path is a strict no-op, committed 5-fixture snapshot byte-identical (git diff --exit-code clean). New engine.frozen-lanes.test.ts (Cases A–D: verifier repro collision-free + laneCount stays 2, linear continuation, determinism, empty-map no-op). index.ts/types.ts/schema untouched, signature unchanged. Full suite 346/346 green (+4)
 - [Phase 23-gitgowen-layout-engine]: 23-03: engine.ts exports layout(input, frozen?) — pvigier active-lanes packer (LAYOUT-01/04/05/06/07): topoSort walk + iterative union-find WCC bands in disjoint lane ranges, first-parent trunk continuation, lowest-index-free lane reuse, octopus parents 1..N-1 each claim a lane (none dropped), root-anchored rows (reversed topo emission) + optional frozen lock-and-append seam for plan 04 (D-01), raw grid ints only (no LAYOUT_SPACING applied, D-02), unreachable pass-through (D-04). Roots (parentShas.length 0) handled as lane-terminus; the "assert >=1" is a guard on the first-parent access path. index.ts barrel re-exports layout + LAYOUT_VERSION/LAYOUT_SPACING + DTO types (classifier import-then-export cycle-break). 13 tests + committed 5-fixture snapshot lock byte-identical output (2nd run needs no -u, LAYOUT-02/09). Full suite 338/338 green. NEXT (23-04): add persist.ts to the barrel (only layout file allowed to import Prisma) and feed frozen positions for lock-and-append resync.
+- [Phase 24-gitgowen-graph-ui]: 24-01: /{owner}/{repo}/graph is an auth-guarded RSC route (auth()+redirect before any read, T-24-02) handing an ownership-scoped DTO from loadGraphData(owner,name,userId) — every Prisma read carries the userId-resolved repoId so a crafted/non-owned/missing owner-name returns notFound() not another user's graph (T-24-01, proven by a node-env unit test). server-only marked by the repo's comment convention (Prisma import blocks client bundling), NOT the uninstalled server-only npm package.
+- [Phase 24-gitgowen-graph-ui]: 24-01: vanilla Pixi v8 (no React reconciler, D-15) mounted via dynamic({ssr:false}) island (graph-client.tsx) so the RSC never imports Pixi. usePixiApp = leak-free lifecycle (GRAPH-13): AbortController-guarded app.init + full destroy(true,{children,texture,textureSource}) in try/catch, destroying only when init completed; onReady read through a ref so the mount effect never re-runs. pixi-viewport pan/zoom drag().pinch().wheel().decelerate().clampZoom({0.05,4}) (GRAPH-04), backgroundAlpha 0 for D-03 card show-through. useGraphLayout is a pure grid->pixel seam over @/lib/graph/layout (LAYOUT_SPACING; sha-joined edges w/ graceful omission; unreachable preserved), zero layout logic re-implemented. Tabs: Overview|Code|Commits|Graph|Issues|PRs|Actions (human-confirmed, D-01). e2e/graph-lifecycle self-seeds its repo + runs serial (libsql deadlock, fact 16-02). Proven: vitest graph-data 4/4 + use-graph-layout 5/5, tsc 0 errors, playwright 2/2 (single canvas across 4 nav cycles + no context-lost + drag/wheel clamp).
 
 ### Pending Todos
 
@@ -191,7 +194,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-09T19:18:52.361Z
+Last session: 2026-07-10T10:28:41.878Z
 Stopped at: Phase 24 UI-SPEC approved
 Resume file: .planning/phases/24-gitgowen-graph-ui/24-UI-SPEC.md
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.
