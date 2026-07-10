@@ -34,9 +34,34 @@ export interface RowGraphGutterProps {
   laneColors: number[];
   /** Total gutter width in px (from `gutterWidth(laneCount)`). */
   width: number;
+  /**
+   * Visible y-window (24-12 virtualization). When set, only dots/edges within
+   * (or crossing) `[top, bottom]` are rendered — the SVG keeps its full height so
+   * scroll geometry is unchanged, but thousands of off-screen dots/edges are not
+   * emitted. `null`/omitted renders everything (SSR / small lists / tests).
+   */
+  visibleRange?: { top: number; bottom: number } | null;
 }
 
-export function RowGraphGutter({ model, laneColors, width }: RowGraphGutterProps) {
+export function RowGraphGutter({
+  model,
+  laneColors,
+  width,
+  visibleRange = null,
+}: RowGraphGutterProps) {
+  // Lane lines are few (≤ laneCount), so they are never windowed — keeping them
+  // whole avoids gaps at the window edges. Dots + edges ARE windowed (the bulk).
+  const dots = visibleRange
+    ? model.dots.filter(
+        (d) => d.y >= visibleRange.top && d.y <= visibleRange.bottom
+      )
+    : model.dots;
+  const edges = visibleRange
+    ? model.edges.filter(
+        (e) => e.yBottom >= visibleRange.top && e.yTop <= visibleRange.bottom
+      )
+    : model.edges;
+
   return (
     <svg
       data-testid="row-graph-gutter"
@@ -63,7 +88,7 @@ export function RowGraphGutter({ model, laneColors, width }: RowGraphGutterProps
       ))}
 
       {/* Curved parent edges, colored by the parent lane. */}
-      {model.edges.map((edge, i) => (
+      {edges.map((edge, i) => (
         <path
           key={`edge-${i}`}
           d={edge.d}
@@ -76,7 +101,7 @@ export function RowGraphGutter({ model, laneColors, width }: RowGraphGutterProps
       ))}
 
       {/* Commit dots: ring + (merge core | author initials). */}
-      {model.dots.map((dot) => {
+      {dots.map((dot) => {
         const color = hexColor(laneColorFor(dot.laneIdx, laneColors));
         return (
           <g key={`dot-${dot.sha}`} opacity={dot.ghost ? 0.4 : 1}>

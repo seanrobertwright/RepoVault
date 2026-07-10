@@ -152,7 +152,6 @@ export default function RowGraphPanel({
   } else {
     surface = (
       <div
-        className="max-h-[600px] overflow-auto"
         data-testid="row-graph-surface"
         data-owner={owner}
         data-repo={repo}

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
+import { installVirtualizerJsdom } from "@/__tests__/helpers/virtualizer-jsdom";
 import { buildRowItems } from "./row-graph-model";
 import {
   layoutRowItems,
@@ -11,6 +12,11 @@ import {
 import { RowGraphList } from "./RowGraphList";
 import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
 
+let restoreVirtualizer: () => void;
+beforeAll(() => {
+  restoreVirtualizer = installVirtualizerJsdom();
+});
+afterAll(() => restoreVirtualizer());
 afterEach(() => cleanup());
 
 const NOW = new Date("2026-07-10T12:00:00").getTime();

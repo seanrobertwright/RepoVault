@@ -89,6 +89,9 @@ export interface GutterEdge {
   /** Parent display lane — the render layer maps this to a stroke color. */
   laneIdx: number;
   ghost: boolean;
+  /** Min/max y of the edge's two endpoints — lets the gutter window edges (24-12). */
+  yTop: number;
+  yBottom: number;
 }
 
 /** The min→max vertical extent of one lane's dots (its continuous line). */
@@ -170,6 +173,8 @@ export function buildGutterModel(
       d: `M${child.x} ${child.y} C ${c1x} ${c1y} ${c2x} ${c2y} ${parent.x} ${parent.y}`,
       laneIdx: defaultBranchDisplayLane(e.toLane, defaultLane),
       ghost: child.ghost || parent.ghost,
+      yTop: Math.min(child.y, parent.y),
+      yBottom: Math.max(child.y, parent.y),
     });
   }
 
