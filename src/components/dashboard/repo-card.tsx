@@ -105,18 +105,24 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
           </div>
         </div>
 
-        {/* Description */}
-        <p className="text-sm text-muted-foreground group-hover:text-foreground/90 line-clamp-2 flex-1 drop-shadow-sm transition-colors">
-          {repo.description || "No description"}
-        </p>
+        {/* Description — always rendered so every card reserves the same space */}
+        {repo.description ? (
+          <p className="text-sm text-muted-foreground group-hover:text-foreground/90 line-clamp-2 flex-1 drop-shadow-sm transition-colors">
+            {repo.description}
+          </p>
+        ) : (
+          <p className="text-sm italic text-muted-foreground/60 line-clamp-2 flex-1">
+            No description
+          </p>
+        )}
 
-        {/* Tags */}
+        {/* Tags — single non-wrapping row: ≤3 chips + "+N" overflow */}
         {repo.tags && repo.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-hidden">
             {repo.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag.id}
-                className="text-xs px-2 py-0.5 rounded-full border backdrop-blur-md font-medium"
+                className="text-xs px-2 py-0.5 rounded-full border backdrop-blur-md font-medium shrink-0 whitespace-nowrap"
                 style={{
                   borderColor: `${tag.color}40`,
                   color: tag.color,
@@ -127,15 +133,15 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
               </span>
             ))}
             {repo.tags.length > 3 && (
-              <span className="text-xs text-muted-foreground px-1 group-hover:text-foreground/70 font-medium">
+              <span className="text-xs text-muted-foreground px-1 group-hover:text-foreground/70 font-medium shrink-0 whitespace-nowrap">
                 +{repo.tags.length - 3}
               </span>
             )}
           </div>
         )}
 
-        {/* Footer: stats */}
-        <div className="flex items-center gap-4 pt-2 border-t border-primary/10 group-hover:border-primary/30 text-xs text-muted-foreground group-hover:text-foreground/80 transition-colors font-medium">
+        {/* Footer: stats — pinned to the card's bottom edge so rows align */}
+        <div className="mt-auto flex items-center gap-4 pt-2 border-t border-primary/10 group-hover:border-primary/30 text-xs text-muted-foreground group-hover:text-foreground/80 transition-colors font-medium">
           {/* Language */}
           {repo.language && (
             <div className="flex items-center gap-1.5">
