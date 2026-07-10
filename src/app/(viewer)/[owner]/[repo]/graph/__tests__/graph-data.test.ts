@@ -181,6 +181,8 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
         domains: '["ui"]',
         explanation: "Adds the graph view.",
         subject: "feat: add graph",
+        // 24-11: first non-empty body line after the subject, trimmed.
+        description: "body line",
         committedAt: dateA.getTime(),
       },
       {
@@ -191,6 +193,8 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
         domains: null,
         explanation: null,
         subject: "fix: bug",
+        // Single-line message → empty description.
+        description: "",
         committedAt: dateB.getTime(),
       },
     ]);

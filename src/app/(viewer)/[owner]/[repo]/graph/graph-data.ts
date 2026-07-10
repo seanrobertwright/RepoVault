@@ -47,6 +47,14 @@ export interface GraphCommitMetaDTO {
   explanation: string | null;
   /** Commit subject (first line of the message) for the GRAPH-15 hover tooltip. */
   subject: string;
+  /**
+   * Grayed message-column description (24-11): the first NON-EMPTY line of the
+   * commit body — i.e. the first populated line after the subject line, trimmed.
+   * `""` when the message is a single line (no body). Derived from the
+   * ALREADY-selected `Commit.message`; adds NO new query or data path
+   * (T-24-11-03: same repoId-scoped data the subject already exposes).
+   */
+  description: string;
   /** Commit date (epoch ms) for the GRAPH-15 relative date + DRAWER-08 tip date. */
   committedAt: number;
 }
@@ -214,6 +222,14 @@ export async function loadGraphData(
   for (const c of classRows) classBySha.set(c.commitSha, c);
   const commitMeta: GraphCommitMetaDTO[] = layoutRows.map((r) => {
     const cls = classBySha.get(r.commitSha);
+    const lines = (r.commit.message ?? "").split("\n");
+    // Description = first non-empty body line (after the subject at index 0),
+    // trimmed; "" when the message is a single line or has an empty body.
+    const description =
+      lines
+        .slice(1)
+        .map((l) => l.trim())
+        .find((l) => l.length > 0) ?? "";
     return {
       sha: r.commitSha,
       authorLogin: r.commit.authorLogin,
@@ -221,7 +237,8 @@ export async function loadGraphData(
       types: cls?.types ?? null,
       domains: cls?.domains ?? null,
       explanation: cls?.explanation ?? null,
-      subject: (r.commit.message ?? "").split("\n")[0],
+      subject: lines[0],
+      description,
       committedAt: r.commit.committedAt.getTime(),
     };
   });
