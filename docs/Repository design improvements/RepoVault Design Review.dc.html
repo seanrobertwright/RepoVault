@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  a { color: oklch(0.8 0.13 195); }
+  a:hover { color: oklch(0.88 0.13 195); }
+</style>
+</helmet>
+<div style="background: oklch(0.11 0.02 260); color: oklch(0.95 0.02 260); font-family: 'IBM Plex Sans', sans-serif; min-height: 100vh; padding: 72px 24px 120px; line-height: 1.55;">
+  <div style="max-width: 940px; margin: 0 auto;">
+
+    <!-- MASTHEAD -->
+    <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: oklch(0.78 0.13 195); margin-bottom: 20px;">Design Review · July 2026</div>
+    <h1 style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 52px; line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 18px;">RepoVault</h1>
+    <p style="font-size: 19px; color: oklch(0.72 0.03 260); max-width: 620px; margin: 0 0 40px;">A self-hosted GitHub repo manager with a strong Tron-inspired identity. The bones are good — this review is about turning the neon down just enough to let the product breathe, and putting information hierarchy back in charge.</p>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: oklch(0.28 0.05 260); border: 1px solid oklch(0.28 0.05 260); border-radius: 12px; overflow: hidden; margin-bottom: 64px;">
+      <div style="background: oklch(0.15 0.025 260); padding: 22px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: oklch(0.62 0.03 260); margin-bottom: 8px;">Reviewed</div>
+        <div style="font-size: 15px; color: oklch(0.9 0.02 260);">Dashboard, Scout, Compare, Collections, Settings</div>
+      </div>
+      <div style="background: oklch(0.15 0.025 260); padding: 22px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: oklch(0.62 0.03 260); margin-bottom: 8px;">Findings</div>
+        <div style="font-size: 15px; color: oklch(0.9 0.02 260);">7 recommendations, prioritized</div>
+      </div>
+      <div style="background: oklch(0.15 0.025 260); padding: 22px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: oklch(0.62 0.03 260); margin-bottom: 8px;">Verdict</div>
+        <div style="font-size: 15px; color: oklch(0.9 0.02 260);">Keep the identity, dial the intensity</div>
+      </div>
+    </div>
+
+    <!-- GUIDING PRINCIPLE -->
+    <div style="border-left: 3px solid oklch(0.78 0.15 195); padding: 4px 0 4px 28px; margin-bottom: 72px;">
+      <p style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; line-height: 1.35; font-weight: 500; margin: 0; color: oklch(0.93 0.02 260);">The cyberpunk theme is an asset, not the interface. Right now the glow, the all-caps display font, and the saturated color are applied <em style="color: oklch(0.82 0.13 195); font-style: normal;">everywhere at once</em> — so nothing leads. Reserve intensity for moments that matter and the whole app reads as more premium.</p>
+    </div>
+
+    <!-- FINDINGS -->
+    <div style="display: flex; flex-direction: column; gap: 56px;">
+
+      <!-- 1 -->
+      <section style="display: grid; grid-template-columns: 44px 1fr; gap: 24px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 20px; color: oklch(0.55 0.05 260); font-weight: 500;">01</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+            <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em;">Turn the glow down to a whisper</h2>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.7 0.2 25); border: 1px solid oklch(0.4 0.12 25); border-radius: 999px; padding: 3px 10px;">High impact</span>
+          </div>
+          <p style="font-size: 16px; color: oklch(0.72 0.03 260); margin: 0 0 20px;">Neon text-shadow and box-glow sit on headings, cards, buttons, numbers and icons simultaneously. It lowers legibility of body copy and flattens hierarchy — when everything glows, the glow stops signalling importance. Set the default glow level to <strong style="color:oklch(0.9 0.02 260); font-weight:600;">Light</strong>, not Medium, and confine strong glow to the single primary action on a screen (Sync, Send) and the active nav item.</p>
+
+          <!-- before / after -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.6 0.03 260); margin-bottom: 10px;">Now</div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.4 0.1 195); border-radius: 10px; padding: 20px; box-shadow: 0 0 22px oklch(0.75 0.18 195 / 0.4);">
+                <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; color: oklch(0.82 0.16 195); text-shadow: 0 0 14px oklch(0.75 0.18 195 / 0.9); margin-bottom: 6px;">agency-swarm</div>
+                <div style="font-size: 13px; color: oklch(0.7 0.03 260); text-shadow: 0 0 8px oklch(0.75 0.18 195 / 0.4);">Reliable Multi-Agent Orchestration Framework</div>
+              </div>
+            </div>
+            <div>
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.78 0.13 195); margin-bottom: 10px;">Proposed</div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.26 0.04 260); border-radius: 10px; padding: 20px;">
+                <div style="font-family:'Space Grotesk',sans-serif; font-weight:600; color: oklch(0.95 0.02 260); margin-bottom: 6px;">agency-swarm</div>
+                <div style="font-size: 13px; color: oklch(0.72 0.03 260);">Reliable Multi-Agent Orchestration Framework</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section style="display: grid; grid-template-columns: 44px 1fr; gap: 24px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 20px; color: oklch(0.55 0.05 260); font-weight: 500;">02</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+            <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em;">Retire the pixel font as a workhorse</h2>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.7 0.2 25); border: 1px solid oklch(0.4 0.12 25); border-radius: 999px; padding: 3px 10px;">High impact</span>
+          </div>
+          <p style="font-size: 16px; color: oklch(0.72 0.03 260); margin: 0 0 20px;">The blocky all-caps display font on every page title (<span style="font-family:'IBM Plex Mono',monospace; font-size:13px; color:oklch(0.85 0.02 260);">DASHBOARD</span>, <span style="font-family:'IBM Plex Mono',monospace; font-size:13px; color:oklch(0.85 0.02 260);">REPO COMPARISON</span>) is loud, low-legibility, and eats vertical space. Keep that font for the <strong style="color:oklch(0.9 0.02 260); font-weight:600;">logo only</strong> — where personality belongs — and set page titles in a clean, high-legibility sans at a calmer size. The wordmark stays iconic; the app becomes readable.</p>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.6 0.03 260); margin-bottom: 10px;">Now</div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.26 0.04 260); border-radius: 10px; padding: 24px 20px;">
+                <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size: 30px; letter-spacing: 0.06em; color: oklch(0.82 0.16 195); text-shadow: 0 0 14px oklch(0.75 0.18 195 / 0.8);">DASHBOARD</div>
+                <div style="font-size: 12px; color: oklch(0.62 0.03 260); margin-top: 6px;">Your repository vault at a glance</div>
+              </div>
+            </div>
+            <div>
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.78 0.13 195); margin-bottom: 10px;">Proposed</div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.26 0.04 260); border-radius: 10px; padding: 24px 20px;">
+                <div style="font-family:'Space Grotesk',sans-serif; font-weight:600; font-size: 26px; letter-spacing: -0.01em; color: oklch(0.96 0.02 260);">Dashboard</div>
+                <div style="font-size: 13px; color: oklch(0.68 0.03 260); margin-top: 6px;">Your repository vault at a glance</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section style="display: grid; grid-template-columns: 44px 1fr; gap: 24px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 20px; color: oklch(0.55 0.05 260); font-weight: 500;">03</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+            <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em;">Collapse the seven-card stat wall</h2>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.7 0.2 25); border: 1px solid oklch(0.4 0.12 25); border-radius: 999px; padding: 3px 10px;">High impact</span>
+          </div>
+          <p style="font-size: 16px; color: oklch(0.72 0.03 260); margin: 0 0 20px;">The dashboard opens with seven boxes of unequal weight — a "Top 5 AI Matches" CTA, five counters, and a language dropdown — all the same size, so the eye has no entry point. The repos, the actual content, start below the fold. Compress the counters into one quiet summary strip and let the repo grid lead.</p>
+
+          <div style="margin-bottom: 8px;">
+            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.6 0.03 260); margin-bottom: 10px;">Now — 7 equal-weight boxes</div>
+            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;">
+              <div style="background: oklch(0.16 0.03 195); border: 1px solid oklch(0.4 0.1 195); border-radius: 8px; padding: 14px 8px; text-align:center; box-shadow: 0 0 14px oklch(0.75 0.18 195 / 0.25);"><div style="font-family:'Space Grotesk'; font-weight:700; color:oklch(0.85 0.15 195); font-size:15px;">Top 5</div><div style="font-size:9px; color:oklch(0.6 0.03 260); margin-top:3px;">AI Matches</div></div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.3 0.06 195); border-radius: 8px; padding: 14px 8px; text-align:center;"><div style="font-family:'Space Grotesk'; font-weight:700; font-size:15px;">129</div><div style="font-size:9px; color:oklch(0.6 0.03 260); margin-top:3px;">Total</div></div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.3 0.06 195); border-radius: 8px; padding: 14px 8px; text-align:center;"><div style="font-family:'Space Grotesk'; font-weight:700; font-size:15px;">36</div><div style="font-size:9px; color:oklch(0.6 0.03 260); margin-top:3px;">My Repos</div></div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.3 0.06 195); border-radius: 8px; padding: 14px 8px; text-align:center;"><div style="font-family:'Space Grotesk'; font-weight:700; font-size:15px; color:oklch(0.65 0.2 25);">44</div><div style="font-size:9px; color:oklch(0.6 0.03 260); margin-top:3px;">Starred</div></div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.3 0.06 195); border-radius: 8px; padding: 14px 8px; text-align:center;"><div style="font-family:'Space Grotesk'; font-weight:700; font-size:15px; color:oklch(0.75 0.16 160);">49</div><div style="font-size:9px; color:oklch(0.6 0.03 260); margin-top:3px;">Forked</div></div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.3 0.06 195); border-radius: 8px; padding: 14px 8px; text-align:center;"><div style="font-family:'Space Grotesk'; font-weight:700; font-size:15px;">13</div><div style="font-size:9px; color:oklch(0.6 0.03 260); margin-top:3px;">Langs</div></div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px dashed oklch(0.3 0.06 195); border-radius: 8px; padding: 14px 8px; text-align:center; display:flex; align-items:center; justify-content:center;"><div style="font-size:11px; color:oklch(0.6 0.03 260);">All Langs ▾</div></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.78 0.13 195); margin: 18px 0 10px;">Proposed — one summary strip, repos lead</div>
+            <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.26 0.04 260); border-radius: 10px; padding: 16px 22px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap;">
+              <div style="display:flex; align-items:baseline; gap:8px;"><span style="font-family:'Space Grotesk'; font-weight:700; font-size:20px;">129</span><span style="font-size:13px; color:oklch(0.65 0.03 260);">repos</span></div>
+              <div style="width:1px; height:22px; background:oklch(0.28 0.04 260);"></div>
+              <div style="font-size:13px; color:oklch(0.75 0.03 260);"><span style="color:oklch(0.9 0.02 260); font-weight:600;">44</span> starred</div>
+              <div style="font-size:13px; color:oklch(0.75 0.03 260);"><span style="color:oklch(0.9 0.02 260); font-weight:600;">49</span> forked</div>
+              <div style="font-size:13px; color:oklch(0.75 0.03 260);"><span style="color:oklch(0.9 0.02 260); font-weight:600;">36</span> owned</div>
+              <div style="font-size:13px; color:oklch(0.75 0.03 260);"><span style="color:oklch(0.9 0.02 260); font-weight:600;">13</span> languages</div>
+              <div style="margin-left:auto; display:flex; align-items:center; gap:6px; font-size:12px; color:oklch(0.82 0.13 195); font-family:'IBM Plex Mono',monospace;">✦ 5 AI matches</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section style="display: grid; grid-template-columns: 44px 1fr; gap: 24px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 20px; color: oklch(0.55 0.05 260); font-weight: 500;">04</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+            <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em;">Give empty states a job to do</h2>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.78 0.14 85); border: 1px solid oklch(0.4 0.1 85); border-radius: 999px; padding: 3px 10px;">Medium impact</span>
+          </div>
+          <p style="font-size: 16px; color: oklch(0.72 0.03 260); margin: 0 0 20px;">Compare and Collections open into vast dark voids with a tiny icon floating in the middle — the app feels broken or unfinished on first run. An empty state is prime real estate to teach the feature and offer the first action. Fill it with a purposeful card: what the feature does, and a button to start.</p>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.6 0.03 260); margin-bottom: 10px;">Now</div>
+              <div style="background: oklch(0.13 0.02 260); border: 1px solid oklch(0.24 0.04 260); border-radius: 10px; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
+                <div style="font-size: 34px; color: oklch(0.35 0.04 260);">⇄</div>
+                <div style="font-size: 13px; color: oklch(0.5 0.03 260);">Select at least 2 repositories</div>
+              </div>
+            </div>
+            <div>
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.78 0.13 195); margin-bottom: 10px;">Proposed</div>
+              <div style="background: oklch(0.15 0.025 260); border: 1px solid oklch(0.26 0.04 260); border-radius: 10px; height: 180px; padding: 22px; display: flex; flex-direction: column; justify-content: center; gap: 12px;">
+                <div style="font-family:'Space Grotesk'; font-weight:600; font-size: 17px;">Compare repos side by side</div>
+                <div style="font-size: 12.5px; color: oklch(0.68 0.03 260); line-height:1.5;">Stack up to 4 on stars, forks, activity and language. Pick your first two to begin.</div>
+                <div style="display:flex; gap:8px; margin-top:2px;">
+                  <div style="background: oklch(0.78 0.15 195); color: oklch(0.16 0.04 195); font-weight:600; font-size:12.5px; padding: 8px 14px; border-radius: 7px;">Add a repo</div>
+                  <div style="border:1px solid oklch(0.3 0.05 260); color:oklch(0.78 0.03 260); font-size:12.5px; padding: 8px 14px; border-radius: 7px;">Use last comparison</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section style="display: grid; grid-template-columns: 44px 1fr; gap: 24px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 20px; color: oklch(0.55 0.05 260); font-weight: 500;">05</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+            <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em;">Make color mean something</h2>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.78 0.14 85); border: 1px solid oklch(0.4 0.1 85); border-radius: 999px; padding: 3px 10px;">Medium impact</span>
+          </div>
+          <p style="font-size: 16px; color: oklch(0.72 0.03 260); margin: 0;">On the dashboard the "Starred" count renders red and "Forked" renders green, which read as <em style="color:oklch(0.85 0.02 260); font-style:normal;">error</em> and <em style="color:oklch(0.85 0.02 260); font-style:normal;">success</em> rather than as neutral categories. Reserve red strictly for destructive or warning states (the "3 Issues" pill is a good use) and green for confirmations. Category counts should share one neutral treatment; use the theme accent, not the full rainbow, when you want emphasis.</p>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section style="display: grid; grid-template-columns: 44px 1fr; gap: 24px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 20px; color: oklch(0.55 0.05 260); font-weight: 500;">06</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+            <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em;">Stabilize the repo card</h2>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.78 0.14 85); border: 1px solid oklch(0.4 0.1 85); border-radius: 999px; padding: 3px 10px;">Medium impact</span>
+          </div>
+          <p style="font-size: 16px; color: oklch(0.72 0.03 260); margin: 0 0 8px;">Cards in the same row have different heights: some show tags and a "+17" overflow, some show nothing, some have versions and some don't. Clamp the description to two lines, cap tags at three plus a count, and pin the stats row to the card bottom so every card is the same height. A consistent grid is what makes a dense list feel calm and scannable.</p>
+          <ul style="font-size: 15px; color: oklch(0.7 0.03 260); margin: 12px 0 0; padding-left: 20px; display:flex; flex-direction:column; gap:6px;">
+            <li>Two-line description clamp with a real fallback for "No description" (muted italic, not empty).</li>
+            <li>Max 3 tag chips, then <span style="font-family:'IBM Plex Mono',monospace; font-size:13px; color:oklch(0.85 0.02 260);">+N</span> — never a wrapping second row.</li>
+            <li>Stats (language · stars · forks · updated) pinned to the bottom edge on every card.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section style="display: grid; grid-template-columns: 44px 1fr; gap: 24px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 20px; color: oklch(0.55 0.05 260); font-weight: 500;">07</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+            <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em;">Quiet the "3 Issues" alarm</h2>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.7 0.05 260); border: 1px solid oklch(0.34 0.04 260); border-radius: 999px; padding: 3px 10px;">Polish</span>
+          </div>
+          <p style="font-size: 16px; color: oklch(0.72 0.03 260); margin: 0;">A solid-red pill glued to the bottom-left corner reads as a persistent system error. If it's a dev/diagnostics affordance, tuck it into Settings or make it a muted, dismissible chip; if it surfaces real repo issues, label it clearly ("3 sync errors") and route it into a notifications surface rather than parking it under the nav.</p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- CLOSING -->
+    <div style="margin-top: 80px; padding-top: 40px; border-top: 1px solid oklch(0.24 0.04 260);">
+      <h2 style="font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:600; margin:0 0 18px;">Where to start</h2>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+        <div style="background: oklch(0.15 0.025 260); border:1px solid oklch(0.26 0.04 260); border-radius:10px; padding:18px;">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; color:oklch(0.78 0.13 195); margin-bottom:8px;">DO FIRST</div>
+          <div style="font-size:14px; color:oklch(0.82 0.03 260); line-height:1.5;">Default glow to Light · titles to a clean sans · one summary strip on the dashboard.</div>
+        </div>
+        <div style="background: oklch(0.15 0.025 260); border:1px solid oklch(0.26 0.04 260); border-radius:10px; padding:18px;">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; color:oklch(0.78 0.14 85); margin-bottom:8px;">NEXT</div>
+          <div style="font-size:14px; color:oklch(0.82 0.03 260); line-height:1.5;">Purposeful empty states · neutral category colors · equal-height repo cards.</div>
+        </div>
+        <div style="background: oklch(0.15 0.025 260); border:1px solid oklch(0.26 0.04 260); border-radius:10px; padding:18px;">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; color:oklch(0.7 0.05 260); margin-bottom:8px;">POLISH</div>
+          <div style="font-size:14px; color:oklch(0.82 0.03 260); line-height:1.5;">Rehome the issues pill · audit remaining rainbow accents against the theme.</div>
+        </div>
+      </div>
+      <p style="font-size:13px; color:oklch(0.55 0.03 260); margin: 32px 0 0; font-family:'IBM Plex Mono',monospace;">None of this touches the six-theme system or the Tron identity — it makes both land harder by giving them room.</p>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

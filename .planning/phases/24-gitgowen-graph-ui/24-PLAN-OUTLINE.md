@@ -1,0 +1,23 @@
+# Phase 24: GitGowen Graph UI — Plan Outline
+
+**Generated:** 2026-07-09
+**Mode:** chunked (outline-only)
+**Phase goal:** Open `/{owner}/{repo}/graph`, pan/zoom thousands of commits across 6 synthwave themes, click to inspect a commit in a slide-in drawer with AI badges, share by URL — leak-free across Fast Refresh. Closes the deferred Phase 16/17 real-repo UAT.
+
+| Plan ID | Objective | Wave | Depends On | Requirements |
+|---------|-----------|------|------------|--------------|
+| 24-01 | **Canvas foundation & route.** RSC `graph/page.tsx` → `dynamic({ssr:false})` client wrapper → `CommitGraphPanel` shell; install `pixi.js@^8.19.0` + `pixi-viewport@^6.0.3`; leak-free Pixi v8 lifecycle (`use-pixi-app.ts`: AbortController-guarded init + full `destroy`); `pixi-viewport` pan/zoom; layout seam (`use-graph-layout.ts` = positions/edges × `LAYOUT_SPACING`); add Commits + Graph tabs to `layout.tsx` (D-01). Owns the headline WebGL-lifecycle risk. | 1 | — | GRAPH-01, GRAPH-04, GRAPH-13 |
+| 24-02 | **Staleness setting (SETTING-02).** Wire `graphStalenessMs` GET/PUT into `api/settings/sync/route.ts` (mirror `aiDailyCapCents`; column already exists, no migration) + preset select card in `settings-client.tsx` (clone `ForkFreshnessCard`) + new node-env route test. Fully disjoint files → parallel with 24-01. | 1 | — | SETTING-02 |
+| 24-03 | **Core scene render.** Lane-colored dots + curved bezier merge strokes (`scene/dots.ts`, `scene/edges.ts`), hand-rolled viewport culling/object pooling (`use-viewport-cull.ts`, ≤500 live objects), default-branch pinned leftmost, runtime theme extraction + in-place re-tint (`theme-colors.ts`, `getComputedStyle` oklch→hex, no remount). Integrates into panel over the 24-01 viewport events. | 2 | 24-01 | GRAPH-03, GRAPH-05, GRAPH-08, GRAPH-11 |
+| 24-04 | **Scene decorations & performance.** Branch chips (rounded, lane color) + shape-distinct tag chips (`scene/chips.ts`), deduped lazy avatars w/ initials fallback (`scene/avatars.ts`), inline classification type badges (`scene/badges.ts`, fixed semantic colors), semantic-zoom fade bands (D-17), unreachable-commit ghosting (α0.35 + dashed, default-hidden). Perf lever completing GRAPH-14. | 3 | 24-03 | GRAPH-06, GRAPH-07, GRAPH-09, GRAPH-10, GRAPH-14 |
+| 24-05 | **Sync/staleness UX & state surfaces.** Status polling hook (`GET .../status` every 1–2s), SWR staleness gate + silent auto-append (D-04/06), `GraphToolbar` (Refresh D-07 + Show-rewritten-history toggle D-08 driving 24-04 ghosting + Syncing indicator), first-visit progress skeleton (GRAPH-02), empty / rate-limit / network states (`graph-states.tsx`, GRAPH-12). | 4 | 24-04 | GRAPH-02, GRAPH-12 |
+| 24-06 | **Commit drawer, tooltips & URL share.** Slide-in `CommitDrawer` reusing `sheet.tsx` + `useCommitDetail` (message/author/committer/parents/changed-files/stats, DRAWER-02/09) + type & domain badges (DRAWER-03) + AI explanation (DRAWER-07) + copy-SHA (DRAWER-04) + Esc (DRAWER-05); HTML-overlay hover tooltips for dots (GRAPH-15) and chips (DRAWER-08); `?c={sha}` URL write + open-on-load deep-link (DRAWER-06, validated SHA). | 5 | 24-05 | DRAWER-01, DRAWER-02, DRAWER-03, DRAWER-04, DRAWER-05, DRAWER-06, DRAWER-07, DRAWER-08, DRAWER-09, GRAPH-15 |
+| 24-07 | **Real-repo UAT close-out.** Conversational `/gsd-verify-work` checklist (D-21) split by risk (D-18): destructive scenarios (force-push recovery, kill-mid-sync) on a throwaway repo; authentic-history + WAL + rate-limit + settings round-trip + classification/explanations on a real repo; perf UAT on ~2–5k and ~10k+ public repos (D-19); cost-cap trip (D-20). Re-validates the end-to-end acceptance items. | 6 | 24-06 | GRAPH-11, GRAPH-14, SETTING-02 |
+
+## Rationale
+
+Every rendering and interaction plan mutates the single `CommitGraphPanel` composition root, so waves 2–5 form a necessarily-linear pipeline (foundation → core scene → decorations → sync/state UX → drawer+URL) even though each plan adds mostly-sibling module files. Wave 1 runs the canvas foundation (owning the WebGL-lifecycle risk that GRAPH-13 headlines) in parallel with the fully-disjoint SETTING-02 wiring. The drawer and its `?c={sha}` deep-link land after the scene is interactive (clickable dots from 24-03, hoverable chips from 24-04), and the deferred Phase 16/17 real-repo UAT runs last (24-07) once the whole surface exists to exercise. All 25 requirement IDs have a primary implementing plan across 24-01…24-06; 24-07 re-lists the three requirements (GRAPH-11 themes, GRAPH-14 perf, SETTING-02 round-trip) whose acceptance is genuinely a real-repo/manual UAT per D-18…D-21.
+
+## OUTLINE COMPLETE
+
+Plans: 7

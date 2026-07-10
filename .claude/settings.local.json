@@ -51,5 +51,10 @@
       "mcp__plugin_claude-mem_mcp-search__timeline",
       "mcp__plugin_claude-mem_mcp-search__get_observations"
     ]
+  },
+  "skillOverrides": {
+    "hook-analysis": "off",
+    "hookmaster-advisor": "off",
+    "hookmaster-conflict-reviewer": "off"
   }
 }
