@@ -10,10 +10,11 @@
  *
  * This module is Pixi-free and lifecycle-free: it produces color numbers only.
  *
- * Testability (RESEARCH Pitfall 5): jsdom has no WebGL and cannot normalize
- * `oklch(...)` through Canvas2D, so only the hex fast-path + fallback + token
- * mapping are unit-tested. The `oklch → #rrggbb` Canvas2D round-trip runs in a
- * real browser and is covered by 24-07 UAT.
+ * Testability (RESEARCH Pitfall 5): jsdom has no WebGL and returns a null 2d
+ * context, so only the hex fast-path + fallback + token mapping are unit-tested.
+ * Any non-hex token (e.g. `oklch(...)`) is resolved by painting it into a 1×1
+ * Canvas2D surface and reading the pixel back via `getImageData`; that path runs
+ * in a real browser and is UAT-verified (24-10, Lane A re-test).
  */
 
 /** Number of lane colors (`--chart-1..5`). Lanes cycle mod this count (D-11). */
@@ -28,10 +29,11 @@ const HEX6 = /^#[0-9a-f]{6}$/i;
  * Convert a CSS color string to a Pixi tint number.
  *
  * - `#rrggbb` fast-path: parsed directly (the only jsdom-testable branch).
- * - Anything else (e.g. `oklch(...)`) is normalized through a Canvas2D
- *   `fillStyle` round-trip, which only works in a real browser. jsdom returns a
- *   null 2d context, so those inputs fall through to the fallback under test.
- * - Empty / unparseable input returns `FALLBACK_LANE_COLOR` — never NaN.
+ * - Anything else (e.g. `oklch(...)`/`hsl(...)`/`rgb(...)`/named) is painted into a
+ *   1×1 Canvas2D surface and read back with `getImageData`, which resolves ANY
+ *   valid CSS color in a real browser. jsdom returns a null 2d context, so those
+ *   inputs fall through to the fallback under test.
+ * - Empty / unparseable / no-context input returns `FALLBACK_LANE_COLOR` — never NaN.
  */
 export function cssColorToNumber(css: string): number {
   const trimmed = (css ?? "").trim();
@@ -39,33 +41,41 @@ export function cssColorToNumber(css: string): number {
     return parseInt(trimmed.slice(1), 16);
   }
   if (trimmed) {
-    const normalized = normalizeViaCanvas(trimmed);
-    if (normalized !== null && HEX6.test(normalized)) {
-      return parseInt(normalized.slice(1), 16);
+    const tint = pixelColorViaCanvas(trimmed);
+    if (tint !== null) {
+      return tint;
     }
   }
   return FALLBACK_LANE_COLOR;
 }
 
 /**
- * Browser-only Canvas2D normalization: the 2d context canonicalizes any valid CSS
- * color assigned to `fillStyle` into `#rrggbb` (or `rgba(...)` when alpha < 1). A
- * sentinel guards invalid input — if `fillStyle` is unchanged by the assignment
- * the token was not a color. Returns `null` when Canvas2D is unavailable (jsdom).
+ * Browser-only Canvas2D pixel read: paint `css` into a 1×1 context and read the
+ * rendered pixel back via `getImageData`, resolving any valid CSS color (`oklch`,
+ * `hsl`, `rgb`, named, …) to a tint `(r << 16) | (g << 8) | b`. A sentinel guards
+ * invalid input — assign a known sentinel to `fillStyle`, then assign `css`; if
+ * `fillStyle` is unchanged (and `css` is not itself the sentinel) the assignment
+ * was rejected, so return `null` (garbage must map to the fallback, never a bogus
+ * color — preserves the avatars/security expectation). Returns `null` when
+ * Canvas2D is unavailable (jsdom / SSR) or anything throws.
  */
-function normalizeViaCanvas(css: string): string | null {
+function pixelColorViaCanvas(css: string): number | null {
   try {
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx) return null;
     const sentinel = "#010203";
     ctx.fillStyle = sentinel;
     ctx.fillStyle = css;
-    const out = ctx.fillStyle;
-    if (typeof out !== "string") return null;
-    if (out.toLowerCase() === sentinel && css.toLowerCase() !== sentinel) {
+    if (
+      typeof ctx.fillStyle === "string" &&
+      ctx.fillStyle.toLowerCase() === sentinel &&
+      css.toLowerCase() !== sentinel
+    ) {
       return null; // assignment rejected → not a valid color
     }
-    return out;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    return (r << 16) | (g << 8) | b;
   } catch {
     return null;
   }
@@ -93,7 +103,7 @@ export function laneColorFor(laneIdx: number, laneColors: number[]): number {
 /**
  * Read a single `[data-theme]` CSS custom property (e.g. `--muted`, `--border`,
  * `--foreground`, `--muted-foreground`) off `document.documentElement` and map it
- * to a Pixi tint number, reusing the same `oklch → hex` normalization + NaN-proof
+ * to a Pixi tint number, reusing the same `getImageData` pixel-read + NaN-proof
  * fallback as the lane colors (D-12). `name` is passed WITH its leading `--`.
  *
  * Used by 24-04 chip styling (tag chips read `--muted`/`--border`/

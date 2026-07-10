@@ -4,8 +4,9 @@ import { cssColorToNumber, readLaneColors, laneColorFor } from "./theme-colors";
 // GRAPH-11 / D-11 / D-12 runtime theme colors. Only the jsdom-safe branches are
 // unit-tested here: the hex fast-path, the empty/garbage fallback, mod-5 lane
 // cycling, and `readLaneColors` mapping `--chart-1..5` → number[] (CSS stays the
-// single source of truth, D-12). The oklch → hex Canvas2D round-trip needs a real
-// browser (RESEARCH Pitfall 5) and is deferred to 24-07 UAT.
+// single source of truth, D-12). The oklch/hsl/rgb → tint getImageData pixel read
+// needs a real browser (jsdom returns a null 2d context, RESEARCH Pitfall 5) and
+// is UAT-verified (24-10, Lane A re-test).
 
 afterEach(() => {
   vi.restoreAllMocks();
