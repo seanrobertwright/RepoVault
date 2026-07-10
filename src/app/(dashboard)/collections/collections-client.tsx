@@ -68,7 +68,7 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/25 hover:shadow-[var(--glow)] transition-all duration-300"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/15 border border-primary/40 text-primary text-sm font-semibold hover:bg-primary/25 hover:shadow-[var(--glow)] transition-all duration-300"
         >
           <Plus className="w-4 h-4" />
           New Collection
