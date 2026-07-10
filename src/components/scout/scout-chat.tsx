@@ -402,10 +402,7 @@ export function ScoutChat() {
               className="w-6 h-6 text-primary"
               style={{ filter: "drop-shadow(0 0 8px rgba(0,240,255,0.5))" }}
             />
-            <h1
-              className="text-lg font-bold text-primary tracking-wide"
-              style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
-            >
+            <h1 className="text-lg font-semibold text-foreground tracking-wide">
               AI Repo Scout
             </h1>
           </div>
@@ -830,10 +827,7 @@ function WelcomeScreen({ onExampleClick }: { onExampleClick: (text: string) => v
           style={{ filter: "drop-shadow(0 0 8px rgba(0,240,255,0.6))" }}
         />
       </div>
-      <h2
-        className="text-2xl font-bold text-foreground mb-3"
-        style={{ textShadow: "0 0 20px rgba(0,240,255,0.2)" }}
-      >
+      <h2 className="text-2xl font-semibold text-foreground mb-3">
         AI Repo Scout
       </h2>
       <p className="text-muted-foreground text-sm mb-8 max-w-md leading-relaxed">
