@@ -2,19 +2,19 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
-current_phase: 24
-current_phase_name: gitgowen-graph-ui
+current_phase: 25
+current_phase_name: repovault-improvements-see-docs-repository-design-improvemen
 status: executing
-stopped_at: "24-08 complete (gap closure GRAPH-01): Graph tab wired into GitHubViewerPane. 24-07 human UAT (Lanes A-E) still pending /gsd-verify-work"
-last_updated: "2026-07-10T14:50:00.000Z"
+stopped_at: "25-01 complete (D-01/D-02 visual baseline): Light default glow at both coupled sites; global h1,h2 rule scoped to Rajdhani sentence case; Orbitron re-asserted on sidebar wordmark only. 24-07 human UAT (Lanes A-E) still pending /gsd-verify-work"
+last_updated: "2026-07-10T15:11:33.089Z"
 last_activity: 2026-07-10
-last_activity_desc: "24-08 complete (2 tasks, gap closure): the GitGowen graph is now reachable from the PRIMARY slide-in repo viewer. GitHubViewerPane's tab bar gained a 'Graph' entry (Network icon, positioned after Commits) that navigates via Next.js <Link> to /{owner}/{repo}/graph (Approach A — reuses the existing auth+ownership-scoped RSC route + loadGraphData verbatim, zero new data path). Modeled tabs as a discriminated union so the Graph entry stays OUT of the Tab union and the L509-606 content ternary (it navigates, not inline content). Component test GitHubViewerPane.test.tsx proves the link renders with href=/octocat/hello-world/graph (ResizeObserver stub + catch-all not-ok fetch + next/link passthrough + ToastProvider + QueryClientProvider scaffolding). Closes the test-2 major UAT reachability gap. Verified: tsc clean, eslint clean (0 errors), vitest 1/1 green. Commits 2156c0a (feat) / 51c1f81 (test)."
+last_activity_desc: "25-01 complete (2 tasks): flipped default glow Medium->Light at both coupled read-sites (GlowProvider defaultLevel + layout.tsx FOUC inline script), stored prefs preserved; scoped the global h1,h2 rule off Orbitron+uppercase so page titles/section headings inherit Rajdhani sentence case, with Orbitron (--font-heading) re-asserted on the sidebar RepoVault wordmark only. New glow-provider.test.tsx 3/3 green; type-check + build clean. Commits 1b27def (feat) / 98a4b67 (feat)."
 progress:
   total_phases: 23
   completed_phases: 20
-  total_plans: 93
-  completed_plans: 91
-  percent: 89
+  total_plans: 100
+  completed_plans: 93
+  percent: 87
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Users can find any repo they've saved instantly, organized by purpose and tech, with context they added themselves
-**Current focus:** Phase 24 — gitgowen-graph-ui
+**Current focus:** Phase 25 — repovault-improvements-see-docs-repository-design-improvemen
 
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 06 of 07 complete)
-Status: Ready to execute
-Last activity: 2026-07-10 — 24-06 complete (DRAWER-01..09 + GRAPH-15: validated ?c={sha} deep-link with resolveCommitSha as the sole raw-param interpreter, CommitDrawer [sheet.tsx + useCommitDetail] with 7 sections + type/domain badges + gated AI explanation + copy-SHA + blob file links, single HTML-overlay commit-dot/ref-chip hover tooltips, all untrusted text escaped with no raw-HTML sink); next 24-07 (final UAT/verification)
+Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — EXECUTING
+Status: Executing Phase 25 (Plan 01 of 6 complete)
+Last activity: 2026-07-10 — 25-01 complete (D-01 Light default glow + D-02 heading typography reset)
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
@@ -99,6 +99,7 @@ Progress: Phases 20-23 complete (23: 5/5 plans incl. gap closure, verification p
 | Phase 24 P03 | ~14min | 3 tasks | 11 files |
 | Phase 24 P06 | ~13min | 3 tasks | 13 files |
 | Phase 24 P08 | ~10min | 2 tasks | 2 files |
+| Phase 25 P01 | ~9min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -175,6 +176,8 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 24-gitgowen-graph-ui]: 24-04: GRAPH-06/07/09/10/14 decoration layer over the 24-03 scene. scene-math.ts (Pixi-free) grew sanitizeChipLabel (code-point control-char strip + length cap, T-24-04-02), DASH_PATTERN{4,3}+splitPolylineIntoDashes (Pixi v8 has no native dash), visiblePrimitivesForScale (D-17 bands: dots/strokes always 1, avatars+badges ramp [0.55,0.60], chips ramp [0.30,0.35]). NEW Pixi-free security/palette modules (jsdom-tested): avatar-url.ts (AVATAR_HOST + avatarUrlFor[encodeURIComponent] + isAllowedAvatarUrl[https + STRICT hostname equality, rejects suffix-spoof] + initialsFor — the SSRF guard T-24-04-01) and badge-palette.ts (BADGE_COLORS = 11 COMMIT_TYPES→fixed hex, theme-INDEPENDENT D-13; badgeColorForType neutral fallback; primaryType safe JSON parse). NEW Pixi modules (type-checked + human-checked): chips.ts (pooled rounded-rect branch chip[lane color] + pointed-notch tag chip[muted] — shape-distinct for GRAPH-07 without color, D-14), avatars.ts (createAvatarLayer, Map<login,Promise<Texture>> dedupe, lazy visible-only, isAllowedAvatarUrl gate before Assets.load, initials-over-L-circle fallback, per-object token guards stale loads), badges.ts (pooled inline pill, filter-chips color+40/color+10 idiom). edges.ts EXTENDED: dashed ghost strokes (sampled bezier→splitPolylineIntoDashes @ alpha 0.35, D-09) gated by showUnreachable. theme-colors.ts +readThemeColor(name) so chips read --foreground/--muted/--border/--muted-foreground from the SAME single CSS source. CommitGraphPanel: pooled chip/avatar/badge containers windowed to the 24-03 visible rows (releaseAll+re-render only on window change), zoomed handler toggles each decoration container visible/alpha via visiblePrimitivesForScale (the GRAPH-14 ≤500 lever, NOT per-frame recreation), showUnreachable prop (DEFAULT false — for the 24-05 toolbar toggle) includes ghosts + renders them alpha 0.35/dashed while keeping dots eventMode:static hittable (D-10), theme effect redraws decorations in place (no remount). DEVIATIONS: (1) Rule 2 — extended graph-data DTO with branches/tags/commitMeta(authorLogin/authorName/types) via repoId-scoped findMany inside the existing ownership gate (the plan assumed the panel already had this data; 24-03 DTO didn't); replaced branch.findFirst with findMany and derived defaultBranchHeadSha from isDefault row; graph-data.test 4/4 green. (2) Rule 3 — added readThemeColor helper. Decoration pixel placement (avatar/badge right-of-lanes column, chip anchoring) is first-pass → 24-07 UAT. Verified: vitest src/components/graph 56/56 (scene 39/39), tsc --noEmit clean, eslint clean on all 24-04 files (pre-existing use-pixi-app.ts:34 error still deferred). Commits 533568e/da21969/4f9495e.
 - [Phase 24-gitgowen-graph-ui]: 24-06: DRAWER-01..09 + GRAPH-15 interaction/security layer. commit-sha.ts (pure, node-tested 16/16) = the SOLE interpreter of the attacker-controllable ?c= value: isValidShaParam(/^[0-9a-f]{7,40}$/ on lowercased input) + resolveCommitSha(raw, positions) which exact-then-unique-prefix matches against the user-scoped positions set and returns a FULL sha or null — malformed/markup/traversal, foreign-but-valid (IDOR defense T-24-06-03), and ambiguous prefixes ALL resolve null → never fetched, never routed (T-24-06-01). use-commit-url-state.ts uses the in-repo useSearchParams+router.replace(scroll:false) standard (NOT nuqs — no adapter mounted). commit-drawer-data.ts (pure, 8/8) = guarded parseClassification(JSON.parse try/catch → {types,domains}) + deriveParents(edges,sha ordered by parentIndex) + BADGE_COLORS DERIVED from 24-04 scene/badge-palette Pixi numbers as CSS hex (single source of truth, no drift). CommitDrawer.tsx REUSES sheet.tsx (Radix Dialog side=right → Esc/focus-trap native DRAWER-05) + useCommitDetail verbatim (no new fetch path) rendering the 7 UI-SPEC sections (header+copy-SHA flip DRAWER-04, full whitespace-pre-wrap message, semantic type + muted domain badges DRAWER-03, gated AI explanation DRAWER-07, author/committer metadata, clickable parent shas, additions/deletions/files stats, changed-file → /{owner}/{repo}/blob/{sha}/{file} v1.1 blob links DRAWER-09). tooltip-position.ts (pure, 4/4) computeTooltipPosition above-right +8px w/ edge flip+clamp; GraphTooltip.tsx = single HTML overlay (bg-popover/border/radius tokens) commit(subject+author+relative date GRAPH-15) / chip(ref+tip date DRAWER-08) variants, one at a time (D-16). CommitGraphPanel wires pooled dot pointertap→openCommit + pointerover→commit tooltip and chip pointerover→chip tooltip (WeakSet-guarded, no duplicate listeners); tooltip rendered as a SIBLING of the canvas host (absolute inset-0) so React never clobbers the Pixi canvas. SECURITY: every third-party string (message/author/ref/AI/file path) is an escaped React text node — grep gate confirms ZERO dangerouslySetInnerHTML across CommitDrawer/GraphTooltip/commit-drawer-data/tooltip-position (T-24-06-02). DEVIATIONS: Rule 2 — extended graph-data DTO (commitMeta += domains/explanation/subject/committedAt; DTO += aiExplanationsEnabled from user-scoped UserSettings) inside the existing ownership gate; graph-data.test 4/4 updated. e2e/graph-drawer.spec.ts (deferred to 24-07 UAT run) asserts deep-link opens, Esc closes, copy-SHA flips, malformed ?c=<script> opens no drawer + fires no /api/github/commits. Verified: vitest src/components/graph + graph route 104/104 green (+28), tsc clean, eslint clean on all 24-06 files. Commits 8fa96eb/f0d74e3/395c3f7.
 - [Phase 24-gitgowen-graph-ui]: 24-08 (gap closure, GRAPH-01): the GitGowen graph was unreachable from the PRIMARY slide-in viewer (GitHubViewerPane) that every dashboard surface opens — the Graph tab had only been wired into the route-based (viewer)/layout.tsx. Fix = Approach A (navigate, don't inline): added a 'Graph' entry to the pane's scrollable tab track (Network icon, immediately after Commits per D-01 order) rendering a Next.js <Link href={`/${repo.owner}/${repo.name}/graph`}> styled with the inactive-tab className idiom. Deliberately did NOT add 'graph' to the Tab union or a branch to the L509-606 content ternary (avoids a fall-through-to-About bug); modeled tabs as a discriminated union ({id:Tab} | {id:'graph',href:string}) and narrowed with `"href" in tab` in the .map (plain `tab.href` truthiness did NOT narrow — empty-string edge; TS2345). Reuses the existing auth+ownership-scoped loadGraphData route verbatim — the notFound() IDOR gate stays server-side, link adds zero authorization surface (T-24-08-01/02 accept). Test scaffolding deviation (Rule 3): the plan specified ToastProvider but the pane's FollowUserButton child calls react-query useQuery — added a QueryClientProvider wrapper too, else 'No QueryClient set'. Verified: tsc clean, eslint 0 errors, vitest GitHubViewerPane.test.tsx 1/1 green. Commits 2156c0a/51c1f81.
+- [Phase 25-repovault-improvements]: 25-01: D-01 default glow flipped Medium->Light at BOTH coupled read-sites together — GlowProvider `defaultLevel` prop default AND the layout.tsx FOUC inline-script fallback (`localStorage.getItem('thegridcn-glow')||'light'`); changing only one causes a pre-hydration flash / split baseline. Stored preferences (localStorage `thegridcn-glow` + DB seed) still win over the default (type, localStorage read, DB-seed branch untouched). New glow-provider.test.tsx locks light-default-for-new-devices + stored-'heavy'-not-overridden + explicit-override-honored (3/3). The `light` glow CSS level already existed (globals.css) — no new token.
+- [Phase 25-repovault-improvements]: 25-01: D-02 the global `h1, h2` rule was the root cause of blocky uppercase headings — stripped its Orbitron `font-family` + `text-transform: uppercase` so headings inherit `--font-sans` (Rajdhani) sentence case (kept a subtle `letter-spacing: 0.01em` rather than deleting the block). Orbitron (`--font-heading`) re-asserted on the sidebar RepoVault wordmark ONLY via the Tailwind arbitrary utility `font-[family-name:var(--font-heading)]` (className idiom, not inline style). `--font-heading` token and the independent `.readme-h1`/`.readme-h2` rules left untouched. Establishes the calmed-down visual baseline the rest of Phase 25 is judged against.
 - [Phase 24-gitgowen-graph-ui]: 24-01: vanilla Pixi v8 (no React reconciler, D-15) mounted via dynamic({ssr:false}) island (graph-client.tsx) so the RSC never imports Pixi. usePixiApp = leak-free lifecycle (GRAPH-13): AbortController-guarded app.init + full destroy(true,{children,texture,textureSource}) in try/catch, destroying only when init completed; onReady read through a ref so the mount effect never re-runs. pixi-viewport pan/zoom drag().pinch().wheel().decelerate().clampZoom({0.05,4}) (GRAPH-04), backgroundAlpha 0 for D-03 card show-through. useGraphLayout is a pure grid->pixel seam over @/lib/graph/layout (LAYOUT_SPACING; sha-joined edges w/ graceful omission; unreachable preserved), zero layout logic re-implemented. Tabs: Overview|Code|Commits|Graph|Issues|PRs|Actions (human-confirmed, D-01). e2e/graph-lifecycle self-seeds its repo + runs serial (libsql deadlock, fact 16-02). Proven: vitest graph-data 4/4 + use-graph-layout 5/5, tsc 0 errors, playwright 2/2 (single canvas across 4 nav cycles + no context-lost + drag/wheel clamp).
 
 ### Pending Todos
@@ -204,8 +207,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-10T14:50:00.000Z
-Stopped at: 24-08 complete (gap closure GRAPH-01 — Graph tab in GitHubViewerPane)
-Resume file: .planning/phases/24-gitgowen-graph-ui/24-UAT-CHECKLIST.md
-Next: 24-07 human UAT via /gsd-verify-work — drive Lanes A-E in 24-UAT-CHECKLIST.md (real repo + throwaway repo + public perf repos). The 24-08 gap closure unblocks UAT test 2 / Lane B (Graph now reachable from the primary pane): from any dashboard surface, open a vault repo → the pane shows a Graph tab after Commits → clicking it lands on the rendered /{owner}/{repo}/graph. On all-lanes PASS, write 24-07-SUMMARY.md and mark Phase 24 complete.
+Last session: 2026-07-10T15:11:33.089Z
+Stopped at: 25-01 complete (D-01 Light default glow + D-02 heading typography reset — visual baseline for Phase 25)
+Resume file: .planning/phases/25-repovault-improvements-see-docs-repository-design-improvemen/25-01-SUMMARY.md
+Next: continue Phase 25 Wave 1 — 25-02 (Dashboard summary strip + neutral counts + filter relocation) and 25-06 (calm remaining page titles) are wave-1 siblings unblocked by this baseline. Human UAT for D-02 recommended (visual): fresh device reads as Light glow; page titles/section headings render in Rajdhani sentence case; sidebar RepoVault wordmark keeps the Orbitron pixel face; README headings unchanged. Separately, 24-07 human UAT (Lanes A-E in 24-UAT-CHECKLIST.md) still pending /gsd-verify-work.
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.
