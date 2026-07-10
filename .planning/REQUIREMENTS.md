@@ -89,7 +89,7 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 ### Settings (Phase B + D)
 
 - [x] **SETTING-01**: Settings page exposes an `enableAiExplanations` toggle (default OFF)
-- [ ] **SETTING-02**: Settings page exposes a `graphStalenessMs` control (default 5 minutes)
+- [x] **SETTING-02**: Settings page exposes a `graphStalenessMs` control (default 5 minutes)
 
 ## Future Requirements
 
@@ -227,7 +227,7 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | DRAWER-07 | Phase 19 | Pending |
 | DRAWER-08 | Phase 19 | Pending |
 | DRAWER-09 | Phase 19 | Pending |
-| SETTING-02 | Phase 19 | Pending |
+| SETTING-02 | Phase 19 | Complete |
 
 Orphaned requirements: none.
 Duplicated requirements: none.
