@@ -6,14 +6,14 @@ current_phase: 25
 current_phase_name: repovault-improvements-see-docs-repository-design-improvemen
 status: executing
 stopped_at: "25-02 complete (D-03/D-05/D-01/D-02 dashboard): 7-box stat wall collapsed into one neutral display-only summary strip; owned/starred/forked + language filters relocated to the search row (filtering preserved); dashboard title de-glowed to calm sentence-case sans. 24-07 human UAT (Lanes A-E) + 25-02 dashboard visual UAT still pending /gsd-verify-work"
-last_updated: "2026-07-10T15:23:37.690Z"
+last_updated: "2026-07-10T15:30:15.775Z"
 last_activity: 2026-07-10
-last_activity_desc: 25-02 complete (D-03 summary strip + D-05 neutral counts + filter relocation + D-01/D-02 dashboard title)
+last_activity_desc: 25-02 complete (D-03 dashboard summary strip + D-05 neutral counts + filter relocation + D-01/D-02 dashboard title)
 progress:
   total_phases: 23
   completed_phases: 20
   total_plans: 101
-  completed_plans: 94
+  completed_plans: 96
   percent: 87
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 Milestone: v1.3 (Harden & Remote) — in progress
 Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — EXECUTING
-Status: Executing Phase 25 (Plan 02 of 6 complete)
-Last activity: 2026-07-10 — 25-02 complete (D-03 dashboard summary strip + D-05 neutral counts + filter relocation + D-01/D-02 dashboard title)
+Status: Executing Phase 25 (3 of 6 plans complete: 25-01, 25-02, 25-06)
+Last activity: 2026-07-10 — 25-06 complete (D-01/D-02 calm titles on the 7 files no other Phase 25 plan owns: Settings, Scout x2, Trending, All Repos, Collection/Project detail, Compare wrapper)
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
@@ -210,8 +210,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-10T15:23:37.690Z
-Stopped at: 25-02 complete (D-03 dashboard summary strip + D-05 neutral counts + filter relocation + D-01/D-02 dashboard title)
-Resume file: .planning/phases/25-repovault-improvements-see-docs-repository-design-improvemen/25-02-SUMMARY.md
-Next: continue Phase 25 Wave 1 — 25-06 (calm remaining page titles) is the remaining wave-1 sibling unblocked by the 25-01 baseline. Recommended human UAT for 25-02 (visual, per plan verification / research A3): on the dashboard confirm the summary strip leads above the repo grid, the language + owned/starred/forked filters still filter the grid from the search row, and the title reads as calm sentence-case sans with no glow. Separately, 24-07 human UAT (Lanes A-E in 24-UAT-CHECKLIST.md) still pending /gsd-verify-work.
+Last session: 2026-07-10T16:00:00.000Z
+Stopped at: 25-06 complete (D-01/D-02 app-wide title-calm on Settings, Scout x2, Trending, All Repos, Collection/Project detail, Compare wrapper — inline neon glow removed, sizes calmed to text-2xl/font-semibold/text-foreground)
+Resume file: .planning/phases/25-repovault-improvements-see-docs-repository-design-improvemen/25-06-SUMMARY.md
+Next: continue Phase 25 — remaining Wave 1 title siblings 25-03/25-04/25-05 (25-04 owns compare-client + collections-client titles that still carry the neon idiom); the app-wide D-01/D-02 clear completes once those land. Recommended human UAT for 25-02 (visual, per plan verification / research A3): on the dashboard confirm the summary strip leads above the repo grid, the language + owned/starred/forked filters still filter the grid from the search row, and the title reads as calm sentence-case sans with no glow. Separately, 24-07 human UAT (Lanes A-E in 24-UAT-CHECKLIST.md) still pending /gsd-verify-work.
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.
