@@ -5,16 +5,16 @@ milestone_name: GitGowen
 current_phase: 25
 current_phase_name: repovault-improvements-see-docs-repository-design-improvemen
 status: executing
-stopped_at: "25-02 complete (D-03/D-05/D-01/D-02 dashboard): 7-box stat wall collapsed into one neutral display-only summary strip; owned/starred/forked + language filters relocated to the search row (filtering preserved); dashboard title de-glowed to calm sentence-case sans. 24-07 human UAT (Lanes A-E) + 25-02 dashboard visual UAT still pending /gsd-verify-work"
-last_updated: "2026-07-10T15:30:15.775Z"
+stopped_at: "25-03 complete (D-06/D-01/D-05 repo card): equal-height cards (italic 'No description' fallback, single-row ≤3-tag + '+N', mt-auto bottom-pinned stats); standing glow + all body/icon drop-shadows removed (hover glow only); source badge + star/fork counts neutralized to muted, forks-behind (red) + up-to-date (green) preserved. 9/9 tests green. 24-07 human UAT (Lanes A-E) + 25-02/25-03 dashboard visual UAT still pending /gsd-verify-work"
+last_updated: "2026-07-10T15:42:00.000Z"
 last_activity: 2026-07-10
-last_activity_desc: 25-02 complete (D-03 dashboard summary strip + D-05 neutral counts + filter relocation + D-01/D-02 dashboard title)
+last_activity_desc: 25-03 complete (D-06 equal-height repo card + D-01 de-glow + D-05 neutral category colors, warning/success preserved)
 progress:
   total_phases: 23
   completed_phases: 20
   total_plans: 101
-  completed_plans: 96
-  percent: 87
+  completed_plans: 97
+  percent: 88
 ---
 
 # Project State
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 Milestone: v1.3 (Harden & Remote) — in progress
 Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — EXECUTING
-Status: Executing Phase 25 (3 of 6 plans complete: 25-01, 25-02, 25-06)
-Last activity: 2026-07-10 — 25-06 complete (D-01/D-02 calm titles on the 7 files no other Phase 25 plan owns: Settings, Scout x2, Trending, All Repos, Collection/Project detail, Compare wrapper)
+Status: Executing Phase 25 (4 of 6 plans complete: 25-01, 25-02, 25-06, 25-03)
+Last activity: 2026-07-10 — 25-03 complete (repo-card.tsx sole owner): equal-height cards (D-06), de-glow + drop-shadow strip (D-01), neutral category colors with warning/success preserved (D-05)
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).

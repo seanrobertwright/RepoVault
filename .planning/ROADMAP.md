@@ -322,7 +322,7 @@ Plans:
 **Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), without touching the six-theme system or the Tron identity.
 **Requirements**: TBD
 **Depends on:** Phase 24
-**Plans:** 3/6 plans executed
+**Plans:** 4/6 plans executed
 
 Plans:
 
@@ -336,7 +336,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 25-03-PLAN.md — Repo card stabilization: equal height + de-glow + neutral colors (D-06, D-01, D-05) [wave 2]
+- [x] 25-03-PLAN.md — Repo card stabilization: equal height + de-glow + neutral colors (D-06, D-01, D-05) [wave 2]
 - [ ] 25-04-PLAN.md — Purposeful empty states: shared EmptyState + Compare/Collections (D-04, D-01/D-02 titles) [wave 2]
 
 **Wave 3** *(blocked on Wave 2 completion)*
