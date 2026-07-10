@@ -322,13 +322,14 @@ Plans:
 | 22. AI Provider Realignment | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 5/5 | Complete    | 2026-07-09 |
 | 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 10/11 | In Progress|  |
+| 25. Repovault Improvements (July design review) | v1.3 | 7/7 | Complete | 2026-07-10 |
 
 ### Phase 25: Repovault Improvements - see "docs/Repository design improvements"
 
 **Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), without touching the six-theme system or the Tron identity.
 **Requirements**: TBD
 **Depends on:** Phase 24
-**Plans:** 6/6 complete + 1 gap-closure plan (25-07) complete — awaiting orchestrator re-verification
+**Plans:** 7/7 plans complete
 
 Plans:
 
