@@ -38,6 +38,7 @@ import {
   type CullPool,
 } from "@/components/graph/use-viewport-cull";
 import { useGraphSync } from "@/components/graph/use-graph-sync";
+import { useCommitUrlState } from "@/components/graph/use-commit-url-state";
 import { GraphToolbar } from "@/components/graph/GraphToolbar";
 import {
   GraphProgressSkeleton,
@@ -106,6 +107,17 @@ export default function CommitGraphPanel({
   // prop — the scene effects below read `showUnreachable` verbatim.
   const [showRewritten, setShowRewritten] = useState(false);
   const showUnreachable = showRewritten;
+
+  // DRAWER-06: validated `?c={sha}` deep-link URL state. `activeSha` is always a
+  // full sha resolved from the user-scoped positions (or null) — the raw param
+  // never escapes `resolveCommitSha`. Dot taps call `openCommit(pos.sha)`.
+  const { openCommit } = useCommitUrlState(data.positions);
+  // Ref so the scene effect can call the latest `openCommit` without re-running
+  // (the effect must not remount the Pixi scene when the router callback changes).
+  const openCommitRef = useRef(openCommit);
+  useEffect(() => {
+    openCommitRef.current = openCommit;
+  }, [openCommit]);
 
   // D-04/D-06/D-07 sync + staleness controller. `hasData` is derived from the
   // RSC-provided positions; `lastSyncedAt` rides the DTO (SyncState timestamp).
@@ -261,6 +273,10 @@ export default function CommitGraphPanel({
     const liveDots = liveDotsRef.current;
     liveDots.clear();
 
+    // Track which pooled sprites already have their tap handler attached so the
+    // per-window re-acquire never stacks duplicate listeners (DRAWER-01/06).
+    const wiredDots = new WeakSet<Sprite>();
+
     const cullPool: CullPool = {
       acquire(index) {
         let sprite = liveDots.get(index);
@@ -268,7 +284,19 @@ export default function CommitGraphPanel({
           sprite = pool.acquire();
           liveDots.set(index, sprite);
         }
-        placeDot(sprite, renderable[index], defaultLane, laneColorsRef.current);
+        const pos = renderable[index];
+        placeDot(sprite, pos, defaultLane, laneColorsRef.current);
+        sprite.cursor = "pointer";
+        // Carry the current sha on the sprite; the tap handler reads it live so
+        // a reused pool slot always opens the commit it currently renders.
+        (sprite as unknown as { __sha?: string }).__sha = pos.sha;
+        if (!wiredDots.has(sprite)) {
+          wiredDots.add(sprite);
+          sprite.on("pointertap", () => {
+            const sha = (sprite as unknown as { __sha?: string }).__sha;
+            if (sha) openCommitRef.current(sha);
+          });
+        }
       },
       release(index) {
         const sprite = liveDots.get(index);
