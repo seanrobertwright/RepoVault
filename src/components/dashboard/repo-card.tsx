@@ -6,14 +6,23 @@ import { RepoThumbnail } from "@/components/repos/repo-thumbnail";
 import { languageColors } from "@/lib/language-colors";
 import { formatCount, timeAgo } from "@/lib/format";
 
-/** Source indicator icons */
+/**
+ * Source indicator icons.
+ *
+ * D-05: category source badges use a single neutral treatment
+ * (`--muted-foreground`) rather than a per-source rainbow — the icon + label
+ * still distinguish the source, but the color no longer competes for attention.
+ * Genuine warning/success semantics (forks-behind red, up-to-date green) live
+ * in the footer and are intentionally NOT neutralized.
+ */
+const NEUTRAL = "var(--muted-foreground)";
 const sourceConfig = {
-  star: { icon: Star, label: "Starred", color: "var(--destructive)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
-  fork: { icon: GitFork, label: "Forked", color: "var(--ring)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
-  own: { icon: Star, label: "Owned", color: "var(--chart-5)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
-  manual: { icon: Tag, label: "Manual", color: "var(--primary)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
-  both: { icon: Star, label: "Starred & Forked", color: "var(--destructive)", secondaryIcon: GitFork, secondaryColor: "var(--ring)" },
-  trending: { icon: Star, label: "Trending", color: "var(--chart-1)", secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  star: { icon: Star, label: "Starred", color: NEUTRAL, secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  fork: { icon: GitFork, label: "Forked", color: NEUTRAL, secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  own: { icon: Star, label: "Owned", color: NEUTRAL, secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  manual: { icon: Tag, label: "Manual", color: NEUTRAL, secondaryIcon: null as typeof Star | null, secondaryColor: "" },
+  both: { icon: Star, label: "Starred & Forked", color: NEUTRAL, secondaryIcon: GitFork, secondaryColor: NEUTRAL },
+  trending: { icon: Star, label: "Trending", color: NEUTRAL, secondaryIcon: null as typeof Star | null, secondaryColor: "" },
 };
 
 export interface RepoCardData {
@@ -46,7 +55,7 @@ interface RepoCardProps {
 }
 
 const defaultCardClasses =
-  "block group relative overflow-hidden rounded-xl h-full border border-primary/30 shadow-[var(--glow-muted)] hover:border-primary/60 hover:shadow-[var(--glow)] transition-[border-color,box-shadow] duration-300 cursor-pointer";
+  "block group relative overflow-hidden rounded-xl h-full border border-primary/30 hover:border-primary/60 hover:shadow-[var(--glow)] transition-[border-color,box-shadow] duration-300 cursor-pointer";
 
 export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -84,7 +93,7 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
         {/* Header: name + source */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-foreground font-semibold text-base truncate group-hover:text-primary transition-colors drop-shadow-md">
+            <h3 className="text-foreground font-semibold text-base truncate group-hover:text-primary transition-colors">
               {repo.name}
             </h3>
             <p className="text-xs text-muted-foreground truncate group-hover:text-foreground/80 font-medium">{repo.owner}</p>
@@ -97,17 +106,17 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
             }}
             title={sourceInfo.label}
           >
-            <SourceIcon className="w-3 h-3 drop-shadow-sm" />
+            <SourceIcon className="w-3 h-3" />
             {sourceInfo.secondaryIcon && (
-              <sourceInfo.secondaryIcon className="w-3 h-3 drop-shadow-sm" style={{ color: sourceInfo.secondaryColor }} />
+              <sourceInfo.secondaryIcon className="w-3 h-3" style={{ color: sourceInfo.secondaryColor }} />
             )}
-            <span className="hidden sm:inline font-medium drop-shadow-sm">{sourceInfo.label}</span>
+            <span className="hidden sm:inline font-medium">{sourceInfo.label}</span>
           </div>
         </div>
 
         {/* Description — always rendered so every card reserves the same space */}
         {repo.description ? (
-          <p className="text-sm text-muted-foreground group-hover:text-foreground/90 line-clamp-2 flex-1 drop-shadow-sm transition-colors">
+          <p className="text-sm text-muted-foreground group-hover:text-foreground/90 line-clamp-2 flex-1 transition-colors">
             {repo.description}
           </p>
         ) : (
@@ -149,33 +158,33 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
                 className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
                 style={{ backgroundColor: langColor || "var(--muted-foreground)" }}
               />
-              <span className="drop-shadow-sm">{repo.language}</span>
+              <span>{repo.language}</span>
             </div>
           )}
 
           {/* Stars */}
           <div className="flex items-center gap-1">
-            <Star className="w-3.5 h-3.5 text-destructive" />
-            <span className="drop-shadow-sm">{formatCount(repo.stargazersCount)}</span>
+            <Star className="w-3.5 h-3.5 text-muted-foreground" />
+            <span>{formatCount(repo.stargazersCount)}</span>
           </div>
 
           {/* Forks */}
           <div className="flex items-center gap-1">
-            <GitFork className="w-3.5 h-3.5 text-ring" />
-            <span className="drop-shadow-sm">{formatCount(repo.forksCount)}</span>
+            <GitFork className="w-3.5 h-3.5 text-muted-foreground" />
+            <span>{formatCount(repo.forksCount)}</span>
           </div>
 
           {/* Latest release */}
           {repo.latestRelease && (
             <div className="flex items-center gap-1 ml-auto">
               <Package className="w-3.5 h-3.5 text-chart-5" />
-              <span className="text-chart-5 drop-shadow-sm">{repo.latestRelease}</span>
+              <span className="text-chart-5">{repo.latestRelease}</span>
             </div>
           )}
 
           {/* Last activity */}
           {timeAgoLabel && !repo.latestRelease && (
-            <div className="flex items-center gap-1 ml-auto drop-shadow-sm">
+            <div className="flex items-center gap-1 ml-auto">
               <Clock className="w-3.5 h-3.5" />
               <span>{timeAgoLabel}</span>
             </div>
@@ -191,12 +200,12 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
               {repo.behindBy >= (repo.forkStalenessThreshold ?? 10) ? (
                 <Skull className="w-3.5 h-3.5" />
               ) : null}
-              <span className="drop-shadow-sm">{repo.behindBy} behind</span>
+              <span>{repo.behindBy} behind</span>
             </div>
           )}
           {repo.isFork && repo.forkCheckedAt && repo.behindBy === 0 && (
             <div className="flex items-center gap-1 ml-auto text-green-500">
-              <span className="drop-shadow-sm text-xs">Up to date</span>
+              <span className="text-xs">Up to date</span>
             </div>
           )}
         </div>

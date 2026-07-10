@@ -92,3 +92,61 @@ describe("RepoCard D-06 — equal-height layout", () => {
     expect(column!.className).toContain("h-full");
   });
 });
+
+describe("RepoCard D-01 — glow / drop-shadow removal", () => {
+  it("drops the standing box-glow but keeps the subtle hover glow", () => {
+    const { container } = renderCard();
+    const root = container.firstElementChild!;
+
+    // No standing glow at rest...
+    expect(root.className).not.toContain("shadow-[var(--glow-muted)]");
+    // ...but the hover glow remains.
+    expect(root.className).toContain("hover:shadow-[var(--glow)]");
+  });
+
+  it("carries no drop-shadow-* utilities on any body text or icon", () => {
+    const { container } = renderCard();
+    const dropShadowed = container.querySelectorAll('[class*="drop-shadow"]');
+    expect(dropShadowed.length).toBe(0);
+  });
+});
+
+describe("RepoCard D-05 — neutral category colors (warning/success preserved)", () => {
+  it("renders the Star and Fork stat icons with a neutral treatment", () => {
+    const { container } = renderCard();
+    const footer = container.querySelector(".mt-auto")!;
+
+    const star = footer.querySelector(".lucide-star");
+    expect(star).not.toBeNull();
+    expect(star!.getAttribute("class")).toContain("text-muted-foreground");
+    expect(star!.getAttribute("class")).not.toContain("text-destructive");
+
+    const fork = footer.querySelector(".lucide-git-fork");
+    expect(fork).not.toBeNull();
+    expect(fork!.getAttribute("class")).toContain("text-muted-foreground");
+    expect(fork!.getAttribute("class")).not.toContain("text-ring");
+  });
+
+  it("preserves the destructive forks-behind warning when a fork is stale", () => {
+    renderCard({
+      isFork: true,
+      forkCheckedAt: new Date("2026-07-05T00:00:00Z").toISOString(),
+      behindBy: 20,
+      forkStalenessThreshold: 10,
+    });
+
+    const behind = screen.getByText("20 behind");
+    expect(behind.closest(".text-destructive")).not.toBeNull();
+  });
+
+  it("preserves the green 'Up to date' success indicator", () => {
+    renderCard({
+      isFork: true,
+      forkCheckedAt: new Date("2026-07-05T00:00:00Z").toISOString(),
+      behindBy: 0,
+    });
+
+    const upToDate = screen.getByText("Up to date");
+    expect(upToDate.closest(".text-green-500")).not.toBeNull();
+  });
+});
