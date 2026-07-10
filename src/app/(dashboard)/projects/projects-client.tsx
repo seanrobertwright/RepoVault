@@ -86,10 +86,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1
-            className="text-3xl font-bold text-foreground tracking-tight"
-            style={{ textShadow: "var(--glow-muted)" }}
-          >
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight">
             Projects
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -114,7 +111,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
           </button>
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/25 hover:shadow-[var(--glow)] transition-all duration-300"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/15 border border-primary/40 text-primary text-sm font-semibold hover:bg-primary/25 hover:shadow-[var(--glow)] transition-all duration-300"
           >
             <Plus className="w-4 h-4" />
             New Project
@@ -141,7 +138,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
           </p>
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/15 border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/25 hover:shadow-[var(--glow)] transition-all duration-300"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/15 border border-primary/40 text-primary text-sm font-semibold hover:bg-primary/25 hover:shadow-[var(--glow)] transition-all duration-300"
           >
             <Plus className="w-4 h-4" />
             Create Project
