@@ -41,9 +41,10 @@ result: pass
 
 ### 6. Repo cards: equal height, no standing glow
 expected: In the dashboard grid, all repo cards in a row are the same height regardless of description length; cards have no permanent neon glow / drop-shadow at rest (a subtle hover effect is fine). Category/language chips read in neutral colors. (D-06/D-01/D-05 / 25-03)
-result: issue
+result: pass
 reported: "some cards are higher/taller than others"
 severity: major
+resolved_by: "25-08 (fix 45df5a9) — wired h-full through the two dashboard wrappers; user re-confirmed cards line up equal-height across a row"
 
 ### 7. Create buttons read as accent, not danger-red
 expected: The create/primary buttons — Projects "New Project" AND "Create Project" (empty state), Collections "New Collection", and Scout "New Chat" — read as the theme ACCENT color, not alarm/danger red. In Scout, the chat sidebar / header / input-row dividers are neutral (not red). (D-05 / 25-02, 25-07)
@@ -60,17 +61,22 @@ result: pass
 ## Summary
 
 total: 9
-passed: 8
-issues: 1
+passed: 9
+issues: 0
 pending: 0
 skipped: 0
 
 ## Gaps
 
 - truth: "In the dashboard grid, all repo cards in a row are equal height regardless of description length (D-06)"
-  status: failed
+  status: resolved
   reason: "User reported: some cards are higher/taller than others"
   severity: major
   test: 6
-  artifacts: []
+  root_cause: "Broken height:100% chain in the dashboard render path — the grid-item wrapper and the DraggableRepoCard wrapper lacked h-full, so RepoCard's h-full resolved against an auto-height parent and each card shrink-wrapped its content. repo-card.tsx was already correct (25-03 fixed the component in isolation but never wired h-full through the two dashboard wrappers)."
+  artifacts:
+    - "src/app/(dashboard)/dashboard-client.tsx:543 (grid-item wrapper — now `relative group/card h-full`)"
+    - "src/components/dnd/draggable-repo-card.tsx:52 (DraggableRepoCard wrapper — now leading `h-full`)"
   missing: []
+  resolved_by: "25-08 (commit 45df5a9 fix + 64edcb7 source-level regression guard); re-UAT confirmed equal-height"
+  debug_session: ".planning/debug/repo-card-unequal-height.md"
