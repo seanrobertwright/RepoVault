@@ -37,6 +37,14 @@ import {
   attachViewportCull,
   type CullPool,
 } from "@/components/graph/use-viewport-cull";
+import { useGraphSync } from "@/components/graph/use-graph-sync";
+import { GraphToolbar } from "@/components/graph/GraphToolbar";
+import {
+  GraphProgressSkeleton,
+  GraphEmptyState,
+  GraphRateLimitState,
+  GraphNetworkErrorState,
+} from "@/components/graph/graph-states";
 import { LAYOUT_SPACING, type Position } from "@/lib/graph/layout";
 import type { GraphCommitMetaDTO, GraphDataDTO } from "./graph-data";
 
@@ -84,21 +92,37 @@ export default function CommitGraphPanel({
   data,
   owner,
   repo,
-  showUnreachable = false,
 }: {
   data: GraphDataDTO;
   owner: string;
   repo: string;
-  /**
-   * Reveal ghosted (alpha 0.35 + dashed) unreachable/rewritten-history commits.
-   * DEFAULT false — ghosts are filtered before culling (D-08). The 24-05
-   * "Show rewritten history" toolbar toggle drives this; ghosts stay fully
-   * hittable when shown (D-10).
-   */
-  showUnreachable?: boolean;
 }) {
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
+
+  // D-08 ephemeral toggle: a fresh `useState(false)` on every mount means the
+  // "Show rewritten history" lens resets to hidden every visit (never persisted
+  // to URL/storage). This local boolean IS 24-04's scene unreachable-visibility
+  // prop — the scene effects below read `showUnreachable` verbatim.
+  const [showRewritten, setShowRewritten] = useState(false);
+  const showUnreachable = showRewritten;
+
+  // D-04/D-06/D-07 sync + staleness controller. `hasData` is derived from the
+  // RSC-provided positions; `lastSyncedAt` rides the DTO (SyncState timestamp).
+  const hasData = data.positions.length > 0;
+  const {
+    isSyncing,
+    progress,
+    errorKind,
+    retryAt,
+    showSkeleton,
+    refresh,
+  } = useGraphSync({
+    owner,
+    name: repo,
+    hasData,
+    lastSyncedAt: data.lastSyncedAt,
+  });
 
   // Derived pixel world dimensions sized to the Phase 23 layout.
   const layout = useGraphLayout(data);
@@ -450,6 +474,34 @@ export default function CommitGraphPanel({
     showUnreachable,
   ]);
 
+  // Surface selection (GRAPH-02/GRAPH-12). Precedence: missing-data skeleton →
+  // rate-limit → network error → empty repo → the canvas. During a
+  // stale-while-revalidate background sync (hasData true) the canvas stays
+  // mounted and the toolbar's `Syncing…` pill shows over it.
+  const showEmpty =
+    !hasData && !isSyncing && !showSkeleton && errorKind === "none";
+
+  let surface: React.ReactNode;
+  if (showSkeleton) {
+    surface = <GraphProgressSkeleton count={progress} />;
+  } else if (errorKind === "rate-limit") {
+    surface = <GraphRateLimitState retryAt={retryAt} />;
+  } else if (errorKind === "network") {
+    surface = <GraphNetworkErrorState />;
+  } else if (showEmpty) {
+    surface = <GraphEmptyState />;
+  } else {
+    surface = (
+      <div
+        ref={canvasHostRef}
+        data-testid="graph-viewport"
+        data-owner={owner}
+        data-repo={repo}
+        className="relative h-[600px] w-full"
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -465,13 +517,13 @@ export default function CommitGraphPanel({
       {/* Contained card (not full-bleed, D-03). backgroundAlpha:0 on the Pixi
           canvas lets this card chrome show through. */}
       <div className="rounded-lg border border-border bg-[var(--background-card)] overflow-hidden">
-        <div
-          ref={canvasHostRef}
-          data-testid="graph-viewport"
-          data-owner={owner}
-          data-repo={repo}
-          className="relative h-[600px] w-full"
+        <GraphToolbar
+          onRefresh={refresh}
+          isSyncing={isSyncing}
+          showRewritten={showRewritten}
+          onToggleRewritten={() => setShowRewritten((v) => !v)}
         />
+        {surface}
       </div>
     </div>
   );

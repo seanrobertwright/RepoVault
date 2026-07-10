@@ -13,6 +13,7 @@ const { authMock, prismaMocks } = vi.hoisted(() => ({
     branch: { findMany: vi.fn() },
     gitTag: { findMany: vi.fn() },
     commitClassification: { findMany: vi.fn() },
+    syncState: { findUnique: vi.fn() },
   },
 }));
 
@@ -33,6 +34,9 @@ beforeEach(() => {
   prismaMocks.branch.findMany.mockReset();
   prismaMocks.gitTag.findMany.mockReset();
   prismaMocks.commitClassification.findMany.mockReset();
+  prismaMocks.syncState.findUnique.mockReset();
+  // Default: never synced → lastSyncedAt null. Owned-repo tests override this.
+  prismaMocks.syncState.findUnique.mockResolvedValue(null);
 });
 
 describe("loadGraphData ownership scoping (T-24-01)", () => {
@@ -94,6 +98,11 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
     prismaMocks.commitClassification.findMany.mockResolvedValue([
       { commitSha: "aaa", types: '["feat"]' },
     ]);
+    const lastIncrementalAt = new Date("2026-07-10T00:00:00Z");
+    prismaMocks.syncState.findUnique.mockResolvedValue({
+      lastIncrementalAt,
+      lastFullSyncAt: null,
+    });
 
     const result = await loadGraphData("me", "my-repo", "userA");
 
@@ -136,6 +145,11 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
     expect(prismaMocks.commitClassification.findMany.mock.calls[0][0].where).toEqual({
       repoId: "repo-1",
     });
+    expect(prismaMocks.syncState.findUnique.mock.calls[0][0].where).toEqual({
+      repoId: "repo-1",
+    });
+    // lastSyncedAt is the SyncState timestamp as epoch ms (D-04 staleness gate).
+    expect(result!.lastSyncedAt).toBe(lastIncrementalAt.getTime());
   });
 
   it("omits an edge whose endpoint sha is missing from positions (no throw)", async () => {

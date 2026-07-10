@@ -91,13 +91,6 @@ export function useGraphSync({
     : classified.kind;
   const retryAt = classified.retryAt;
 
-  // The "Never" sentinel (`graphStalenessMs === 0`) disables the SWR gate.
-  const isStale =
-    hasData &&
-    lastSyncedAt != null &&
-    graphStalenessMs !== 0 &&
-    Date.now() - lastSyncedAt > graphStalenessMs;
-
   const notified = useRef(false);
 
   // Force / trigger a sync through the ONLY sync endpoint. A 409 (already in
@@ -135,8 +128,21 @@ export function useGraphSync({
     }
     if (!settingsQuery.isFetched) return;
     didInit.current = true;
+    // The "Never" sentinel (`graphStalenessMs === 0`) disables the SWR gate.
+    // `Date.now()` is read here (at the decision point) rather than during
+    // render, so staleness stays deterministic per mount.
+    const isStale =
+      lastSyncedAt != null &&
+      graphStalenessMs !== 0 &&
+      Date.now() - lastSyncedAt > graphStalenessMs;
     if (isStale) void trigger();
-  }, [hasData, isStale, settingsQuery.isFetched, trigger]);
+  }, [
+    hasData,
+    lastSyncedAt,
+    graphStalenessMs,
+    settingsQuery.isFetched,
+    trigger,
+  ]);
 
   // D-06 silent auto-append: when the polled status completes, refresh the RSC
   // graph data exactly once (guarded by a notified ref like the report poller).

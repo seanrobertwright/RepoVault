@@ -56,6 +56,12 @@ export interface GraphDataDTO {
   tags: GraphTagDTO[];
   /** Per-commit author + classification metadata for avatars/badges (GRAPH-09/10). */
   commitMeta: GraphCommitMetaDTO[];
+  /**
+   * Epoch ms of the repo's last successful sync (SyncState.lastIncrementalAt,
+   * falling back to lastFullSyncAt), or `null` if never synced. Feeds the D-04
+   * stale-while-revalidate gate in `useGraphSync`; JSON-safe (number, not Date).
+   */
+  lastSyncedAt: number | null;
 }
 
 /**
@@ -82,7 +88,7 @@ export async function loadGraphData(
   });
   if (!repo) return null;
 
-  const [layoutRows, parentRows, branchRows, tagRows, classRows] = await Promise.all([
+  const [layoutRows, parentRows, branchRows, tagRows, classRows, syncState] = await Promise.all([
     prisma.commitLayout.findMany({
       where: { repoId: repo.id },
       select: {
@@ -115,6 +121,12 @@ export async function loadGraphData(
     prisma.commitClassification.findMany({
       where: { repoId: repo.id },
       select: { commitSha: true, types: true },
+    }),
+    // Last-sync timestamp for the D-04 staleness gate. Same repoId scope — no
+    // new data path (T-24-03-04). Nullable: a never-synced repo yields null.
+    prisma.syncState.findUnique({
+      where: { repoId: repo.id },
+      select: { lastIncrementalAt: true, lastFullSyncAt: true },
     }),
   ]);
 
@@ -171,6 +183,10 @@ export async function loadGraphData(
   const defaultBranchHeadSha =
     branchRows.find((b) => b.isDefault)?.headSha ?? null;
 
+  const lastSyncedAt =
+    (syncState?.lastIncrementalAt ?? syncState?.lastFullSyncAt)?.getTime() ??
+    null;
+
   return {
     positions,
     edges,
@@ -179,5 +195,6 @@ export async function loadGraphData(
     branches,
     tags,
     commitMeta,
+    lastSyncedAt,
   };
 }
