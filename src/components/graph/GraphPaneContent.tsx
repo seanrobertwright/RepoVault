@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Loader2, Network } from "lucide-react";
 import { useGraphData } from "@/hooks/use-graph-data";
 import RowGraphPanel from "./row-graph/RowGraphPanel";
@@ -21,6 +22,12 @@ export function GraphPaneContent({
 }) {
   const { data, isLoading, isError, error } = useGraphData(owner, name);
 
+  // Selection lives in LOCAL state here (not the URL): the pane renders on the
+  // dashboard route, whose own URL-sync would otherwise strip a `?c=` param and
+  // close the drawer. Row shas come straight from rendered rows, so no validation
+  // round-trip is needed. Resets whenever a different repo's graph mounts.
+  const [activeSha, setActiveSha] = useState<string | null>(null);
+
   if (isLoading) {
     return (
       <div className="flex h-[400px] items-center justify-center">
@@ -40,5 +47,14 @@ export function GraphPaneContent({
     );
   }
 
-  return <RowGraphPanel data={data} owner={owner} repo={name} />;
+  return (
+    <RowGraphPanel
+      data={data}
+      owner={owner}
+      repo={name}
+      activeSha={activeSha}
+      onSelectCommit={setActiveSha}
+      onCloseCommit={() => setActiveSha(null)}
+    />
+  );
 }

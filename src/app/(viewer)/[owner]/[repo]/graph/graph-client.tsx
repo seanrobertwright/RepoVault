@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
+import { useCommitUrlState } from "@/components/graph/use-commit-url-state";
 import type { GraphDataDTO } from "./graph-data";
 
 /**
@@ -32,5 +33,18 @@ export default function GraphClient({
   owner: string;
   repo: string;
 }) {
-  return <RowGraphPanel data={data} owner={owner} repo={repo} />;
+  // On the standalone route the URL belongs to the graph, so selection is the
+  // validated `?c={sha}` deep-link state (DRAWER-06). The inline pane instead
+  // passes local state (it doesn't own the dashboard URL).
+  const { activeSha, openCommit, closeCommit } = useCommitUrlState(data.positions);
+  return (
+    <RowGraphPanel
+      data={data}
+      owner={owner}
+      repo={repo}
+      activeSha={activeSha}
+      onSelectCommit={openCommit}
+      onCloseCommit={closeCommit}
+    />
+  );
 }

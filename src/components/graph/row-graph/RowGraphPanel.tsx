@@ -5,7 +5,6 @@ import { Network } from "lucide-react";
 import { useTheme } from "@/components/providers/theme-provider";
 import { readLaneColors } from "@/components/graph/theme-colors";
 import { useGraphSync } from "@/components/graph/use-graph-sync";
-import { useCommitUrlState } from "@/components/graph/use-commit-url-state";
 import { GraphToolbar } from "@/components/graph/GraphToolbar";
 import { CommitDrawer } from "@/components/graph/CommitDrawer";
 import {
@@ -47,10 +46,22 @@ export default function RowGraphPanel({
   data,
   owner,
   repo,
+  activeSha,
+  onSelectCommit,
+  onCloseCommit,
 }: {
   data: GraphDataDTO;
   owner: string;
   repo: string;
+  /**
+   * Selection is CONTROLLED by the caller (24-12): the standalone route binds it
+   * to the validated `?c={sha}` URL state (deep-linkable), while the inline pane
+   * uses local state so it never fights the dashboard for the shared URL. `null`
+   * = drawer closed; a value is always a full sha already in `data.positions`.
+   */
+  activeSha: string | null;
+  onSelectCommit: (sha: string) => void;
+  onCloseCommit: () => void;
 }) {
   const { theme } = useTheme();
 
@@ -66,11 +77,6 @@ export default function RowGraphPanel({
       hasData,
       lastSyncedAt: data.lastSyncedAt,
     });
-
-  // DRAWER-06: validated `?c={sha}` deep-link URL state (24-12). `activeSha` is
-  // always a full sha already in the user-scoped positions set (or null) — the raw
-  // param never escapes `resolveCommitSha`. Row clicks call `openCommit(vm.sha)`.
-  const { activeSha, openCommit, closeCommit } = useCommitUrlState(data.positions);
 
   // sha → per-commit meta (types/domains/explanation) for the drawer, derived from
   // the SAME RSC data the rows already hold (no new fetch).
@@ -163,7 +169,7 @@ export default function RowGraphPanel({
           laneColors={laneColors}
           laneCount={data.laneCount}
           activeSha={activeSha}
-          onSelectCommit={openCommit}
+          onSelectCommit={onSelectCommit}
         />
       </div>
     );
@@ -203,9 +209,9 @@ export default function RowGraphPanel({
         aiExplanationsEnabled={data.aiExplanationsEnabled}
         parents={drawerParents}
         onOpenChange={(open) => {
-          if (!open) closeCommit();
+          if (!open) onCloseCommit();
         }}
-        onSelectSha={openCommit}
+        onSelectSha={onSelectCommit}
       />
     </div>
   );

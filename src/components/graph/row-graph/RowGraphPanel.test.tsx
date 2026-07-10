@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import type { ReactElement } from "react";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { installVirtualizerJsdom } from "@/__tests__/helpers/virtualizer-jsdom";
 import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
@@ -34,18 +33,9 @@ vi.mock("@/components/graph/theme-colors", async (importOriginal) => {
   };
 });
 
-// 24-12 row-select + `?c=` deep-link uses next/navigation. Hoisted so the mutable
-// search string + replace spy are reachable inside the hoisted mock factory.
-const nav = vi.hoisted(() => ({ replace: vi.fn(), search: "" }));
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(nav.search),
-  useRouter: () => ({ replace: nav.replace }),
-  usePathname: () => "/me/repo/graph",
-}));
-
 // The drawer's real content pulls in react-query (useCommitDetail); stub it — its
-// behavior is covered by CommitDrawer's own tests + the e2e. We only assert the
-// panel drives it via url-state (openCommit → router.replace).
+// behavior is covered by CommitDrawer's own tests + the e2e. Selection is now a
+// CONTROLLED prop, so the panel no longer touches next/navigation.
 vi.mock("@/components/graph/CommitDrawer", () => ({
   CommitDrawer: () => null,
 }));
@@ -60,11 +50,7 @@ beforeAll(() => {
 });
 afterAll(() => restoreVirtualizer());
 
-afterEach(() => {
-  cleanup();
-  nav.replace.mockClear();
-  nav.search = "";
-});
+afterEach(() => cleanup());
 
 const NOW = Date.now();
 
@@ -110,15 +96,32 @@ function withGhost(): GraphDataDTO {
   });
 }
 
-function renderPanel(ui: ReactElement) {
-  return render(<ThemeProvider>{ui}</ThemeProvider>);
+// Selection is controlled by the caller; default to a closed, no-op controller.
+function panel(
+  data: GraphDataDTO,
+  overrides: {
+    activeSha?: string | null;
+    onSelectCommit?: (sha: string) => void;
+    onCloseCommit?: () => void;
+  } = {}
+) {
+  return (
+    <ThemeProvider>
+      <RowGraphPanel
+        data={data}
+        owner="me"
+        repo="repo"
+        activeSha={overrides.activeSha ?? null}
+        onSelectCommit={overrides.onSelectCommit ?? (() => {})}
+        onCloseCommit={overrides.onCloseCommit ?? (() => {})}
+      />
+    </ThemeProvider>
+  );
 }
 
 describe("RowGraphPanel", () => {
   it("renders one row per reachable commit for a populated DTO", () => {
-    const { container } = renderPanel(
-      <RowGraphPanel data={withGhost()} owner="me" repo="repo" />
-    );
+    const { container } = render(panel(withGhost()));
     // 2 reachable commits render (ghost hidden by default).
     expect(container.querySelectorAll("[data-sha]").length).toBe(2);
     expect(container.querySelector('[data-sha="ghost"]')).toBeNull();
@@ -127,9 +130,7 @@ describe("RowGraphPanel", () => {
   });
 
   it("reveals the ghost row when Show-rewritten is toggled, and resets off on a fresh mount", () => {
-    const { container, unmount } = renderPanel(
-      <RowGraphPanel data={withGhost()} owner="me" repo="repo" />
-    );
+    const { container, unmount } = render(panel(withGhost()));
     expect(container.querySelector('[data-sha="ghost"]')).toBeNull();
 
     fireEvent.click(
@@ -139,16 +140,12 @@ describe("RowGraphPanel", () => {
 
     // A fresh mount resets the ephemeral lens to hidden (D-08).
     unmount();
-    const second = renderPanel(
-      <RowGraphPanel data={withGhost()} owner="me" repo="repo" />
-    );
+    const second = render(panel(withGhost()));
     expect(second.container.querySelector('[data-sha="ghost"]')).toBeNull();
   });
 
   it("re-tints the gutter in place when the theme changes (GRAPH-11)", () => {
-    const { container } = renderPanel(
-      <RowGraphPanel data={withGhost()} owner="me" repo="repo" />
-    );
+    const { container } = render(panel(withGhost()));
     const laneBefore = container
       .querySelector('line[data-lane="0"]')
       ?.getAttribute("stroke");
@@ -166,15 +163,14 @@ describe("RowGraphPanel", () => {
   });
 
   it("renders the empty state when the repo has no commits", () => {
-    renderPanel(<RowGraphPanel data={dto({ positions: [] })} owner="me" repo="repo" />);
+    render(panel(dto({ positions: [] })));
     expect(screen.getByText("No commits yet")).toBeInTheDocument();
   });
 
-  // 24-12 — row selection + `?c=` deep-link. Full-length hex shas so
-  // resolveCommitSha's /^[0-9a-f]{7,40}$/ gate accepts the deep-link value.
+  // 24-12 — controlled row selection.
   const SHA_A = "a".repeat(40);
   const SHA_B = "b".repeat(40);
-  function withValidShas(): GraphDataDTO {
+  function withShas(): GraphDataDTO {
     return dto({
       positions: [
         { sha: SHA_A, laneIdx: 0, row: 0, unreachable: false },
@@ -186,30 +182,25 @@ describe("RowGraphPanel", () => {
     });
   }
 
-  it("clicking a commit row writes ?c={sha} via router.replace (row select)", () => {
-    const { container } = renderPanel(
-      <RowGraphPanel data={withValidShas()} owner="me" repo="repo" />
-    );
+  it("clicking a commit row calls onSelectCommit(sha) (row select)", () => {
+    const onSelectCommit = vi.fn();
+    const { container } = render(panel(withShas(), { onSelectCommit }));
     fireEvent.click(container.querySelector(`[data-sha="${SHA_A}"]`)!);
-    expect(nav.replace).toHaveBeenCalledTimes(1);
-    expect(nav.replace.mock.calls[0][0]).toContain(`c=${SHA_A}`);
+    expect(onSelectCommit).toHaveBeenCalledTimes(1);
+    expect(onSelectCommit).toHaveBeenCalledWith(SHA_A);
   });
 
   it("activates a row via Enter key (keyboard parity)", () => {
-    const { container } = renderPanel(
-      <RowGraphPanel data={withValidShas()} owner="me" repo="repo" />
-    );
+    const onSelectCommit = vi.fn();
+    const { container } = render(panel(withShas(), { onSelectCommit }));
     fireEvent.keyDown(container.querySelector(`[data-sha="${SHA_B}"]`)!, {
       key: "Enter",
     });
-    expect(nav.replace.mock.calls[0][0]).toContain(`c=${SHA_B}`);
+    expect(onSelectCommit).toHaveBeenCalledWith(SHA_B);
   });
 
-  it("deep-link ?c={sha} marks its row active and leaves others inactive", () => {
-    nav.search = `c=${SHA_B}`;
-    const { container } = renderPanel(
-      <RowGraphPanel data={withValidShas()} owner="me" repo="repo" />
-    );
+  it("marks the controlled activeSha row active and leaves others inactive", () => {
+    const { container } = render(panel(withShas(), { activeSha: SHA_B }));
     expect(
       container.querySelector(`[data-sha="${SHA_B}"]`)?.getAttribute("data-active")
     ).toBe("true");
