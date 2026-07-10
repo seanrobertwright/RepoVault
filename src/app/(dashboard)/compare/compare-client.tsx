@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   GitCompareArrows,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { CompareRepoData, SavedComparison } from "./page";
 import { RepoSelector } from "@/components/compare/repo-selector";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ComparisonTable } from "@/components/compare/comparison-table";
 import { ComparisonCharts } from "@/components/compare/comparison-charts";
 import { ActivityTimeline } from "@/components/compare/activity-timeline";
@@ -36,6 +37,7 @@ export function CompareClient({
 }) {
   const searchParams = useSearchParams();
   const [allRepos, setAllRepos] = useState<CompareRepoData[]>(initialRepos);
+  const repoSelectorRef = useRef<HTMLDivElement>(null);
 
   // Initialize selected repos from URL params if present
   const initialRepoIds = useMemo(() => {
@@ -215,6 +217,15 @@ export function CompareClient({
     setShowHistory(false);
   }, []);
 
+  // Empty-state primary action: bring the always-rendered RepoSelector into
+  // view and focus its search input (no new data path).
+  const handleFocusRepoSelector = useCallback(() => {
+    const wrapper = repoSelectorRef.current;
+    if (!wrapper) return;
+    wrapper.scrollIntoView({ behavior: "smooth", block: "start" });
+    wrapper.querySelector("input")?.focus();
+  }, []);
+
   const handleDeleteComparison = useCallback(async (id: string) => {
     try {
       await fetch(`/api/compare/${id}`, { method: "DELETE" });
@@ -229,11 +240,8 @@ export function CompareClient({
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <h1
-            className="text-3xl font-bold text-primary tracking-tight flex items-center gap-3"
-            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
-          >
-            <GitCompareArrows className="w-8 h-8 text-primary" />
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight flex items-center gap-3">
+            <GitCompareArrows className="w-6 h-6 text-foreground" />
             Repo Comparison
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -344,14 +352,16 @@ export function CompareClient({
       )}
 
       {/* Repo Selector */}
-      <RepoSelector
-        allRepos={allRepos}
-        selectedRepoIds={selectedRepoIds}
-        onSelectRepo={handleSelectRepo}
-        onRemoveRepo={handleRemoveRepo}
-        onClearAll={handleClearAll}
-        repoColors={REPO_COLORS}
-      />
+      <div ref={repoSelectorRef}>
+        <RepoSelector
+          allRepos={allRepos}
+          selectedRepoIds={selectedRepoIds}
+          onSelectRepo={handleSelectRepo}
+          onRemoveRepo={handleRemoveRepo}
+          onClearAll={handleClearAll}
+          repoColors={REPO_COLORS}
+        />
+      </div>
 
       {/* Comparison content */}
       {selectedRepos.length >= 2 ? (
@@ -366,17 +376,20 @@ export function CompareClient({
           <ActivityTimeline repos={selectedRepos} repoColors={REPO_COLORS} />
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <GitCompareArrows
-            className="w-16 h-16 text-muted-foreground/30 mb-4"
-          />
-          <p className="text-muted-foreground text-lg">
-            Select at least 2 repositories to start comparing
-          </p>
-          <p className="text-muted-foreground/60 text-sm mt-1">
-            You can compare up to 4 repos side-by-side
-          </p>
-        </div>
+        <EmptyState
+          icon={GitCompareArrows}
+          title="Compare repos side by side"
+          description="Stack up to 4 on stars, forks, activity and language. Pick your first two to begin."
+          primaryAction={{ label: "Add a repo", onClick: handleFocusRepoSelector }}
+          secondaryAction={
+            savedComparisons.length > 0
+              ? {
+                  label: "Use last comparison",
+                  onClick: () => handleLoadComparison(savedComparisons[0]),
+                }
+              : undefined
+          }
+        />
       )}
     </div>
   );
