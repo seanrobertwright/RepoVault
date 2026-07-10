@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
 import { LogIn, RefreshCw, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import {
@@ -316,10 +316,13 @@ export function AISettingsPage() {
 function CLIStatusPanel({ provider }: { provider: string }) {
   // Build the panel's view model from the registry descriptor (identity, copy,
   // env var) plus the cli-status API key — no local provider map remains.
-  const descriptor = getProviderDescriptor(provider);
-  const statusKey = CLI_STATUS_KEYS[provider];
-  const cli =
-    descriptor && statusKey
+  // Memoize on `provider` so `cli` keeps a stable identity across renders.
+  // Rebuilding this object literal every render made `checkStatus` (and the
+  // effect that calls it) fire on every render → infinite setState loop.
+  const cli = useMemo(() => {
+    const descriptor = getProviderDescriptor(provider);
+    const statusKey = CLI_STATUS_KEYS[provider];
+    return descriptor && statusKey
       ? {
           key: statusKey,
           name: descriptor.shortLabel,
@@ -327,6 +330,7 @@ function CLIStatusPanel({ provider }: { provider: string }) {
           envVar: descriptor.cliEnvVar,
         }
       : null;
+  }, [provider]);
   const [status, setStatus] = useState<{
     checking: boolean;
     available: boolean;
