@@ -1,0 +1,162 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Network } from "lucide-react";
+import { useTheme } from "@/components/providers/theme-provider";
+import { readLaneColors } from "@/components/graph/theme-colors";
+import { useGraphSync } from "@/components/graph/use-graph-sync";
+import { GraphToolbar } from "@/components/graph/GraphToolbar";
+import {
+  GraphProgressSkeleton,
+  GraphEmptyState,
+  GraphRateLimitState,
+  GraphNetworkErrorState,
+} from "@/components/graph/graph-states";
+import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import { buildRowItems } from "./row-graph-model";
+import { layoutRowItems, buildGutterModel } from "./row-graph-geometry";
+import { RowGraphList } from "./RowGraphList";
+
+/**
+ * GitGowen row-graph panel (24-11) — the GitKraken-style row-per-commit list +
+ * SVG gutter that replaces the Pixi canvas at the route level.
+ *
+ * It reuses the SAME shell as the retired CommitGraphPanel — the presentational
+ * `GraphToolbar` (theme dots + Show-rewritten + Refresh) driven by `useGraphSync`,
+ * and the `graph-states` surfaces with identical precedence (skeleton →
+ * rate-limit → network → empty → list). This plan is NON-interactive: no
+ * row-click, no `?c=` deep-link, no drawer, no tooltips, no virtualization (24-12).
+ *
+ * Theme re-tint (GRAPH-11 / D-12): `laneColors` is state re-read from
+ * `readLaneColors()` in an effect keyed on the active theme, so switching any of
+ * the six themes recolors the gutter lanes/dots/edges + branch chips IN PLACE —
+ * the panel never remounts and the memoized geometry is never rebuilt. Type
+ * badges stay theme-INDEPENDENT (D-13). Show-rewritten is a fresh `useState(false)`
+ * per mount, so the lens resets to hidden every visit (D-08).
+ */
+export default function RowGraphPanel({
+  data,
+  owner,
+  repo,
+}: {
+  data: GraphDataDTO;
+  owner: string;
+  repo: string;
+}) {
+  const { theme } = useTheme();
+
+  // D-08 ephemeral toggle — resets to hidden on every mount (never persisted).
+  const [showRewritten, setShowRewritten] = useState(false);
+
+  // D-04/06/07 sync + staleness controller (reused verbatim).
+  const hasData = data.positions.length > 0;
+  const { isSyncing, progress, errorKind, retryAt, showSkeleton, refresh } =
+    useGraphSync({
+      owner,
+      name: repo,
+      hasData,
+      lastSyncedAt: data.lastSyncedAt,
+    });
+
+  // GRAPH-08: the default-branch head's raw lane, which the geometry swap maps to
+  // the leftmost display column. Falls back to lane 0 when no default is marked.
+  const defaultLane = useMemo(() => {
+    const sha = data.defaultBranchHeadSha;
+    if (!sha) return 0;
+    const p = data.positions.find((q) => q.sha === sha);
+    return p ? p.laneIdx : 0;
+  }, [data.defaultBranchHeadSha, data.positions]);
+
+  // GRAPH-11 live lane colors. Derived during render, keyed on the active theme:
+  // `ThemeProvider.setTheme` writes `document.documentElement.dataset.theme`
+  // synchronously before the re-render, so re-reading CSS here recolors the
+  // gutter + chips IN PLACE with NO panel remount and NO geometry rebuild
+  // (laneColors flow to RowGraphList as a plain prop). This is an ssr:false
+  // island, so `document` exists at render.
+  const laneColors = useMemo<number[]>(() => {
+    // `theme` is the reactive trigger: readLaneColors() reads the CSS tokens off
+    // `[data-theme]`, so the palette must be recomputed whenever the theme flips
+    // (GRAPH-11). Referencing it here makes that dependency explicit.
+    void theme;
+    return typeof document !== "undefined" ? readLaneColors() : [];
+  }, [theme]);
+
+  // Models: rowItems → placed offsets → gutter geometry. Rebuilt only when the
+  // data or the Show-rewritten lens changes; laneColors flow separately as a prop
+  // so a theme change never rebuilds any of this.
+  const rowItems = useMemo(
+    () => buildRowItems(data, { showUnreachable: showRewritten }),
+    [data, showRewritten]
+  );
+  const { placed, totalHeight } = useMemo(
+    () => layoutRowItems(rowItems),
+    [rowItems]
+  );
+  const gutterModel = useMemo(
+    () => buildGutterModel(placed, data, defaultLane),
+    [placed, data, defaultLane]
+  );
+  const commitCount = useMemo(
+    () => rowItems.reduce((n, i) => n + (i.kind === "commit" ? 1 : 0), 0),
+    [rowItems]
+  );
+
+  // Surface precedence (GRAPH-02/12): skeleton → rate-limit → network → empty →
+  // the list. During a stale-while-revalidate background sync the list stays
+  // mounted and the toolbar's Syncing… pill shows over it.
+  const showEmpty =
+    !hasData && !isSyncing && !showSkeleton && errorKind === "none";
+
+  let surface: React.ReactNode;
+  if (showSkeleton) {
+    surface = <GraphProgressSkeleton count={progress} />;
+  } else if (errorKind === "rate-limit") {
+    surface = <GraphRateLimitState retryAt={retryAt} />;
+  } else if (errorKind === "network") {
+    surface = <GraphNetworkErrorState />;
+  } else if (showEmpty) {
+    surface = <GraphEmptyState />;
+  } else {
+    surface = (
+      <div
+        className="max-h-[600px] overflow-auto"
+        data-testid="row-graph-surface"
+        data-owner={owner}
+        data-repo={repo}
+      >
+        <RowGraphList
+          placed={placed}
+          totalHeight={totalHeight}
+          gutterModel={gutterModel}
+          laneColors={laneColors}
+          laneCount={data.laneCount}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="flex items-center gap-2 text-xl font-semibold text-foreground">
+          <Network className="h-5 w-5 text-neon-cyan" />
+          Graph
+        </h1>
+        <span className="text-sm text-foreground-muted">
+          {commitCount} commit{commitCount !== 1 ? "s" : ""}
+        </span>
+      </div>
+
+      {/* Contained card (D-03). */}
+      <div className="overflow-hidden rounded-lg border border-border bg-[var(--background-card)]">
+        <GraphToolbar
+          onRefresh={refresh}
+          isSyncing={isSyncing}
+          showRewritten={showRewritten}
+          onToggleRewritten={() => setShowRewritten((v) => !v)}
+        />
+        {surface}
+      </div>
+    </div>
+  );
+}
