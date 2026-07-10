@@ -328,7 +328,7 @@ Plans:
 **Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), without touching the six-theme system or the Tron identity.
 **Requirements**: TBD
 **Depends on:** Phase 24
-**Plans:** 6/6 plans complete
+**Plans:** 6/6 complete + 1 gap-closure plan (25-07) planned
 
 Plans:
 
@@ -350,3 +350,7 @@ Plans:
 **Wave 3** *(blocked on Wave 2 completion)*
 
 - [x] 25-05-PLAN.md — Dev-overlay config + rainbow-accent audit (D-07) [wave 3]
+
+**Gap Closure (Wave 1)** *(closes 25-VERIFICATION.md truth #13 + operator-approved D-05 WR-01 findings)*
+
+- [ ] 25-07-PLAN.md — Calm Projects page title + de-red false-destructive create buttons/chrome (Collections "New Collection", Scout "New Chat" + chat chrome), preserving genuine destructive affordances (D-01, D-02, D-05) [gap closure]
