@@ -1,0 +1,91 @@
+/**
+ * Runtime theme colors for the GitGowen canvas (GRAPH-11 / D-11 / D-12).
+ *
+ * CSS is the SINGLE source of truth for palette (D-12): the `--chart-1..5` tokens
+ * in `globals.css` are re-declared per `[data-theme]`, so this module reads them
+ * live via `getComputedStyle` and converts each to a Pixi tint number. There is NO
+ * parallel TypeScript palette. Switching themes only re-reads these tokens and
+ * reassigns `.tint` on the already-mounted display objects (Task 3) — the Pixi
+ * Application is NEVER destroyed or remounted (GRAPH-11).
+ *
+ * This module is Pixi-free and lifecycle-free: it produces color numbers only.
+ *
+ * Testability (RESEARCH Pitfall 5): jsdom has no WebGL and cannot normalize
+ * `oklch(...)` through Canvas2D, so only the hex fast-path + fallback + token
+ * mapping are unit-tested. The `oklch → #rrggbb` Canvas2D round-trip runs in a
+ * real browser and is covered by 24-07 UAT.
+ */
+
+/** Number of lane colors (`--chart-1..5`). Lanes cycle mod this count (D-11). */
+const LANE_COLOR_COUNT = 5;
+
+/** Stable fallback tint so the renderer never receives NaN (T-24-03-02). */
+export const FALLBACK_LANE_COLOR = 0x808080;
+
+const HEX6 = /^#[0-9a-f]{6}$/i;
+
+/**
+ * Convert a CSS color string to a Pixi tint number.
+ *
+ * - `#rrggbb` fast-path: parsed directly (the only jsdom-testable branch).
+ * - Anything else (e.g. `oklch(...)`) is normalized through a Canvas2D
+ *   `fillStyle` round-trip, which only works in a real browser. jsdom returns a
+ *   null 2d context, so those inputs fall through to the fallback under test.
+ * - Empty / unparseable input returns `FALLBACK_LANE_COLOR` — never NaN.
+ */
+export function cssColorToNumber(css: string): number {
+  const trimmed = (css ?? "").trim();
+  if (HEX6.test(trimmed)) {
+    return parseInt(trimmed.slice(1), 16);
+  }
+  if (trimmed) {
+    const normalized = normalizeViaCanvas(trimmed);
+    if (normalized !== null && HEX6.test(normalized)) {
+      return parseInt(normalized.slice(1), 16);
+    }
+  }
+  return FALLBACK_LANE_COLOR;
+}
+
+/**
+ * Browser-only Canvas2D normalization: the 2d context canonicalizes any valid CSS
+ * color assigned to `fillStyle` into `#rrggbb` (or `rgba(...)` when alpha < 1). A
+ * sentinel guards invalid input — if `fillStyle` is unchanged by the assignment
+ * the token was not a color. Returns `null` when Canvas2D is unavailable (jsdom).
+ */
+function normalizeViaCanvas(css: string): string | null {
+  try {
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return null;
+    const sentinel = "#010203";
+    ctx.fillStyle = sentinel;
+    ctx.fillStyle = css;
+    const out = ctx.fillStyle;
+    if (typeof out !== "string") return null;
+    if (out.toLowerCase() === sentinel && css.toLowerCase() !== sentinel) {
+      return null; // assignment rejected → not a valid color
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Read `--chart-1..5` off `document.documentElement` (the element that carries
+ * `[data-theme]`) and map each to a tint number, in order (chart-N → index N-1).
+ * Always returns a length-5 array; missing/garbage tokens become the fallback.
+ */
+export function readLaneColors(): number[] {
+  const style = getComputedStyle(document.documentElement);
+  const colors: number[] = [];
+  for (let n = 1; n <= LANE_COLOR_COUNT; n++) {
+    colors.push(cssColorToNumber(style.getPropertyValue(`--chart-${n}`).trim()));
+  }
+  return colors;
+}
+
+/** Lane → color, cycling every 5 lanes (`laneIdx % 5`, D-11). */
+export function laneColorFor(laneIdx: number, laneColors: number[]): number {
+  return laneColors[laneIdx % LANE_COLOR_COUNT];
+}
