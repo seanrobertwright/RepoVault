@@ -45,7 +45,7 @@ export function NotificationBell() {
       >
         <Bell className="w-3.5 h-3.5" />
         {count > 0 && (
-          <span className="px-1.5 py-0.5 bg-destructive text-white text-[10px] font-bold rounded-full min-w-[18px] text-center">
+          <span className="px-1.5 py-0.5 bg-primary text-primary-foreground text-[10px] font-bold rounded-full min-w-[18px] text-center">
             {count > 99 ? "99+" : count}
           </span>
         )}
