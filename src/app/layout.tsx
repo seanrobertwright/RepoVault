@@ -43,7 +43,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var d=document.documentElement.dataset;d.theme=localStorage.getItem('thegridcn-theme')||'tron';d.glow=localStorage.getItem('thegridcn-glow')||'medium'}catch(e){}`,
+            __html: `try{var d=document.documentElement.dataset;d.theme=localStorage.getItem('thegridcn-theme')||'tron';d.glow=localStorage.getItem('thegridcn-glow')||'light'}catch(e){}`,
           }}
         />
       </head>

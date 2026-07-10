@@ -36,7 +36,7 @@ function isValidGlowLevel(value: string): value is GlowLevel {
 
 export function GlowProvider({
   children,
-  defaultLevel = "medium",
+  defaultLevel = "light",
 }: {
   children: ReactNode;
   defaultLevel?: GlowLevel;
