@@ -35,7 +35,9 @@ import {
   ChevronRight,
   Monitor,
   Download,
+  Network,
 } from "lucide-react";
+import Link from "next/link";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { ReadmeViewer } from "./ReadmeViewer";
 import { FileTreeBrowser } from "./FileTreeBrowser";
@@ -229,12 +231,19 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
     }
   }, [starred, starCount, starLoading, repo.owner, repo.name]);
 
-  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
+  // Tab items are either inline-content tabs (switch activeTab) or a navigation
+  // entry that links away via <Link> (the Graph entry). Modeled as a discriminated
+  // union so the Graph item stays out of the `Tab` union / content ternary (Approach A).
+  const tabs: (
+    | { id: Tab; label: string; icon: React.ReactNode }
+    | { id: "graph"; label: string; icon: React.ReactNode; href: string }
+  )[] = [
     { id: "readme", label: "README", icon: <BookOpen className="w-4 h-4" /> },
     { id: "code", label: "Code", icon: <FolderCode className="w-4 h-4" /> },
     { id: "issues", label: "Issues", icon: <AlertCircle className="w-3.5 h-3.5" /> },
     { id: "prs", label: "Pull Requests", icon: <GitPullRequest className="w-3.5 h-3.5" /> },
     { id: "commits", label: "Commits", icon: <GitCommit className="w-3.5 h-3.5" /> },
+    { id: "graph", label: "Graph", icon: <Network className="w-3.5 h-3.5" />, href: `/${repo.owner}/${repo.name}/graph` },
     { id: "wiki", label: "Wiki", icon: <BookOpen className="w-3.5 h-3.5" /> },
     { id: "actions", label: "Actions", icon: <Play className="w-3.5 h-3.5" /> },
     { id: "projects", label: "Projects", icon: <LayoutGrid className="w-3.5 h-3.5" /> },
@@ -458,20 +467,31 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
                   transition: "transform 0.25s ease-out",
                 }}
               >
-                {tabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all whitespace-nowrap ${
-                      activeTab === tab.id
-                        ? "text-primary border-primary bg-card/50"
-                        : "text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
-                    }`}
-                  >
-                    {tab.icon}
-                    {tab.label}
-                  </button>
-                ))}
+                {tabs.map((tab) =>
+                  "href" in tab ? (
+                    <Link
+                      key={tab.href}
+                      href={tab.href}
+                      className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all whitespace-nowrap text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
+                    >
+                      {tab.icon}
+                      {tab.label}
+                    </Link>
+                  ) : (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-all whitespace-nowrap ${
+                        activeTab === tab.id
+                          ? "text-primary border-primary bg-card/50"
+                          : "text-muted-foreground border-transparent hover:text-foreground hover:bg-card/30"
+                      }`}
+                    >
+                      {tab.icon}
+                      {tab.label}
+                    </button>
+                  )
+                )}
               </div>
             </div>
 
