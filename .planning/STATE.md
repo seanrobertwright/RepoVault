@@ -6,14 +6,14 @@ current_phase: 24
 current_phase_name: gitgowen-graph-ui
 status: executing
 stopped_at: Phase 24 UI-SPEC approved
-last_updated: "2026-07-10T10:35:00.000Z"
+last_updated: "2026-07-10T11:00:00.000Z"
 last_activity: 2026-07-10
-last_activity_desc: Phase 24 Plan 02 complete (SETTING-02 graphStalenessMs)
+last_activity_desc: Phase 24 Plan 03 complete (GRAPH-03/05/08/11 dots + curved edges + cull + in-place re-tint)
 progress:
   total_phases: 22
   completed_phases: 20
   total_plans: 93
-  completed_plans: 87
+  completed_plans: 88
   percent: 91
 ---
 
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 02 of 07 complete)
+Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 03 of 07 complete)
 Status: Executing Phase 24
-Last activity: 2026-07-10 — 24-02 complete (SETTING-02: graphStalenessMs GET/PUT preset allowlist + GraphStalenessCard on Settings page); next 24-03
+Last activity: 2026-07-10 — 24-03 complete (GRAPH-03/05/08/11: lane-colored pooled dots + curved bezier merge strokes, ≤500-object row-window cull, default-branch leftmost swap, in-place theme re-tint with no remount); next 24-04
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
@@ -96,6 +96,7 @@ Progress: Phases 20-23 complete (23: 5/5 plans incl. gap closure, verification p
 | Phase 23 P05 | 9min | 2 tasks | 2 files |
 | Phase 24 P01 | ~15min | 4 tasks | 12 files |
 | Phase 24 P02 | ~6min | 2 tasks | 3 files |
+| Phase 24 P03 | ~14min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -168,6 +169,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 23-gitgowen-layout-engine]: 23-03: engine.ts exports layout(input, frozen?) — pvigier active-lanes packer (LAYOUT-01/04/05/06/07): topoSort walk + iterative union-find WCC bands in disjoint lane ranges, first-parent trunk continuation, lowest-index-free lane reuse, octopus parents 1..N-1 each claim a lane (none dropped), root-anchored rows (reversed topo emission) + optional frozen lock-and-append seam for plan 04 (D-01), raw grid ints only (no LAYOUT_SPACING applied, D-02), unreachable pass-through (D-04). Roots (parentShas.length 0) handled as lane-terminus; the "assert >=1" is a guard on the first-parent access path. index.ts barrel re-exports layout + LAYOUT_VERSION/LAYOUT_SPACING + DTO types (classifier import-then-export cycle-break). 13 tests + committed 5-fixture snapshot lock byte-identical output (2nd run needs no -u, LAYOUT-02/09). Full suite 338/338 green. NEXT (23-04): add persist.ts to the barrel (only layout file allowed to import Prisma) and feed frozen positions for lock-and-append resync.
 - [Phase 24-gitgowen-graph-ui]: 24-01: /{owner}/{repo}/graph is an auth-guarded RSC route (auth()+redirect before any read, T-24-02) handing an ownership-scoped DTO from loadGraphData(owner,name,userId) — every Prisma read carries the userId-resolved repoId so a crafted/non-owned/missing owner-name returns notFound() not another user's graph (T-24-01, proven by a node-env unit test). server-only marked by the repo's comment convention (Prisma import blocks client bundling), NOT the uninstalled server-only npm package.
 - [Phase 24-gitgowen-graph-ui]: 24-02: SETTING-02 graphStalenessMs wired into the existing /api/settings/sync route as a mirror of aiDailyCapCents — GET returns `settings?.graphStalenessMs ?? 300000`, PUT validates against a preset allowlist `[0, 60000, 300000, 900000, 3600000]` via `.includes()` (rejects negatives/non-integers/absurd magnitudes/non-numeric with 400 before the upsert, T-24-02-01) and echoes the stored value; upsert stays user-scoped `where: { userId: session.user.id }` (T-24-02-02 IDOR) behind the unchanged 401 auth guard (T-24-02-03). No migration — the Prisma column `graphStalenessMs Int @default(300000)` already existed. New node-env vitest `__tests__/route.test.ts` (dir created per PATTERNS Correction 5) mocks `prisma.userSettings.{findUnique,upsert}` + `auth`; 7/7 green (GET default/stored, PUT round-trip, PUT 400 negative/non-preset, GET/PUT 401). UI: GraphStalenessCard cloned from ForkFreshnessCard (Clock icon, presets 1m/5m/15m/1h/Never(0), default 300000, optimistic PUT + 2s Saved flash, revert-on-error), registered after ForkFreshnessCard. tsc 0 errors. Fully disjoint from 24-01 (Wave 1 parallel-safe).
+- [Phase 24-gitgowen-graph-ui]: 24-03: GRAPH-03/05/08/11 core scene. theme-colors.ts = CSS single source (D-12): readLaneColors() reads --chart-1..5 off documentElement → cssColorToNumber (hex fast-path + Canvas2D oklch round-trip + NaN-proof fallback), laneColorFor cycles mod-5 (D-11). scene-math.ts (Pixi-free, unit-tested): computeVisibleRowWindow (10 visible + 20 overscan, clamped) + selectVisibleIndices for GRAPH-05; laneX/rowY; bezierControlPoints (both CPs on vertical midline); defaultBranchDisplayLane (0↔defaultLane bijection = GRAPH-08 leftmost). use-viewport-cull.ts: MAX_LIVE=500 hard cap, reconcileVisible acquire/release, attachViewportCull wires moved/zoomed (pool-agnostic → fake-viewport/pool tested). dots.ts = pooled tintable Sprites over ONE shared white-circle texture (v8 generateTexture, eventMode static); edges.ts = single Graphics, sha-joined bezier strokes colored by PARENT display-lane. CommitGraphPanel builds scene imperatively in an effect keyed on viewport(state)+layout (NOT the mount effect → no WebGL churn); theme effect keyed on useTheme().theme re-tints live dots + re-strokes edges in place, NO app.destroy/remount (GRAPH-11). unreachable ghosts hidden by default in 24-03 (cull + edge filter; 0.35 alpha styling pre-wired for the 24-04 reveal toggle). DEVIATIONS: (1) CommitGraphPanel.tsx lives at the route dir not src/components/graph/ (plan frontmatter path was wrong — used actual). (2) threaded default-branch headSha through loadGraphData (new DTO field defaultBranchHeadSha, same repoId scope) — required for GRAPH-08, graph-data.test.ts updated (branch mock). (3) pre-existing eslint error in unmodified use-pixi-app.ts:34 (react-hooks/refs) logged to deferred-items.md, NOT fixed (out of scope). Verified: vitest src/components/graph 24/24 green, graph-data 5/5, tsc --noEmit clean, eslint clean on all 24-03 files.
 - [Phase 24-gitgowen-graph-ui]: 24-01: vanilla Pixi v8 (no React reconciler, D-15) mounted via dynamic({ssr:false}) island (graph-client.tsx) so the RSC never imports Pixi. usePixiApp = leak-free lifecycle (GRAPH-13): AbortController-guarded app.init + full destroy(true,{children,texture,textureSource}) in try/catch, destroying only when init completed; onReady read through a ref so the mount effect never re-runs. pixi-viewport pan/zoom drag().pinch().wheel().decelerate().clampZoom({0.05,4}) (GRAPH-04), backgroundAlpha 0 for D-03 card show-through. useGraphLayout is a pure grid->pixel seam over @/lib/graph/layout (LAYOUT_SPACING; sha-joined edges w/ graceful omission; unreachable preserved), zero layout logic re-implemented. Tabs: Overview|Code|Commits|Graph|Issues|PRs|Actions (human-confirmed, D-01). e2e/graph-lifecycle self-seeds its repo + runs serial (libsql deadlock, fact 16-02). Proven: vitest graph-data 4/4 + use-graph-layout 5/5, tsc 0 errors, playwright 2/2 (single canvas across 4 nav cycles + no context-lost + drag/wheel clamp).
 
 ### Pending Todos
@@ -196,8 +198,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-10T10:35:00.000Z
-Stopped at: Completed 24-02-PLAN.md
+Last session: 2026-07-10T11:00:00.000Z
+Stopped at: Completed 24-03-PLAN.md
 Resume file: None
-Next: 24-03
+Next: 24-04
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.

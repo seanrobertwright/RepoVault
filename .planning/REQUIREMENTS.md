@@ -60,15 +60,15 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 
 - [x] **GRAPH-01**: `/repo/[owner]/[name]/graph` is a navigable tab in the existing viewer layout
 - [ ] **GRAPH-02**: First visit triggers background sync if data is missing or stale; a progress skeleton displays commit count as it grows
-- [ ] **GRAPH-03**: Pixi canvas renders lane-colored commit dots with curved merge strokes
+- [x] **GRAPH-03**: Pixi canvas renders lane-colored commit dots with curved merge strokes
 - [x] **GRAPH-04**: User can pan (drag) and zoom (wheel/pinch) smoothly via `pixi-viewport`
-- [ ] **GRAPH-05**: Viewport virtualization keeps at most ~500 Pixi objects active regardless of total commit count
+- [x] **GRAPH-05**: Viewport virtualization keeps at most ~500 Pixi objects active regardless of total commit count
 - [ ] **GRAPH-06**: Branch chips float near their HEAD commit in lane color
 - [ ] **GRAPH-07**: Tag chips render visually distinct from branch chips (shape or color family)
-- [ ] **GRAPH-08**: Default branch pins to the leftmost lane
+- [x] **GRAPH-08**: Default branch pins to the leftmost lane
 - [ ] **GRAPH-09**: Author avatars render with initials fallback, deduped by login, and load lazily at `?s=32`
 - [ ] **GRAPH-10**: AI classification type badge displays inline on each commit row
-- [ ] **GRAPH-11**: Graph renders correctly across all 6 existing RepoVault synthwave themes; switching themes updates canvas colors without remount leak
+- [x] **GRAPH-11**: Graph renders correctly across all 6 existing RepoVault synthwave themes; switching themes updates canvas colors without remount leak
 - [ ] **GRAPH-12**: Empty-repo, rate-limit (with retry-at), and network-error states display clear messaging
 - [x] **GRAPH-13**: Pixi Application lifecycle is leak-free across Next.js Fast Refresh — AbortController-guarded init and full `destroy(true, {children:true, texture:true, textureSource:true})` on unmount
 - [ ] **GRAPH-14**: Graph handles at least 2,000 commits smoothly; 10,000 commits is usable (if degraded)
@@ -205,15 +205,15 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | LAYOUT-09 | Phase 18 | Complete |
 | GRAPH-01 | Phase 19 | Complete |
 | GRAPH-02 | Phase 19 | Pending |
-| GRAPH-03 | Phase 19 | Pending |
+| GRAPH-03 | Phase 19 | Complete |
 | GRAPH-04 | Phase 19 | Complete |
-| GRAPH-05 | Phase 19 | Pending |
+| GRAPH-05 | Phase 19 | Complete |
 | GRAPH-06 | Phase 19 | Pending |
 | GRAPH-07 | Phase 19 | Pending |
-| GRAPH-08 | Phase 19 | Pending |
+| GRAPH-08 | Phase 19 | Complete |
 | GRAPH-09 | Phase 19 | Pending |
 | GRAPH-10 | Phase 19 | Pending |
-| GRAPH-11 | Phase 19 | Pending |
+| GRAPH-11 | Phase 19 | Complete |
 | GRAPH-12 | Phase 19 | Pending |
 | GRAPH-13 | Phase 19 | Complete |
 | GRAPH-14 | Phase 19 | Pending |
