@@ -147,6 +147,12 @@ No new security surface beyond the plan's `<threat_model>`. The three mitigate-d
 - SETTING-02 complete; the graph tab's auto-sync threshold is now user-configurable end to end.
 - Fully disjoint from 24-01; Wave 1 parallel-safe. Next: 24-03.
 
+## Self-Check: PASSED
+
+- All 3 source files + SUMMARY.md exist on disk.
+- All 4 commits (043225e, 3c9795c, 54b6e33, c91b7de) present in git log.
+- Pre-existing unrelated working-tree changes (src/lib/auth.ts, knowledge/*, .agents/, .archon/, .codex/, docs/, daily/) were NOT staged — only this plan's 3 source files + 4 planning docs were committed.
+
 ---
 *Phase: 24-gitgowen-graph-ui*
 *Completed: 2026-07-10*
