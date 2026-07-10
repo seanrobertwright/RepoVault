@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GitHubViewerPane } from "./GitHubViewerPane";
 import { ToastProvider } from "@/components/ui/toast";
@@ -60,21 +60,43 @@ const repo: RepoCardData = {
 };
 
 describe("GitHubViewerPane — Graph reachability (GRAPH-01)", () => {
-  it("renders a Graph link pointing at the graph route", () => {
+  function renderPane() {
     // FollowUserButton (a pane child) calls useQuery — needs a QueryClientProvider.
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    render(
+    return render(
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <GitHubViewerPane repo={repo} onClose={() => {}} />
         </ToastProvider>
       </QueryClientProvider>
     );
+  }
 
-    const graphLink = screen.getByRole("link", { name: /graph/i });
-    expect(graphLink).toBeInTheDocument();
-    expect(graphLink).toHaveAttribute("href", "/octocat/hello-world/graph");
+  it("exposes Graph as an INLINE tab, not a link to the standalone route", () => {
+    renderPane();
+    // A tab button — not a <Link> navigating away to the chrome-less /graph route.
+    expect(screen.getByRole("button", { name: /graph/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /graph/i })).toBeNull();
+  });
+
+  it("clicking Graph activates the tab and mounts the graph inline (fetches its data)", async () => {
+    renderPane();
+    const graphTab = screen.getByRole("button", { name: /graph/i });
+
+    fireEvent.click(graphTab);
+
+    // The tab becomes active in place (inline) — no route change.
+    expect(graphTab.className).toContain("text-primary");
+
+    // The inline graph mounts and fetches the ownership-scoped DTO endpoint
+    // (GraphPaneContent → useGraphData), proving it renders WITHIN the pane.
+    await waitFor(() =>
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/api/sync/repo/octocat/hello-world/graph"),
+        expect.anything()
+      )
+    );
   });
 });
