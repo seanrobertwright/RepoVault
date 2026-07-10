@@ -338,10 +338,12 @@ body {
   font-weight: 500;
 }
 
+/* Page titles and section headings inherit the body sans (--font-sans /
+   Rajdhani) in sentence case. The Orbitron display face is intentionally NOT
+   used here — it is reserved for the sidebar logo wordmark only (D-02).
+   .readme-h1/.readme-h2 are independent and unaffected by this rule. */
 h1, h2 {
-  font-family: var(--font-orbitron), "Orbitron", sans-serif;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 /* ============================================================

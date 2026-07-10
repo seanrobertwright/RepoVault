@@ -381,7 +381,7 @@ export function Sidebar() {
                   role="img"
                   aria-label="RepoVault Logo"
                 />
-                <span className="text-lg font-bold tracking-wider text-primary">
+                <span className="text-lg font-bold tracking-wider text-primary font-[family-name:var(--font-heading)]">
                   RepoVault
                 </span>
               </Link>
