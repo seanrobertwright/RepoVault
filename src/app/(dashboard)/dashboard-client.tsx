@@ -540,7 +540,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         <div className="relative">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {sortedRepos.map((repo) => (
-              <div key={repo.id} className="relative group/card">
+              <div key={repo.id} className="relative group/card h-full">
                 {/* Checkbox for bulk selection */}
                 <div className="absolute top-2 left-2 z-20">
                   <input

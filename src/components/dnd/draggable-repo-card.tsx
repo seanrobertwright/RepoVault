@@ -49,7 +49,7 @@ export function DraggableRepoCard({
       {...attributes}
       {...listeners}
       onPointerDown={handlePointerDown}
-      className={`${isDragging ? "opacity-40" : "cursor-grab hover:shadow-[0_0_12px_var(--primary-glow,rgba(0,240,255,0.15))] transition-shadow"} ${className ?? ""}`}
+      className={`h-full ${isDragging ? "opacity-40" : "cursor-grab hover:shadow-[0_0_12px_var(--primary-glow,rgba(0,240,255,0.15))] transition-shadow"} ${className ?? ""}`}
       style={{ touchAction: "none" }}
     >
       <RepoCard
