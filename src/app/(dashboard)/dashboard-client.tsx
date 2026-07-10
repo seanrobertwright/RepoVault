@@ -8,6 +8,8 @@ import { SearchBar } from "@/components/dashboard/search-bar";
 import { FilterChips, type FilterChip } from "@/components/dashboard/filter-chips";
 import { ImportButton } from "@/components/dashboard/import-button";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
+import { DropdownSelect } from "@/components/ui/dropdown-select";
+import { cn } from "@/lib/utils";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
@@ -426,10 +428,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       {/* Page header border container */}
       <div className="flex items-start justify-between">
         <div>
-          <h1
-            className="text-3xl font-bold text-primary tracking-tight"
-            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
-          >
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight">
             Dashboard
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -463,26 +462,57 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         </div>
       </div>
 
-      {/* Stats */}
+      {/* Summary strip (display-only) */}
       <StatsBar
         {...stats}
         trendingRepoCount={trendingRepoCount}
         forksBehindCount={stats.forksBehindCount}
         totalForksChecked={stats.totalForksChecked}
-        activeFilters={activeFilters}
-        onToggleOwned={handleToggleOwned}
-        onToggleStarred={handleToggleStarred}
-        onToggleForked={handleToggleForked}
-        onLanguageChange={handleLanguageChange}
-        languages={languages}
       />
 
-      {/* Search + Sort + Filters */}
+      {/* Search + Source toggles + Language + Sort + Active filters */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-[12rem] flex-1">
             <SearchBar value={search} onChange={setSearch} />
           </div>
+          {/* Source filters (relocated from the stat cards, neutral affordances) */}
+          <div className="flex items-center gap-2">
+            {([
+              { key: "owned", label: "Owned", active: activeFilters.owned, onClick: handleToggleOwned },
+              { key: "starred", label: "Starred", active: activeFilters.starred, onClick: handleToggleStarred },
+              { key: "forked", label: "Forked", active: activeFilters.forked, onClick: handleToggleForked },
+            ] as const).map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={t.onClick}
+                aria-pressed={t.active}
+                className={cn(
+                  "rounded border px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors",
+                  t.active
+                    ? "border-primary/50 bg-primary/10 text-primary"
+                    : "border-primary/30 bg-card/80 text-foreground/60 hover:border-primary/50 hover:text-primary"
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {/* Language filter (relocated from the stat strip) */}
+          <DropdownSelect
+            options={[
+              { value: "", label: "All languages" },
+              ...languages.map((lang) => ({
+                value: lang.name,
+                label: `${lang.name} (${lang.count})`,
+              })),
+            ]}
+            value={activeFilters.language || ""}
+            onChange={(v) => handleLanguageChange(v || null)}
+            placeholder="All languages"
+            align="right"
+          />
           <SortDropdown value={sortPreference} onChange={setSortPreference} />
         </div>
         <FilterChips
