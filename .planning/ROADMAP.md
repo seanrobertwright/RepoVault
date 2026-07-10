@@ -284,6 +284,7 @@ Plans:
 - [x] 24-05-PLAN.md
 - [x] 24-06-PLAN.md
 - [ ] 24-07-PLAN.md
+- [ ] 24-08-PLAN.md — Gap closure (UAT test 2, major): surface the GitGowen Graph from the primary GitHubViewerPane pane via a Graph tab linking to /{owner}/{repo}/graph (GRAPH-01) [wave 1]
 
 ## Progress
 
