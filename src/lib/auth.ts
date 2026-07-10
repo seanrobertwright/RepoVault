@@ -23,6 +23,7 @@ function isSignInAllowed(login: string | undefined, githubId: string | undefined
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
   trustHost: true,
   adapter: PrismaAdapter(prisma),
   providers: [
