@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   Code,
+  GitCommit,
+  Network,
   CircleDot,
   GitPullRequest,
   Play,
@@ -69,6 +71,16 @@ export default function ViewerLayout({
       href: `/${owner}/${repo}/tree`,
       label: "Code",
       icon: <Code className="w-4 h-4" />,
+    },
+    {
+      href: `/${owner}/${repo}/commits`,
+      label: "Commits",
+      icon: <GitCommit className="w-4 h-4" />,
+    },
+    {
+      href: `/${owner}/${repo}/graph`,
+      label: "Graph",
+      icon: <Network className="w-4 h-4" />,
     },
     {
       href: `/${owner}/${repo}/issues`,
