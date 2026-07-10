@@ -8,6 +8,8 @@
  * the default-branch display swap, and bezier control points.
  */
 
+import { LAYOUT_SPACING } from "@/lib/graph/layout";
+
 /** Inclusive range of grid rows to render, `firstRow..lastRow`. */
 export interface RowWindow {
   firstRow: number;
@@ -51,4 +53,53 @@ export function selectVisibleIndices(
     if (r >= win.firstRow && r <= win.lastRow) out.push(i);
   }
   return out;
+}
+
+/** Integer lane column → pixel x: leading gutter then one column per lane. */
+export function laneX(laneIdx: number, spacing = LAYOUT_SPACING): number {
+  return spacing.laneGutter + laneIdx * spacing.laneWidth;
+}
+
+/** Integer grid row → pixel y. */
+export function rowY(row: number, spacing = LAYOUT_SPACING): number {
+  return row * spacing.rowHeight;
+}
+
+/** The two control points of a merge stroke's cubic bezier. */
+export interface BezierControls {
+  c1x: number;
+  c1y: number;
+  c2x: number;
+  c2y: number;
+}
+
+/**
+ * Control points for a child→parent merge stroke: both sit on the vertical
+ * midline between the two endpoints (c1 under the child x, c2 under the parent
+ * x), giving the characteristic GitGowen S-curve (RESEARCH curved-stroke example).
+ */
+export function bezierControlPoints(
+  cx: number,
+  cy: number,
+  px: number,
+  py: number
+): BezierControls {
+  const midY = (cy + py) / 2;
+  return { c1x: cx, c1y: midY, c2x: px, c2y: midY };
+}
+
+/**
+ * Map a raw layout lane to its DISPLAY lane so the default branch renders in the
+ * leftmost column (GRAPH-08). Phase 23 does NOT pin the default branch to lane 0,
+ * so the renderer swaps lane 0 ↔ `defaultLane`. This is a bijection — no two
+ * commits ever collide — and is an identity when the default is already lane 0.
+ */
+export function defaultBranchDisplayLane(
+  laneIdx: number,
+  defaultLane: number
+): number {
+  if (defaultLane === 0) return laneIdx;
+  if (laneIdx === defaultLane) return 0;
+  if (laneIdx === 0) return defaultLane;
+  return laneIdx;
 }

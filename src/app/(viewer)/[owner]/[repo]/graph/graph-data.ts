@@ -16,6 +16,13 @@ export interface GraphDataDTO {
   positions: Position[];
   edges: Edge[];
   laneCount: number;
+  /**
+   * Head sha of the repo's default branch, or `null` if none is marked default.
+   * The renderer maps this commit's lane to the leftmost display column (GRAPH-08)
+   * — Phase 23 does NOT pin the default branch to lane 0. Read from the same
+   * repoId-scoped query, so it adds no new data-fetch path (T-24-03-04).
+   */
+  defaultBranchHeadSha: string | null;
 }
 
 /**
@@ -42,7 +49,7 @@ export async function loadGraphData(
   });
   if (!repo) return null;
 
-  const [layoutRows, parentRows] = await Promise.all([
+  const [layoutRows, parentRows, defaultBranch] = await Promise.all([
     prisma.commitLayout.findMany({
       where: { repoId: repo.id },
       select: {
@@ -55,6 +62,12 @@ export async function loadGraphData(
     prisma.commitParent.findMany({
       where: { repoId: repo.id },
       select: { childSha: true, parentSha: true, parentIndex: true },
+    }),
+    // Default-branch head sha for the GRAPH-08 leftmost-lane swap. Same repoId
+    // scope — no new data path, no cross-repo read (T-24-03-04).
+    prisma.branch.findFirst({
+      where: { repoId: repo.id, isDefault: true },
+      select: { headSha: true },
     }),
   ]);
 
@@ -89,5 +102,10 @@ export async function loadGraphData(
 
   const laneCount = positions.reduce((max, p) => Math.max(max, p.laneIdx + 1), 0);
 
-  return { positions, edges, laneCount };
+  return {
+    positions,
+    edges,
+    laneCount,
+    defaultBranchHeadSha: defaultBranch?.headSha ?? null,
+  };
 }

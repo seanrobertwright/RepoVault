@@ -10,6 +10,7 @@ const { authMock, prismaMocks } = vi.hoisted(() => ({
     repo: { findFirst: vi.fn() },
     commitLayout: { findMany: vi.fn() },
     commitParent: { findMany: vi.fn() },
+    branch: { findFirst: vi.fn() },
   },
 }));
 
@@ -27,6 +28,7 @@ beforeEach(() => {
   prismaMocks.repo.findFirst.mockReset();
   prismaMocks.commitLayout.findMany.mockReset();
   prismaMocks.commitParent.findMany.mockReset();
+  prismaMocks.branch.findFirst.mockReset();
 });
 
 describe("loadGraphData ownership scoping (T-24-01)", () => {
@@ -42,9 +44,10 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
       where: { fullName: "someone/private-repo", userId: "userA" },
       select: { id: true },
     });
-    // No commit/layout rows are ever read for a non-owned repo.
+    // No commit/layout/branch rows are ever read for a non-owned repo.
     expect(prismaMocks.commitLayout.findMany).not.toHaveBeenCalled();
     expect(prismaMocks.commitParent.findMany).not.toHaveBeenCalled();
+    expect(prismaMocks.branch.findFirst).not.toHaveBeenCalled();
   });
 
   it("returns null for a repo that does not exist", async () => {
@@ -65,6 +68,7 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
     prismaMocks.commitParent.findMany.mockResolvedValue([
       { childSha: "aaa", parentSha: "bbb", parentIndex: 0 },
     ]);
+    prismaMocks.branch.findFirst.mockResolvedValue({ headSha: "aaa" });
 
     const result = await loadGraphData("me", "my-repo", "userA");
 
@@ -78,6 +82,8 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
       { childSha: "aaa", parentSha: "bbb", parentIndex: 0, fromLane: 0, toLane: 1 },
     ]);
     expect(result!.laneCount).toBe(2);
+    // Default-branch head sha threaded for the GRAPH-08 leftmost swap.
+    expect(result!.defaultBranchHeadSha).toBe("aaa");
 
     // Every read after the ownership lookup is scoped to that repo's id.
     expect(prismaMocks.repo.findFirst).toHaveBeenCalledWith({
@@ -88,6 +94,9 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
     expect(layoutCall.where).toEqual({ repoId: "repo-1" });
     const parentCall = prismaMocks.commitParent.findMany.mock.calls[0][0];
     expect(parentCall.where).toEqual({ repoId: "repo-1" });
+    // The default-branch lookup is repoId-scoped + isDefault (no cross-repo read).
+    const branchCall = prismaMocks.branch.findFirst.mock.calls[0][0];
+    expect(branchCall.where).toEqual({ repoId: "repo-1", isDefault: true });
   });
 
   it("omits an edge whose endpoint sha is missing from positions (no throw)", async () => {
