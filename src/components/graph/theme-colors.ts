@@ -89,3 +89,18 @@ export function readLaneColors(): number[] {
 export function laneColorFor(laneIdx: number, laneColors: number[]): number {
   return laneColors[laneIdx % LANE_COLOR_COUNT];
 }
+
+/**
+ * Read a single `[data-theme]` CSS custom property (e.g. `--muted`, `--border`,
+ * `--foreground`, `--muted-foreground`) off `document.documentElement` and map it
+ * to a Pixi tint number, reusing the same `oklch → hex` normalization + NaN-proof
+ * fallback as the lane colors (D-12). `name` is passed WITH its leading `--`.
+ *
+ * Used by 24-04 chip styling (tag chips read `--muted`/`--border`/
+ * `--muted-foreground`; branch chip labels read `--foreground`) so the chip
+ * palette re-themes in place with the lanes, from the SAME single CSS source.
+ */
+export function readThemeColor(name: string): number {
+  const style = getComputedStyle(document.documentElement);
+  return cssColorToNumber(style.getPropertyValue(name).trim());
+}
