@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, FolderPlus } from "lucide-react";
 import {
   CollectionCard,
   type CollectionCardData,
 } from "@/components/collections/collection-card";
 import { CreateCollectionModal } from "@/components/collections/create-collection-modal";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export function CollectionsClient({ initialCollections }: { initialCollections: CollectionCardData[] }) {
   const [modalOpen, setModalOpen] = useState(false);
@@ -58,10 +59,7 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1
-            className="text-3xl font-bold text-primary tracking-tight"
-            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
-          >
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight">
             Collections
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -79,17 +77,15 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
 
       {/* Grid */}
       {collections.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="w-16 h-16 mb-4 rounded-full bg-card border border-destructive/20 flex items-center justify-center text-2xl">
-            📁
-          </div>
-          <h3 className="text-foreground font-semibold text-lg mb-1">
-            No collections yet
-          </h3>
-          <p className="text-muted-foreground text-sm max-w-xs">
-            Create a collection to start organizing your repositories.
-          </p>
-        </div>
+        <EmptyState
+          icon={FolderPlus}
+          title="No collections yet"
+          description="Group related repos into themed collections to keep your work organized."
+          primaryAction={{
+            label: "New Collection",
+            onClick: () => setModalOpen(true),
+          }}
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {collections.map((col) => (
