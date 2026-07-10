@@ -188,6 +188,10 @@ None - no external service configuration required. Both added deps cleared the R
 - `useGraphLayout` already exposes `nodes` (pixel positions + `unreachable`), resolved `edges` (endpoints), and `worldWidth`/`worldHeight` for the renderer.
 - `loadGraphData`'s DTO carries positions/edges/laneCount; extend the `select` as later plans need more Commit fields (author, message, refs) — keep the `userId`/`repoId` scoping intact.
 
+## Self-Check: PASSED
+
+All 10 created files exist on disk; all 5 commits (3ea302b, 4343841, 18ffbf3, 63cb419, 2f0ec35) are present in the git log.
+
 ---
 *Phase: 24-gitgowen-graph-ui*
 *Completed: 2026-07-10*
