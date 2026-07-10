@@ -25,3 +25,8 @@
 - Source: daily/2026-04-21.md
 - Articles created: [[concepts/libsql-prisma-createmany-limitation]], [[concepts/vitest-libsql-write-deadlock]], [[concepts/llm-commit-classification-pipeline]], [[concepts/merge-commit-llm-bypass]], [[concepts/rolling-cost-cap-ai-features]], [[connections/libsql-operational-constraints]]
 - Articles updated: (none)
+
+## [2026-07-07T20:48:26-04:00] compile | 2026-07-07.md
+- Source: daily/2026-07-07.md
+- Articles created: [[concepts/agent-session-limit-recovery]], [[concepts/plan-file-scope-thresholds]], [[concepts/directory-boundary-migration-splitting]], [[concepts/dependency-ordered-auth-migration]], [[concepts/stale-orchestrator-state-after-agent-death]], [[connections/agent-recovery-stale-state-verification]]
+- Articles updated: [[concepts/windows-shell-parsing-cli-wrappers]] (added Phase 21 evidence: 4+ agents hit execGit word-splitting bug, root cause narrowed to core.cjs quoting)

@@ -4,8 +4,9 @@ aliases: [windows-shell-escaping, gsd-commit-wrapper, node-shell-parsing-windows
 tags: [windows, shell, node-js, cli, git, cross-platform]
 sources:
   - "daily/2026-04-18.md"
+  - "daily/2026-07-07.md"
 created: 2026-04-18
-updated: 2026-04-18
+updated: 2026-07-07
 ---
 
 # Windows Shell Parsing in Node.js CLI Wrappers
@@ -28,6 +29,8 @@ The fundamental issue is that Windows cmd.exe and PowerShell use different escap
 
 The robust solution is to avoid shell interpretation entirely by using `child_process.spawn()` or `child_process.execFile()` with `shell: false` and passing arguments as an array. This sends the arguments directly to the executable without shell parsing. For git specifically: `spawn('git', ['commit', '-m', message], { shell: false })` passes the message as a single argument regardless of its content. When this refactoring isn't feasible, the pragmatic workaround — as used in this session — is to bypass the wrapper and invoke git directly from a context where argument handling is controlled.
 
+A more specific variant of this bug surfaced during Phase 21 execution (July 2026): the `gsd-tools.cjs commit` wrapper word-splits multi-word commit messages on Windows shell. The root cause was narrowed to the `execGit` function's quoting logic in `~/.claude/get-shit-done/bin/lib/core.cjs`. In a single multi-agent session, 4+ executor agents independently hit this bug and all fell back to direct `git add` + `git commit` commands. The consistency of the failure across agents confirms this is a systemic issue in the GSD toolchain on Windows, not an edge case triggered by unusual commit messages.
+
 ## Related Concepts
 
 - [[concepts/milestone-scope-creep-without-auditing]] - Discovered in the same session; both are process frictions encountered during v1.2 planning
@@ -36,3 +39,4 @@ The robust solution is to avoid shell interpretation entirely by using `child_pr
 ## Sources
 
 - [[daily/2026-04-18.md]] - GSD `gsd-tools.cjs commit` wrapper failed on Windows with complex commit messages; fell back to raw `git add` + `git commit`
+- [[daily/2026-07-07.md]] - 4+ executor agents in a single Phase 21 session all hit `execGit` word-splitting bug; root cause narrowed to quoting in `core.cjs`

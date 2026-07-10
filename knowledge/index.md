@@ -16,7 +16,7 @@
 | [[concepts/pixi-js-commit-graph-rendering]] | Pixi.js WebGL-accelerated rendering for git commit DAG visualization with viewport virtualization | daily/2026-04-18.md | 2026-04-18 |
 | [[concepts/force-push-reconciliation-git-graphs]] | Detecting and displaying unreachable commits after force-pushes in commit graph visualization | daily/2026-04-18.md | 2026-04-18 |
 | [[concepts/milestone-scope-creep-without-auditing]] | Unaudited milestones silently accumulate scope creep; v1.1 shipped far beyond "UI Consistency" goal unnoticed | daily/2026-04-18.md | 2026-04-18 |
-| [[concepts/windows-shell-parsing-cli-wrappers]] | Node.js CLI wrappers that interpolate strings into shell commands fail on Windows due to different escaping rules | daily/2026-04-18.md | 2026-04-18 |
+| [[concepts/windows-shell-parsing-cli-wrappers]] | Node.js CLI wrappers that interpolate strings into shell commands fail on Windows due to different escaping rules | daily/2026-04-18.md, daily/2026-07-07.md | 2026-07-07 |
 | [[connections/commit-graph-sync-layout-reconciliation]] | Sync strategy, layout engine, and force-push reconciliation form a coupled pipeline where design decisions must be mutually consistent | daily/2026-04-18.md | 2026-04-18 |
 | [[concepts/libsql-prisma-createmany-limitation]] | libSQL Prisma adapter rejects createMany({skipDuplicates:true}); requires raw INSERT OR IGNORE via $executeRawUnsafe | daily/2026-04-21.md | 2026-04-21 |
 | [[concepts/vitest-libsql-write-deadlock]] | Vitest parallel file execution deadlocks libSQL writes; requires fileParallelism: false in vitest config | daily/2026-04-21.md | 2026-04-21 |
@@ -24,3 +24,9 @@
 | [[concepts/merge-commit-llm-bypass]] | All merge commits bypass LLM classification, inheriting first-parent type or defaulting to chore | daily/2026-04-21.md | 2026-04-21 |
 | [[concepts/rolling-cost-cap-ai-features]] | Per-user rolling 24h cost cap (aiDailyCapCents) with always-visible spend indicator for AI features | daily/2026-04-21.md | 2026-04-21 |
 | [[connections/libsql-operational-constraints]] | libSQL's createMany gap + write deadlocks under parallel testing both stem from SQLite-compatibility divergence | daily/2026-04-21.md | 2026-04-21 |
+| [[concepts/agent-session-limit-recovery]] | Recovering orphaned uncommitted work after agents die at session limits; requires plan-aware verification against acceptance criteria | daily/2026-07-07.md | 2026-07-07 |
+| [[concepts/plan-file-scope-thresholds]] | Scope-sanity thresholds for task/plan sizing: >10 files/task warning, >15 files/plan blocker; mechanical transforms not exempt | daily/2026-07-07.md | 2026-07-07 |
+| [[concepts/directory-boundary-migration-splitting]] | Splitting over-scoped mechanical migrations along directory boundaries with per-half negative-grep verification | daily/2026-07-07.md | 2026-07-07 |
+| [[concepts/dependency-ordered-auth-migration]] | Helper-first, callback-last ordering for auth system migrations ensures auth never breaks at intermediate commits | daily/2026-07-07.md | 2026-07-07 |
+| [[concepts/stale-orchestrator-state-after-agent-death]] | Orchestrator wrappers report last-known state after agent kills; cross-reference TaskList + working tree for ground truth | daily/2026-07-07.md | 2026-07-07 |
+| [[connections/agent-recovery-stale-state-verification]] | Agent kills create orphaned work + stale notifications; correct recovery requires addressing both sequentially with plan-aware verification | daily/2026-07-07.md | 2026-07-07 |
