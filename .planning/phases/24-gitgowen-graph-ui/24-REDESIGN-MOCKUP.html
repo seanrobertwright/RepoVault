@@ -1,0 +1,344 @@
+<title>GitGowen — Redesign Mockup</title>
+<style>
+  :root{
+    --bg:#0a0e14; --panel:#0f151e; --panel-2:#0c1119; --line:#1c2530; --line-2:#141b25;
+    --text:#e6edf3; --muted:#7d8b9a; --muted-2:#5b6875; --faint:#3a4553;
+    --accent:#1fd8c4; --accent-dim:#0e6b62;
+    --lane-0:#1fd8c4; --lane-1:#a78bfa; --lane-2:#5aa9e6;
+    --feat:#3fb950; --fix:#f85149; --docs:#58a6ff; --chore:#8b949e; --refactor:#a371f7; --merge:#8b98a5;
+    --row:36px; --branchcol:158px; --graphcol:118px;
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
+    --ui:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--ui);
+    font-size:13px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 20px 40px}
+
+  /* ---- intro ---- */
+  .intro{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .intro h1{font-size:18px;margin:0;letter-spacing:.2px;font-weight:650}
+  .intro .badge{font:600 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+    border:1px solid var(--accent-dim);border-radius:999px;padding:5px 9px}
+  .intro p{color:var(--muted);margin:2px 0 18px;max-width:70ch}
+
+  /* ---- app frame ---- */
+  .app{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);
+    box-shadow:0 24px 60px -30px #000, 0 0 0 1px #000 inset}
+  .repohead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#101822,#0d141d)}
+  .repohead .crumb{font:13px/1 var(--ui);color:var(--muted)}
+  .repohead .crumb b{color:var(--text);font-weight:600}
+  .repohead .crumb .sep{color:var(--muted-2);margin:0 6px}
+  .tabs{display:flex;gap:2px;margin-left:6px}
+  .tab{font-size:12.5px;color:var(--muted);padding:7px 11px;border-radius:7px 7px 0 0;display:flex;gap:6px;align-items:center}
+  .tab.active{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+  .tab .ico{width:13px;height:13px;opacity:.85}
+  .spacer{flex:1}
+  .counts{display:flex;gap:14px;color:var(--muted);font:12px/1 var(--mono)}
+
+  /* ---- toolbar ---- */
+  .toolbar{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+  .swatches{display:flex;gap:7px}
+  .sw{width:15px;height:15px;border-radius:50%;border:1px solid #ffffff18;cursor:pointer;transition:transform .12s}
+  .sw:hover{transform:scale(1.18)}
+  .sw[aria-current="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--accent)}
+  .tb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .toggle{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:6px 10px;display:flex;gap:7px;align-items:center;cursor:pointer}
+  .toggle .dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--muted-2)}
+  .toggle[aria-pressed="true"]{color:var(--text);border-color:var(--accent-dim)}
+  .toggle[aria-pressed="true"] .dot{background:var(--accent);border-color:var(--accent)}
+  .btn{font-size:12px;color:var(--text);background:#131b26;border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer;display:flex;gap:7px;align-items:center}
+  .btn:hover{border-color:var(--accent-dim)}
+
+  /* ---- main split ---- */
+  .split{display:grid;grid-template-columns:1fr 344px;min-height:520px}
+  .listwrap{overflow:auto;position:relative}
+  /* column header */
+  .colhead{position:sticky;top:0;z-index:3;display:grid;
+    grid-template-columns:var(--branchcol) var(--graphcol) 1fr auto;
+    gap:0;align-items:center;height:30px;padding:0 14px 0 0;
+    background:linear-gradient(180deg,#0f151e,#0d131b);border-bottom:1px solid var(--line)}
+  .colhead span{font:600 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);padding-left:14px}
+  .colhead .h-msg{padding-left:8px}
+
+  /* rows + gutter overlay share the same geometry */
+  .rows{position:relative}
+  .gutter{position:absolute;top:0;left:var(--branchcol);width:var(--graphcol);height:100%;pointer-events:none;z-index:1}
+  .row{position:relative;z-index:2;display:grid;
+    grid-template-columns:var(--branchcol) var(--graphcol) 1fr auto;
+    align-items:center;height:var(--row);border-bottom:1px solid var(--line-2);cursor:pointer}
+  .row:hover{background:#ffffff06}
+  .row.sel{background:#12303022;box-shadow:inset 2px 0 0 var(--accent)}
+  .row.sel:hover{background:#12303030}
+
+  /* branch/tag chips */
+  .refs{display:flex;justify-content:flex-end;gap:6px;padding-right:12px;overflow:hidden}
+  .chip{display:inline-flex;align-items:center;gap:5px;max-width:132px;font:600 10.5px/1 var(--ui);
+    padding:4px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip .ci{width:11px;height:11px;flex:none;opacity:.9}
+  .chip.branch{color:#cfeee9;background:#0e2a2a;border:1px solid #1fd8c455}
+  .chip.head{color:#0a0e14;background:var(--accent);border:1px solid var(--accent)}
+  .chip.feat-branch{color:#e7dcff;background:#221a3a;border:1px solid #a78bfa55}
+  .chip.tag{color:#ffe9c2;background:#2a2113;border:1px solid #d2992255;border-radius:2px 6px 6px 2px}
+
+  /* message column */
+  .msg{padding-left:8px;min-width:0;display:flex;align-items:baseline;gap:9px;overflow:hidden}
+  .subject{font-size:13px;font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:52%}
+  .subject .scope{color:var(--muted);font-weight:500}
+  .desc{color:var(--muted-2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+  /* right meta */
+  .meta{display:flex;align-items:center;gap:12px;padding-left:14px;padding-right:2px;white-space:nowrap}
+  .type{font:600 9.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:5px}
+  .type.feat{color:var(--feat);background:#0e2a15;border:1px solid #3fb95040}
+  .type.fix{color:var(--fix);background:#2a1010;border:1px solid #f8514940}
+  .type.docs{color:var(--docs);background:#0d1e33;border:1px solid #58a6ff40}
+  .type.chore{color:var(--chore);background:#1b1f24;border:1px solid #8b949e40}
+  .type.merge{color:var(--merge);background:#161c24;border:1px solid #8b98a530}
+  .av{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:700 8px/1 var(--mono);
+    color:#0a0e14;background:linear-gradient(135deg,#2ee6cf,#1a9c8f)}
+  .time{color:var(--muted-2);font:11px/1 var(--mono);width:56px;text-align:right}
+
+  /* time separator row */
+  .daysep{grid-column:1/-1;height:22px;display:flex;align-items:center;justify-content:flex-end;
+    padding-right:14px;font:11px/1 var(--mono);color:var(--muted-2)}
+  .daysep::before{content:"";position:absolute;left:14px;right:14px;height:1px;background:var(--line-2)}
+
+  /* ---- detail panel ---- */
+  .detail{border-left:1px solid var(--line);background:var(--panel-2);display:flex;flex-direction:column;overflow:auto}
+  .d-head{padding:16px 18px 14px;border-bottom:1px solid var(--line)}
+  .d-sha{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .d-sha code{font:12px/1 var(--mono);color:var(--accent);background:#0e2222;border:1px solid #1fd8c433;border-radius:6px;padding:5px 8px}
+  .d-explain{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:5px 9px;display:flex;gap:6px;align-items:center}
+  .d-subject{font-size:15px;font-weight:600;line-height:1.35;text-wrap:balance;margin:0 0 6px}
+  .d-body{color:var(--muted);font-size:12.5px;margin:0}
+  .d-people{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:11px}
+  .person{display:flex;align-items:center;gap:10px}
+  .person .av{width:26px;height:26px;font-size:9px}
+  .person .who{font-size:12.5px}.person .who b{font-weight:600}
+  .person .when{margin-left:auto;color:var(--muted-2);font:11px/1 var(--mono)}
+  .person.gh .av{background:linear-gradient(135deg,#3a4553,#242b34);color:#c9d3de}
+  .d-sec{padding:14px 18px;border-bottom:1px solid var(--line)}
+  .d-sec h4{margin:0 0 10px;font:600 10px/1 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--muted-2)}
+  .kv{display:flex;gap:8px;font-size:12px;margin-bottom:7px}
+  .kv .k{color:var(--muted-2);width:64px;flex:none}
+  .kv .v code{font:11.5px/1 var(--mono);color:var(--docs)}
+  .badges{display:flex;gap:6px;flex-wrap:wrap}
+  .dom{font:600 9.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:#161d26;border:1px solid var(--line);border-radius:5px;padding:4px 7px}
+  .files .file{display:flex;align-items:center;gap:9px;font:12px/1 var(--mono);padding:6px 0;color:#cdd6df}
+  .files .file .st{width:14px;text-align:center;font-weight:700}
+  .files .file .st.m{color:var(--docs)} .files .file .st.a{color:var(--feat)}
+  .files .path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ai{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:#bcd6d0;background:#0c1c1b;border:1px solid #1fd8c422;border-radius:8px;padding:10px 12px}
+  .ai .spark{color:var(--accent);flex:none;margin-top:1px}
+
+  .foot{color:var(--muted-2);font-size:11.5px;margin-top:16px;text-align:center}
+  .foot code{font-family:var(--mono);color:var(--muted)}
+  @media (max-width:900px){ .split{grid-template-columns:1fr} .detail{display:none} }
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>GitGowen</h1>
+    <span class="badge">Redesign · row-graph</span>
+  </div>
+  <p>Proposed direction: a row-per-commit list with a graph gutter, branch/tag chips, and a commit-message column — replacing the free-floating canvas. Reuses the existing sync, lane engine, classification and drawer. Rendered here in the tron theme with this phase's real history.</p>
+
+  <div class="app">
+    <div class="repohead">
+      <span class="crumb"><b>seanrobertwright</b><span class="sep">/</span><b>RepoVault</b></span>
+      <div class="tabs">
+        <div class="tab">Overview</div>
+        <div class="tab">Code</div>
+        <div class="tab">Commits</div>
+        <div class="tab active"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4" cy="4" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="8" r="2"/><path d="M4 6v4M6 4h3a3 3 0 013 3M6 12h3a3 3 0 003-3"/></svg>Graph</div>
+        <div class="tab">Issues</div>
+        <div class="tab">Pull Requests</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="counts"><span>main</span><span>9 commits</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="swatches" title="Theme — recolors the graph in place">
+        <span class="sw" aria-current="true" style="background:#1fd8c4"></span>
+        <span class="sw" style="background:#f2555a"></span>
+        <span class="sw" style="background:#e08b2c"></span>
+        <span class="sw" style="background:#e6c34a"></span>
+        <span class="sw" style="background:#d16ba5"></span>
+        <span class="sw" style="background:#5b7ce6"></span>
+      </div>
+      <div class="tb-right">
+        <div class="toggle" aria-pressed="false"><span class="dot"></span>Show rewritten history</div>
+        <button class="btn"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13.5 8a5.5 5.5 0 11-1.6-3.9M13.5 2v3h-3"/></svg>Refresh</button>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="listwrap">
+        <div class="colhead">
+          <span>Branch / Tag</span><span>Graph</span><span class="h-msg">Commit message</span><span></span>
+        </div>
+
+        <div class="rows" id="rows">
+          <!-- gutter overlay drawn to match row geometry (rowHeight 36) -->
+          <svg class="gutter" id="gutter" width="118" height="612" viewBox="0 0 118 612" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+          <!-- r0 -->
+          <div class="row">
+            <div class="refs">
+              <span class="chip head"><svg class="ci" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a4 4 0 00-1 7.87V15h2V8.87A4 4 0 008 1z"/></svg>main</span>
+            </div><div></div>
+            <div class="msg"><span class="subject">Merge PR #29 — GitGowen graph UI</span><span class="desc">Row-graph redesign, layout wiring, and theme control</span></div>
+            <div class="meta"><span class="type merge">merge</span><span class="av">SW</span><span class="time">2m</span></div>
+          </div>
+          <!-- r1 -->
+          <div class="row">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">docs<span class="scope">(24)</span>: update roadmap</span><span class="desc">Phase 24 plan list + progress after gap closures</span></div>
+            <div class="meta"><span class="type docs">docs</span><span class="av">SW</span><span class="time">6m</span></div>
+          </div>
+          <!-- r2 -->
+          <div class="row">
+            <div class="refs"><span class="chip tag"><svg class="ci" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h6l6 6-6 6-6-6V2zm3 2.5A1.5 1.5 0 105 7a1.5 1.5 0 000-3z"/></svg>v1.2</span></div><div></div>
+            <div class="msg"><span class="subject">chore: bump pixi.js to 8.4</span><span class="desc">WebGL renderer + generateTexture API alignment</span></div>
+            <div class="meta"><span class="type chore">chore</span><span class="av">SW</span><span class="time">1h</span></div>
+          </div>
+
+          <div class="daysep">Today</div>
+
+          <!-- r3 (feature lane) -->
+          <div class="row">
+            <div class="refs"><span class="chip feat-branch"><svg class="ci" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="4" cy="4" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="5" r="2"/><path d="M4 6v4M6 4h2a2 2 0 012 2v0"/></svg>24-gitgowen…</span></div><div></div>
+            <div class="msg"><span class="subject">feat<span class="scope">(24-10)</span>: oklch lane colors via getImageData</span><span class="desc">Canvas2D pixel read — fixes the all-gray canvas fallback</span></div>
+            <div class="meta"><span class="type feat">feat</span><span class="av">SW</span><span class="time">1h</span></div>
+          </div>
+          <!-- r4 -->
+          <div class="row">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">fix<span class="scope">(24-10)</span>: shrink avatars, single-source radius</span><span class="desc">20px on a 36px row so rings stop crowding</span></div>
+            <div class="meta"><span class="type fix">fix</span><span class="av">SW</span><span class="time">2h</span></div>
+          </div>
+          <!-- r5 -->
+          <div class="row">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">feat<span class="scope">(24-09)</span>: wire computeAndPersistLayout</span><span class="desc">After-sync trigger + lazy on-load backfill</span></div>
+            <div class="meta"><span class="type feat">feat</span><span class="av">SW</span><span class="time">2h</span></div>
+          </div>
+          <!-- r6 -->
+          <div class="row">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">feat<span class="scope">(24-08)</span>: Graph tab in primary viewer</span><span class="desc">Link from GitHubViewerPane to /{owner}/{repo}/graph</span></div>
+            <div class="meta"><span class="type feat">feat</span><span class="av">SW</span><span class="time">3h</span></div>
+          </div>
+
+          <!-- r7 merge back to main -->
+          <div class="row">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">Merge PR #24 — sync + layout foundation</span><span class="desc">Data layer, Phase 23 lane engine, classification</span></div>
+            <div class="meta"><span class="type merge">merge</span><span class="av">SW</span><span class="time">5h</span></div>
+          </div>
+
+          <!-- r8 SELECTED -->
+          <div class="row sel">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">feat<span class="scope">(24-06)</span>: CommitDrawer + ?c= deep-link</span><span class="desc">Slide-in detail, tooltips, shareable commit URL</span></div>
+            <div class="meta"><span class="type feat">feat</span><span class="av">SW</span><span class="time">6h</span></div>
+          </div>
+          <!-- r9 -->
+          <div class="row">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">feat<span class="scope">(24-05)</span>: sync / staleness UX + toolbar</span><span class="desc">Status poller, SWR controller, state surfaces</span></div>
+            <div class="meta"><span class="type feat">feat</span><span class="av">SW</span><span class="time">7h</span></div>
+          </div>
+          <!-- r10 -->
+          <div class="row">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">feat<span class="scope">(24-03)</span>: core scene — dots + curved edges</span><span class="desc">Lane-colored pooled dots, bezier merge strokes, cull</span></div>
+            <div class="meta"><span class="type feat">feat</span><span class="av">SW</span><span class="time">8h</span></div>
+          </div>
+          <!-- r11 -->
+          <div class="row">
+            <div class="refs"></div><div></div>
+            <div class="msg"><span class="subject">feat<span class="scope">(24-01)</span>: route + Pixi canvas foundation</span><span class="desc">Auth-guarded RSC, ownership-scoped graph data</span></div>
+            <div class="meta"><span class="type feat">feat</span><span class="av">SW</span><span class="time">9h</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- detail panel -->
+      <aside class="detail">
+        <div class="d-head">
+          <div class="d-sha">
+            <code>e2f0aa1</code>
+            <span class="d-explain"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0l1.6 4.4L14 6l-4.4 1.6L8 12l-1.6-4.4L2 6l4.4-1.6z"/></svg>Explain commit</span>
+          </div>
+          <p class="d-subject">feat(24-06): CommitDrawer + hover tooltips + validated ?c= deep-link</p>
+          <p class="d-body">Slide-in commit detail reusing sheet.tsx, HTML-overlay tooltips, and an IDOR-safe <code>?c={sha}</code> URL that resolves only within the user's own commits.</p>
+        </div>
+
+        <div class="d-people">
+          <div class="person"><span class="av">SW</span><span class="who"><b>Sean Wright</b> authored</span><span class="when">6h ago</span></div>
+          <div class="person gh"><span class="av">GH</span><span class="who"><b>GitHub</b> committed</span><span class="when">6h ago</span></div>
+        </div>
+
+        <div class="d-sec">
+          <div class="kv"><span class="k">Parents</span><span class="v"><code>8fa96eb</code> · <code>395c3f7</code></span></div>
+          <div class="kv"><span class="k">Type</span><span class="v"><span class="type feat" style="display:inline-block">feat</span></span></div>
+          <div class="kv"><span class="k">Domains</span><span class="v badges"><span class="dom">ui</span><span class="dom">api</span></span></div>
+        </div>
+
+        <div class="d-sec">
+          <div class="ai"><span class="spark">✦</span><span>Adds the commit inspection surface: a drawer and tooltips over the graph, plus a shareable per-commit URL guarded against cross-user access.</span></div>
+        </div>
+
+        <div class="d-sec files">
+          <h4>3 changed files</h4>
+          <div class="file"><span class="st a">+</span><span class="path">src/components/graph/CommitDrawer.tsx</span></div>
+          <div class="file"><span class="st a">+</span><span class="path">src/components/graph/commit-sha.ts</span></div>
+          <div class="file"><span class="st m">±</span><span class="path">…/graph/CommitGraphPanel.tsx</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <p class="foot">Mockup · not the running app. Graph gutter, chips, message column and detail panel are the proposed structure; backend (<code>loadGraphData</code>, lane engine, classification, drawer) is reused as-is.</p>
+</div>
+
+<script>
+  // Draw the graph gutter to match the DOM rows (rowHeight 36, dot centered at row*36+18).
+  (function(){
+    var R=36, svg=document.getElementById('gutter');
+    var L0=24, L1=52; // lane x positions (lane0 cyan = main, lane1 violet = feature branch)
+    var C0='#1fd8c4', C1='#a78bfa';
+    function y(i){return i*R+18}
+    function line(x1,y1,x2,y2,c){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="2" stroke-linecap="round"/>'}
+    function curve(x1,y1,x2,y2,c){var my=(y1+y2)/2;return '<path d="M'+x1+' '+y1+' C '+x1+' '+my+' '+x2+' '+my+' '+x2+' '+y2+'" fill="none" stroke="'+c+'" stroke-width="2"/>'}
+    function dot(x,yy,c,merge){
+      var s='<circle cx="'+x+'" cy="'+yy+'" r="9" fill="#0b1018" stroke="'+c+'" stroke-width="2"/>';
+      if(merge){ s+='<circle cx="'+x+'" cy="'+yy+'" r="3.4" fill="'+c+'"/>'; }
+      else { s+='<text x="'+x+'" y="'+(yy+2.6)+'" text-anchor="middle" font-family="ui-monospace,monospace" font-size="7.5" font-weight="700" fill="'+c+'">SW</text>'; }
+      return s;
+    }
+    var p='';
+    // lane0 (main): continuous from r0 to r11
+    p+=line(L0,y(0),L0,y(11),C0);
+    // lane1 (feature): r3..r6
+    p+=line(L1,y(3),L1,y(6),C1);
+    // merge at top: r0 (main) <- r3 (feature)
+    p+=curve(L0,y(0),L1,y(3),C1);
+    // branch at bottom: r6 (feature) -> r7 (main)
+    p+=curve(L1,y(6),L0,y(7),C1);
+    // dots
+    var mains=[0,1,2,7,8,9,10,11], feats=[3,4,5,6], merges={0:1,7:1};
+    mains.forEach(function(i){p+=dot(L0,y(i),C0,merges[i])});
+    feats.forEach(function(i){p+=dot(L1,y(i),C1,merges[i])});
+    // selected-row emphasis ring (r8)
+    p+='<circle cx="'+L0+'" cy="'+y(8)+'" r="12.5" fill="none" stroke="'+C0+'" stroke-opacity=".45" stroke-width="1.5"/>';
+    svg.innerHTML=p;
+  })();
+</script>
