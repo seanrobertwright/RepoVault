@@ -100,3 +100,9 @@ scripts/utils.py
 .venv/
 .python-version
 .osgrep
+
+# Local agent tooling (installed skills / CLI runtime state, not project source)
+.agents/
+.archon/
+.codex/
+.planning/research/.cache/
