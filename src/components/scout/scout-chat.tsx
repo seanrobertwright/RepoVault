@@ -306,14 +306,14 @@ export function ScoutChat() {
       <div
         className={`${
           sidebarOpen ? "w-72" : "w-0"
-        } transition-all duration-300 overflow-hidden border-r border-destructive/20 bg-secondary flex flex-col shrink-0`}
+        } transition-all duration-300 overflow-hidden border-r border-border bg-secondary flex flex-col shrink-0`}
       >
-        <div className="p-3 border-b border-destructive/20">
+        <div className="p-3 border-b border-border">
           <button
             onClick={createSession}
-            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg bg-destructive/10 hover:bg-destructive/20 border border-destructive/30 text-destructive text-sm font-medium transition-all"
+            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary text-sm font-medium transition-all"
             style={{
-              boxShadow: "0 0 15px oklch(from var(--destructive) l c h / 0.1)",
+              boxShadow: "0 0 15px oklch(from var(--primary) l c h / 0.1)",
             }}
           >
             <Plus className="w-4 h-4" />
@@ -385,7 +385,7 @@ export function ScoutChat() {
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-w-0 relative">
         {/* Chat Header */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-destructive/20 bg-secondary/80 backdrop-blur-sm shrink-0">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-secondary/80 backdrop-blur-sm shrink-0">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-md transition-colors"
@@ -505,7 +505,7 @@ export function ScoutChat() {
         )}
 
         {/* Input Area */}
-        <div className="px-4 pb-4 pt-2 border-t border-destructive/10 bg-background shrink-0">
+        <div className="px-4 pb-4 pt-2 border-t border-border bg-background shrink-0">
           <div className="max-w-4xl mx-auto flex gap-3">
             <div className="flex-1 relative">
               <textarea
