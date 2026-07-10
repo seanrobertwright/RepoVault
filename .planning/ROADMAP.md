@@ -275,12 +275,12 @@ Plans:
   4. Switching all 6 themes recolors the canvas without remount flicker and without accumulating WebGL contexts across 20+ Fast-Refresh cycles; empty/rate-limit/network states show themed messaging.
   5. The deferred Phase 16 & 17 real-repo UAT checklists pass (sync, force-push, kill-mid-sync recovery, cost cap, classifier determinism).
 
-**Plans**: 3/7 plans executed
+**Plans**: 4/7 plans executed
 
 - [x] 24-01-PLAN.md
 - [x] 24-02-PLAN.md
 - [x] 24-03-PLAN.md
-- [ ] 24-04-PLAN.md
+- [x] 24-04-PLAN.md
 - [ ] 24-05-PLAN.md
 - [ ] 24-06-PLAN.md
 - [ ] 24-07-PLAN.md
@@ -314,4 +314,15 @@ Plans:
 | 21. Foundation Correctness + Cost Safety | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 22. AI Provider Realignment | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 5/5 | Complete    | 2026-07-09 |
-| 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 3/7 | In Progress|  |
+| 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 4/7 | In Progress|  |
+
+### Phase 25: Repovault Improvements - see "docs/Repository design improvements"
+
+**Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), without touching the six-theme system or the Tron identity.
+**Requirements**: TBD
+**Depends on:** Phase 24
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 25 to break down)

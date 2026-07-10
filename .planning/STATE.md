@@ -6,15 +6,15 @@ current_phase: 24
 current_phase_name: gitgowen-graph-ui
 status: executing
 stopped_at: Phase 24 UI-SPEC approved
-last_updated: "2026-07-10T11:00:00.000Z"
+last_updated: "2026-07-10T11:40:00.000Z"
 last_activity: 2026-07-10
-last_activity_desc: Phase 24 Plan 03 complete (GRAPH-03/05/08/11 dots + curved edges + cull + in-place re-tint)
+last_activity_desc: "24-04 complete (GRAPH-06/07/09/10/14: lane-colored branch chips + shape-distinct tag chips, deduped host-allowlisted lazy avatars + initials fallback, fixed 11-type theme-independent badges, D-17 semantic-zoom fade bands keeping ≤500 live objects, default-hidden showUnreachable ghosting); next 24-05"
 progress:
-  total_phases: 22
+  total_phases: 23
   completed_phases: 20
   total_plans: 93
-  completed_plans: 88
-  percent: 91
+  completed_plans: 89
+  percent: 88
 ---
 
 # Project State
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 03 of 07 complete)
+Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 04 of 07 complete)
 Status: Executing Phase 24
-Last activity: 2026-07-10 — 24-03 complete (GRAPH-03/05/08/11: lane-colored pooled dots + curved bezier merge strokes, ≤500-object row-window cull, default-branch leftmost swap, in-place theme re-tint with no remount); next 24-04
+Last activity: 2026-07-10 — 24-04 complete (GRAPH-06/07/09/10/14: branch/tag chips, deduped lazy avatars + initials fallback, fixed 11-type badges, D-17 semantic-zoom fade bands ≤500 objects, default-hidden showUnreachable ghosting); next 24-05
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
@@ -170,6 +170,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 24-gitgowen-graph-ui]: 24-01: /{owner}/{repo}/graph is an auth-guarded RSC route (auth()+redirect before any read, T-24-02) handing an ownership-scoped DTO from loadGraphData(owner,name,userId) — every Prisma read carries the userId-resolved repoId so a crafted/non-owned/missing owner-name returns notFound() not another user's graph (T-24-01, proven by a node-env unit test). server-only marked by the repo's comment convention (Prisma import blocks client bundling), NOT the uninstalled server-only npm package.
 - [Phase 24-gitgowen-graph-ui]: 24-02: SETTING-02 graphStalenessMs wired into the existing /api/settings/sync route as a mirror of aiDailyCapCents — GET returns `settings?.graphStalenessMs ?? 300000`, PUT validates against a preset allowlist `[0, 60000, 300000, 900000, 3600000]` via `.includes()` (rejects negatives/non-integers/absurd magnitudes/non-numeric with 400 before the upsert, T-24-02-01) and echoes the stored value; upsert stays user-scoped `where: { userId: session.user.id }` (T-24-02-02 IDOR) behind the unchanged 401 auth guard (T-24-02-03). No migration — the Prisma column `graphStalenessMs Int @default(300000)` already existed. New node-env vitest `__tests__/route.test.ts` (dir created per PATTERNS Correction 5) mocks `prisma.userSettings.{findUnique,upsert}` + `auth`; 7/7 green (GET default/stored, PUT round-trip, PUT 400 negative/non-preset, GET/PUT 401). UI: GraphStalenessCard cloned from ForkFreshnessCard (Clock icon, presets 1m/5m/15m/1h/Never(0), default 300000, optimistic PUT + 2s Saved flash, revert-on-error), registered after ForkFreshnessCard. tsc 0 errors. Fully disjoint from 24-01 (Wave 1 parallel-safe).
 - [Phase 24-gitgowen-graph-ui]: 24-03: GRAPH-03/05/08/11 core scene. theme-colors.ts = CSS single source (D-12): readLaneColors() reads --chart-1..5 off documentElement → cssColorToNumber (hex fast-path + Canvas2D oklch round-trip + NaN-proof fallback), laneColorFor cycles mod-5 (D-11). scene-math.ts (Pixi-free, unit-tested): computeVisibleRowWindow (10 visible + 20 overscan, clamped) + selectVisibleIndices for GRAPH-05; laneX/rowY; bezierControlPoints (both CPs on vertical midline); defaultBranchDisplayLane (0↔defaultLane bijection = GRAPH-08 leftmost). use-viewport-cull.ts: MAX_LIVE=500 hard cap, reconcileVisible acquire/release, attachViewportCull wires moved/zoomed (pool-agnostic → fake-viewport/pool tested). dots.ts = pooled tintable Sprites over ONE shared white-circle texture (v8 generateTexture, eventMode static); edges.ts = single Graphics, sha-joined bezier strokes colored by PARENT display-lane. CommitGraphPanel builds scene imperatively in an effect keyed on viewport(state)+layout (NOT the mount effect → no WebGL churn); theme effect keyed on useTheme().theme re-tints live dots + re-strokes edges in place, NO app.destroy/remount (GRAPH-11). unreachable ghosts hidden by default in 24-03 (cull + edge filter; 0.35 alpha styling pre-wired for the 24-04 reveal toggle). DEVIATIONS: (1) CommitGraphPanel.tsx lives at the route dir not src/components/graph/ (plan frontmatter path was wrong — used actual). (2) threaded default-branch headSha through loadGraphData (new DTO field defaultBranchHeadSha, same repoId scope) — required for GRAPH-08, graph-data.test.ts updated (branch mock). (3) pre-existing eslint error in unmodified use-pixi-app.ts:34 (react-hooks/refs) logged to deferred-items.md, NOT fixed (out of scope). Verified: vitest src/components/graph 24/24 green, graph-data 5/5, tsc --noEmit clean, eslint clean on all 24-03 files.
+- [Phase 24-gitgowen-graph-ui]: 24-04: GRAPH-06/07/09/10/14 decoration layer over the 24-03 scene. scene-math.ts (Pixi-free) grew sanitizeChipLabel (code-point control-char strip + length cap, T-24-04-02), DASH_PATTERN{4,3}+splitPolylineIntoDashes (Pixi v8 has no native dash), visiblePrimitivesForScale (D-17 bands: dots/strokes always 1, avatars+badges ramp [0.55,0.60], chips ramp [0.30,0.35]). NEW Pixi-free security/palette modules (jsdom-tested): avatar-url.ts (AVATAR_HOST + avatarUrlFor[encodeURIComponent] + isAllowedAvatarUrl[https + STRICT hostname equality, rejects suffix-spoof] + initialsFor — the SSRF guard T-24-04-01) and badge-palette.ts (BADGE_COLORS = 11 COMMIT_TYPES→fixed hex, theme-INDEPENDENT D-13; badgeColorForType neutral fallback; primaryType safe JSON parse). NEW Pixi modules (type-checked + human-checked): chips.ts (pooled rounded-rect branch chip[lane color] + pointed-notch tag chip[muted] — shape-distinct for GRAPH-07 without color, D-14), avatars.ts (createAvatarLayer, Map<login,Promise<Texture>> dedupe, lazy visible-only, isAllowedAvatarUrl gate before Assets.load, initials-over-L-circle fallback, per-object token guards stale loads), badges.ts (pooled inline pill, filter-chips color+40/color+10 idiom). edges.ts EXTENDED: dashed ghost strokes (sampled bezier→splitPolylineIntoDashes @ alpha 0.35, D-09) gated by showUnreachable. theme-colors.ts +readThemeColor(name) so chips read --foreground/--muted/--border/--muted-foreground from the SAME single CSS source. CommitGraphPanel: pooled chip/avatar/badge containers windowed to the 24-03 visible rows (releaseAll+re-render only on window change), zoomed handler toggles each decoration container visible/alpha via visiblePrimitivesForScale (the GRAPH-14 ≤500 lever, NOT per-frame recreation), showUnreachable prop (DEFAULT false — for the 24-05 toolbar toggle) includes ghosts + renders them alpha 0.35/dashed while keeping dots eventMode:static hittable (D-10), theme effect redraws decorations in place (no remount). DEVIATIONS: (1) Rule 2 — extended graph-data DTO with branches/tags/commitMeta(authorLogin/authorName/types) via repoId-scoped findMany inside the existing ownership gate (the plan assumed the panel already had this data; 24-03 DTO didn't); replaced branch.findFirst with findMany and derived defaultBranchHeadSha from isDefault row; graph-data.test 4/4 green. (2) Rule 3 — added readThemeColor helper. Decoration pixel placement (avatar/badge right-of-lanes column, chip anchoring) is first-pass → 24-07 UAT. Verified: vitest src/components/graph 56/56 (scene 39/39), tsc --noEmit clean, eslint clean on all 24-04 files (pre-existing use-pixi-app.ts:34 error still deferred). Commits 533568e/da21969/4f9495e.
 - [Phase 24-gitgowen-graph-ui]: 24-01: vanilla Pixi v8 (no React reconciler, D-15) mounted via dynamic({ssr:false}) island (graph-client.tsx) so the RSC never imports Pixi. usePixiApp = leak-free lifecycle (GRAPH-13): AbortController-guarded app.init + full destroy(true,{children,texture,textureSource}) in try/catch, destroying only when init completed; onReady read through a ref so the mount effect never re-runs. pixi-viewport pan/zoom drag().pinch().wheel().decelerate().clampZoom({0.05,4}) (GRAPH-04), backgroundAlpha 0 for D-03 card show-through. useGraphLayout is a pure grid->pixel seam over @/lib/graph/layout (LAYOUT_SPACING; sha-joined edges w/ graceful omission; unreachable preserved), zero layout logic re-implemented. Tabs: Overview|Code|Commits|Graph|Issues|PRs|Actions (human-confirmed, D-01). e2e/graph-lifecycle self-seeds its repo + runs serial (libsql deadlock, fact 16-02). Proven: vitest graph-data 4/4 + use-graph-layout 5/5, tsc 0 errors, playwright 2/2 (single canvas across 4 nav cycles + no context-lost + drag/wheel clamp).
 
 ### Pending Todos
@@ -186,6 +187,7 @@ None yet.
 - Phase 15 added: Missing GitHub Viewer Tabs, User Vault, AI Improvements, Issue/PR Slideout
 - v1.1 paused at Phase 15 (9/10 plans, 2026-03-25)
 - Phases 16-19 added: v1.2 GitGowen (2026-04-18)
+- Phase 25 added: Repovault Improvements - see docs/Repository design improvements
 
 ### Blockers/Concerns
 
@@ -198,8 +200,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-10T11:00:00.000Z
-Stopped at: Completed 24-03-PLAN.md
+Last session: 2026-07-10T11:40:00.000Z
+Stopped at: Completed 24-04-PLAN.md
 Resume file: None
-Next: 24-04
+Next: 24-05
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.
