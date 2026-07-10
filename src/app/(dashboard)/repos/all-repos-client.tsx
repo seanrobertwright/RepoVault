@@ -72,10 +72,7 @@ export function AllReposClient({ repos }: { repos: RepoCardData[] }) {
     <>
       <div className="flex flex-col gap-6">
         <div>
-          <h1
-            className="text-3xl font-bold text-primary tracking-tight"
-            style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
-          >
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight">
             All Repositories
           </h1>
           <p className="text-sm text-muted-foreground mt-1">

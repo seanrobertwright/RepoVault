@@ -43,10 +43,7 @@ export default async function ComparePage({
   if (!session?.user?.id) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
-        <h1
-          className="text-3xl font-bold text-primary tracking-tight"
-          style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
-        >
+        <h1 className="text-2xl font-semibold text-foreground tracking-tight">
           Repo Comparison
         </h1>
         <p className="text-muted-foreground max-w-md">
@@ -123,10 +120,7 @@ export default async function ComparePage({
   if (repos.length === 0 && !addRepo) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
-        <h1
-          className="text-3xl font-bold text-primary tracking-tight"
-          style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
-        >
+        <h1 className="text-2xl font-semibold text-foreground tracking-tight">
           No Repositories Found
         </h1>
         <p className="text-muted-foreground max-w-md">

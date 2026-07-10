@@ -16,10 +16,7 @@ export default async function TrendingPage() {
   return (
     <div className="flex flex-col gap-6 max-w-5xl mx-auto">
       <div>
-        <h1
-          className="text-3xl font-bold text-primary flex items-center gap-3 tracking-tight"
-          style={{ textShadow: "0 0 12px oklch(from var(--primary) l c h / 0.4)" }}
-        >
+        <h1 className="text-2xl font-semibold text-foreground flex items-center gap-3 tracking-tight">
           Trending Repositories
         </h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
