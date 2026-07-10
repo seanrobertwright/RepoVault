@@ -5,10 +5,10 @@ milestone_name: GitGowen
 current_phase: 24
 current_phase_name: gitgowen-graph-ui
 status: executing
-stopped_at: Completed 24-06-PLAN.md (commit drawer + hover tooltips + validated ?c= deep-link)
-last_updated: "2026-07-10T12:19:03.418Z"
+stopped_at: "24-07 Task 1 committed (UAT artifacts); Tasks 2-6 are BLOCKING human-verify UAT — awaiting human /gsd-verify-work run"
+last_updated: "2026-07-10T08:24:00.000Z"
 last_activity: 2026-07-10
-last_activity_desc: "24-06 complete (DRAWER-01..09 + GRAPH-15: validated ?c={sha} deep-link with resolveCommitSha as the sole raw-param interpreter, CommitDrawer [sheet.tsx + useCommitDetail] with 7 sections + type/domain badges + gated AI explanation + copy-SHA + blob file links, single HTML-overlay commit-dot/ref-chip hover tooltips, all untrusted text escaped with no raw-HTML sink); next 24-07 (final UAT/verification)"
+last_activity_desc: "24-07 Task 1 committed (45afe23): 24-UAT-CHECKLIST.md (risk-split D-18 checklist, D-18 safety preamble, five lanes A-E, deferred Phase 16/17 human_needed items verbatim), e2e/graph-uat-smoke.spec.ts (route mount + malformed/foreign ?c= no-drawer/no-fetch, 3 tests, discoverable), scripts/uat/seed-throwaway-repo.mjs (prefix-guarded create/--rewrite/--cleanup, ambient gh auth only). Pre-UAT gate: vitest 457/457 green; live Playwright run deferred to human UAT (no dev server + authenticated session trivially available at execute time, per testability boundary). 24-07 NOT complete — Tasks 2-6 (5 blocking human-verify checkpoints, Lanes A-E) require a human driving the live app against real + throwaway GitHub repos. Awaiting /gsd-verify-work."
 progress:
   total_phases: 23
   completed_phases: 20
@@ -202,8 +202,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-10T12:15:00.000Z
-Stopped at: Completed 24-06-PLAN.md
-Resume file: None
-Next: 24-07 (final phase plan — UAT/verification)
+Last session: 2026-07-10T08:24:00.000Z
+Stopped at: 24-07 Task 1 committed (UAT artifacts); Tasks 2-6 blocking human-verify UAT
+Resume file: .planning/phases/24-gitgowen-graph-ui/24-UAT-CHECKLIST.md
+Next: 24-07 human UAT via /gsd-verify-work — drive Lanes A-E in 24-UAT-CHECKLIST.md (real repo + throwaway repo + public perf repos). On all-lanes PASS, write 24-07-SUMMARY.md and mark Phase 24 complete.
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.
