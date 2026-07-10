@@ -322,14 +322,14 @@ Plans:
 | 22. AI Provider Realignment | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 5/5 | Complete    | 2026-07-09 |
 | 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 10/11 | In Progress|  |
-| 25. Repovault Improvements (July design review) | v1.3 | 7/7 | Complete | 2026-07-10 |
+| 25. Repovault Improvements (July design review) | v1.3 | 7/8 | Gap Closure | 2026-07-10 |
 
 ### Phase 25: Repovault Improvements - see "docs/Repository design improvements"
 
 **Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), without touching the six-theme system or the Tron identity.
 **Requirements**: TBD
 **Depends on:** Phase 24
-**Plans:** 7/7 plans complete
+**Plans:** 7/8 plans complete (25-08 gap closure pending — closes 25-UAT Test 6 / D-06)
 
 Plans:
 
@@ -355,3 +355,4 @@ Plans:
 **Gap Closure (Wave 1)** *(closes 25-VERIFICATION.md truth #13 + operator-approved D-05 WR-01 findings)*
 
 - [x] 25-07-PLAN.md — Calm Projects page title + de-red false-destructive create buttons/chrome (Projects "New Project"/"Create Project", Collections "New Collection", Scout "New Chat" + chat chrome), preserving genuine destructive affordances (D-01, D-02, D-05) [gap closure]
+- [ ] 25-08-PLAN.md — Equal-height repo cards: wire `h-full` through the two dashboard grid wrappers (dashboard-client grid item + DraggableRepoCard) so RepoCard's existing h-full/mt-auto footer equalizes heights; closes 25-UAT Test 6 (D-06) [gap closure]
