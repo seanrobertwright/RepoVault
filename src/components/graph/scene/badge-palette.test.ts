@@ -4,6 +4,7 @@ import {
   BADGE_COLORS,
   badgeColorForType,
   primaryType,
+  typedCommitCount,
 } from "./badge-palette";
 
 // The fixed 11-type semantic palette (D-13) is theme-INDEPENDENT: badge meaning
@@ -52,5 +53,22 @@ describe("primaryType (parse CommitClassification.types JSON)", () => {
     expect(primaryType(undefined)).toBeNull();
     expect(primaryType('{"not":"an array"}')).toBeNull();
     expect(primaryType("[123]")).toBeNull(); // non-string first entry
+  });
+});
+
+describe("typedCommitCount (badge-visibility diagnostic, GRAPH-10)", () => {
+  it("counts only entries with a usable primary type", () => {
+    const meta = [
+      { types: '["feat"]' }, // usable
+      { types: '["fix","docs"]' }, // usable
+      { types: "[]" }, // empty → not usable
+      { types: null }, // null → not usable
+    ];
+    expect(typedCommitCount(meta)).toBe(2);
+  });
+
+  it("returns 0 when every entry is empty/null (the confirmed data condition)", () => {
+    expect(typedCommitCount([{ types: "[]" }, { types: null }])).toBe(0);
+    expect(typedCommitCount([])).toBe(0);
   });
 });

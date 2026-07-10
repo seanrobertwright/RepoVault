@@ -58,3 +58,19 @@ export function primaryType(typesJson: string): string | null {
     return null;
   }
 }
+
+/**
+ * Badge-visibility diagnostic (GRAPH-10): count how many commit-meta entries
+ * carry a USABLE classification type — i.e. yield a non-null `primaryType`. A
+ * result of 0 means the DTO's `types` are all empty/null, so badges are correctly
+ * hidden (a data condition, NOT a render defect); `> 0` while no badge draws
+ * points at a genuine render/position bug. Surfaced on the canvas host as
+ * `data-graph-typed-commits` so UAT can distinguish the two without WebGL.
+ */
+export function typedCommitCount(meta: { types: string | null }[]): number {
+  let count = 0;
+  for (const entry of meta) {
+    if (primaryType(entry.types ?? "") !== null) count++;
+  }
+  return count;
+}

@@ -31,7 +31,10 @@ import {
   createBadgePool,
   renderTypeBadge,
 } from "@/components/graph/scene/badges";
-import { primaryType } from "@/components/graph/scene/badge-palette";
+import {
+  primaryType,
+  typedCommitCount,
+} from "@/components/graph/scene/badge-palette";
 import {
   computeVisibleRowWindow,
   defaultBranchDisplayLane,
@@ -412,6 +415,16 @@ export default function CommitGraphPanel({
     // Decoration column starts just past the last lane so avatars/badges align.
     const decoBaseX = laneX(data.laneCount);
 
+    // Badge-visibility diagnostic (GRAPH-10): report, once per scene mount, how
+    // many commits carry a usable classification type. `0` ⇒ the DTO's `types`
+    // are empty/null so badges are correctly hidden (a data cause, not a render
+    // bug); `> 0` while no badge appears ⇒ a genuine render/position defect. Reads
+    // only integer counts of the viewer's own authorized commits (T-24-10-02).
+    canvasHostRef.current?.setAttribute(
+      "data-graph-typed-commits",
+      String(typedCommitCount(data.commitMeta))
+    );
+
     // Render the pooled decorations for one visible-row window. Called on window
     // change (pan/zoom) and on theme change; releaseAll + re-render reuses the
     // pooled objects (no per-frame Pixi object creation, RESEARCH Pitfall 3).
@@ -421,6 +434,7 @@ export default function CommitGraphPanel({
       badgePool.releaseAll();
       const laneCols = laneColorsRef.current;
       const chipCols = chipColorsRef.current;
+      let badgeCount = 0;
 
       // Avatars + badges per visible commit (same set the dots render).
       for (const pos of renderable) {
@@ -443,6 +457,7 @@ export default function CommitGraphPanel({
         if (type) {
           const badge = badgePool.acquire();
           renderTypeBadge(badge, decoBaseX + BADGE_COL_GAP, y, type, ghost);
+          badgeCount++;
         }
       }
 
@@ -487,6 +502,14 @@ export default function CommitGraphPanel({
         );
         wireChipHover(chip, t.name, metaBySha.get(t.targetSha)?.committedAt);
       }
+
+      // Badges actually drawn in this visible-row window (GRAPH-10 diagnostic):
+      // compared against data-graph-typed-commits, UAT can tell a data cause
+      // (0 typed commits) apart from a render defect (typed > 0 but badges 0).
+      canvasHostRef.current?.setAttribute(
+        "data-graph-badges",
+        String(badgeCount)
+      );
     };
 
     // Semantic-zoom bands (D-17 / GRAPH-14): fade whole decoration containers by
@@ -562,6 +585,7 @@ export default function CommitGraphPanel({
     renderable,
     positionsBySha,
     metaBySha,
+    data.commitMeta,
     defaultLane,
     rowCount,
     showUnreachable,
