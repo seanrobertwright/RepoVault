@@ -14,6 +14,7 @@ const { authMock, prismaMocks } = vi.hoisted(() => ({
     gitTag: { findMany: vi.fn() },
     commitClassification: { findMany: vi.fn() },
     syncState: { findUnique: vi.fn() },
+    userSettings: { findUnique: vi.fn() },
   },
 }));
 
@@ -35,8 +36,13 @@ beforeEach(() => {
   prismaMocks.gitTag.findMany.mockReset();
   prismaMocks.commitClassification.findMany.mockReset();
   prismaMocks.syncState.findUnique.mockReset();
+  prismaMocks.userSettings.findUnique.mockReset();
   // Default: never synced → lastSyncedAt null. Owned-repo tests override this.
   prismaMocks.syncState.findUnique.mockResolvedValue(null);
+  // Default: AI explanations off (UserSettings default). Tests override as needed.
+  prismaMocks.userSettings.findUnique.mockResolvedValue({
+    enableAiExplanations: false,
+  });
 });
 
 describe("loadGraphData ownership scoping (T-24-01)", () => {
@@ -71,18 +77,32 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
 
   it("returns layout data for an owned repo and scopes every read by repoId", async () => {
     prismaMocks.repo.findFirst.mockResolvedValue({ id: "repo-1" });
+    const dateA = new Date("2026-07-09T10:00:00Z");
+    const dateB = new Date("2026-07-08T09:00:00Z");
     prismaMocks.commitLayout.findMany.mockResolvedValue([
       {
         commitSha: "aaa",
         laneIdx: 0,
         y: 0,
-        commit: { unreachable: false, authorLogin: "octocat", authorName: "Octo Cat" },
+        commit: {
+          unreachable: false,
+          authorLogin: "octocat",
+          authorName: "Octo Cat",
+          message: "feat: add graph\n\nbody line",
+          committedAt: dateA,
+        },
       },
       {
         commitSha: "bbb",
         laneIdx: 1,
         y: 1,
-        commit: { unreachable: true, authorLogin: null, authorName: "Ada Lovelace" },
+        commit: {
+          unreachable: true,
+          authorLogin: null,
+          authorName: "Ada Lovelace",
+          message: "fix: bug",
+          committedAt: dateB,
+        },
       },
     ]);
     prismaMocks.commitParent.findMany.mockResolvedValue([
@@ -96,8 +116,16 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
       { name: "v1.0.0", targetSha: "aaa" },
     ]);
     prismaMocks.commitClassification.findMany.mockResolvedValue([
-      { commitSha: "aaa", types: '["feat"]' },
+      {
+        commitSha: "aaa",
+        types: '["feat"]',
+        domains: '["ui"]',
+        explanation: "Adds the graph view.",
+      },
     ]);
+    prismaMocks.userSettings.findUnique.mockResolvedValue({
+      enableAiExplanations: true,
+    });
     const lastIncrementalAt = new Date("2026-07-10T00:00:00Z");
     prismaMocks.syncState.findUnique.mockResolvedValue({
       lastIncrementalAt,
@@ -124,11 +152,31 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
       { name: "feature/x", headSha: "bbb", isDefault: false },
     ]);
     expect(result!.tags).toEqual([{ name: "v1.0.0", targetSha: "aaa" }]);
-    // Per-commit author + classification meta for avatars/badges (GRAPH-09/10).
+    // Per-commit author + classification + tooltip meta (GRAPH-09/10/15, DRAWER-03/07).
     expect(result!.commitMeta).toEqual([
-      { sha: "aaa", authorLogin: "octocat", authorName: "Octo Cat", types: '["feat"]' },
-      { sha: "bbb", authorLogin: null, authorName: "Ada Lovelace", types: null },
+      {
+        sha: "aaa",
+        authorLogin: "octocat",
+        authorName: "Octo Cat",
+        types: '["feat"]',
+        domains: '["ui"]',
+        explanation: "Adds the graph view.",
+        subject: "feat: add graph",
+        committedAt: dateA.getTime(),
+      },
+      {
+        sha: "bbb",
+        authorLogin: null,
+        authorName: "Ada Lovelace",
+        types: null,
+        domains: null,
+        explanation: null,
+        subject: "fix: bug",
+        committedAt: dateB.getTime(),
+      },
     ]);
+    // Viewer AI-explanation preference threaded for the drawer's gated section.
+    expect(result!.aiExplanationsEnabled).toBe(true);
 
     // Every read after the ownership lookup is scoped to that repo's id.
     expect(prismaMocks.repo.findFirst).toHaveBeenCalledWith({
@@ -159,7 +207,13 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
         commitSha: "aaa",
         laneIdx: 0,
         y: 0,
-        commit: { unreachable: false, authorLogin: null, authorName: "A" },
+        commit: {
+          unreachable: false,
+          authorLogin: null,
+          authorName: "A",
+          message: "init",
+          committedAt: new Date("2026-07-01T00:00:00Z"),
+        },
       },
     ]);
     prismaMocks.commitParent.findMany.mockResolvedValue([

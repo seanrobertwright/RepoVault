@@ -37,6 +37,17 @@ export interface GraphCommitMetaDTO {
   authorLogin: string | null;
   authorName: string;
   types: string | null;
+  /** Raw `CommitClassification.domains` JSON string for the drawer domain badges
+   * (DRAWER-03), or null when unclassified. Parsed client-side via
+   * `parseClassification`. */
+  domains: string | null;
+  /** `CommitClassification.explanation` (DRAWER-07), or null. Rendered only when
+   * `aiExplanationsEnabled` is on AND this is non-null. */
+  explanation: string | null;
+  /** Commit subject (first line of the message) for the GRAPH-15 hover tooltip. */
+  subject: string;
+  /** Commit date (epoch ms) for the GRAPH-15 relative date + DRAWER-08 tip date. */
+  committedAt: number;
 }
 
 export interface GraphDataDTO {
@@ -62,6 +73,12 @@ export interface GraphDataDTO {
    * stale-while-revalidate gate in `useGraphSync`; JSON-safe (number, not Date).
    */
   lastSyncedAt: number | null;
+  /**
+   * The viewer's `UserSettings.enableAiExplanations` flag (DRAWER-07). Gates the
+   * drawer's AI-explanation section. Read from the user-scoped settings row (no
+   * new data path — same session userId that scoped the repo ownership gate).
+   */
+  aiExplanationsEnabled: boolean;
 }
 
 /**
@@ -88,16 +105,24 @@ export async function loadGraphData(
   });
   if (!repo) return null;
 
-  const [layoutRows, parentRows, branchRows, tagRows, classRows, syncState] = await Promise.all([
+  const [layoutRows, parentRows, branchRows, tagRows, classRows, syncState, settings] =
+    await Promise.all([
     prisma.commitLayout.findMany({
       where: { repoId: repo.id },
       select: {
         commitSha: true,
         laneIdx: true,
         y: true, // persisted grid row (D-02); x mirrors laneIdx so we omit it
-        // author identity rides the existing join for avatars (GRAPH-09).
+        // author identity rides the existing join for avatars (GRAPH-09);
+        // message + committedAt ride it for the GRAPH-15 hover tooltip.
         commit: {
-          select: { unreachable: true, authorLogin: true, authorName: true },
+          select: {
+            unreachable: true,
+            authorLogin: true,
+            authorName: true,
+            message: true,
+            committedAt: true,
+          },
         },
       },
     }),
@@ -117,16 +142,28 @@ export async function loadGraphData(
       where: { repoId: repo.id },
       select: { name: true, targetSha: true },
     }),
-    // Classification types for inline badges (GRAPH-10). Same repoId scope.
+    // Classification for inline badges (GRAPH-10) + drawer badges/explanation
+    // (DRAWER-03/07). Same repoId scope.
     prisma.commitClassification.findMany({
       where: { repoId: repo.id },
-      select: { commitSha: true, types: true },
+      select: {
+        commitSha: true,
+        types: true,
+        domains: true,
+        explanation: true,
+      },
     }),
     // Last-sync timestamp for the D-04 staleness gate. Same repoId scope — no
     // new data path (T-24-03-04). Nullable: a never-synced repo yields null.
     prisma.syncState.findUnique({
       where: { repoId: repo.id },
       select: { lastIncrementalAt: true, lastFullSyncAt: true },
+    }),
+    // Viewer's AI-explanation preference for the drawer's gated section (DRAWER-07).
+    // User-scoped (same session userId as the ownership gate) — no new data path.
+    prisma.userSettings.findUnique({
+      where: { userId },
+      select: { enableAiExplanations: true },
     }),
   ]);
 
@@ -142,15 +179,25 @@ export async function loadGraphData(
     };
   });
 
-  // Per-commit decoration metadata (author + classification), joined by sha.
-  const typesBySha = new Map<string, string>();
-  for (const c of classRows) typesBySha.set(c.commitSha, c.types);
-  const commitMeta: GraphCommitMetaDTO[] = layoutRows.map((r) => ({
-    sha: r.commitSha,
-    authorLogin: r.commit.authorLogin,
-    authorName: r.commit.authorName,
-    types: typesBySha.get(r.commitSha) ?? null,
-  }));
+  // Per-commit decoration metadata (author + classification + tooltip), by sha.
+  const classBySha = new Map<
+    string,
+    { types: string; domains: string; explanation: string | null }
+  >();
+  for (const c of classRows) classBySha.set(c.commitSha, c);
+  const commitMeta: GraphCommitMetaDTO[] = layoutRows.map((r) => {
+    const cls = classBySha.get(r.commitSha);
+    return {
+      sha: r.commitSha,
+      authorLogin: r.commit.authorLogin,
+      authorName: r.commit.authorName,
+      types: cls?.types ?? null,
+      domains: cls?.domains ?? null,
+      explanation: cls?.explanation ?? null,
+      subject: (r.commit.message ?? "").split("\n")[0],
+      committedAt: r.commit.committedAt.getTime(),
+    };
+  });
 
   // Resolve each parent edge's endpoints by joining shas through the lane map.
   // An edge whose child or parent was not laid out (boundary slice) is omitted,
@@ -196,5 +243,6 @@ export async function loadGraphData(
     tags,
     commitMeta,
     lastSyncedAt,
+    aiExplanationsEnabled: settings?.enableAiExplanations ?? false,
   };
 }

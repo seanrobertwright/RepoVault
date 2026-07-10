@@ -39,6 +39,11 @@ import {
 } from "@/components/graph/use-viewport-cull";
 import { useGraphSync } from "@/components/graph/use-graph-sync";
 import { useCommitUrlState } from "@/components/graph/use-commit-url-state";
+import { CommitDrawer } from "@/components/graph/CommitDrawer";
+import {
+  deriveParents,
+  parseClassification,
+} from "@/components/graph/commit-drawer-data";
 import { GraphToolbar } from "@/components/graph/GraphToolbar";
 import {
   GraphProgressSkeleton,
@@ -111,7 +116,9 @@ export default function CommitGraphPanel({
   // DRAWER-06: validated `?c={sha}` deep-link URL state. `activeSha` is always a
   // full sha resolved from the user-scoped positions (or null) — the raw param
   // never escapes `resolveCommitSha`. Dot taps call `openCommit(pos.sha)`.
-  const { openCommit } = useCommitUrlState(data.positions);
+  const { activeSha, openCommit, closeCommit } = useCommitUrlState(
+    data.positions
+  );
   // Ref so the scene effect can call the latest `openCommit` without re-running
   // (the effect must not remount the Pixi scene when the router callback changes).
   const openCommitRef = useRef(openCommit);
@@ -509,6 +516,20 @@ export default function CommitGraphPanel({
   const showEmpty =
     !hasData && !isSyncing && !showSkeleton && errorKind === "none";
 
+  // DRAWER-02/03/07 drawer inputs for the active commit, derived from the SAME
+  // RSC data the scene already holds (no new fetch): parents from the edge set,
+  // and the type/domain/explanation classification from the per-sha meta.
+  const drawerParents = useMemo(
+    () => deriveParents(data.edges, activeSha),
+    [data.edges, activeSha]
+  );
+  const drawerClassification = useMemo(() => {
+    if (!activeSha) return null;
+    const meta = metaBySha.get(activeSha);
+    const parsed = parseClassification(meta?.types, meta?.domains);
+    return { ...parsed, explanation: meta?.explanation ?? null };
+  }, [activeSha, metaBySha]);
+
   let surface: React.ReactNode;
   if (showSkeleton) {
     surface = <GraphProgressSkeleton count={progress} />;
@@ -553,6 +574,21 @@ export default function CommitGraphPanel({
         />
         {surface}
       </div>
+
+      {/* DRAWER-01..09: slide-in commit inspector. Portals out of the card; open
+          state is driven entirely by the validated `?c={sha}` url-state. */}
+      <CommitDrawer
+        owner={owner}
+        name={repo}
+        sha={activeSha}
+        classification={drawerClassification}
+        aiExplanationsEnabled={data.aiExplanationsEnabled}
+        parents={drawerParents}
+        onOpenChange={(open) => {
+          if (!open) closeCommit();
+        }}
+        onSelectSha={openCommit}
+      />
     </div>
   );
 }
