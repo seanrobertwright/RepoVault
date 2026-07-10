@@ -4,11 +4,11 @@ milestone: v1.2
 milestone_name: GitGowen
 current_phase: 25
 current_phase_name: repovault-improvements-see-docs-repository-design-improvemen
-status: gaps-found
-stopped_at: "25-05 complete (D-07) — FINAL plan of Phase 25: Next.js dev-tools overlay ('N Issues' pill) repositioned to bottom-right via next.config.ts devIndicators (framework dev-only, never in production build) + next-config.test.ts guarding devIndicators/output-standalone/CSP; notification unread badge de-alarmed from bg-destructive to bg-primary/text-primary-foreground (D-05 color semantics), theme-switcher six dots + AI-status green 'connected' pill left untouched (scope fence). type-check clean, full suite 489/489, dev-overlay/badge human UAT pending /gsd-verify-work. Phase 25 all 6 plans complete."
+status: gap-closure-planned
+stopped_at: "25-07 gap-closure plan PLANNED + validated (plan-checker VERIFICATION PASSED, decision-coverage 7/7, structure 0 errors). Closes the 1 verification gap (src/app/(dashboard)/projects/projects-client.tsx <h1> still on the pre-phase glow idiom — text-3xl font-bold + inline textShadow) plus an operator-approved D-05 sweep: de-red false-destructive create buttons (Projects New/Create Project L117/144, Collections New Collection L71, Scout New Chat + chat chrome), swapping destructive→primary while PRESERVING the one legitimate delete-hover (scout-chat.tsx ~L374). Presentation-only, 3 tasks / 3 files, no data/schema/routing changes. Ready for /gsd-execute-phase 25. 25-01…25-06 already shipped (12/13 verified)."
 last_updated: "2026-07-10T16:06:38.879Z"
 last_activity: 2026-07-10
-last_activity_desc: "25-05 complete (D-07): dev overlay repositioned via next.config.ts devIndicators; notification badge de-alarmed to theme accent; scope-fence theme dots + AI-status green preserved. Phase 25 COMPLETE (6/6)."
+last_activity_desc: "25-07 gap-closure plan created + validated (VERIFICATION PASSED). Closes the projects-client.tsx <h1> glow-idiom gap + operator-approved D-05 de-red sweep (Projects/Collections/Scout create buttons + Scout chrome; preserves genuine delete-hover). Ready to execute via /gsd-execute-phase 25."
 progress:
   total_phases: 23
   completed_phases: 22
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — all 6 plans executed; verification GAPS_FOUND (12/13 must-haves), phase NOT complete
-Status: Phase 25 plans 6/6 landed (25-01…25-06), but phase-goal verification found 1 gap: src/app/(dashboard)/projects/projects-client.tsx <h1> still uses the pre-phase glow idiom (text-3xl font-bold + inline textShadow), unowned by any plan — 25-06's "no silent screen drop" must-have unmet. Close via /gsd-plan-phase 25 --gaps. Human visual UAT also pending via /gsd-verify-work.
-Last activity: 2026-07-10 — 25-05 complete (D-07): Next.js dev overlay repositioned via next.config.ts devIndicators; notification badge de-alarmed to theme accent; scope-fence theme dots + AI-status green preserved
+Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — 25-01…25-06 executed (12/13 verified); gap-closure plan 25-07 now PLANNED + validated, awaiting execution
+Status: Verification GAPS_FOUND (12/13) has been addressed at the PLAN level — 25-07-PLAN.md (gap closure) is written, plan-checker VERIFICATION PASSED, decision-coverage 7/7. It closes the 1 gap (projects-client.tsx <h1> pre-phase glow idiom) + an operator-approved D-05 sweep (de-red the false-destructive create buttons on Projects/Collections/Scout + Scout chat chrome; preserves the genuine delete-hover). NOT yet executed. Next: /gsd-execute-phase 25 (runs 25-07), then re-verify; human visual UAT still pending via /gsd-verify-work.
+Last activity: 2026-07-10 — 25-07 gap-closure plan created + validated (plan-checker PASSED); ready to execute
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
