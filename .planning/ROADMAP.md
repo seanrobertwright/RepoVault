@@ -275,7 +275,7 @@ Plans:
   4. Switching all 6 themes recolors the canvas without remount flicker and without accumulating WebGL contexts across 20+ Fast-Refresh cycles; empty/rate-limit/network states show themed messaging.
   5. The deferred Phase 16 & 17 real-repo UAT checklists pass (sync, force-push, kill-mid-sync recovery, cost cap, classifier determinism).
 
-**Plans**: 9/10 plans executed
+**Plans**: 10/11 plans executed
 
 - [x] 24-01-PLAN.md
 - [x] 24-02-PLAN.md
@@ -288,7 +288,7 @@ Plans:
 
 **REDESIGN (user-approved, GitKraken-style row-graph — see `24-REDESIGN-OUTLINE.md` + `24-REDESIGN-MOCKUP.html`; chunked, 24-11 authored):**
 
-- [ ] 24-11-PLAN.md — Static row-list + SVG graph-gutter renderer from the real DTO, with live theme re-tint (GRAPH-02/03/06/07/08/09/10/11/12) [wave 1]
+- [x] 24-11-PLAN.md — Static row-list + SVG graph-gutter renderer from the real DTO, with live theme re-tint (GRAPH-02/03/06/07/08/09/10/11/12) [wave 1]
 - [ ] 24-12-PLAN.md *(outline only)* — Interactions + virtualization + docked detail panel (GRAPH-04/05/14/15, DRAWER-01…09) [wave 2]
 - [ ] 24-13-PLAN.md *(outline only)* — Pixi retirement & cleanup (retire GRAPH-13 WebGL lifecycle) [wave 3]
 
@@ -321,7 +321,7 @@ Plans:
 | 21. Foundation Correctness + Cost Safety | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 22. AI Provider Realignment | v1.3 | 6/6 | Complete | 2026-07-08 |
 | 23. GitGowen Layout Engine (was v1.2 P18) | v1.3 | 5/5 | Complete    | 2026-07-09 |
-| 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 9/10 | In Progress|  |
+| 24. GitGowen Graph UI (was v1.2 P19) | v1.3 | 10/11 | In Progress|  |
 
 ### Phase 25: Repovault Improvements - see "docs/Repository design improvements"
 
