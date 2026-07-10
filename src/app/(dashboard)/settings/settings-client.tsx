@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass, Shield, Tags, GitFork } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass, Shield, Tags, GitFork, Clock } from "lucide-react";
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { TagCreator } from "@/components/tags/tag-creator";
@@ -215,6 +215,9 @@ export function SettingsClient() {
 
       {/* Fork Freshness Section */}
       <ForkFreshnessCard />
+
+      {/* Graph Staleness Section */}
+      <GraphStalenessCard />
 
       {/* Tags Section */}
       <TagsCard />
@@ -1019,6 +1022,119 @@ function ForkFreshnessCard() {
             </div>
             <p className="text-sm text-muted-foreground">
               Forks that are this many commits behind upstream will be flagged with a warning icon.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const GRAPH_STALENESS_OPTIONS = [
+  { label: "1 minute", value: 60000 },
+  { label: "5 minutes", value: 300000 },
+  { label: "15 minutes", value: 900000 },
+  { label: "1 hour", value: 3600000 },
+  { label: "Never", value: 0 },
+];
+
+function GraphStalenessCard() {
+  const [staleness, setStaleness] = useState<number>(300000);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const res = await fetch("/api/settings/sync");
+        if (res.ok) {
+          const data = await res.json();
+          setStaleness(data.graphStalenessMs ?? 300000);
+        }
+      } catch {
+        // Defaults are fine
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const handleChange = async (newValue: number) => {
+    const previous = staleness;
+    setStaleness(newValue);
+    setSaving(true);
+    setSaved(false);
+    try {
+      const res = await fetch("/api/settings/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ graphStalenessMs: newValue }),
+      });
+      if (res.ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      } else {
+        setStaleness(previous);
+      }
+    } catch {
+      setStaleness(previous);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <Clock className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Graph Staleness</CardTitle>
+            <CardDescription>Configure how long the commit graph stays fresh before a background refresh</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading settings...
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-4">
+              <label htmlFor="graph-staleness" className="text-sm font-medium text-foreground whitespace-nowrap">
+                Refresh After
+              </label>
+              <select
+                id="graph-staleness"
+                value={staleness}
+                onChange={(e) => handleChange(Number(e.target.value))}
+                disabled={saving}
+                className="flex-1 max-w-[200px] px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+              >
+                {GRAPH_STALENESS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              {saved && (
+                <span className="flex items-center gap-1 text-sm text-primary animate-in fade-in">
+                  <Check className="w-4 h-4" />
+                  Saved
+                </span>
+              )}
+              {saving && (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              When the commit graph is older than this, visiting the Graph tab triggers a background sync on your next visit. Choose <span className="font-medium text-foreground">Never</span> to disable auto-refresh entirely.
             </p>
           </div>
         )}
