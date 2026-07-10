@@ -8,7 +8,13 @@ updated: 2026-07-10T14:55:00Z
 
 ## Current Test
 
-[paused — Lane A re-test surfaced a BLOCKER: the graph renders "0 commits" for every repo because layout is never computed (CommitLayout empty). Fixing before resuming.]
+number: 1
+name: Lane A — Real-repo authentic history (re-test #2; layout-pipeline + theme-control fixes landed via 24-09)
+expected: |
+  24-09 landed (automated tests green): (1) computeAndPersistLayout now runs after sync AND lazily on graph load when layout is missing/stale — a repo with synced commits now RENDERS instead of "0 commits"; (2) a compact ThemeSwitcher (6 theme dots) is now on the graph toolbar so themes can be changed while viewing the graph.
+  Reload the app, open a repo WITH synced commits (the throwaway repo has 9), click Graph — on load the layout backfills. Then verify:
+  A2 authentic render (lane dots, merge strokes, chips, avatars, badges); A3 type badge per dot; A5 change theme via the toolbar switcher → live canvas recolors in place, no flicker (GRAPH-11); A1 WAL .db-shm during Refresh; A4 AI explanation in drawer (Settings→AI, reachable via nav) + no re-run; A6 graphStalenessMs persists across reload; A7 rate-limit themed retry-at (opportunistic).
+awaiting: user response
 
 ## Tests
 
