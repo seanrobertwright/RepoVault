@@ -26,7 +26,7 @@ import {
   renderTagChip,
   type ChipObject,
 } from "@/components/graph/scene/chips";
-import { createAvatarLayer } from "@/components/graph/scene/avatars";
+import { createAvatarLayer, AVATAR_RADIUS } from "@/components/graph/scene/avatars";
 import {
   createBadgePool,
   renderTypeBadge,
@@ -84,8 +84,6 @@ import type { GraphCommitMetaDTO, GraphDataDTO } from "./graph-data";
  * window. Ref labels are sanitized Pixi text (never a DOM sink, T-24-04-02).
  */
 const OVERSCAN_ROWS = 20;
-/** Avatar sprite radius (matches scene/avatars AVATAR_RADIUS / `?s=32`). */
-const AVATAR_RADIUS = 16;
 /** Horizontal offset for the type badge in the right-of-lanes decoration column. */
 const BADGE_COL_GAP = 44;
 

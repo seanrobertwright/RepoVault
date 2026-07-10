@@ -20,8 +20,13 @@ import { avatarUrlFor, initialsFor, isAllowedAvatarUrl } from "./avatar-url";
  * not jsdom-testable, RESEARCH Pitfall 5).
  */
 
-/** Avatar sprite radius — 32px diameter matches the `?s=32` request. */
-const AVATAR_RADIUS = 16;
+/**
+ * Avatar sprite radius — 20px diameter on a 32px row leaves a ~10px vertical gap
+ * between rings (no crowded edge-to-edge column, GRAPH-09). The `?s=32` avatar
+ * texture is downscaled crisply into the smaller ring. Single source of truth:
+ * `CommitGraphPanel` imports this exact value for its `decoBaseX` offset (no drift).
+ */
+export const AVATAR_RADIUS = 10;
 const RING_WIDTH = 2;
 const GHOST_ALPHA = 0.35;
 
@@ -93,7 +98,7 @@ export function createAvatarLayer(): AvatarLayer {
       const fallback = new Graphics();
       const initials = new Text({
         text: "",
-        style: { fontSize: 12, fill: 0xffffff },
+        style: { fontSize: 10, fill: 0xffffff },
       });
       initials.anchor.set(0.5);
       c.addChild(fallback, initials, sprite, circleMask, ring);
