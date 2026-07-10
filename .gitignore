@@ -59,6 +59,9 @@ prisma/dev.db-journal
 # Claude Code temp files
 *.tmp.*
 
+# UAT throwaway-repo helper runtime state (records the last created disposable repo)
+scripts/uat/.last-throwaway
+
 # Playwright artifacts
 test-results/
 playwright-report/
