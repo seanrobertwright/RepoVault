@@ -10,7 +10,9 @@ const { authMock, prismaMocks } = vi.hoisted(() => ({
     repo: { findFirst: vi.fn() },
     commitLayout: { findMany: vi.fn() },
     commitParent: { findMany: vi.fn() },
-    branch: { findFirst: vi.fn() },
+    branch: { findMany: vi.fn() },
+    gitTag: { findMany: vi.fn() },
+    commitClassification: { findMany: vi.fn() },
   },
 }));
 
@@ -28,7 +30,9 @@ beforeEach(() => {
   prismaMocks.repo.findFirst.mockReset();
   prismaMocks.commitLayout.findMany.mockReset();
   prismaMocks.commitParent.findMany.mockReset();
-  prismaMocks.branch.findFirst.mockReset();
+  prismaMocks.branch.findMany.mockReset();
+  prismaMocks.gitTag.findMany.mockReset();
+  prismaMocks.commitClassification.findMany.mockReset();
 });
 
 describe("loadGraphData ownership scoping (T-24-01)", () => {
@@ -44,10 +48,12 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
       where: { fullName: "someone/private-repo", userId: "userA" },
       select: { id: true },
     });
-    // No commit/layout/branch rows are ever read for a non-owned repo.
+    // No commit/layout/branch/tag/classification rows are read for a non-owned repo.
     expect(prismaMocks.commitLayout.findMany).not.toHaveBeenCalled();
     expect(prismaMocks.commitParent.findMany).not.toHaveBeenCalled();
-    expect(prismaMocks.branch.findFirst).not.toHaveBeenCalled();
+    expect(prismaMocks.branch.findMany).not.toHaveBeenCalled();
+    expect(prismaMocks.gitTag.findMany).not.toHaveBeenCalled();
+    expect(prismaMocks.commitClassification.findMany).not.toHaveBeenCalled();
   });
 
   it("returns null for a repo that does not exist", async () => {
@@ -62,13 +68,32 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
   it("returns layout data for an owned repo and scopes every read by repoId", async () => {
     prismaMocks.repo.findFirst.mockResolvedValue({ id: "repo-1" });
     prismaMocks.commitLayout.findMany.mockResolvedValue([
-      { commitSha: "aaa", laneIdx: 0, y: 0, commit: { unreachable: false } },
-      { commitSha: "bbb", laneIdx: 1, y: 1, commit: { unreachable: true } },
+      {
+        commitSha: "aaa",
+        laneIdx: 0,
+        y: 0,
+        commit: { unreachable: false, authorLogin: "octocat", authorName: "Octo Cat" },
+      },
+      {
+        commitSha: "bbb",
+        laneIdx: 1,
+        y: 1,
+        commit: { unreachable: true, authorLogin: null, authorName: "Ada Lovelace" },
+      },
     ]);
     prismaMocks.commitParent.findMany.mockResolvedValue([
       { childSha: "aaa", parentSha: "bbb", parentIndex: 0 },
     ]);
-    prismaMocks.branch.findFirst.mockResolvedValue({ headSha: "aaa" });
+    prismaMocks.branch.findMany.mockResolvedValue([
+      { name: "main", headSha: "aaa", isDefault: true },
+      { name: "feature/x", headSha: "bbb", isDefault: false },
+    ]);
+    prismaMocks.gitTag.findMany.mockResolvedValue([
+      { name: "v1.0.0", targetSha: "aaa" },
+    ]);
+    prismaMocks.commitClassification.findMany.mockResolvedValue([
+      { commitSha: "aaa", types: '["feat"]' },
+    ]);
 
     const result = await loadGraphData("me", "my-repo", "userA");
 
@@ -84,6 +109,17 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
     expect(result!.laneCount).toBe(2);
     // Default-branch head sha threaded for the GRAPH-08 leftmost swap.
     expect(result!.defaultBranchHeadSha).toBe("aaa");
+    // Branch + tag refs for chips (GRAPH-06/07).
+    expect(result!.branches).toEqual([
+      { name: "main", headSha: "aaa", isDefault: true },
+      { name: "feature/x", headSha: "bbb", isDefault: false },
+    ]);
+    expect(result!.tags).toEqual([{ name: "v1.0.0", targetSha: "aaa" }]);
+    // Per-commit author + classification meta for avatars/badges (GRAPH-09/10).
+    expect(result!.commitMeta).toEqual([
+      { sha: "aaa", authorLogin: "octocat", authorName: "Octo Cat", types: '["feat"]' },
+      { sha: "bbb", authorLogin: null, authorName: "Ada Lovelace", types: null },
+    ]);
 
     // Every read after the ownership lookup is scoped to that repo's id.
     expect(prismaMocks.repo.findFirst).toHaveBeenCalledWith({
@@ -94,20 +130,31 @@ describe("loadGraphData ownership scoping (T-24-01)", () => {
     expect(layoutCall.where).toEqual({ repoId: "repo-1" });
     const parentCall = prismaMocks.commitParent.findMany.mock.calls[0][0];
     expect(parentCall.where).toEqual({ repoId: "repo-1" });
-    // The default-branch lookup is repoId-scoped + isDefault (no cross-repo read).
-    const branchCall = prismaMocks.branch.findFirst.mock.calls[0][0];
-    expect(branchCall.where).toEqual({ repoId: "repo-1", isDefault: true });
+    // Every decoration lookup is repoId-scoped (no cross-repo read, T-24-03-04).
+    expect(prismaMocks.branch.findMany.mock.calls[0][0].where).toEqual({ repoId: "repo-1" });
+    expect(prismaMocks.gitTag.findMany.mock.calls[0][0].where).toEqual({ repoId: "repo-1" });
+    expect(prismaMocks.commitClassification.findMany.mock.calls[0][0].where).toEqual({
+      repoId: "repo-1",
+    });
   });
 
   it("omits an edge whose endpoint sha is missing from positions (no throw)", async () => {
     prismaMocks.repo.findFirst.mockResolvedValue({ id: "repo-1" });
     prismaMocks.commitLayout.findMany.mockResolvedValue([
-      { commitSha: "aaa", laneIdx: 0, y: 0, commit: { unreachable: false } },
+      {
+        commitSha: "aaa",
+        laneIdx: 0,
+        y: 0,
+        commit: { unreachable: false, authorLogin: null, authorName: "A" },
+      },
     ]);
     prismaMocks.commitParent.findMany.mockResolvedValue([
       // parent "zzz" was never laid out (boundary slice) → edge dropped.
       { childSha: "aaa", parentSha: "zzz", parentIndex: 0 },
     ]);
+    prismaMocks.branch.findMany.mockResolvedValue([]);
+    prismaMocks.gitTag.findMany.mockResolvedValue([]);
+    prismaMocks.commitClassification.findMany.mockResolvedValue([]);
 
     const result = await loadGraphData("me", "my-repo", "userA");
 

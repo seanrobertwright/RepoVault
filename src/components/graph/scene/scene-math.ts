@@ -207,3 +207,40 @@ export function splitPolylineIntoDashes(
   }
   return out;
 }
+
+/** Per-tier opacities for the semantic-zoom bands (D-17). 0 = hidden. */
+export interface PrimitiveOpacities {
+  dots: number;
+  strokes: number;
+  chips: number;
+  avatars: number;
+  badges: number;
+}
+
+/** Clamped linear ramp: 0 at/below `lo`, 1 at/above `hi`, linear between. */
+function ramp(value: number, lo: number, hi: number): number {
+  if (value <= lo) return 0;
+  if (value >= hi) return 1;
+  return (value - lo) / (hi - lo);
+}
+
+/**
+ * Map a viewport zoom `scale` to per-tier decoration opacities (D-17) — the
+ * primary GRAPH-14 ≤500-object lever. Dots + strokes ALWAYS draw so the shape of
+ * history stays legible. Above ~0.6 everything is full detail; as you zoom out,
+ * avatars + badges fade first (ramp over ~[0.55, 0.60]), then all chips fade
+ * (ramp over ~[0.30, 0.35]), dropping live objects back toward dots + strokes
+ * only. Fades are opacity ramps (not hard cutoffs) to avoid popping. Thresholds
+ * are the UI-SPEC contract defaults (renderer may tune ±0.05 with rationale).
+ */
+export function visiblePrimitivesForScale(scale: number): PrimitiveOpacities {
+  const decoration = ramp(scale, 0.55, 0.6); // avatars + badges fade band
+  const chips = ramp(scale, 0.3, 0.35); // chips fade band
+  return {
+    dots: 1,
+    strokes: 1,
+    chips,
+    avatars: decoration,
+    badges: decoration,
+  };
+}

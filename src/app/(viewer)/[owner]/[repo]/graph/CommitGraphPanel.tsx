@@ -7,40 +7,95 @@ import { Viewport } from "pixi-viewport";
 import { useGraphLayout } from "@/components/graph/use-graph-layout";
 import { usePixiApp } from "@/components/graph/use-pixi-app";
 import { useTheme } from "@/components/providers/theme-provider";
-import { readLaneColors } from "@/components/graph/theme-colors";
+import {
+  laneColorFor,
+  readLaneColors,
+  readThemeColor,
+} from "@/components/graph/theme-colors";
 import { createDotPool, placeDot, type DotPool } from "@/components/graph/scene/dots";
 import { renderEdges } from "@/components/graph/scene/edges";
+import {
+  createChipPool,
+  renderBranchChip,
+  renderTagChip,
+} from "@/components/graph/scene/chips";
+import { createAvatarLayer } from "@/components/graph/scene/avatars";
+import {
+  createBadgePool,
+  renderTypeBadge,
+} from "@/components/graph/scene/badges";
+import { primaryType } from "@/components/graph/scene/badge-palette";
+import {
+  computeVisibleRowWindow,
+  defaultBranchDisplayLane,
+  laneX,
+  rowY,
+  visiblePrimitivesForScale,
+  type RowWindow,
+} from "@/components/graph/scene/scene-math";
 import {
   attachViewportCull,
   type CullPool,
 } from "@/components/graph/use-viewport-cull";
 import { LAYOUT_SPACING, type Position } from "@/lib/graph/layout";
-import type { GraphDataDTO } from "./graph-data";
+import type { GraphCommitMetaDTO, GraphDataDTO } from "./graph-data";
 
 /**
- * GitGowen commit graph scene (GRAPH-03/05/08/11).
+ * GitGowen commit graph scene (GRAPH-03/05/06/07/08/09/10/11/14).
  *
- * On top of the 24-01 leak-free Pixi stage + pixi-viewport, this renders:
- *  - lane-colored pooled dots + curved bezier merge strokes (GRAPH-03),
- *  - virtualized to ≤500 live objects via `attachViewportCull` (GRAPH-05),
- *  - with the default branch swapped to the leftmost lane (GRAPH-08),
- *  - and an in-place theme re-tint (`readLaneColors` → `.tint`) that NEVER
- *    destroys or remounts the Pixi Application (GRAPH-11 / D-12).
+ * On top of the 24-03 lane-colored pooled dots + curved strokes + ≤500 row-window
+ * cull, this decorates the scene with the human-legible layer:
+ *  - lane-colored branch chips + shape-distinct tag chips (GRAPH-06/07),
+ *  - deduped lazy author avatars with initials fallback (GRAPH-09),
+ *  - fixed 11-type inline classification badges (GRAPH-10),
+ *  - semantic-zoom fade bands (D-17) that fade avatars+badges then chips so total
+ *    live objects stay ≤500 at 2,000+ commits (GRAPH-14),
+ *  - and a `showUnreachable` capability that reveals ghosted (alpha 0.35 + dashed)
+ *    rewritten-history commits (default hidden; the 24-05 toolbar drives it, D-08/09/10).
  *
- * The viewport is created in `usePixiApp`'s `onReady` and stored in state; the
- * scene + cull are built in an effect keyed on the viewport + layout so the Pixi
- * mount effect is never re-run (no WebGL context churn).
+ * Every decoration layer is a pooled container gated per zoom band by the
+ * pixi-viewport `zoomed` handler; decorations render ONLY for the current
+ * visible-row window (same 24-03 seam as the dots), so they never exceed the row
+ * window. Ref labels are sanitized Pixi text (never a DOM sink, T-24-04-02).
  */
 const OVERSCAN_ROWS = 20;
+/** Avatar sprite radius (matches scene/avatars AVATAR_RADIUS / `?s=32`). */
+const AVATAR_RADIUS = 16;
+/** Horizontal offset for the type badge in the right-of-lanes decoration column. */
+const BADGE_COL_GAP = 44;
+
+interface ChipColors {
+  foreground: number;
+  muted: number;
+  border: number;
+  mutedForeground: number;
+}
+
+function readChipColors(): ChipColors {
+  return {
+    foreground: readThemeColor("--foreground"),
+    muted: readThemeColor("--muted"),
+    border: readThemeColor("--border"),
+    mutedForeground: readThemeColor("--muted-foreground"),
+  };
+}
 
 export default function CommitGraphPanel({
   data,
   owner,
   repo,
+  showUnreachable = false,
 }: {
   data: GraphDataDTO;
   owner: string;
   repo: string;
+  /**
+   * Reveal ghosted (alpha 0.35 + dashed) unreachable/rewritten-history commits.
+   * DEFAULT false — ghosts are filtered before culling (D-08). The 24-05
+   * "Show rewritten history" toolbar toggle drives this; ghosts stay fully
+   * hittable when shown (D-10).
+   */
+  showUnreachable?: boolean;
 }) {
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
@@ -60,20 +115,37 @@ export default function CommitGraphPanel({
     return p ? p.laneIdx : 0;
   }, [data.defaultBranchHeadSha, data.positions]);
 
-  // Reachable positions only — ghost (unreachable) commits are hidden by default
-  // in 24-03 (D-08/D-09); the reveal toggle arrives in 24-04. The cull/pool loop
-  // operates over this filtered array so its indices are stable.
+  // The commits the dots + decorations render over. When showUnreachable is off
+  // (default), ghosts are filtered before culling (D-08); when on, they are
+  // included and drawn at alpha 0.35 (placeDot already applies the ghost alpha).
   const renderable = useMemo(
-    () => data.positions.filter((p) => !p.unreachable),
-    [data.positions]
+    () =>
+      showUnreachable
+        ? data.positions
+        : data.positions.filter((p) => !p.unreachable),
+    [data.positions, showUnreachable]
   );
 
-  // sha → Position for edge endpoint joins (Edge carries no row of its own).
+  // sha → Position for edge + ref-chip endpoint joins.
   const positionsBySha = useMemo(() => {
     const m = new Map<string, Position>();
     for (const p of data.positions) m.set(p.sha, p);
     return m;
   }, [data.positions]);
+
+  // sha → per-commit author/classification metadata for avatars + badges.
+  const metaBySha = useMemo(() => {
+    const m = new Map<string, GraphCommitMetaDTO>();
+    for (const c of data.commitMeta) m.set(c.sha, c);
+    return m;
+  }, [data.commitMeta]);
+
+  // Total grid rows (over ALL positions) — the window maps world y → rows
+  // independent of the reachability filter.
+  const rowCount = useMemo(
+    () => data.positions.reduce((m, p) => Math.max(m, p.row + 1), 0),
+    [data.positions]
+  );
 
   // Live-scene handles read by the theme re-tint effect (in-place, no remount).
   const appRefHolder = useRef<Application | null>(null);
@@ -81,6 +153,15 @@ export default function CommitGraphPanel({
   const edgesGfxRef = useRef<Graphics | null>(null);
   const liveDotsRef = useRef<Map<number, Sprite>>(new Map());
   const laneColorsRef = useRef<number[]>([]);
+  const chipColorsRef = useRef<ChipColors>({
+    foreground: 0xffffff,
+    muted: 0x808080,
+    border: 0x808080,
+    mutedForeground: 0xffffff,
+  });
+  // Re-draw the decoration layers at the current window + colors (used by the
+  // theme re-tint effect, which changes colors without moving the viewport).
+  const redecorateRef = useRef<(() => void) | null>(null);
 
   const handleReady = useCallback(
     (app: Application) => {
@@ -123,25 +204,35 @@ export default function CommitGraphPanel({
 
   usePixiApp(canvasHostRef, handleReady);
 
-  // Build the scene (edges under dots) + wire the cull loop. Rebuilds only when
-  // the viewport instance or the layout data changes — never re-runs the mount.
+  // Build the scene (edges under dots, decorations over dots) + wire the cull
+  // loop + semantic-zoom bands. Rebuilds only when the viewport instance or the
+  // layout data changes — never re-runs the mount (no WebGL context churn).
   useEffect(() => {
     const app = appRefHolder.current;
     if (!viewport || !app) return;
 
     const laneColors = readLaneColors();
     laneColorsRef.current = laneColors;
+    chipColorsRef.current = readChipColors();
 
     // Edges: one Graphics object under the dots.
     const edgesGfx = new Graphics();
     viewport.addChild(edgesGfx);
-    renderEdges(edgesGfx, data.edges, positionsBySha, defaultLane, laneColors);
+    renderEdges(edgesGfx, data.edges, positionsBySha, defaultLane, laneColors, showUnreachable);
     edgesGfxRef.current = edgesGfx;
 
     // Dots: pooled sprites acquired/released by the row-window cull (GRAPH-05).
     const pool = createDotPool(app, { radius: LAYOUT_SPACING.nodeRadius });
     viewport.addChild(pool.container);
     dotPoolRef.current = pool;
+
+    // Decoration layers (over the dots), each a pooled container gated per band.
+    const chipPool = createChipPool();
+    const avatarLayer = createAvatarLayer();
+    const badgePool = createBadgePool();
+    viewport.addChild(avatarLayer.container);
+    viewport.addChild(badgePool.container);
+    viewport.addChild(chipPool.container);
 
     const liveDots = liveDotsRef.current;
     liveDots.clear();
@@ -171,38 +262,193 @@ export default function CommitGraphPanel({
       overscan: OVERSCAN_ROWS,
     });
 
+    // Decoration column starts just past the last lane so avatars/badges align.
+    const decoBaseX = laneX(data.laneCount);
+
+    // Render the pooled decorations for one visible-row window. Called on window
+    // change (pan/zoom) and on theme change; releaseAll + re-render reuses the
+    // pooled objects (no per-frame Pixi object creation, RESEARCH Pitfall 3).
+    const renderDecorations = (win: RowWindow) => {
+      chipPool.releaseAll();
+      avatarLayer.releaseAll();
+      badgePool.releaseAll();
+      const laneCols = laneColorsRef.current;
+      const chipCols = chipColorsRef.current;
+
+      // Avatars + badges per visible commit (same set the dots render).
+      for (const pos of renderable) {
+        if (pos.row < win.firstRow || pos.row > win.lastRow) continue;
+        const y = rowY(pos.row);
+        const displayLane = defaultBranchDisplayLane(pos.laneIdx, defaultLane);
+        const laneColor = laneColorFor(displayLane, laneCols);
+        const meta = metaBySha.get(pos.sha);
+        const ghost = pos.unreachable;
+
+        const av = avatarLayer.acquire();
+        avatarLayer.render(av, decoBaseX + AVATAR_RADIUS, y, {
+          authorLogin: meta?.authorLogin ?? null,
+          authorName: meta?.authorName ?? "",
+          laneColor,
+          ghost,
+        });
+
+        const type = primaryType(meta?.types ?? "");
+        if (type) {
+          const badge = badgePool.acquire();
+          renderTypeBadge(badge, decoBaseX + BADGE_COL_GAP, y, type, ghost);
+        }
+      }
+
+      // Branch chips: float adjacent to the branch HEAD dot in its lane (GRAPH-06).
+      for (const b of data.branches) {
+        const pos = positionsBySha.get(b.headSha);
+        if (!pos) continue;
+        if (pos.unreachable && !showUnreachable) continue;
+        if (pos.row < win.firstRow || pos.row > win.lastRow) continue;
+        const displayLane = defaultBranchDisplayLane(pos.laneIdx, defaultLane);
+        const chip = chipPool.acquire();
+        renderBranchChip(
+          chip,
+          laneX(displayLane),
+          rowY(pos.row),
+          b.name,
+          { laneColor: laneColorFor(displayLane, laneCols), foreground: chipCols.foreground },
+          pos.unreachable
+        );
+      }
+
+      // Tag chips: shape-distinct (pointed notch), muted family (GRAPH-07 / D-14).
+      for (const t of data.tags) {
+        const pos = positionsBySha.get(t.targetSha);
+        if (!pos) continue;
+        if (pos.unreachable && !showUnreachable) continue;
+        if (pos.row < win.firstRow || pos.row > win.lastRow) continue;
+        const displayLane = defaultBranchDisplayLane(pos.laneIdx, defaultLane);
+        const chip = chipPool.acquire();
+        renderTagChip(
+          chip,
+          laneX(displayLane),
+          rowY(pos.row),
+          t.name,
+          {
+            muted: chipCols.muted,
+            border: chipCols.border,
+            mutedForeground: chipCols.mutedForeground,
+          },
+          pos.unreachable
+        );
+      }
+    };
+
+    // Semantic-zoom bands (D-17 / GRAPH-14): fade whole decoration containers by
+    // toggling visible/alpha — NOT per-frame recreation. Below the bands
+    // avatars+badges then chips fade out, dropping live objects toward dots+strokes.
+    const applyZoomVisibility = (scale: number) => {
+      const o = visiblePrimitivesForScale(scale);
+      chipPool.container.alpha = o.chips;
+      chipPool.container.visible = o.chips > 0;
+      avatarLayer.container.alpha = o.avatars;
+      avatarLayer.container.visible = o.avatars > 0;
+      badgePool.container.alpha = o.badges;
+      badgePool.container.visible = o.badges > 0;
+    };
+
+    const currentWindow = (): RowWindow =>
+      computeVisibleRowWindow(
+        viewport.top,
+        viewport.bottom,
+        LAYOUT_SPACING.rowHeight,
+        OVERSCAN_ROWS,
+        rowCount
+      );
+
+    // Only re-render decorations when the visible window actually changes (a pan
+    // within the same rows is a no-op for decorations).
+    let lastWin: RowWindow = { firstRow: 0, lastRow: -1 };
+    const onMoved = () => {
+      const win = currentWindow();
+      if (win.firstRow !== lastWin.firstRow || win.lastRow !== lastWin.lastRow) {
+        lastWin = win;
+        renderDecorations(win);
+      }
+    };
+    const onZoomed = () => {
+      onMoved();
+      applyZoomVisibility(viewport.scale.x);
+    };
+    viewport.on("moved", onMoved);
+    viewport.on("zoomed", onZoomed);
+
+    // Initial paint + let the theme effect force a redraw at the current window.
+    lastWin = currentWindow();
+    renderDecorations(lastWin);
+    applyZoomVisibility(viewport.scale.x);
+    redecorateRef.current = () => {
+      renderDecorations(currentWindow());
+      applyZoomVisibility(viewport.scale.x);
+    };
+
     return () => {
+      viewport.off("moved", onMoved);
+      viewport.off("zoomed", onZoomed);
+      redecorateRef.current = null;
       detachCull();
       liveDots.clear();
-      try {
-        edgesGfx.destroy();
-      } catch {
-        /* already torn down by the app.destroy in usePixiApp */
-      }
-      try {
-        pool.destroy();
-      } catch {
-        /* already torn down by the app.destroy in usePixiApp */
+      for (const layer of [edgesGfx, pool, chipPool, avatarLayer, badgePool]) {
+        try {
+          layer.destroy();
+        } catch {
+          /* already torn down by the app.destroy in usePixiApp */
+        }
       }
       edgesGfxRef.current = null;
       dotPoolRef.current = null;
     };
-  }, [viewport, data.edges, renderable, positionsBySha, defaultLane]);
+  }, [
+    viewport,
+    data.edges,
+    data.branches,
+    data.tags,
+    data.laneCount,
+    renderable,
+    positionsBySha,
+    metaBySha,
+    defaultLane,
+    rowCount,
+    showUnreachable,
+  ]);
 
-  // In-place theme re-tint (GRAPH-11 / D-12): re-read the CSS lane colors and
-  // reassign `.tint` on the live dots + re-stroke the edges. NO app.destroy, NO
-  // remount — the mount effect above does not depend on `theme`.
+  // In-place theme re-tint (GRAPH-11 / D-12): re-read the CSS lane + chip colors
+  // and reassign `.tint` on live dots, re-stroke edges, and re-draw decorations.
+  // NO app.destroy, NO remount — the mount effect above does not depend on `theme`.
   useEffect(() => {
     if (!viewport) return;
     const laneColors = readLaneColors();
     laneColorsRef.current = laneColors;
+    chipColorsRef.current = readChipColors();
     for (const [index, sprite] of liveDotsRef.current) {
       placeDot(sprite, renderable[index], defaultLane, laneColors);
     }
     if (edgesGfxRef.current) {
-      renderEdges(edgesGfxRef.current, data.edges, positionsBySha, defaultLane, laneColors);
+      renderEdges(
+        edgesGfxRef.current,
+        data.edges,
+        positionsBySha,
+        defaultLane,
+        laneColors,
+        showUnreachable
+      );
     }
-  }, [theme, viewport, renderable, data.edges, positionsBySha, defaultLane]);
+    redecorateRef.current?.();
+  }, [
+    theme,
+    viewport,
+    renderable,
+    data.edges,
+    positionsBySha,
+    defaultLane,
+    showUnreachable,
+  ]);
 
   return (
     <div className="space-y-4">

@@ -12,6 +12,33 @@ import type { Position, Edge } from "@/lib/graph/layout";
  * apply `LAYOUT_SPACING` without re-implementing any layout logic. Every field is
  * a plain JSON value (no Date/BigInt) so it crosses the RSC → client boundary.
  */
+/** A branch ref threaded to the renderer for its lane-colored chip (GRAPH-06). */
+export interface GraphBranchDTO {
+  name: string;
+  headSha: string;
+  isDefault: boolean;
+}
+
+/** A tag ref threaded to the renderer for its shape-distinct chip (GRAPH-07). */
+export interface GraphTagDTO {
+  name: string;
+  targetSha: string;
+}
+
+/**
+ * Per-commit decoration metadata joined by sha in the client (GRAPH-09/10):
+ * author identity for the avatar (`authorLogin` → GitHub avatar, `authorName` →
+ * initials fallback) and the raw `CommitClassification.types` JSON string for the
+ * inline type badge (parsed client-side via `primaryType`). `types` is `null`
+ * when the commit has not been classified yet.
+ */
+export interface GraphCommitMetaDTO {
+  sha: string;
+  authorLogin: string | null;
+  authorName: string;
+  types: string | null;
+}
+
 export interface GraphDataDTO {
   positions: Position[];
   edges: Edge[];
@@ -23,6 +50,12 @@ export interface GraphDataDTO {
    * repoId-scoped query, so it adds no new data-fetch path (T-24-03-04).
    */
   defaultBranchHeadSha: string | null;
+  /** All branch refs (name/headSha/isDefault) for branch chips (GRAPH-06). */
+  branches: GraphBranchDTO[];
+  /** All tag refs (name/targetSha) for tag chips (GRAPH-07). */
+  tags: GraphTagDTO[];
+  /** Per-commit author + classification metadata for avatars/badges (GRAPH-09/10). */
+  commitMeta: GraphCommitMetaDTO[];
 }
 
 /**
@@ -49,25 +82,39 @@ export async function loadGraphData(
   });
   if (!repo) return null;
 
-  const [layoutRows, parentRows, defaultBranch] = await Promise.all([
+  const [layoutRows, parentRows, branchRows, tagRows, classRows] = await Promise.all([
     prisma.commitLayout.findMany({
       where: { repoId: repo.id },
       select: {
         commitSha: true,
         laneIdx: true,
         y: true, // persisted grid row (D-02); x mirrors laneIdx so we omit it
-        commit: { select: { unreachable: true } },
+        // author identity rides the existing join for avatars (GRAPH-09).
+        commit: {
+          select: { unreachable: true, authorLogin: true, authorName: true },
+        },
       },
     }),
     prisma.commitParent.findMany({
       where: { repoId: repo.id },
       select: { childSha: true, parentSha: true, parentIndex: true },
     }),
-    // Default-branch head sha for the GRAPH-08 leftmost-lane swap. Same repoId
-    // scope — no new data path, no cross-repo read (T-24-03-04).
-    prisma.branch.findFirst({
-      where: { repoId: repo.id, isDefault: true },
-      select: { headSha: true },
+    // All branch refs for chips (GRAPH-06); the default-branch head (GRAPH-08
+    // leftmost swap) is derived from the `isDefault` row. Same repoId scope — no
+    // new data path, no cross-repo read (T-24-03-04).
+    prisma.branch.findMany({
+      where: { repoId: repo.id },
+      select: { name: true, headSha: true, isDefault: true },
+    }),
+    // Tag refs for shape-distinct chips (GRAPH-07). Same repoId scope.
+    prisma.gitTag.findMany({
+      where: { repoId: repo.id },
+      select: { name: true, targetSha: true },
+    }),
+    // Classification types for inline badges (GRAPH-10). Same repoId scope.
+    prisma.commitClassification.findMany({
+      where: { repoId: repo.id },
+      select: { commitSha: true, types: true },
     }),
   ]);
 
@@ -82,6 +129,16 @@ export async function loadGraphData(
       unreachable: r.commit.unreachable,
     };
   });
+
+  // Per-commit decoration metadata (author + classification), joined by sha.
+  const typesBySha = new Map<string, string>();
+  for (const c of classRows) typesBySha.set(c.commitSha, c.types);
+  const commitMeta: GraphCommitMetaDTO[] = layoutRows.map((r) => ({
+    sha: r.commitSha,
+    authorLogin: r.commit.authorLogin,
+    authorName: r.commit.authorName,
+    types: typesBySha.get(r.commitSha) ?? null,
+  }));
 
   // Resolve each parent edge's endpoints by joining shas through the lane map.
   // An edge whose child or parent was not laid out (boundary slice) is omitted,
@@ -102,10 +159,25 @@ export async function loadGraphData(
 
   const laneCount = positions.reduce((max, p) => Math.max(max, p.laneIdx + 1), 0);
 
+  const branches: GraphBranchDTO[] = branchRows.map((b) => ({
+    name: b.name,
+    headSha: b.headSha,
+    isDefault: b.isDefault,
+  }));
+  const tags: GraphTagDTO[] = tagRows.map((t) => ({
+    name: t.name,
+    targetSha: t.targetSha,
+  }));
+  const defaultBranchHeadSha =
+    branchRows.find((b) => b.isDefault)?.headSha ?? null;
+
   return {
     positions,
     edges,
     laneCount,
-    defaultBranchHeadSha: defaultBranch?.headSha ?? null,
+    defaultBranchHeadSha,
+    branches,
+    tags,
+    commitMeta,
   };
 }
