@@ -286,6 +286,12 @@ Plans:
 - [ ] 24-07-PLAN.md
 - [x] 24-08-PLAN.md — Gap closure (UAT test 2, major): surface the GitGowen Graph from the primary GitHubViewerPane pane via a Graph tab linking to /{owner}/{repo}/graph (GRAPH-01) [wave 1]
 
+**REDESIGN (user-approved, GitKraken-style row-graph — see `24-REDESIGN-OUTLINE.md` + `24-REDESIGN-MOCKUP.html`; chunked, 24-11 authored):**
+
+- [ ] 24-11-PLAN.md — Static row-list + SVG graph-gutter renderer from the real DTO, with live theme re-tint (GRAPH-02/03/06/07/08/09/10/11/12) [wave 1]
+- [ ] 24-12-PLAN.md *(outline only)* — Interactions + virtualization + docked detail panel (GRAPH-04/05/14/15, DRAWER-01…09) [wave 2]
+- [ ] 24-13-PLAN.md *(outline only)* — Pixi retirement & cleanup (retire GRAPH-13 WebGL lifecycle) [wave 3]
+
 ## Progress
 
 **Execution Order:** 7…15 (v1.1 ✓) → 16 → 17 (v1.2 foundation ✓) → 20 → 21 → 22 → 23 → 24 (v1.3)
