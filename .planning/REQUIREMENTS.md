@@ -59,7 +59,7 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 ### Per-Repo Graph UI (Phase D)
 
 - [x] **GRAPH-01**: `/repo/[owner]/[name]/graph` is a navigable tab in the existing viewer layout
-- [ ] **GRAPH-02**: First visit triggers background sync if data is missing or stale; a progress skeleton displays commit count as it grows
+- [x] **GRAPH-02**: First visit triggers background sync if data is missing or stale; a progress skeleton displays commit count as it grows
 - [x] **GRAPH-03**: Pixi canvas renders lane-colored commit dots with curved merge strokes
 - [x] **GRAPH-04**: User can pan (drag) and zoom (wheel/pinch) smoothly via `pixi-viewport`
 - [x] **GRAPH-05**: Viewport virtualization keeps at most ~500 Pixi objects active regardless of total commit count
@@ -69,7 +69,7 @@ Requirements for the v0.1 slice of GitGowen. Each maps to a roadmap phase.
 - [x] **GRAPH-09**: Author avatars render with initials fallback, deduped by login, and load lazily at `?s=32`
 - [x] **GRAPH-10**: AI classification type badge displays inline on each commit row
 - [x] **GRAPH-11**: Graph renders correctly across all 6 existing RepoVault synthwave themes; switching themes updates canvas colors without remount leak
-- [ ] **GRAPH-12**: Empty-repo, rate-limit (with retry-at), and network-error states display clear messaging
+- [x] **GRAPH-12**: Empty-repo, rate-limit (with retry-at), and network-error states display clear messaging
 - [x] **GRAPH-13**: Pixi Application lifecycle is leak-free across Next.js Fast Refresh — AbortController-guarded init and full `destroy(true, {children:true, texture:true, textureSource:true})` on unmount
 - [x] **GRAPH-14**: Graph handles at least 2,000 commits smoothly; 10,000 commits is usable (if degraded)
 - [ ] **GRAPH-15**: Hovering a commit dot shows a floating tooltip with subject + author + relative date *(differentiator)*
@@ -204,7 +204,7 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | LAYOUT-08 | Phase 23 | Complete |
 | LAYOUT-09 | Phase 18 | Complete |
 | GRAPH-01 | Phase 19 | Complete |
-| GRAPH-02 | Phase 19 | Pending |
+| GRAPH-02 | Phase 19 | Complete |
 | GRAPH-03 | Phase 19 | Complete |
 | GRAPH-04 | Phase 19 | Complete |
 | GRAPH-05 | Phase 19 | Complete |
@@ -214,7 +214,7 @@ v1.1 validated requirements: INFRA-01, INFRA-02, INFRA-03, INFRA-04.
 | GRAPH-09 | Phase 19 | Complete |
 | GRAPH-10 | Phase 19 | Complete |
 | GRAPH-11 | Phase 19 | Complete |
-| GRAPH-12 | Phase 19 | Pending |
+| GRAPH-12 | Phase 19 | Complete |
 | GRAPH-13 | Phase 19 | Complete |
 | GRAPH-14 | Phase 19 | Complete |
 | GRAPH-15 | Phase 19 | Pending |

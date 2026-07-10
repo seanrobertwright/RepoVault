@@ -5,15 +5,15 @@ milestone_name: GitGowen
 current_phase: 24
 current_phase_name: gitgowen-graph-ui
 status: executing
-stopped_at: Phase 24 UI-SPEC approved
-last_updated: "2026-07-10T11:40:00.000Z"
+stopped_at: Completed 24-05-PLAN.md (sync/staleness UX + graph state surfaces)
+last_updated: "2026-07-10T12:00:00.000Z"
 last_activity: 2026-07-10
-last_activity_desc: "24-04 complete (GRAPH-06/07/09/10/14: lane-colored branch chips + shape-distinct tag chips, deduped host-allowlisted lazy avatars + initials fallback, fixed 11-type theme-independent badges, D-17 semantic-zoom fade bands keeping ≤500 live objects, default-hidden showUnreachable ghosting); next 24-05"
+last_activity_desc: "24-05 complete (GRAPH-02/12, D-04/05/06/07/08: sync-status polling hook, SWR staleness controller triggering only the existing POST /api/sync endpoint + Never sentinel + silent auto-append, GraphToolbar Refresh/ephemeral rewritten-history toggle/Syncing pill, progress+empty+rate-limit+network state surfaces wired into CommitGraphPanel); next 24-06"
 progress:
   total_phases: 23
   completed_phases: 20
   total_plans: 93
-  completed_plans: 89
+  completed_plans: 90
   percent: 88
 ---
 
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 04 of 07 complete)
+Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 05 of 07 complete)
 Status: Executing Phase 24
-Last activity: 2026-07-10 — 24-04 complete (GRAPH-06/07/09/10/14: branch/tag chips, deduped lazy avatars + initials fallback, fixed 11-type badges, D-17 semantic-zoom fade bands ≤500 objects, default-hidden showUnreachable ghosting); next 24-05
+Last activity: 2026-07-10 — 24-05 complete (GRAPH-02/12, D-04/05/06/07/08: sync-status polling hook, SWR staleness controller through the existing POST /api/sync endpoint + Never sentinel + silent auto-append, GraphToolbar Refresh/ephemeral rewritten-history toggle/Syncing pill, progress+empty+rate-limit+network state surfaces wired into CommitGraphPanel); next 24-06
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
