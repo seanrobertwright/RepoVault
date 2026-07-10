@@ -322,7 +322,7 @@ Plans:
 **Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), without touching the six-theme system or the Tron identity.
 **Requirements**: TBD
 **Depends on:** Phase 24
-**Plans:** 5/6 plans executed
+**Plans:** 6/6 plans complete
 
 Plans:
 
@@ -343,4 +343,4 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 25-05-PLAN.md — Dev-overlay config + rainbow-accent audit (D-07) [wave 3]
+- [x] 25-05-PLAN.md — Dev-overlay config + rainbow-accent audit (D-07) [wave 3]

@@ -4,17 +4,17 @@ milestone: v1.2
 milestone_name: GitGowen
 current_phase: 25
 current_phase_name: repovault-improvements-see-docs-repository-design-improvemen
-status: executing
-stopped_at: "25-04 complete (D-04/D-01/D-02): shared EmptyState component (icon+title+one-line explainer+primary+optional secondary, TDD) wired into Compare (locked copy, [Add a repo] focuses RepoSelector, [Use last comparison] only when a saved comparison exists) and Collections ([New Collection] opens CreateCollectionModal, FolderPlus replaces emoji); Compare+Collections titles de-glowed to text-2xl font-semibold text-foreground. 484/484 tests green, build OK. 24-07 human UAT (Lanes A-E) + 25-02/25-03/25-04 dashboard+compare+collections visual UAT still pending /gsd-verify-work"
-last_updated: "2026-07-10T15:53:17.000Z"
+status: phase-complete
+stopped_at: "25-05 complete (D-07) — FINAL plan of Phase 25: Next.js dev-tools overlay ('N Issues' pill) repositioned to bottom-right via next.config.ts devIndicators (framework dev-only, never in production build) + next-config.test.ts guarding devIndicators/output-standalone/CSP; notification unread badge de-alarmed from bg-destructive to bg-primary/text-primary-foreground (D-05 color semantics), theme-switcher six dots + AI-status green 'connected' pill left untouched (scope fence). type-check clean, full suite 489/489, dev-overlay/badge human UAT pending /gsd-verify-work. Phase 25 all 6 plans complete."
+last_updated: "2026-07-10T16:06:38.879Z"
 last_activity: 2026-07-10
-last_activity_desc: "25-04 complete (empty-state.tsx + compare/collections clients): shared EmptyState (D-04) wired into Compare (locked copy) + Collections ([New Collection]); both page titles de-glowed + calmed (D-01/D-02)"
+last_activity_desc: "25-05 complete (D-07): dev overlay repositioned via next.config.ts devIndicators; notification badge de-alarmed to theme accent; scope-fence theme dots + AI-status green preserved. Phase 25 COMPLETE (6/6)."
 progress:
   total_phases: 23
-  completed_phases: 20
+  completed_phases: 22
   total_plans: 102
-  completed_plans: 98
-  percent: 87
+  completed_plans: 102
+  percent: 100
 ---
 
 # Project State
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — EXECUTING
-Status: Executing Phase 25 (5 of 6 plans complete: 25-01, 25-02, 25-06, 25-03, 25-04)
-Last activity: 2026-07-10 — 25-04 complete (empty-state.tsx + compare/collections clients): shared EmptyState (D-04) wired into Compare (locked copy) + Collections ([New Collection]); both page titles de-glowed + calmed (D-01/D-02)
+Phase: 25 (repovault-improvements-see-docs-repository-design-improvemen) — COMPLETE (6/6 plans)
+Status: Phase 25 COMPLETE — all 6 plans landed (25-01, 25-02, 25-03, 25-04, 25-05, 25-06). Human visual UAT still pending via /gsd-verify-work.
+Last activity: 2026-07-10 — 25-05 complete (D-07): Next.js dev overlay repositioned via next.config.ts devIndicators; notification badge de-alarmed to theme accent; scope-fence theme dots + AI-status green preserved
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
 **Now:** v1.3 Phases 20-24 (20 front-door security DONE → 21 foundation correctness + cost safety DONE → 22 provider realignment DONE → 23 layout engine DONE → 24 GitGowen Graph UI, next up).
@@ -102,6 +102,7 @@ Progress: Phases 20-23 complete (23: 5/5 plans incl. gap closure, verification p
 | Phase 25 P01 | ~9min | 2 tasks | 5 files |
 | Phase 25 P02 | 7min | 2 tasks | 3 files |
 | Phase 25 P04 | 6min | 3 tasks | 4 files |
+| Phase 25 P05 | ~9min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -183,6 +184,7 @@ Recent decisions affecting current work (v1.2 GitGowen):
 - [Phase 25-repovault-improvements]: 25-01: D-02 the global `h1, h2` rule was the root cause of blocky uppercase headings — stripped its Orbitron `font-family` + `text-transform: uppercase` so headings inherit `--font-sans` (Rajdhani) sentence case (kept a subtle `letter-spacing: 0.01em` rather than deleting the block). Orbitron (`--font-heading`) re-asserted on the sidebar RepoVault wordmark ONLY via the Tailwind arbitrary utility `font-[family-name:var(--font-heading)]` (className idiom, not inline style). `--font-heading` token and the independent `.readme-h1`/`.readme-h2` rules left untouched. Establishes the calmed-down visual baseline the rest of Phase 25 is judged against.
 - [Phase 25-repovault-improvements]: 25-02: D-03/D-05/D-01/D-02 dashboard slice. stats-bar.tsx rewritten from a 7-box grid (per-card `--destructive`/`--ring`/`--chart-*` colors + inline `<select>` + filter-toggle cards) into ONE flex display-only summary strip: `{repos} · {starred} · {forked} · {owned} · {languages}` in neutral tokens (`text-foreground` numbers / `text-muted-foreground` nouns / 1px `bg-border` dividers) with a right-aligned `✦ N AI matches` `<Link href="/trending">` (accent only on the ✦ mark); forks-behind warning PRESERVED as a genuine `--destructive` warning. StatsBarProps trimmed to display props only. LANDMINE avoided: the language filter + owned/starred/forked source toggles were RELOCATED to the search row (DropdownSelect for language mirroring SortDropdown; neutral mono toggle chips for sources — active state uses `primary` as an interactive affordance, NOT a category-count color, so D-05-compliant) and stay wired to the existing `handleToggle*`/`handleLanguageChange` handlers — filtering not orphaned. Dashboard `<h1>` de-glowed: dropped inline `textShadow`, `text-primary`→`text-foreground`, `text-3xl font-bold`→`text-2xl font-semibold`. TDD (RED 36b1a8b → GREEN 62ffc01) new stats-bar.test.tsx 4/4; type-check clean, full suite 467/467, build OK. Commits 36b1a8b/62ffc01/3926add.
 - [Phase 25-repovault-improvements]: 25-04: D-04/D-01/D-02 empty-state slice. NEW shared `src/components/ui/empty-state.tsx` — presentation-only card (lucide `icon` typed as LucideIcon rendered internally, `title`, `description`, `primaryAction`, optional `secondaryAction`) over the shadcn Button primitive, no new dependency/data path. Wired twice: Compare uses the LOCKED review copy ("Compare repos side by side" / "Stack up to 4 on stars, forks, activity and language. Pick your first two to begin.") with [Add a repo] focusing the always-rendered RepoSelector via a wrapper `ref` + `querySelector("input").focus()` + scrollIntoView (RepoSelector untouched, all changes inside compare-client.tsx) and [Use last comparison] = `handleLoadComparison(savedComparisons[0])` rendered ONLY when `savedComparisons.length>0` (passed as undefined otherwise); Collections replaces the `📁` emoji void with EmptyState (`FolderPlus`) + [New Collection] = `setModalOpen(true)` (reuses the wired CreateCollectionModal). Both `<h1>` de-glowed: dropped inline `textShadow`, `text-3xl font-bold text-primary`→calm idiom `text-2xl font-semibold text-foreground tracking-tight` (Compare icon recolored text-foreground w-6 h-6). TDD (RED 49111c5 → GREEN b67fba7) empty-state.test.tsx 3/3; type-check clean, full suite 484/484, build OK (/compare + /collections compiled). Phase-25 app-wide D-01/D-02 title-calm now complete (25-06 flagged these two files as owned here). Commits 49111c5/b67fba7/46a1859/7b6bd52.
+- [Phase 25-repovault-improvements]: 25-05: D-07 (FINAL Phase 25 plan). Research resolved the bottom-left red "3 Issues" pill as the Next.js 16 dev-tools overlay (framework, dev-only, never in the production/standalone build) — NOT app code, so the review's "move to Settings / relabel to sync errors" options were moot (no app component renders it). Fixed with a one-line next.config.ts `devIndicators: { position: "bottom-right" }` (explanatory framework/dev-only comment; output-standalone, CSP headers, redirects, images untouched) guarded by new src/__tests__/next-config.test.ts (devIndicators value + output standalone + CSP-header-present invariants, 3/3). Adjacent rainbow-accent audit: notification unread badge retinted `bg-destructive text-white`→`bg-primary text-primary-foreground` so a routine count no longer reads as an alarm (red reserved for destructive/warning per D-05); AI-status green "connected" pill = legitimate success semantics LEFT UNCHANGED; theme-switcher six color dots = SCOPE FENCE, NOT modified (confirmed absent from diff). No deviations. type-check clean, full suite 489/489 green. Commits 8bfc3d3/fae3e7d. Phase 25 COMPLETE (6/6).
 - [Phase 24-gitgowen-graph-ui]: 24-01: vanilla Pixi v8 (no React reconciler, D-15) mounted via dynamic({ssr:false}) island (graph-client.tsx) so the RSC never imports Pixi. usePixiApp = leak-free lifecycle (GRAPH-13): AbortController-guarded app.init + full destroy(true,{children,texture,textureSource}) in try/catch, destroying only when init completed; onReady read through a ref so the mount effect never re-runs. pixi-viewport pan/zoom drag().pinch().wheel().decelerate().clampZoom({0.05,4}) (GRAPH-04), backgroundAlpha 0 for D-03 card show-through. useGraphLayout is a pure grid->pixel seam over @/lib/graph/layout (LAYOUT_SPACING; sha-joined edges w/ graceful omission; unreachable preserved), zero layout logic re-implemented. Tabs: Overview|Code|Commits|Graph|Issues|PRs|Actions (human-confirmed, D-01). e2e/graph-lifecycle self-seeds its repo + runs serial (libsql deadlock, fact 16-02). Proven: vitest graph-data 4/4 + use-graph-layout 5/5, tsc 0 errors, playwright 2/2 (single canvas across 4 nav cycles + no context-lost + drag/wheel clamp).
 
 ### Pending Todos
@@ -212,8 +214,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-10T15:53:17.000Z
-Stopped at: 25-04 complete (D-04/D-01/D-02) — shared EmptyState component wired into Compare (locked copy, [Add a repo]/[Use last comparison]) + Collections ([New Collection]); Compare+Collections titles de-glowed and calmed. Full suite 484/484, build OK. App-wide D-01/D-02 title-calm now complete.
-Resume file: .planning/phases/25-repovault-improvements-see-docs-repository-design-improvemen/25-04-SUMMARY.md
-Next: continue Phase 25 — only Wave 2 sibling 25-05 remains (last incomplete plan of 6). Recommended human UAT (per 25-04 plan verification): on /compare with no repos confirm the purposeful card with the locked copy + working [Add a repo] (and [Use last comparison] only when a saved comparison exists); on /collections with none created confirm the card + working [New Collection]; both titles read as calm sentence-case sans with no glow. Also still pending: 25-02 dashboard visual UAT and 24-07 human UAT (Lanes A-E in 24-UAT-CHECKLIST.md) via /gsd-verify-work.
+Last session: 2026-07-10T16:06:09.834Z
+Stopped at: 25-05 complete (D-07) — FINAL plan of Phase 25. Next.js dev-tools overlay repositioned to bottom-right via next.config.ts devIndicators (framework dev-only, absent from production build) + next-config.test.ts; notification unread badge de-alarmed from bg-destructive to bg-primary/text-primary-foreground (D-05 semantics); theme-switcher six dots + AI-status green "connected" pill left untouched (scope fence). type-check clean, full suite 489/489. Phase 25 COMPLETE (6/6).
+Resume file: .planning/phases/25-repovault-improvements-see-docs-repository-design-improvemen/25-05-SUMMARY.md
+Next: Phase 25 is complete (all 6 plans landed). Recommended human visual UAT via /gsd-verify-work covering the outstanding Phase 25 checks: 25-05 dev-only — run `npm run dev`, confirm the "N Issues" overlay is no longer under the bottom-left nav (now bottom-right) and absent from `npm run build`, and the notification unread badge reads as an accent count (not alarm-red) with theme dots + AI-status pill unchanged; plus the still-pending 25-02 dashboard, 25-03/25-04 compare+collections visual UAT and 24-07 human UAT (Lanes A-E in 24-UAT-CHECKLIST.md).
 Open item: stray `secret:` line in src/lib/auth.ts — not owned by any Phase 21 task; still present in working tree (left untouched per scope); resolve during Phase 24 or as a standalone cleanup.
