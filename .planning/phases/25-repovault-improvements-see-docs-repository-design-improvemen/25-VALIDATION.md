@@ -22,7 +22,7 @@ created: 2026-07-10
 | **Config file** | `vitest.config.*` + `playwright.config.*` (present in repo) |
 | **Quick run command** | `npm test` (Vitest unit/component) |
 | **Full suite command** | `npm test` then `npm run test:e2e` (Playwright) — confirm exact script names against `package.json` during Wave 0 |
-| **Typecheck / build** | `npm run typecheck` / `npm run build` (green build gates every visual change) |
+| **Typecheck / build** | `npm run type-check` / `npm run build` (green build gates every visual change) |
 | **Estimated runtime** | Vitest ~seconds; Playwright ~1–2 min |
 
 > Note (from prior project learning): Vitest parallel file execution can deadlock libSQL writes (`fileParallelism: false` is set for DB-touching suites). Phase 25 changes are presentation-only and should not hit that path.
@@ -31,7 +31,7 @@ created: 2026-07-10
 
 ## Sampling Rate
 
-- **After every task commit:** Run `npm test` (quick) + `npm run typecheck`
+- **After every task commit:** Run `npm test` (quick) + `npm run type-check`
 - **After every plan wave:** Run full suite + `npm run build`
 - **Before `/gsd-verify-work`:** Full suite green + clean build
 - **Max feedback latency:** ~120 seconds

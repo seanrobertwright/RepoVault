@@ -6,9 +6,9 @@ current_phase: 24
 current_phase_name: gitgowen-graph-ui
 status: executing
 stopped_at: Completed 24-06-PLAN.md (commit drawer + hover tooltips + validated ?c= deep-link)
-last_updated: "2026-07-10T12:15:00.000Z"
+last_updated: "2026-07-10T12:19:03.418Z"
 last_activity: 2026-07-10
-last_activity_desc: "24-06 complete (DRAWER-01..09 + GRAPH-15: validated ?c={sha} deep-link [resolveCommitSha the sole interpreter — malformed/foreign/ambiguous -> null, IDOR/injection defense T-24-06-01], CommitDrawer reusing sheet.tsx + useCommitDetail with 7 sections + semantic type/domain badges + gated AI explanation + copy-SHA + blob file links, HTML-overlay commit-dot + ref-chip hover tooltips [one at a time, D-16], all untrusted text escaped React nodes [no raw-HTML sink, T-24-06-02]); next 24-07"
+last_activity_desc: "24-06 complete (DRAWER-01..09 + GRAPH-15: validated ?c={sha} deep-link with resolveCommitSha as the sole raw-param interpreter, CommitDrawer [sheet.tsx + useCommitDetail] with 7 sections + type/domain badges + gated AI explanation + copy-SHA + blob file links, single HTML-overlay commit-dot/ref-chip hover tooltips, all untrusted text escaped with no raw-HTML sink); next 24-07 (final UAT/verification)"
 progress:
   total_phases: 23
   completed_phases: 20
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 Milestone: v1.3 (Harden & Remote) — in progress
 Phase: 24 (gitgowen-graph-ui) — EXECUTING (Plan 06 of 07 complete)
-Status: Executing Phase 24
+Status: Ready to execute
 Last activity: 2026-07-10 — 24-06 complete (DRAWER-01..09 + GRAPH-15: validated ?c={sha} deep-link with resolveCommitSha as the sole raw-param interpreter, CommitDrawer [sheet.tsx + useCommitDetail] with 7 sections + type/domain badges + gated AI explanation + copy-SHA + blob file links, single HTML-overlay commit-dot/ref-chip hover tooltips, all untrusted text escaped with no raw-HTML sink); next 24-07 (final UAT/verification)
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).

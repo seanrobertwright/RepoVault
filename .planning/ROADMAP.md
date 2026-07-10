@@ -324,10 +324,17 @@ Plans:
 **Plans:** 6 plans
 
 Plans:
+**Wave 1**
 
 - [ ] 25-01-PLAN.md — Global theme calm-down: Light glow default + heading typography reset (D-01, D-02) [wave 1]
 - [ ] 25-02-PLAN.md — Dashboard summary strip + neutral counts + filter relocation (D-03, D-05, D-01/D-02 dashboard title) [wave 1]
 - [ ] 25-06-PLAN.md — Calm remaining page titles: Settings, Scout, Trending, All Repos, Collection/Project detail, Compare wrapper (D-01, D-02) [wave 1]
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 25-03-PLAN.md — Repo card stabilization: equal height + de-glow + neutral colors (D-06, D-01, D-05) [wave 2]
 - [ ] 25-04-PLAN.md — Purposeful empty states: shared EmptyState + Compare/Collections (D-04, D-01/D-02 titles) [wave 2]
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 25-05-PLAN.md — Dev-overlay config + rainbow-accent audit (D-07) [wave 3]

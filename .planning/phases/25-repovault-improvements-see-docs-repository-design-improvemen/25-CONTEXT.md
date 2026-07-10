@@ -27,26 +27,26 @@ Every finding below is a **locked decision** lifted verbatim-in-intent from the 
 
 ### DO FIRST (High impact)
 
-**D-01 — Turn the glow down to a whisper.** Set the *default* glow level to **Light** (currently Medium). Confine strong/full glow to exactly two roles per screen: (a) the single primary action (e.g. Sync, Send) and (b) the active nav item. Remove standing neon text-shadow / box-glow from body headings, cards, counters, and icons.
+- **D-01 — Turn the glow down to a whisper** Set the *default* glow level to **Light** (currently Medium). Confine strong/full glow to exactly two roles per screen: (a) the single primary action (e.g. Sync, Send) and (b) the active nav item. Remove standing neon text-shadow / box-glow from body headings, cards, counters, and icons.
 
-**D-02 — Retire the pixel font as a workhorse.** The blocky all-caps pixel display font currently sets every page title (e.g. "DASHBOARD", "REPO COMPARISON"). Restrict the pixel font to the **logo/wordmark only**. Set page titles in a clean, high-legibility sans (the existing body sans) at a calmer size and sentence case ("Dashboard", not "DASHBOARD").
+- **D-02 — Retire the pixel font as a workhorse** The blocky all-caps pixel display font currently sets every page title (e.g. "DASHBOARD", "REPO COMPARISON"). Restrict the pixel font to the **logo/wordmark only**. Set page titles in a clean, high-legibility sans (the existing body sans) at a calmer size and sentence case ("Dashboard", not "DASHBOARD").
 
-**D-03 — Collapse the seven-card stat wall.** The dashboard opens with 7 equal-weight boxes (a "Top 5 AI Matches" CTA, five counters — Total / My Repos / Starred / Forked / Langs — and a language dropdown), pushing the repo grid below the fold. Replace the counter wall with ONE quiet **summary strip** (e.g. `129 repos · 44 starred · 49 forked · 36 owned · 13 languages · ✦ 5 AI matches`) so the repo grid leads. The language filter and AI-matches entry point are preserved but demoted out of the hero grid.
+- **D-03 — Collapse the seven-card stat wall** The dashboard opens with 7 equal-weight boxes (a "Top 5 AI Matches" CTA, five counters — Total / My Repos / Starred / Forked / Langs — and a language dropdown), pushing the repo grid below the fold. Replace the counter wall with ONE quiet **summary strip** (e.g. `129 repos · 44 starred · 49 forked · 36 owned · 13 languages · ✦ 5 AI matches`) so the repo grid leads. The language filter and AI-matches entry point are preserved but demoted out of the hero grid.
 
 ### NEXT (Medium impact)
 
-**D-04 — Give empty states a job to do.** Compare and Collections open into a dark void with a tiny centered icon (app feels broken on first run). Replace with a purposeful empty-state card: a title, one line explaining what the feature does, and a primary action. Reference copy for Compare: title *"Compare repos side by side"*, body *"Stack up to 4 on stars, forks, activity and language. Pick your first two to begin."*, actions **[Add a repo]** + **[Use last comparison]**. Collections gets an analogous purposeful empty state.
+- **D-04 — Give empty states a job to do** Compare and Collections open into a dark void with a tiny centered icon (app feels broken on first run). Replace with a purposeful empty-state card: a title, one line explaining what the feature does, and a primary action. Reference copy for Compare: title *"Compare repos side by side"*, body *"Stack up to 4 on stars, forks, activity and language. Pick your first two to begin."*, actions **[Add a repo]** + **[Use last comparison]**. Collections gets an analogous purposeful empty state.
 
-**D-05 — Make color mean something.** On the dashboard the "Starred" count renders red and "Forked" renders green — they read as error/success. Category counters must share ONE **neutral** treatment. Reserve **red strictly for destructive/warning** states and **green for confirmations only**. Use the theme accent (not a full rainbow) when emphasis is wanted.
+- **D-05 — Make color mean something** On the dashboard the "Starred" count renders red and "Forked" renders green — they read as error/success. Category counters must share ONE **neutral** treatment. Reserve **red strictly for destructive/warning** states and **green for confirmations only**. Use the theme accent (not a full rainbow) when emphasis is wanted.
 
-**D-06 — Stabilize the repo card.** Cards in the same row currently have unequal heights (tags / overflow / versions vary). Make every card equal height:
+- **D-06 — Stabilize the repo card** Cards in the same row currently have unequal heights (tags / overflow / versions vary). Make every card equal height:
 - Clamp description to exactly **two lines**, with a real **muted-italic "No description" fallback** (not an empty gap).
 - Cap tags at **three chips, then a "+N" count** — never a wrapping second row.
 - **Pin the stats row** (language · stars · forks · updated) to the bottom edge of every card.
 
 ### POLISH
 
-**D-07 — Quiet the "3 Issues" alarm.** The solid-red pill glued to the bottom-left corner (under the nav) reads as a persistent system error. Resolve per what the pill actually surfaces (determine during research):
+- **D-07 — Quiet the "3 Issues" alarm** The solid-red pill glued to the bottom-left corner (under the nav) reads as a persistent system error. Resolve per what the pill actually surfaces (determine during research):
 - If it's a dev/diagnostics affordance → move it into Settings **or** make it a muted, dismissible chip.
 - If it surfaces real repo/sync issues → relabel clearly (e.g. "3 sync errors") and route it into a proper notifications surface rather than parking it under the nav.
 
