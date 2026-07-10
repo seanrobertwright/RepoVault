@@ -353,4 +353,4 @@ Plans:
 
 **Gap Closure (Wave 1)** *(closes 25-VERIFICATION.md truth #13 + operator-approved D-05 WR-01 findings)*
 
-- [ ] 25-07-PLAN.md — Calm Projects page title + de-red false-destructive create buttons/chrome (Collections "New Collection", Scout "New Chat" + chat chrome), preserving genuine destructive affordances (D-01, D-02, D-05) [gap closure]
+- [ ] 25-07-PLAN.md — Calm Projects page title + de-red false-destructive create buttons/chrome (Projects "New Project"/"Create Project", Collections "New Collection", Scout "New Chat" + chat chrome), preserving genuine destructive affordances (D-01, D-02, D-05) [gap closure]
