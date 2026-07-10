@@ -126,6 +126,46 @@ describe("fork-after-upstream retention (FOUND-07)", () => {
     expect(forkEdges).toBe(2);
   });
 
+  it("persists a fork whose oldest fetched commit references an out-of-window parent, dropping that boundary edge", async () => {
+    // window: b_top -> b_mid -> b_bottom, and b_bottom -> b_boundary, where
+    // b_boundary is a real parent OUTSIDE the fetched window (a shallow/fork
+    // slice). Before the fix, INSERT OR IGNORE on the b_bottom->b_boundary edge
+    // FK-failed (no b_boundary Commit row) and aborted the whole sync.
+    const persisted = await persistCommits({
+      repoId: forkRepoId,
+      commits: [
+        fakeCommit("b_top", ["b_mid"]),
+        fakeCommit("b_mid", ["b_bottom"]),
+        fakeCommit("b_bottom", ["b_boundary"]),
+      ],
+      jobId: forkJobId,
+    });
+    expect(persisted).toBe(3);
+
+    // All three fetched commits are stored.
+    for (const sha of ["b_top", "b_mid", "b_bottom"]) {
+      const row = await prisma.commit.findUnique({
+        where: { repoId_sha: { repoId: forkRepoId, sha } },
+      });
+      expect(row, `commit ${sha} should be persisted`).not.toBeNull();
+    }
+    // The boundary parent itself was never fetched, so it has no Commit row.
+    const boundary = await prisma.commit.findUnique({
+      where: { repoId_sha: { repoId: forkRepoId, sha: "b_boundary" } },
+    });
+    expect(boundary).toBeNull();
+
+    // In-window edges are kept; the boundary edge is dropped (lossless — the
+    // graph layer already omits edges with a missing endpoint).
+    const edges = await prisma.commitParent.findMany({
+      where: { repoId: forkRepoId, childSha: { in: ["b_top", "b_mid", "b_bottom"] } },
+    });
+    const edgeKeys = edges.map((e) => `${e.childSha}->${e.parentSha}`);
+    expect(edgeKeys).toContain("b_top->b_mid");
+    expect(edgeKeys).toContain("b_mid->b_bottom");
+    expect(edgeKeys).not.toContain("b_bottom->b_boundary");
+  });
+
   it("keeps classification INDEPENDENT per repo for a shared sha", async () => {
     // Classify shared_x in the upstream ONLY.
     await prisma.commitClassification.create({

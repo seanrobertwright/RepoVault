@@ -38,9 +38,20 @@ const branchCreateMany = vi.fn().mockReturnValue({ __op: "branch.createMany" });
 const gitTagDeleteMany = vi.fn().mockReturnValue({ __op: "gitTag.deleteMany" });
 const gitTagCreateMany = vi.fn().mockReturnValue({ __op: "gitTag.createMany" });
 
+// Boundary-parent lookup (pass 2). Default: nothing pre-exists in the DB, so a
+// parentSha outside the fetched set is treated as a true boundary parent.
+const queryRawCalls: string[] = [];
+const queryRawUnsafe = vi
+  .fn()
+  .mockImplementation((sql: string) => {
+    queryRawCalls.push(sql);
+    return Promise.resolve([] as { sha: string }[]);
+  });
+
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     $transaction: (arg: unknown) => txMock(arg),
+    $queryRawUnsafe: (sql: string) => queryRawUnsafe(sql),
     syncJob: { update: (d: unknown) => syncJobUpdate(d) },
     branch: {
       deleteMany: (d: unknown) => branchDeleteMany(d),
@@ -63,6 +74,8 @@ const FX = join(process.cwd(), "src", "__tests__", "fixtures");
 beforeEach(() => {
   txMock.mockClear();
   executeRawCalls.length = 0;
+  queryRawCalls.length = 0;
+  queryRawUnsafe.mockClear();
   syncJobUpdate.mockClear();
   branchDeleteMany.mockClear();
   branchCreateMany.mockClear();
@@ -85,7 +98,7 @@ function fakeCommit(sha: string, parents: string[] = []): GitHubCommit {
 }
 
 describe("persistCommits (SYNC-02)", () => {
-  it("batches 1100 commits into 3 transactions of 500/500/100 with per-batch progress updates", async () => {
+  it("inserts all 1100 commits FIRST (500/500/100), then parent edges (500/500/99), with per-batch progress", async () => {
     const commits: GitHubCommit[] = [];
     for (let i = 0; i < 1100; i++) commits.push(fakeCommit(`c${i}`, i > 0 ? [`c${i - 1}`] : []));
 
@@ -96,31 +109,74 @@ describe("persistCommits (SYNC-02)", () => {
     });
 
     expect(persisted).toBe(1100);
-    expect(txMock).toHaveBeenCalledTimes(3);
+    // Pass 1: 3 commit transactions. Pass 2: 3 parent transactions (1099 edges).
+    expect(txMock).toHaveBeenCalledTimes(6);
+    // Progress tracks COMMITS only — 3 updates, one per commit batch.
     expect(syncJobUpdate).toHaveBeenCalledTimes(3);
 
-    // Each transaction emits one Commit INSERT and one CommitParent INSERT
-    // (first batch has 499 parent rows because c0 has no parents; still one SQL stmt).
     expect(executeRawCalls.length).toBe(6);
     const commitInserts = executeRawCalls.filter((s) => s.includes('INTO "Commit"'));
     const parentInserts = executeRawCalls.filter((s) => s.includes('INTO "CommitParent"'));
     expect(commitInserts.length).toBe(3);
     expect(parentInserts.length).toBe(3);
 
+    // Commits are emitted BEFORE any parent edge so every in-window parent has a
+    // row to reference regardless of batch order (fork-boundary fix).
+    const firstParentIdx = executeRawCalls.findIndex((s) => s.includes('INTO "CommitParent"'));
+    const lastCommitIdx =
+      executeRawCalls.length - 1 - [...executeRawCalls].reverse().findIndex((s) => s.includes('INTO "Commit"'));
+    expect(lastCommitIdx).toBeLessThan(firstParentIdx);
+
     // Every generated INSERT uses OR IGNORE to match skipDuplicates:true semantics
     // against the libsql adapter (which does not accept the createMany option).
     for (const sql of commitInserts) expect(sql).toMatch(/^INSERT OR IGNORE INTO "Commit"/);
     for (const sql of parentInserts) expect(sql).toMatch(/^INSERT OR IGNORE INTO "CommitParent"/);
 
-    // Count VALUES tuples via the comma between ) and ( — batch sizes 500, 500, 100.
-    const batchSizes = commitInserts.map((sql) => (sql.match(/\),\(/g)?.length ?? 0) + 1);
-    expect(batchSizes).toEqual([500, 500, 100]);
+    // Count VALUES tuples via the comma between ) and ( — commit batches 500/500/100.
+    const commitSizes = commitInserts.map((sql) => (sql.match(/\),\(/g)?.length ?? 0) + 1);
+    expect(commitSizes).toEqual([500, 500, 100]);
+    // 1099 parent edges (c0 has none) → 500/500/99.
+    const parentSizes = parentInserts.map((sql) => (sql.match(/\),\(/g)?.length ?? 0) + 1);
+    expect(parentSizes).toEqual([500, 500, 99]);
+
+    // All parents are in the fetched set → no boundary lookup fires.
+    expect(queryRawCalls.length).toBe(0);
 
     // Progress increments 500/500/100 in order.
     const increments = syncJobUpdate.mock.calls.map(
       (c) => (c[0] as { data: { progress: { increment: number } } }).data.progress.increment
     );
     expect(increments).toEqual([500, 500, 100]);
+  });
+
+  it("DROPS a boundary parent (parentSha outside the fetched set with no Commit row) so the FK holds", async () => {
+    // c1 -> c0 (in window); c0 -> boundaryRoot (NOT fetched, not in DB).
+    const commits = [fakeCommit("c1", ["c0"]), fakeCommit("c0", ["boundaryRoot"])];
+
+    await persistCommits({ repoId: "repoBoundary", commits, jobId: "jobB" });
+
+    // The boundary lookup ran for the one out-of-window parent and found nothing.
+    expect(queryRawCalls.length).toBe(1);
+    expect(queryRawCalls[0]).toContain("'boundaryRoot'");
+
+    const parentInserts = executeRawCalls.filter((s) => s.includes('INTO "CommitParent"'));
+    expect(parentInserts.length).toBe(1);
+    // Only the in-window edge c1->c0 survives; c0->boundaryRoot is dropped.
+    expect(parentInserts[0]).toContain("'c1','c0'");
+    expect(parentInserts[0]).not.toContain("boundaryRoot");
+    expect((parentInserts[0].match(/\),\(/g)?.length ?? 0) + 1).toBe(1);
+  });
+
+  it("KEEPS an out-of-window parent that already has a Commit row (incremental sync)", async () => {
+    // Incremental fetch of only c2; its parent c1 was synced earlier (in DB).
+    queryRawUnsafe.mockResolvedValueOnce([{ sha: "c1" }]);
+    const commits = [fakeCommit("c2", ["c1"])];
+
+    await persistCommits({ repoId: "repoIncr", commits, jobId: "jobI" });
+
+    const parentInserts = executeRawCalls.filter((s) => s.includes('INTO "CommitParent"'));
+    expect(parentInserts.length).toBe(1);
+    expect(parentInserts[0]).toContain("'c2','c1'");
   });
 
   it("octopus-merge commit emits parentIndex 0,1,2 rows in source order", async () => {

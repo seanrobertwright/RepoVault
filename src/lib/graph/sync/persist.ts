@@ -137,32 +137,68 @@ function buildCommitParentInsert(rows: CommitParentRow[]): string {
 }
 
 /**
- * Batched insert of Commit + CommitParent rows, 500 commits per transaction,
- * with per-batch progress updates on the SyncJob row.
+ * Return the subset of `shas` that already have a `Commit` row in this repo,
+ * queried in ≤BATCH-sized `IN (...)` chunks (raw literals, so no bound-param
+ * ceiling). Used to keep parent edges that point at a commit synced in an
+ * EARLIER pass while dropping true boundary parents.
+ */
+async function existingCommitShas(
+  repoId: string,
+  shas: string[]
+): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (let i = 0; i < shas.length; i += BATCH) {
+    const chunk = shas.slice(i, i + BATCH);
+    if (chunk.length === 0) continue;
+    const inList = chunk.map(sqlQuote).join(",");
+    const rows = await prisma.$queryRawUnsafe<{ sha: string }[]>(
+      `SELECT "sha" FROM "Commit" WHERE "repoId" = ${sqlQuote(repoId)} AND "sha" IN (${inList})`
+    );
+    for (const r of rows) found.add(r.sha);
+  }
+  return found;
+}
+
+/**
+ * Batched insert of Commit + CommitParent rows with per-batch progress updates
+ * on the SyncJob row.
  *
- * Uses raw `INSERT OR IGNORE` SQL (SQLite) because the libsql adapter does
- * not support Prisma's `createMany({skipDuplicates: true})` at the time of
- * Plan 16-02. (Pitfall 5 variant — discovered during test execution.)
+ * TWO passes, deliberately (SYNC-02, fork-boundary fix): all commits are
+ * inserted FIRST (500/transaction), then the parent edges. `CommitParent.parent`
+ * is a composite FK into `Commit(repoId, parentSha)` and `INSERT OR IGNORE`
+ * skips only UNIQUE/PK conflicts — NOT foreign-key violations — so a parent edge
+ * can only be inserted once its parent `Commit` row exists. Interleaving the two
+ * per batch (the pre-fix shape) FK-failed the whole sync in two cases:
+ *   1. a fork / shallow window whose oldest fetched commit references a parent
+ *      OUTSIDE the window (a boundary parent), and
+ *   2. any repo >500 commits, since GitHub returns newest→oldest, so a commit's
+ *      (older) parent often lands in a LATER batch than the child.
+ * Inserting all commits first fixes (2) outright; for (1) we then DROP any edge
+ * whose parentSha has no `Commit` row in this repo (checked against the fetched
+ * set plus a lookup for the rest, covering incremental syncs). The graph layer
+ * already omits edges with a missing endpoint, so dropping boundary edges here
+ * is lossless for rendering and keeps the FK satisfied.
+ *
+ * Uses raw `INSERT OR IGNORE` SQL (SQLite) because the libsql adapter does not
+ * support Prisma's `createMany({skipDuplicates: true})` (Plan 16-02, Pitfall 5).
  */
 export async function persistCommits(args: {
   repoId: string;
   commits: GitHubCommit[];
   jobId: string;
 }): Promise<number> {
+  // Pass 1 — all commits first, so every in-window parent edge has a row to
+  // reference regardless of batch order. Progress tracks COMMITS (edges are not
+  // counted), so the SyncJob percentage semantics are unchanged.
   let persisted = 0;
   for (let i = 0; i < args.commits.length; i += BATCH) {
     const slice = args.commits.slice(i, i + BATCH);
     const commitRows = slice.map((c) => commitToRow(args.repoId, c));
-    const parentRows = slice.flatMap((c) => commitParentRows(args.repoId, c));
-
-    await prisma.$transaction(async (tx) => {
-      if (commitRows.length > 0) {
+    if (commitRows.length > 0) {
+      await prisma.$transaction(async (tx) => {
         await tx.$executeRawUnsafe(buildCommitInsert(commitRows));
-      }
-      if (parentRows.length > 0) {
-        await tx.$executeRawUnsafe(buildCommitParentInsert(parentRows));
-      }
-    });
+      });
+    }
 
     await prisma.syncJob.update({
       where: { id: args.jobId },
@@ -171,6 +207,32 @@ export async function persistCommits(args: {
 
     persisted += slice.length;
   }
+
+  // Pass 2 — parent edges, minus boundary parents (no Commit row = FK violation).
+  const allParents = args.commits.flatMap((c) => commitParentRows(args.repoId, c));
+  const fetchedShas = new Set(args.commits.map((c) => c.sha));
+  const boundaryCandidates = [
+    ...new Set(
+      allParents.map((p) => p.parentSha).filter((sha) => !fetchedShas.has(sha))
+    ),
+  ];
+  // A parent already synced in an earlier pass (incremental sync) is valid too.
+  const existingBoundary =
+    boundaryCandidates.length > 0
+      ? await existingCommitShas(args.repoId, boundaryCandidates)
+      : new Set<string>();
+  const validParents = allParents.filter(
+    (p) => fetchedShas.has(p.parentSha) || existingBoundary.has(p.parentSha)
+  );
+
+  for (let i = 0; i < validParents.length; i += BATCH) {
+    const slice = validParents.slice(i, i + BATCH);
+    if (slice.length === 0) continue;
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(buildCommitParentInsert(slice));
+    });
+  }
+
   return persisted;
 }
 
