@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Network } from "lucide-react";
-import { Application, Graphics, Sprite } from "pixi.js";
+import {
+  Application,
+  Container,
+  type FederatedPointerEvent,
+  Graphics,
+  Sprite,
+} from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import { useGraphLayout } from "@/components/graph/use-graph-layout";
 import { usePixiApp } from "@/components/graph/use-pixi-app";
@@ -18,6 +24,7 @@ import {
   createChipPool,
   renderBranchChip,
   renderTagChip,
+  type ChipObject,
 } from "@/components/graph/scene/chips";
 import { createAvatarLayer } from "@/components/graph/scene/avatars";
 import {
@@ -44,6 +51,10 @@ import {
   deriveParents,
   parseClassification,
 } from "@/components/graph/commit-drawer-data";
+import {
+  GraphTooltip,
+  type TooltipState,
+} from "@/components/graph/GraphTooltip";
 import { GraphToolbar } from "@/components/graph/GraphToolbar";
 import {
   GraphProgressSkeleton,
@@ -94,6 +105,26 @@ function readChipColors(): ChipColors {
   };
 }
 
+/** Compact relative date for the commit-dot tooltip (GRAPH-15). */
+function relativeTime(epochMs: number | undefined): string {
+  if (!epochMs) return "";
+  const diff = Date.now() - epochMs;
+  const sec = Math.round(diff / 1000);
+  const min = Math.round(sec / 60);
+  const hr = Math.round(min / 60);
+  const day = Math.round(hr / 24);
+  if (sec < 60) return "just now";
+  if (min < 60) return `${min}m ago`;
+  if (hr < 24) return `${hr}h ago`;
+  if (day < 30) return `${day}d ago`;
+  return new Date(epochMs).toLocaleDateString();
+}
+
+/** Absolute tip date for a ref chip tooltip (DRAWER-08). */
+function tipDate(epochMs: number | undefined): string {
+  return epochMs ? new Date(epochMs).toLocaleDateString() : "";
+}
+
 export default function CommitGraphPanel({
   data,
   owner,
@@ -112,6 +143,10 @@ export default function CommitGraphPanel({
   // prop — the scene effects below read `showUnreachable` verbatim.
   const [showRewritten, setShowRewritten] = useState(false);
   const showUnreachable = showRewritten;
+
+  // GRAPH-15 / DRAWER-08: the single active hover tooltip (only ONE at a time,
+  // D-16). Set by the scene's dot/chip pointerover handlers, cleared on pointerout.
+  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
   // DRAWER-06: validated `?c={sha}` deep-link URL state. `activeSha` is always a
   // full sha resolved from the user-scoped positions (or null) — the raw param
@@ -283,6 +318,38 @@ export default function CommitGraphPanel({
     // Track which pooled sprites already have their tap handler attached so the
     // per-window re-acquire never stacks duplicate listeners (DRAWER-01/06).
     const wiredDots = new WeakSet<Sprite>();
+    // Same for chip containers (DRAWER-08 hover tooltip). The live tip payload is
+    // stashed on the container each render; the handler reads it fresh.
+    const wiredChips = new WeakSet<Container>();
+    const wireChipHover = (
+      chip: ChipObject,
+      ref: string,
+      dateMs: number | undefined
+    ) => {
+      (chip.container as unknown as { __tip?: { ref: string; date: string } }).__tip =
+        { ref, date: tipDate(dateMs) };
+      chip.container.cursor = "pointer";
+      if (wiredChips.has(chip.container)) return;
+      wiredChips.add(chip.container);
+      chip.container.on("pointerover", (e: FederatedPointerEvent) => {
+        const tip = (chip.container as unknown as {
+          __tip?: { ref: string; date: string };
+        }).__tip;
+        const host = canvasHostRef.current;
+        if (!tip || !host) return;
+        setTooltip({
+          global: { x: e.global.x, y: e.global.y },
+          cardBounds: {
+            left: 0,
+            top: 0,
+            right: host.clientWidth,
+            bottom: host.clientHeight,
+          },
+          payload: { kind: "chip", ref: tip.ref, date: tip.date },
+        });
+      });
+      chip.container.on("pointerout", () => setTooltip(null));
+    };
 
     const cullPool: CullPool = {
       acquire(index) {
@@ -303,6 +370,29 @@ export default function CommitGraphPanel({
             const sha = (sprite as unknown as { __sha?: string }).__sha;
             if (sha) openCommitRef.current(sha);
           });
+          // GRAPH-15 commit-dot hover tooltip: subject + author + relative date.
+          sprite.on("pointerover", (e: FederatedPointerEvent) => {
+            const sha = (sprite as unknown as { __sha?: string }).__sha;
+            const host = canvasHostRef.current;
+            if (!sha || !host) return;
+            const meta = metaBySha.get(sha);
+            setTooltip({
+              global: { x: e.global.x, y: e.global.y },
+              cardBounds: {
+                left: 0,
+                top: 0,
+                right: host.clientWidth,
+                bottom: host.clientHeight,
+              },
+              payload: {
+                kind: "commit",
+                subject: meta?.subject ?? sha.slice(0, 7),
+                author: meta?.authorName ?? "",
+                date: relativeTime(meta?.committedAt),
+              },
+            });
+          });
+          sprite.on("pointerout", () => setTooltip(null));
         }
       },
       release(index) {
@@ -374,6 +464,7 @@ export default function CommitGraphPanel({
           { laneColor: laneColorFor(displayLane, laneCols), foreground: chipCols.foreground },
           pos.unreachable
         );
+        wireChipHover(chip, b.name, metaBySha.get(b.headSha)?.committedAt);
       }
 
       // Tag chips: shape-distinct (pointed notch), muted family (GRAPH-07 / D-14).
@@ -396,6 +487,7 @@ export default function CommitGraphPanel({
           },
           pos.unreachable
         );
+        wireChipHover(chip, t.name, metaBySha.get(t.targetSha)?.committedAt);
       }
     };
 
@@ -541,13 +633,17 @@ export default function CommitGraphPanel({
     surface = <GraphEmptyState />;
   } else {
     surface = (
-      <div
-        ref={canvasHostRef}
-        data-testid="graph-viewport"
-        data-owner={owner}
-        data-repo={repo}
-        className="relative h-[600px] w-full"
-      />
+      <div className="relative h-[600px] w-full">
+        <div
+          ref={canvasHostRef}
+          data-testid="graph-viewport"
+          data-owner={owner}
+          data-repo={repo}
+          className="absolute inset-0"
+        />
+        {/* GRAPH-15 / DRAWER-08 single HTML-overlay hover tooltip (D-16). */}
+        <GraphTooltip tooltip={tooltip} />
+      </div>
     );
   }
 
