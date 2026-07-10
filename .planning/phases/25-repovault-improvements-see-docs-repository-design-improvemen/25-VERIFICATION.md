@@ -1,6 +1,6 @@
 ---
 phase: 25-repovault-improvements-see-docs-repository-design-improvemen
-verified: 2026-07-10T17:40:00Z
+verified: 2026-07-10T23:00:27Z
 status: passed
 score: 13/13 must-haves verified
 behavior_unverified: 0
@@ -9,18 +9,20 @@ re_verification:
   previous_status: gaps_found
   previous_score: 12/13
   gaps_closed:
-    - "Coverage completeness — projects-client.tsx <h1> still carried the standing neon-glow / oversized-cyan idiom (25-VERIFICATION.md truth #13)"
+    - "Coverage completeness — projects-client.tsx <h1> still carried the standing neon-glow / oversized-cyan idiom (25-VERIFICATION.md truth #13) — closed by 25-07"
+    - "D-06 repo-card equal-height (UAT Test 6; NOT code-detectable) — broken height:100% chain through the two dashboard grid wrappers — closed by 25-08 (commit 45df5a9); human re-UAT confirmed cards equalize across a row"
   gaps_remaining: []
   regressions: []
+  latest_round: "25-08 gap closure re-verified 2026-07-10T23:00Z by the orchestrator: h-full-chain code spot-check (dashboard-client.tsx:543 + draggable-repo-card.tsx:52 now carry h-full) + repo-card.tsx untouched (2 h-full intact) + 525/525 tests green + type-check clean at commit fb55792 + human re-UAT of Test 6. Equal-height is a browser-layout property jsdom cannot assert, so the visual is human-confirmed and guarded against regression by src/components/dnd/repo-card-height-chain.test.ts. A subagent verifier was intentionally not spawned: the working tree held unrelated uncommitted phase-24 WIP (1 failing 24-12 test) that would confound an automated suite run."
 ---
 
 # Phase 25: RepoVault Improvements (July 2026 Design Review) Verification Report
 
 **Phase Goal:** Implement the July 2026 RepoVault Design Review — dial back cyberpunk intensity and restore information hierarchy across Dashboard, Scout, Compare, Collections, and Settings via 7 prioritized presentation-layer refinements (glow defaults, page-title typography, dashboard stat layout, empty states, semantic color, repo-card stabilization, issues-pill treatment), WITHOUT touching the six-theme system or the Tron/Orbitron identity.
 
-**Verified:** 2026-07-10T17:40:00Z
+**Verified:** 2026-07-10T23:00:27Z
 **Status:** passed
-**Re-verification:** Yes — after gap closure (25-07)
+**Re-verification:** Yes — two rounds. Round 1 (after 25-07) closed truth #13 (projects-client.tsx `<h1>` glow idiom). Round 2 (after 25-08) closed the UAT-discovered D-06 repo-card equal-height gap: source-level confirmation (unbroken `h-full` chain through the two dashboard grid wrappers; `repo-card.tsx` untouched; 525/525 tests + type-check green at commit `fb55792`) plus human re-UAT of Test 6. Equal-height is a browser-layout property jsdom cannot assert, so the visual is human-confirmed and guarded against re-removal by `src/components/dnd/repo-card-height-chain.test.ts`.
 
 **Note on requirement traceability:** Phase 25 has no phase-specific IDs in `.planning/REQUIREMENTS.md` (grep for `Phase 25` / `25-repovault` returns nothing) — this phase is scoped by design-review decisions D-01 through D-07 recorded in `25-CONTEXT.md` and each plan's `must_haves`/`coverage` frontmatter, per the phase's stated methodology. No orphaned-requirement check applies.
 

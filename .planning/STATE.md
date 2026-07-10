@@ -3,17 +3,17 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: GitGowen
 current_phase: 25
-status: phase-complete
-stopped_at: "Phase 25 COMPLETE — 25-07 gap-closure executed (commits cd6e89f/4df942c/5ff6aa3) AND phase RE-VERIFIED PASSED (13/13 must-haves; 16/16 incl. the 3 D-05 truths). Projects <h1> calmed to the 25-06 idiom + all false-destructive create buttons/chrome de-reded to primary accent; genuine destructive affordances (Scout delete-hover, error banner, forks-behind red) preserved; type-check clean, suite 517/517. Human visual UAT across the six themes still recommended (/gsd-verify-work 25). Milestone v1.3 is NOT done — Phase 24 (GitGowen Graph UI) remains In Progress (10/11): 24-07 real-repo UAT + 24-12/24-13 (outline-only) still open."
-last_updated: "2026-07-10T21:52:00.000Z"
+status: complete
+stopped_at: "Phase 25 COMPLETE (8/8 plans) — both gap-closure rounds landed + re-verified. 25-07 closed truth #13 (projects-client.tsx <h1> glow). 25-08 (commits 45df5a9/64edcb7) wired h-full through the two dashboard wrappers to fix the UAT-discovered D-06 repo-card equal-height gap; repo-card.tsx untouched (scope fence); source-level regression guard added. VERIFICATION passed 13/13; UAT 9/9 (human re-UAT of Test 6 confirmed cards equalize across a row); type-check clean, suite 525/525 at commit fb55792. Milestone v1.3 NOT done — Phase 24 (GitGowen Graph UI) In Progress (10/11): 24-07 real-repo UAT + 24-12/24-13 still open. Operator is actively working 24-12; stash@{0} holds parked 24-12 WIP + the pre-diagnosis 25-UAT edit (pop may conflict on 25-UAT.md — keep the committed version)."
+last_updated: "2026-07-10T23:01:21.275Z"
 last_activity: 2026-07-10
-last_activity_desc: 25-08 gap-closure executed (D-06 equal-height) — awaiting orchestrator re-verification
+last_activity_desc: Phase 25 complete
 progress:
   total_phases: 23
-  completed_phases: 21
-  total_plans: 104
-  completed_plans: 102
-  percent: 91
+  completed_phases: 22
+  total_plans: 105
+  completed_plans: 104
+  percent: 96
 current_phase_name: repovault-improvements-see-docs-repository-design-improvemen
 ---
 
@@ -29,20 +29,20 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 25 — COMPLETE (re-verified 13/13)
-Status: Phase 25 COMPLETE — re-verified PASSED (13/13 must-haves; gap #13 projects-client.tsx <h1> glow-idiom closed by 25-07's calm-title + D-05 de-red sweep). Human visual UAT across the six themes still recommended (/gsd-verify-work 25).
-Last activity: 2026-07-10 — Phase 25 executed (25-07 gap closure) + re-verified complete
+Phase: 25 — COMPLETE (8/8 plans; verified 13/13; UAT 9/9)
+Status: Phase 25 COMPLETE. Both gap rounds closed + re-verified — 25-07 closed truth #13 (projects-client.tsx title glow), 25-08 closed the UAT-discovered D-06 repo-card equal-height gap (h-full chain wired through the two dashboard wrappers). VERIFICATION 13/13; UAT 9/9 (human re-UAT confirmed equal-height); type-check clean, suite 525/525.
+Last activity: 2026-07-10 — Phase 25 complete (25-08 gap closure + re-verify + UAT 9/9)
 
 **Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
-**Now:** v1.3 — Phases 20/21/22/23 DONE; Phase 25 (July design review) COMPLETE + verified (13/13). Real remaining v1.3 work lives in **Phase 24 GitGowen Graph UI (10/11, In Progress)**: 24-07 real-repo UAT + 24-12/24-13 (currently outline-only) still open.
+**Now:** v1.3 — Phases 20/21/22/23 DONE; Phase 25 (July design review) COMPLETE + verified (13/13) + UAT 9/9. Real remaining v1.3 work lives in **Phase 24 GitGowen Graph UI (10/11, In Progress)**: 24-07 real-repo UAT + 24-12/24-13 (currently outline-only) still open.
 
-Progress: Phases 20-23 complete; Phase 25 complete (7/7 plans incl. the 25-07 gap closure, re-verified 13/13). Human visual UAT across the six themes still recommended (`/gsd-verify-work 25`). NEXT real work: Phase 24 — 24-12 (interactions + virtualization + docked detail panel) and 24-13 (Pixi retirement) need full plans; 24-07 real-repo UAT pending.
+Progress: Phases 20-23 complete; Phase 25 complete (8/8 plans incl. the 25-07 + 25-08 gap closures, re-verified 13/13, UAT 9/9). NEXT real work: Phase 24 — 24-12 (interactions + virtualization + docked detail panel) and 24-13 (Pixi retirement) need full plans; 24-07 real-repo UAT pending.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 55
+- Total plans completed: 56
 - Average duration: 5.2min
 - Total execution time: 2.7 hours
 
@@ -62,7 +62,7 @@ Progress: Phases 20-23 complete; Phase 25 complete (7/7 plans incl. the 25-07 ga
 | 21 | 6 | - | - |
 | 22 | 6 | - | - |
 | 23 | 5 | - | - |
-| 25 | 7 | - | - |
+| 25 | 8 | - | - |
 
 **Recent Trend:**
 
