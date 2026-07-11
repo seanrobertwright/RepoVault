@@ -283,7 +283,7 @@ Plans:
 - [x] 24-04-PLAN.md
 - [x] 24-05-PLAN.md
 - [x] 24-06-PLAN.md
-- [ ] 24-07-PLAN.md
+- [x] 24-07-PLAN.md — Real-repo UAT close-out: automation gate + scaffolding done; genuinely-pending lanes verified (D cost-cap PASS, E security PASS); perf/destructive lanes superseded/deferred to 24-12/24-13 [validation]
 - [x] 24-08-PLAN.md — Gap closure (UAT test 2, major): surface the GitGowen Graph from the primary GitHubViewerPane pane via a Graph tab linking to /{owner}/{repo}/graph (GRAPH-01) [wave 1]
 
 **REDESIGN (user-approved, GitKraken-style row-graph — see `24-REDESIGN-OUTLINE.md` + `24-REDESIGN-MOCKUP.html`; chunked, 24-11 authored):**

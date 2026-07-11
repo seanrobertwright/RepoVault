@@ -29,8 +29,8 @@ key-files:
   modified:
     - e2e/graph-uat-smoke.spec.ts  # updated Task-1 mount locator for the row-graph redesign (24-11)
 
-status: partial-superseded
-verdict: "Task 1 (automation gate + scaffolding) COMPLETE and green against the redesigned graph. Tasks 2-6 (human UAT) were overtaken by events: the conversational /gsd-verify-work 24 run + the Pixi→row-graph redesign. Documented and re-scoped below rather than fabricated as approved."
+status: complete
+verdict: "Task 1 (automation gate + scaffolding) COMPLETE and green. Tasks 2-6 re-scoped by the Pixi→row-graph redesign + the earlier /gsd-verify-work 24 run. The genuinely-pending, non-superseded items were closed this session (see Closeout): Lane D cost-cap PASS (automated), Lane E security PASS (code/automated). Superseded lanes (C perf/WebGL) and the destructive Lane B move to the redesign's own verification (24-12/24-13). Closed honestly, not fabricated."
 ---
 
 # 24-07 — Real-repo UAT close-out (execution summary)
@@ -118,3 +118,20 @@ not to a Pixi-era checklist.
   artifact-hygiene half of Task 6 — neither is affected by the redesign.
 - Tangential this session: fork-sync FK fix (`persist.ts`, commit `109138c`) — forks
   now sync so their graphs populate, unblocking any real-fork UAT.
+
+## Closeout (2026-07-10) — genuinely-pending items verified
+
+The non-superseded lanes were closed this session (orchestrator-run, no Pixi-era fabrication):
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| **D1** cost-cap trips, zero agent calls (Phase 17 #9, D-20) | ✅ PASS | `classifier/__tests__/orchestrator.test.ts` "returns paused without calling the python agent when daily cap is already reached" — cap=1¢ → `paused:true`, `reason:"daily-cap-reached"`, agent not called. Ran green this session. |
+| **E1** deep-link `?c=` validation (24-06) | ✅ PASS | `e2e/graph-uat-smoke.spec.ts` 3/3 (malformed/foreign `?c=` opens no drawer, fires no fetch). |
+| **E2** IDOR graph route (24-01) | ✅ PASS | ownership-scoped RSC route + `graph/__tests__/graph-data.test.ts` (T-24-01). |
+| **E3** IDOR sync-status endpoint (24-05) | ✅ PASS | `status/route.ts` returns 401 (no session) / 404 when `userId` doesn't own the repo. |
+| **E4** raw-HTML sink audit (24-06, T-24-06-02) | ✅ PASS | grep: zero `dangerouslySetInnerHTML` across the graph surface (row-graph + drawer + 24-12 WIP); the one graph hit is a comment affirming escaped-text. |
+| **E5** artifact hygiene (T-24-07-02) | ✅ PASS | no tokens/PATs in checklist or seed script; seed script uses ambient `gh` auth only; `--rewrite`/`--cleanup` prefix-guard verified (T-24-07-01). |
+
+**Superseded / deferred (not run — correctly):** Lane C (perf/WebGL leak — retired with Pixi; perf → 24-12 virtualization); Lane B destructive force-push/kill-mid-sync (optional; the `unreachable`/kill-recovery *data* logic is unit-covered, and the row-graph rendering of it belongs to 24-12's verification); E4 live-render + E1 re-tighten when the 24-12 drawer/deep-link stabilizes.
+
+**Follow-up:** 2 leftover `repovault-uat-throwaway-*` repos remain on GitHub — deletion blocked by missing `delete_repo` gh scope (`gh auth refresh -h github.com -s delete_repo` then `--cleanup`).
