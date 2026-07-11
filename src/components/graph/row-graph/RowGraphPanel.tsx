@@ -34,8 +34,10 @@ import { RowGraphList } from "./RowGraphList";
  * It reuses the SAME shell as the retired CommitGraphPanel — the presentational
  * `GraphToolbar` (theme dots + Show-rewritten + Refresh) driven by `useGraphSync`,
  * and the `graph-states` surfaces with identical precedence (skeleton →
- * rate-limit → network → empty → list). This plan is NON-interactive: no
- * row-click, no `?c=` deep-link, no drawer, no tooltips, no virtualization (24-12).
+ * rate-limit → network → empty → list). Interactivity landed in 24-12: CONTROLLED
+ * row selection (`activeSha`/`onSelectCommit`/`onCloseCommit`) with keyboard
+ * activation, the detail surface (wide → `CommitDetailDock`, narrow → the slide-in
+ * `CommitDrawer`), and virtualization via the windowed `RowGraphList`.
  *
  * Theme re-tint (GRAPH-11 / D-12): `laneColors` is state re-read from
  * `readLaneColors()` in an effect keyed on the active theme, so switching any of
