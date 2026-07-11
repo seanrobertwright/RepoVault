@@ -39,8 +39,8 @@ key-files:
     - src/app/(viewer)/[owner]/[repo]/graph/graph-client.tsx # URL selection controller
     - src/components/github-viewer/GitHubViewerPane.tsx  # Graph becomes an inline tab (no <Link>)
 
-status: partial
-verdict: "24-12 core delivered and committed: interactions (select/deep-link/keyboard + drawer), virtualization, inline-in-pane, and the pane drawer-persistence fix. Remaining (optional polish): responsive detail DOCK on wide screens + hover tooltips / author-image-in-dot. Executed conversationally, not via the GSD executor, so there is no 24-12-PLAN.md."
+status: complete
+verdict: "24-12 delivered and committed: interactions (select/deep-link/keyboard + drawer), virtualization, inline-in-pane, the pane drawer-persistence fix, and the polish — responsive detail DOCK (container-width based) + author-image-in-dot. The canvas-era hover-tooltip overlay was intentionally not ported (the row shows the info inline + chips keep native title + click opens full detail). Executed conversationally, not via the GSD executor, so there is no 24-12-PLAN.md."
 ---
 
 # 24-12 — Interactions + virtualization + inline pane (execution summary)
