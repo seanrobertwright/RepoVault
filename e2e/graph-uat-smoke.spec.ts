@@ -6,9 +6,9 @@ import { PrismaLibSql } from "@prisma/adapter-libsql";
 /**
  * 24-07 pre-UAT smoke gate — a THIN, environment-tolerant security/route sanity
  * check that mechanizes the repeatable parts of the manual UAT (Task 6). It is
- * NOT full coverage: graph-lifecycle.spec.ts (24-01) and graph-drawer.spec.ts
- * (24-06) own the deep behavioral assertions; the human UAT owns the visual /
- * real-repo scenarios in 24-UAT-CHECKLIST.md.
+ * NOT full coverage: graph-drawer.spec.ts (24-06) owns the deep behavioral
+ * drawer assertions; the human UAT owns the visual / real-repo scenarios in
+ * 24-UAT-CHECKLIST.md.
  *
  * What this proves, cheaply, in a real browser before any human UAT begins:
  *   1. The authenticated `/{owner}/{repo}/graph` route mounts (no redirect to
@@ -136,13 +136,11 @@ test.describe("graph UAT smoke (route mount + deep-link input validation)", () =
       page.getByRole("heading", { name: "Graph" })
     ).toBeVisible({ timeout: 15_000 });
 
-    // Tolerate empty-data AND the row-graph redesign (24-11): accept the row-graph
-    // surface (`row-graph-surface`) OR the legacy canvas host OR the
-    // "Building graph…" / "No commits yet" surface — just assert SOMETHING
+    // Tolerate empty-data: accept the row-graph surface (`row-graph-surface`) OR
+    // the "Building graph…" / "No commits yet" surface — just assert SOMETHING
     // rendered and no unhandled error boundary blew up the route.
     const mounted = page
       .locator('[data-testid="row-graph-surface"]')
-      .or(page.locator('[data-testid="graph-viewport"]'))
       .or(page.getByText("Building graph…"))
       .or(page.getByText("No commits yet"));
     await expect(mounted.first()).toBeVisible({ timeout: 15_000 });

@@ -8,7 +8,7 @@ import { PrismaLibSql } from "@prisma/adapter-libsql";
  * is ignored — no drawer, and critically NO `/api/github/commits` fetch fires
  * (T-24-06-01: the raw param never reaches the detail fetch).
  *
- * Like graph-lifecycle.spec.ts, the graph route returns notFound() unless the
+ * Like graph-uat-smoke.spec.ts, the graph route returns notFound() unless the
  * session user OWNS the repo (T-24-01), so we seed an owned repo + a classified
  * commit directly and stub the commit-detail API so the drawer body is
  * deterministic without a live GitHub token.
@@ -183,7 +183,7 @@ test.describe("commit drawer round-trip (DRAWER-04/05/06)", () => {
     await page.goto(`${GRAPH_URL}?c=%3Cscript%3E`);
     // Let the client island mount + resolve the (invalid) param.
     await expect(
-      page.locator('[data-testid="graph-viewport"]')
+      page.locator('[data-testid="row-graph-surface"]')
     ).toBeVisible({ timeout: 15_000 });
 
     await expect(page.locator('[data-testid="commit-drawer"]')).toHaveCount(0);

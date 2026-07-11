@@ -9,8 +9,8 @@ import type { GraphDataDTO } from "./graph-data";
  * SSR-false client-island boundary (D-15). The 24-11 row-graph reads the browser
  * theme (`readLaneColors` via `getComputedStyle`) and live relative times at
  * render, so the panel is loaded via `dynamic({ ssr: false })` — the same island
- * shape the retired Pixi `CommitGraphPanel` used (which stays as compilable dead
- * code until its 24-13 retirement). A minimal centered spinner is the fallback.
+ * shape the now-retired Pixi `CommitGraphPanel` used (removed in 24-13). A minimal
+ * centered spinner is the fallback.
  */
 const RowGraphPanel = dynamic(
   () => import("@/components/graph/row-graph/RowGraphPanel"),
