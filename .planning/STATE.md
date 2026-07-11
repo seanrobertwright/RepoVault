@@ -1,13 +1,13 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.2
-milestone_name: GitGowen
-current_phase: 25
-status: complete
-stopped_at: "Phase 25 COMPLETE (8/8 plans) — both gap-closure rounds landed + re-verified. 25-07 closed truth #13 (projects-client.tsx <h1> glow). 25-08 (commits 45df5a9/64edcb7) wired h-full through the two dashboard wrappers to fix the UAT-discovered D-06 repo-card equal-height gap; repo-card.tsx untouched (scope fence); source-level regression guard added. VERIFICATION passed 13/13; UAT 9/9 (human re-UAT of Test 6 confirmed cards equalize across a row); type-check clean, suite 525/525 at commit fb55792. Milestone v1.3 NOT done — Phase 24 (GitGowen Graph UI) In Progress (10/11): 24-07 real-repo UAT + 24-12/24-13 still open. Operator is actively working 24-12; stash@{0} holds parked 24-12 WIP + the pre-diagnosis 25-UAT edit (pop may conflict on 25-UAT.md — keep the committed version)."
-last_updated: "2026-07-10T23:01:21.275Z"
+milestone: v1.3
+milestone_name: GitGowen — Harden & Remote
+current_phase: 24
+status: in_progress
+stopped_at: "Phase 24 (GitGowen Graph UI) In Progress. This session (conversational execution): fork-sync FK fix (109138c); 24-07 real-repo UAT plan CLOSED (dfecdc5); 24-12 CORE shipped in 4 commits — selection + ?c= deep-link + drawer (b1761ee), virtualization (5b0977d), inline-in-pane keeping side-nav (6a21bea), pane drawer-persistence fix via controlled selection (d139566). 24-12-SUMMARY.md written (status: partial). REMAINING: 24-12 optional polish (responsive detail dock + hover tooltips/author-image); 24-13 Pixi retirement (not started); human UAT (24-07 Task 5 cost-cap + Task 6 IDOR/XSS/artifact; visual confirmation of the inline graph). Phase 25 is complete + verified — NOT part of Phase 24. NOTE: 24-12 was NOT run through the GSD executor, so there is no 24-12-PLAN.md (SUMMARY-only record)."
+last_updated: "2026-07-10T23:59:00.000Z"
 last_activity: 2026-07-10
-last_activity_desc: Phase 25 complete
+last_activity_desc: Phase 24 — 24-07 closed + 24-12 core (interactions/virtualization/inline pane) shipped
 progress:
   total_phases: 23
   completed_phases: 22
@@ -29,14 +29,14 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Milestone: v1.3 (Harden & Remote) — in progress
-Phase: 25 — COMPLETE (8/8 plans; verified 13/13; UAT 9/9)
-Status: Phase 25 COMPLETE. Both gap rounds closed + re-verified — 25-07 closed truth #13 (projects-client.tsx title glow), 25-08 closed the UAT-discovered D-06 repo-card equal-height gap (h-full chain wired through the two dashboard wrappers). VERIFICATION 13/13; UAT 9/9 (human re-UAT confirmed equal-height); type-check clean, suite 525/525.
-Last activity: 2026-07-10 — Phase 25 complete (25-08 gap closure + re-verify + UAT 9/9)
+Phase: 24 — GitGowen Graph UI (In Progress) — the only remaining v1.3 work (Phase 25 complete)
+Status: Phase 24 advanced substantially (2026-07-10, conversational execution): fork-sync FK correctness fix (109138c — forks now populate their graphs); 24-07 real-repo UAT plan CLOSED (dfecdc5 — Task 1 automation green, Pixi-era human lanes re-scoped by the redesign, SUMMARY written); 24-12 core delivered in 4 committed increments — row-select + ?c= deep-link + detail drawer + keyboard (b1761ee), virtualization for large repos (5b0977d), graph now renders INLINE in the slide-in pane keeping the side-nav (6a21bea), and a pane drawer-persistence fix via controlled selection (d139566). tsc clean; graph+viewer+sync suites green. 24-12-SUMMARY.md written (status: partial).
+Last activity: 2026-07-10 — Phase 24: 24-07 closed + 24-12 core (interactions/virtualization/inline pane) shipped
 
-**Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 Plans 01-04 — Phase 20 (Front-Door Security) COMPLETE (HARD-04, HARD-05/06/07, HARD-09/10/12, HARD-08, HARD-11).
-**Now:** v1.3 — Phases 20/21/22/23 DONE; Phase 25 (July design review) COMPLETE + verified (13/13) + UAT 9/9. Real remaining v1.3 work lives in **Phase 24 GitGowen Graph UI (10/11, In Progress)**: 24-07 real-repo UAT + 24-12/24-13 (currently outline-only) still open.
+**Done:** v1.0 (shipped), v1.1 (shipped 2026-07-07), v1.2 foundation Phases 16-17 (shipped), Phase 20 (Front-Door Security) COMPLETE, Phases 21/22/23 DONE, Phase 25 COMPLETE + verified (13/13) + UAT 9/9.
+**Now:** v1.3 — only **Phase 24 GitGowen Graph UI (In Progress)** remains. This session closed 24-07 and shipped the 24-12 core. **Remaining:** 24-12 optional polish (responsive detail DOCK on wide screens + hover tooltips/author-image); **24-13 Pixi retirement** (not started — delete the dead Pixi canvas tree, drop pixi.js/pixi-viewport, retire the Pixi e2e specs); human UAT still owed (24-07 Task 5 cost-cap + Task 6 IDOR/XSS/artifact half; visual confirmation of the inline graph).
 
-Progress: Phases 20-23 complete; Phase 25 complete (8/8 plans incl. the 25-07 + 25-08 gap closures, re-verified 13/13, UAT 9/9). NEXT real work: Phase 24 — 24-12 (interactions + virtualization + docked detail panel) and 24-13 (Pixi retirement) need full plans; 24-07 real-repo UAT pending.
+Progress: Phases 20-23 + 25 complete. Phase 24: 24-01..24-11 done, 24-07 closed, 24-12 core done (SUMMARY partial). NEXT real work: finish 24-12 polish (dock/tooltips) or start 24-13 (Pixi retirement), then close Phase 24 → verify → complete milestone v1.3.
 
 ## Performance Metrics
 
@@ -220,6 +220,11 @@ None yet.
 
 ## Session Continuity
 
+Last session: 2026-07-10T23:59:00.000Z
+Stopped at: Phase 24 GitGowen Graph UI — conversational execution. (1) Fork-sync FK correctness fix (persist.ts: two-pass insert, drop boundary parents so a fork/shallow window or >500-commit repo no longer FK-fails the whole sync; commit 109138c, sync suite 90/90). (2) 24-07 real-repo UAT plan CLOSED (dfecdc5): Task 1 automation green against the redesigned graph (smoke 3/3), Tasks 2-6 re-scoped by the Pixi→row-graph redesign, 24-07-SUMMARY.md written. (3) 24-12 CORE shipped: row-select + ?c= deep-link + CommitDrawer + keyboard (b1761ee); virtualization via @tanstack/react-virtual with windowed gutter (5b0977d); graph now renders INLINE in the slide-in GitHubViewerPane (new /api/sync/repo/[owner]/[name]/graph + useGraphData + GraphPaneContent; Graph tab is an inline button, not a Link — keeps the dashboard side-nav; 6a21bea); drawer-persistence fix — RowGraphPanel selection made CONTROLLED so the pane uses local state instead of the dashboard-owned URL (d139566). 24-12-SUMMARY.md written (status: partial). tsc clean; graph+viewer+sync suites green.
+Next: finish 24-12 optional polish (responsive detail DOCK on wide screens + hover tooltips/author-image) OR start 24-13 (Pixi retirement: delete CommitGraphPanel + scene/{dots,edges,chips,avatars,badges} + use-pixi-app/use-viewport-cull/use-graph-layout, drop pixi.js/pixi-viewport, retire graph-lifecycle/graph-drawer Pixi e2e specs), then close Phase 24 → verify → complete milestone v1.3. Human UAT still owed: 24-07 Task 5 (cost-cap) + Task 6 (IDOR/XSS/artifact-hygiene) + visual confirmation of the inline graph. Resume file: .planning/phases/24-gitgowen-graph-ui/24-12-SUMMARY.md.
+
+--- prior session ---
 Last session: 2026-07-10T21:52:00.000Z
 Stopped at: 25-08 gap-closure plan executed (2/2 tasks, commits 45df5a9/64edcb7). Presentation-only Tailwind fix: wired `h-full` through the two dashboard wrappers (dashboard-client grid item + DraggableRepoCard root) so the stretched grid-track height propagates unbroken to RepoCard's existing h-full + mt-auto footer — closes 25-UAT Test 6 (D-06 equal-height). repo-card.tsx untouched (scope fence). Added a source-level re-removal regression guard (repo-card-height-chain.test.ts, fs-read not jsdom). type-check clean, full suite 525/525. Phase-level completion DEFERRED to the orchestrator's re-verifier — do NOT mark Phase 25 complete until the verifier re-runs. Human visual UAT (25-UAT Test 6: cards in a row equal height regardless of description length; drag + viewer-click still work) still required. Resume file: .planning/phases/25-repovault-improvements-see-docs-repository-design-improvemen/25-08-SUMMARY.md.
 
