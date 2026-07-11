@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Network } from "lucide-react";
 import { useTheme } from "@/components/providers/theme-provider";
 import { readLaneColors } from "@/components/graph/theme-colors";
+import { useContainerWidth } from "@/hooks/use-container-width";
 import { useGraphSync } from "@/components/graph/use-graph-sync";
 import { GraphToolbar } from "@/components/graph/GraphToolbar";
 import { CommitDrawer } from "@/components/graph/CommitDrawer";
+import { CommitDetailDock } from "@/components/graph/CommitDetailDock";
 import {
   deriveParents,
   parseClassification,
@@ -64,6 +66,13 @@ export default function RowGraphPanel({
   onCloseCommit: () => void;
 }) {
   const { theme } = useTheme();
+
+  // Responsive detail presentation (24-12): dock the drawer content in a right
+  // rail when the panel itself is wide enough (works in both the full-width route
+  // and the narrower slide-in pane), else fall back to the slide-in Sheet.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const containerWidth = useContainerWidth(rootRef);
+  const DOCK_MIN_WIDTH = 960;
 
   // D-08 ephemeral toggle — resets to hidden on every mount (never persisted).
   const [showRewritten, setShowRewritten] = useState(false);
@@ -175,8 +184,10 @@ export default function RowGraphPanel({
     );
   }
 
+  const docked = containerWidth >= DOCK_MIN_WIDTH && !!activeSha;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" ref={rootRef}>
       <div className="flex items-center justify-between">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-foreground">
           <Network className="h-5 w-5 text-neon-cyan" />
@@ -187,24 +198,40 @@ export default function RowGraphPanel({
         </span>
       </div>
 
-      {/* Contained card (D-03). */}
-      <div className="overflow-hidden rounded-lg border border-border bg-[var(--background-card)]">
-        <GraphToolbar
-          onRefresh={refresh}
-          isSyncing={isSyncing}
-          showRewritten={showRewritten}
-          onToggleRewritten={() => setShowRewritten((v) => !v)}
-        />
-        {surface}
+      <div className="flex gap-4">
+        {/* Contained card (D-03). */}
+        <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-[var(--background-card)]">
+          <GraphToolbar
+            onRefresh={refresh}
+            isSyncing={isSyncing}
+            showRewritten={showRewritten}
+            onToggleRewritten={() => setShowRewritten((v) => !v)}
+          />
+          {surface}
+        </div>
+
+        {/* Wide screens: dock the detail beside the graph (24-12). */}
+        {docked && activeSha && (
+          <CommitDetailDock
+            owner={owner}
+            name={repo}
+            sha={activeSha}
+            classification={drawerClassification}
+            aiExplanationsEnabled={data.aiExplanationsEnabled}
+            parents={drawerParents}
+            onClose={onCloseCommit}
+            onSelectSha={onSelectCommit}
+          />
+        )}
       </div>
 
-      {/* DRAWER-01..09: slide-in commit inspector, driven entirely by the
-          validated `?c={sha}` url-state (24-12). Reused verbatim from the retired
-          Pixi panel — same contract, new renderer. */}
+      {/* DRAWER-01..09: narrow screens use the slide-in Sheet (suppressed while
+          docked so the detail never shows twice). Driven by the controlled
+          selection — url-state on the route, local state in the pane. */}
       <CommitDrawer
         owner={owner}
         name={repo}
-        sha={activeSha}
+        sha={docked ? null : activeSha}
         classification={drawerClassification}
         aiExplanationsEnabled={data.aiExplanationsEnabled}
         parents={drawerParents}

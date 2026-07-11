@@ -2,6 +2,10 @@
 
 import { laneColorFor } from "@/components/graph/theme-colors";
 import {
+  avatarUrlFor,
+  isAllowedAvatarUrl,
+} from "@/components/graph/scene/avatar-url";
+import {
   gutterX,
   DOT_RADIUS,
   MERGE_CORE_RADIUS,
@@ -100,9 +104,15 @@ export function RowGraphGutter({
         />
       ))}
 
-      {/* Commit dots: ring + (merge core | author initials). */}
+      {/* Commit dots: ring + (merge core | author avatar image | initials). */}
       {dots.map((dot) => {
         const color = hexColor(laneColorFor(dot.laneIdx, laneColors));
+        // Author-image-in-dot (24-12): only when a login yields an allowlisted
+        // avatars.githubusercontent.com URL (T-24-04-01 SSRF guard); initials
+        // otherwise. Clipped to a circle just inside the ring.
+        const avatarUrl = dot.authorLogin ? avatarUrlFor(dot.authorLogin) : null;
+        const showAvatar = !dot.merge && !!avatarUrl && isAllowedAvatarUrl(avatarUrl);
+        const inner = DOT_RADIUS - 1;
         return (
           <g key={`dot-${dot.sha}`} opacity={dot.ghost ? 0.4 : 1}>
             <circle
@@ -115,6 +125,21 @@ export function RowGraphGutter({
             />
             {dot.merge ? (
               <circle cx={dot.x} cy={dot.y} r={MERGE_CORE_RADIUS} fill={color} />
+            ) : showAvatar ? (
+              <>
+                <clipPath id={`av-${dot.sha}`}>
+                  <circle cx={dot.x} cy={dot.y} r={inner} />
+                </clipPath>
+                <image
+                  href={avatarUrl}
+                  x={dot.x - inner}
+                  y={dot.y - inner}
+                  width={inner * 2}
+                  height={inner * 2}
+                  clipPath={`url(#av-${dot.sha})`}
+                  preserveAspectRatio="xMidYMid slice"
+                />
+              </>
             ) : (
               <text
                 x={dot.x}

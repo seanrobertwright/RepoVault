@@ -33,11 +33,18 @@ vi.mock("@/components/graph/theme-colors", async (importOriginal) => {
   };
 });
 
-// The drawer's real content pulls in react-query (useCommitDetail); stub it — its
-// behavior is covered by CommitDrawer's own tests + the e2e. Selection is now a
-// CONTROLLED prop, so the panel no longer touches next/navigation.
+// The drawer/dock content pulls in react-query (useCommitDetail); stub both — the
+// content is covered by CommitDetailContent's deps + the e2e. Selection is now a
+// CONTROLLED prop, so the panel no longer touches next/navigation. The stubs mark
+// which presentation the panel chose (Sheet vs dock) by its container width.
 vi.mock("@/components/graph/CommitDrawer", () => ({
-  CommitDrawer: () => null,
+  CommitDrawer: ({ sha }: { sha: string | null }) =>
+    sha ? <div data-testid="commit-drawer">{sha}</div> : null,
+}));
+vi.mock("@/components/graph/CommitDetailDock", () => ({
+  CommitDetailDock: ({ sha }: { sha: string }) => (
+    <div data-testid="commit-detail-dock">{sha}</div>
+  ),
 }));
 
 import RowGraphPanel from "./RowGraphPanel";
@@ -207,5 +214,29 @@ describe("RowGraphPanel", () => {
     expect(
       container.querySelector(`[data-sha="${SHA_A}"]`)?.getAttribute("data-active")
     ).toBeNull();
+  });
+
+  // 24-12 responsive detail: dock on a wide container, Sheet on a narrow one.
+  it("uses the slide-in Sheet (not the dock) when the container is narrow", () => {
+    // Default viewport is 800px wide (< DOCK_MIN_WIDTH 960).
+    const { getByTestId, queryByTestId } = render(
+      panel(withShas(), { activeSha: SHA_A })
+    );
+    expect(getByTestId("commit-drawer").textContent).toContain(SHA_A);
+    expect(queryByTestId("commit-detail-dock")).toBeNull();
+  });
+
+  it("docks the detail beside the graph when the container is wide", () => {
+    const restoreWide = installVirtualizerJsdom(600, 1200);
+    try {
+      const { getByTestId, queryByTestId } = render(
+        panel(withShas(), { activeSha: SHA_A })
+      );
+      expect(getByTestId("commit-detail-dock").textContent).toContain(SHA_A);
+      // The Sheet is suppressed while docked so the detail never shows twice.
+      expect(queryByTestId("commit-drawer")).toBeNull();
+    } finally {
+      restoreWide();
+    }
   });
 });

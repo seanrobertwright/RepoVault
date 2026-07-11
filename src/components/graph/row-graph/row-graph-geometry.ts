@@ -81,6 +81,8 @@ export interface GutterDot {
   /** True when the commit is unreachable (ghosted). */
   ghost: boolean;
   initials: string;
+  /** GitHub login for the author-image-in-dot (24-12); null → initials fallback. */
+  authorLogin: string | null;
 }
 
 /** A cubic-bezier gutter edge (SVG path `d` + parent lane INDEX). */
@@ -152,6 +154,7 @@ export function buildGutterModel(
       merge: (parentCountByChild.get(vm.sha) ?? 0) >= 2,
       ghost: vm.unreachable,
       initials: vm.initials,
+      authorLogin: vm.authorLogin,
     };
     dots.push(dot);
     centerBySha.set(vm.sha, { x, y, ghost: vm.unreachable });

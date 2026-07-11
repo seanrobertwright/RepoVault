@@ -25,10 +25,10 @@ const NOW = new Date("2026-07-10T12:00:00").getTime();
 const PALETTE_A = [0x1fd8c4, 0xa78bfa, 0x5aa9e6, 0xff8800, 0x00ff00];
 const PALETTE_B = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x00ffff];
 
-function metaFor(sha: string, partial: Partial<{ subject: string; description: string; types: string | null; committedAt: number; authorName: string }> = {}) {
+function metaFor(sha: string, partial: Partial<{ subject: string; description: string; types: string | null; committedAt: number; authorName: string; authorLogin: string | null }> = {}) {
   return {
     sha,
-    authorLogin: null,
+    authorLogin: partial.authorLogin ?? null,
     authorName: partial.authorName ?? "Sean Wright",
     types: partial.types ?? null,
     domains: null,
@@ -117,6 +117,30 @@ describe("RowGraphList", () => {
     expect(screen.getByText("main")).toBeInTheDocument();
     expect(screen.getByText("feature/x")).toBeInTheDocument();
     expect(screen.getByText("v1.0")).toBeInTheDocument();
+  });
+
+  it("renders the author avatar image in the dot when a login yields an allowlisted URL (24-12)", () => {
+    const data = fixture();
+    data.commitMeta = data.commitMeta.map((m) =>
+      m.sha === "aaa" ? { ...m, authorLogin: "octocat" } : m
+    );
+    const items = buildRowItems(data, { showUnreachable: false, now: NOW });
+    const { placed, totalHeight } = layoutRowItems(items);
+    const gutterModel = buildGutterModel(placed, data, 0);
+    const { container } = render(
+      <RowGraphList
+        placed={placed}
+        totalHeight={totalHeight}
+        gutterModel={gutterModel}
+        laneColors={PALETTE_A}
+        laneCount={data.laneCount}
+      />
+    );
+    const img = container.querySelector("image");
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute("href")).toContain("avatars.githubusercontent.com/octocat");
+    // Commits without a login still fall back to gutter initials.
+    expect(screen.getAllByText("SW").length).toBeGreaterThan(0);
   });
 
   it("places a gutter dot at gutterX(lane)/row-center and draws a merge inner-circle", () => {
