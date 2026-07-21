@@ -5,12 +5,7 @@ import {
   avatarUrlFor,
   isAllowedAvatarUrl,
 } from "@/components/graph/scene/avatar-url";
-import {
-  gutterX,
-  DOT_RADIUS,
-  MERGE_CORE_RADIUS,
-  type GutterModel,
-} from "./row-graph-geometry";
+import { DOT_RADIUS, type GutterModel } from "./row-graph-geometry";
 
 /**
  * SVG graph gutter for the row-graph (24-11).
@@ -36,8 +31,14 @@ export interface RowGraphGutterProps {
   model: GutterModel;
   /** `--chart-1..5` tint numbers; a change re-tints the gutter in place. */
   laneColors: number[];
-  /** Total gutter width in px (from `gutterWidth(laneCount)`). */
+  /** Total gutter width in px (from `computeGutterLayout(...).colWidth`). */
   width: number;
+  /**
+   * Dot ring radius in px (24-13 adaptive sizing). Comes from
+   * `computeGutterLayout(...).dotRadius`; scales down with the lane pitch so a
+   * many-lane repo stays legible in a bounded column. Defaults to the natural size.
+   */
+  dotRadius?: number;
   /**
    * Visible y-window (24-12 virtualization). When set, only dots/edges within
    * (or crossing) `[top, bottom]` are rendered — the SVG keeps its full height so
@@ -51,8 +52,15 @@ export function RowGraphGutter({
   model,
   laneColors,
   width,
+  dotRadius = DOT_RADIUS,
   visibleRange = null,
 }: RowGraphGutterProps) {
+  // Sizes derived from the (possibly compressed) dot radius so the whole gutter
+  // scales together: merge core, avatar clip, initials, and stroke widths.
+  const mergeCore = dotRadius * (3.4 / DOT_RADIUS);
+  const strokeW = Math.max(1, Math.min(2, dotRadius * 0.28));
+  const showInitials = dotRadius >= 6;
+  const inner = dotRadius - 1;
   // Lane lines are few (≤ laneCount), so they are never windowed — keeping them
   // whole avoids gaps at the window edges. Dots + edges ARE windowed (the bulk).
   const dots = visibleRange
@@ -81,12 +89,12 @@ export function RowGraphGutter({
         <line
           key={`lane-${span.laneIdx}`}
           data-lane={span.laneIdx}
-          x1={gutterX(span.laneIdx)}
+          x1={span.x}
           y1={span.y1}
-          x2={gutterX(span.laneIdx)}
+          x2={span.x}
           y2={span.y2}
           stroke={hexColor(laneColorFor(span.laneIdx, laneColors))}
-          strokeWidth={2}
+          strokeWidth={strokeW}
           strokeLinecap="round"
         />
       ))}
@@ -98,7 +106,7 @@ export function RowGraphGutter({
           d={edge.d}
           fill="none"
           stroke={hexColor(laneColorFor(edge.laneIdx, laneColors))}
-          strokeWidth={2}
+          strokeWidth={strokeW}
           strokeDasharray={edge.ghost ? "4 3" : undefined}
           opacity={edge.ghost ? 0.4 : 1}
         />
@@ -109,22 +117,22 @@ export function RowGraphGutter({
         const color = hexColor(laneColorFor(dot.laneIdx, laneColors));
         // Author-image-in-dot (24-12): only when a login yields an allowlisted
         // avatars.githubusercontent.com URL (T-24-04-01 SSRF guard); initials
-        // otherwise. Clipped to a circle just inside the ring.
+        // otherwise. Clipped to a circle just inside the ring. Initials are
+        // dropped when the pitch is too compressed for them to be legible.
         const avatarUrl = dot.authorLogin ? avatarUrlFor(dot.authorLogin) : null;
         const showAvatar = !dot.merge && !!avatarUrl && isAllowedAvatarUrl(avatarUrl);
-        const inner = DOT_RADIUS - 1;
         return (
           <g key={`dot-${dot.sha}`} opacity={dot.ghost ? 0.4 : 1}>
             <circle
               cx={dot.x}
               cy={dot.y}
-              r={DOT_RADIUS}
+              r={dotRadius}
               fill="var(--background-card)"
               stroke={color}
-              strokeWidth={2}
+              strokeWidth={strokeW}
             />
             {dot.merge ? (
-              <circle cx={dot.x} cy={dot.y} r={MERGE_CORE_RADIUS} fill={color} />
+              <circle cx={dot.x} cy={dot.y} r={mergeCore} fill={color} />
             ) : showAvatar ? (
               <>
                 <clipPath id={`av-${dot.sha}`}>
@@ -140,19 +148,19 @@ export function RowGraphGutter({
                   preserveAspectRatio="xMidYMid slice"
                 />
               </>
-            ) : (
+            ) : showInitials ? (
               <text
                 x={dot.x}
                 y={dot.y + 2.6}
                 textAnchor="middle"
-                fontSize={7.5}
+                fontSize={dotRadius * (7.5 / DOT_RADIUS)}
                 fontWeight={700}
                 fill={color}
                 style={{ fontFamily: "ui-monospace, monospace" }}
               >
                 {dot.initials}
               </text>
-            )}
+            ) : null}
           </g>
         );
       })}

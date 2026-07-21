@@ -24,7 +24,11 @@ import type {
   GraphCommitMetaDTO,
 } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
 import { buildRowItems } from "./row-graph-model";
-import { layoutRowItems, buildGutterModel } from "./row-graph-geometry";
+import {
+  layoutRowItems,
+  buildGutterModel,
+  computeGutterLayout,
+} from "./row-graph-geometry";
 import { RowGraphList } from "./RowGraphList";
 
 /**
@@ -75,6 +79,14 @@ export default function RowGraphPanel({
   const rootRef = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(rootRef);
   const DOCK_MIN_WIDTH = 960;
+  /** px reserved for the detail dock (width + gap) when it's shown beside the graph. */
+  const DOCK_RESERVE = 376;
+  const docked = containerWidth >= DOCK_MIN_WIDTH && !!activeSha;
+  // 24-13: size the gutter to the width the graph card actually gets (minus the
+  // dock when it's open) so the message + meta columns never collapse / overflow.
+  const gutterAvailableWidth = docked
+    ? Math.max(0, containerWidth - DOCK_RESERVE)
+    : containerWidth;
 
   // D-08 ephemeral toggle — resets to hidden on every mount (never persisted).
   const [showRewritten, setShowRewritten] = useState(false);
@@ -142,9 +154,16 @@ export default function RowGraphPanel({
     () => layoutRowItems(rowItems),
     [rowItems]
   );
+  // Adaptive gutter geometry (24-13): compress lane pitch + dots for many-lane
+  // repos so the gutter fits the available width instead of forcing a horizontal
+  // page scrollbar and starving the message column.
+  const gutterLayout = useMemo(
+    () => computeGutterLayout(data.laneCount, gutterAvailableWidth),
+    [data.laneCount, gutterAvailableWidth]
+  );
   const gutterModel = useMemo(
-    () => buildGutterModel(placed, data, defaultLane),
-    [placed, data, defaultLane]
+    () => buildGutterModel(placed, data, defaultLane, gutterLayout.laneWidth),
+    [placed, data, defaultLane, gutterLayout.laneWidth]
   );
   const commitCount = useMemo(
     () => rowItems.reduce((n, i) => n + (i.kind === "commit" ? 1 : 0), 0),
@@ -178,15 +197,14 @@ export default function RowGraphPanel({
           totalHeight={totalHeight}
           gutterModel={gutterModel}
           laneColors={laneColors}
-          laneCount={data.laneCount}
+          gutterColWidth={gutterLayout.colWidth}
+          dotRadius={gutterLayout.dotRadius}
           activeSha={activeSha}
           onSelectCommit={onSelectCommit}
         />
       </div>
     );
   }
-
-  const docked = containerWidth >= DOCK_MIN_WIDTH && !!activeSha;
 
   return (
     <div className="space-y-4" ref={rootRef}>

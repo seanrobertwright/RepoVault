@@ -7,7 +7,9 @@ import {
   layoutRowItems,
   buildGutterModel,
   gutterX,
+  gutterWidth,
   ROW_HEIGHT,
+  DOT_RADIUS,
 } from "./row-graph-geometry";
 import { RowGraphList } from "./RowGraphList";
 import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
@@ -85,7 +87,8 @@ function renderList(laneColors: number[], showUnreachable: boolean) {
       totalHeight={totalHeight}
       gutterModel={gutterModel}
       laneColors={laneColors}
-      laneCount={data.laneCount}
+      gutterColWidth={gutterWidth(data.laneCount)}
+      dotRadius={DOT_RADIUS}
     />
   );
   return { ...utils, gutterModel };
@@ -133,7 +136,8 @@ describe("RowGraphList", () => {
         totalHeight={totalHeight}
         gutterModel={gutterModel}
         laneColors={PALETTE_A}
-        laneCount={data.laneCount}
+        gutterColWidth={gutterWidth(data.laneCount)}
+        dotRadius={DOT_RADIUS}
       />
     );
     const img = container.querySelector("image");

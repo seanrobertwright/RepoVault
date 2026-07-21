@@ -28,21 +28,84 @@ export const DAYSEP_HEIGHT = 22;
 export const GUTTER_LEADING_X = 24;
 /** Horizontal distance between adjacent lane columns, in px. */
 export const GUTTER_LANE_WIDTH = 28;
-/** Commit-dot ring radius, in px. */
+/** Commit-dot ring radius, in px (the natural, uncompressed size). */
 export const DOT_RADIUS = 9;
 /** Filled inner-core radius of a merge dot, in px. */
 export const MERGE_CORE_RADIUS = 3.4;
 /** Fixed width of the branch/tag chip column, in px (matches mockup `--branchcol`). */
 export const BRANCH_COL_WIDTH = 158;
 
-/** Display lane (0-based) → pixel x of that lane's vertical line / dot centers. */
-export function gutterX(displayLane: number): number {
-  return GUTTER_LEADING_X + displayLane * GUTTER_LANE_WIDTH;
+/**
+ * Adaptive gutter sizing (24-13 fix). A repo with many parallel branches produces
+ * dozens of lanes; at the natural 28px pitch that made the gutter column wider
+ * than the viewport, forcing a horizontal page scrollbar AND collapsing the
+ * `minmax(0,1fr)` message column to zero. Instead the gutter column is budgeted
+ * from the available width so the message + meta columns always fit, compressing
+ * the lane pitch (and dot radius) only when the lane count demands it.
+ */
+/** Hard cap on the gutter column so a wide graph never starves the message column. */
+export const GUTTER_HARD_MAX = 420;
+/** Estimated width of the meta column (badge + avatar + time) reserved from budget. */
+export const META_EST_WIDTH = 180;
+/** Minimum width the message column must keep when budgeting the gutter. */
+export const MESSAGE_MIN_WIDTH = 220;
+/** Smallest legible dot radius when the pitch is compressed. */
+export const MIN_DOT_RADIUS = 2.5;
+
+/** Display lane (0-based) → pixel x of that lane's line / dot centers at `laneWidth`. */
+export function gutterX(displayLane: number, laneWidth: number = GUTTER_LANE_WIDTH): number {
+  return GUTTER_LEADING_X + displayLane * laneWidth;
 }
 
-/** Total gutter width for `laneCount` lanes (one lane of trailing padding). */
-export function gutterWidth(laneCount: number): number {
-  return GUTTER_LEADING_X + Math.max(laneCount, 1) * GUTTER_LANE_WIDTH;
+/** Total gutter width for `laneCount` lanes at `laneWidth` (trailing padding included). */
+export function gutterWidth(
+  laneCount: number,
+  laneWidth: number = GUTTER_LANE_WIDTH
+): number {
+  return GUTTER_LEADING_X + Math.max(laneCount, 1) * laneWidth;
+}
+
+/** The adaptive gutter geometry for a given lane count + available panel width. */
+export interface GutterLayout {
+  /** Per-lane horizontal pitch, in px (≤ {@link GUTTER_LANE_WIDTH}). */
+  laneWidth: number;
+  /** Dot ring radius scaled to the pitch, in px (≥ {@link MIN_DOT_RADIUS}). */
+  dotRadius: number;
+  /** The resolved gutter column width, in px. */
+  colWidth: number;
+}
+
+/**
+ * Compute a gutter column width that fits the branch + message + meta columns
+ * inside `availableWidth`, compressing the lane pitch when `laneCount` is high.
+ *
+ * `availableWidth <= 0` (before the container is measured) skips the width budget
+ * and only applies the hard cap, so the first paint is reasonable, not starved.
+ */
+export function computeGutterLayout(
+  laneCount: number,
+  availableWidth: number
+): GutterLayout {
+  const lanes = Math.max(laneCount, 1);
+  const natural = gutterWidth(lanes); // LEADING + lanes * 28
+  const budget =
+    availableWidth > 0
+      ? Math.max(
+          GUTTER_LEADING_X + GUTTER_LANE_WIDTH,
+          availableWidth - BRANCH_COL_WIDTH - META_EST_WIDTH - MESSAGE_MIN_WIDTH
+        )
+      : Number.POSITIVE_INFINITY;
+  const colWidth = Math.min(natural, budget, GUTTER_HARD_MAX);
+  const laneWidth = Math.min(
+    GUTTER_LANE_WIDTH,
+    (colWidth - GUTTER_LEADING_X) / lanes
+  );
+  const dotRadius = Math.max(
+    MIN_DOT_RADIUS,
+    Math.min(DOT_RADIUS, laneWidth * 0.42)
+  );
+  // Re-derive the column from the clamped pitch so overlay + grid agree exactly.
+  return { laneWidth, dotRadius, colWidth: gutterWidth(lanes, laneWidth) };
 }
 
 /** A row item with its absolute vertical placement. */
@@ -99,6 +162,8 @@ export interface GutterEdge {
 /** The min→max vertical extent of one lane's dots (its continuous line). */
 export interface LaneSpan {
   laneIdx: number;
+  /** Pixel x of the lane's vertical line (baked with the active pitch). */
+  x: number;
   y1: number;
   y2: number;
 }
@@ -125,7 +190,8 @@ export interface GutterModel {
 export function buildGutterModel(
   placedItems: PlacedRowItem[],
   data: GraphDataDTO,
-  defaultLane: number
+  defaultLane: number,
+  laneWidth: number = GUTTER_LANE_WIDTH
 ): GutterModel {
   // Merge detection: count edges per child sha across the FULL edge set (a merge
   // is a 2+ parent commit even if one parent is off-slice / unplaced).
@@ -144,7 +210,7 @@ export function buildGutterModel(
     if (item.kind !== "commit") continue;
     const { vm } = item;
     const displayLane = defaultBranchDisplayLane(vm.laneIdx, defaultLane);
-    const x = gutterX(displayLane);
+    const x = gutterX(displayLane, laneWidth);
     const y = item.top + ROW_HEIGHT / 2;
     const dot: GutterDot = {
       sha: vm.sha,
@@ -193,7 +259,7 @@ export function buildGutterModel(
     }
   }
   const laneSpans: LaneSpan[] = [...spanByLane.entries()]
-    .map(([laneIdx, { y1, y2 }]) => ({ laneIdx, y1, y2 }))
+    .map(([laneIdx, { y1, y2 }]) => ({ laneIdx, x: gutterX(laneIdx, laneWidth), y1, y2 }))
     .sort((a, b) => a.laneIdx - b.laneIdx);
 
   const height = placedItems.reduce(

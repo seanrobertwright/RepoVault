@@ -7,8 +7,14 @@ import {
   GUTTER_LANE_WIDTH,
   DOT_RADIUS,
   MERGE_CORE_RADIUS,
+  GUTTER_HARD_MAX,
+  META_EST_WIDTH,
+  MESSAGE_MIN_WIDTH,
+  BRANCH_COL_WIDTH,
+  MIN_DOT_RADIUS,
   gutterX,
   gutterWidth,
+  computeGutterLayout,
   layoutRowItems,
   buildGutterModel,
 } from "./row-graph-geometry";
@@ -70,6 +76,49 @@ describe("gutter constants + mapping", () => {
   });
 });
 
+describe("computeGutterLayout (24-13 adaptive gutter)", () => {
+  const messageRoom = (colWidth: number, availableWidth: number) =>
+    availableWidth - BRANCH_COL_WIDTH - colWidth - META_EST_WIDTH;
+
+  it("keeps the natural pitch for a few-lane repo (no compression)", () => {
+    const layout = computeGutterLayout(3, 1400);
+    expect(layout.laneWidth).toBe(GUTTER_LANE_WIDTH);
+    expect(layout.dotRadius).toBe(DOT_RADIUS);
+    expect(layout.colWidth).toBe(gutterWidth(3)); // 24 + 3*28
+  });
+
+  it("compresses a many-lane repo so the message column always fits (regression)", () => {
+    // codeburn-shaped: 44 lanes at the natural 28px pitch would be a ~1256px
+    // gutter → horizontal page scroll + a collapsed message column. It must not.
+    const availableWidth = 1400;
+    const layout = computeGutterLayout(44, availableWidth);
+
+    expect(layout.colWidth).toBeLessThanOrEqual(GUTTER_HARD_MAX);
+    expect(layout.colWidth).toBeLessThan(gutterWidth(44)); // actually compressed
+    expect(layout.laneWidth).toBeLessThan(GUTTER_LANE_WIDTH);
+    expect(layout.dotRadius).toBeGreaterThanOrEqual(MIN_DOT_RADIUS);
+    // The message column keeps at least its minimum width → no overflow/collapse.
+    expect(messageRoom(layout.colWidth, availableWidth)).toBeGreaterThanOrEqual(
+      MESSAGE_MIN_WIDTH
+    );
+  });
+
+  it("stays within the width budget on a narrow pane (message never starved)", () => {
+    const availableWidth = 760; // slide-in pane width
+    const layout = computeGutterLayout(44, availableWidth);
+    expect(messageRoom(layout.colWidth, availableWidth)).toBeGreaterThanOrEqual(
+      MESSAGE_MIN_WIDTH
+    );
+    expect(layout.dotRadius).toBeGreaterThanOrEqual(MIN_DOT_RADIUS);
+  });
+
+  it("applies only the hard cap before the container is measured (width <= 0)", () => {
+    // Pre-measure: no width budget, just the hard cap — a reasonable first paint.
+    expect(computeGutterLayout(44, 0).colWidth).toBeLessThanOrEqual(GUTTER_HARD_MAX);
+    expect(computeGutterLayout(3, 0).colWidth).toBe(gutterWidth(3));
+  });
+});
+
 describe("layoutRowItems", () => {
   it("assigns cumulative offsets (commit ROW_HEIGHT, daysep DAYSEP_HEIGHT)", () => {
     const data = dto({
@@ -107,8 +156,10 @@ describe("buildGutterModel", () => {
     expect(model.dots).toHaveLength(2);
     expect(model.dots[0]).toMatchObject({ sha: "aaa", x: 24, y: ROW_HEIGHT / 2, laneIdx: 0, merge: false, ghost: false });
     expect(model.dots[1]).toMatchObject({ sha: "bbb", y: ROW_HEIGHT + ROW_HEIGHT / 2 });
-    // One lane span covering both dots.
-    expect(model.laneSpans).toEqual([{ laneIdx: 0, y1: ROW_HEIGHT / 2, y2: ROW_HEIGHT + ROW_HEIGHT / 2 }]);
+    // One lane span covering both dots (x baked at the natural pitch).
+    expect(model.laneSpans).toEqual([
+      { laneIdx: 0, x: 24, y1: ROW_HEIGHT / 2, y2: ROW_HEIGHT + ROW_HEIGHT / 2 },
+    ]);
     // One cubic-bezier edge between the two dot centers.
     expect(model.edges).toHaveLength(1);
     expect(model.edges[0].d).toMatch(/^M24 18 C /);

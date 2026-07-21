@@ -7,7 +7,6 @@ import { CommitRow } from "./CommitRow";
 import { RowGraphGutter, hexColor } from "./RowGraphGutter";
 import {
   BRANCH_COL_WIDTH,
-  gutterWidth,
   type GutterModel,
   type PlacedRowItem,
 } from "./row-graph-geometry";
@@ -36,7 +35,10 @@ export interface RowGraphListProps {
   gutterModel: GutterModel;
   /** `--chart-1..5` tint numbers; a change re-tints gutter + branch chips in place. */
   laneColors: number[];
-  laneCount: number;
+  /** Resolved gutter column width (px) from `computeGutterLayout` (24-13). */
+  gutterColWidth: number;
+  /** Dot ring radius (px) from `computeGutterLayout`, scaled to the lane pitch. */
+  dotRadius: number;
   /** The `?c=`-selected commit sha (24-12), or null. Highlights + scrolls its row. */
   activeSha?: string | null;
   /** Row select (24-12) → open the detail drawer at this sha. */
@@ -48,12 +50,12 @@ export function RowGraphList({
   totalHeight,
   gutterModel,
   laneColors,
-  laneCount,
+  gutterColWidth,
+  dotRadius,
   activeSha = null,
   onSelectCommit,
 }: RowGraphListProps) {
-  const graphWidth = gutterWidth(laneCount);
-  const gridTemplate = `${BRANCH_COL_WIDTH}px ${graphWidth}px minmax(0,1fr) auto`;
+  const gridTemplate = `${BRANCH_COL_WIDTH}px ${gutterColWidth}px minmax(0,1fr) auto`;
 
   // sha → display lane (from the gutter dots) so a row's branch chip matches its
   // dot color. Reuses the geometry layer's lane swap — no recompute here.
@@ -127,13 +129,14 @@ export function RowGraphList({
           style={{ height: virtualizer.getTotalSize() }}
         >
           <div
-            className="pointer-events-none absolute top-0 z-[1]"
-            style={{ left: BRANCH_COL_WIDTH, width: graphWidth, height: totalHeight }}
+            className="pointer-events-none absolute top-0 z-[1] overflow-hidden"
+            style={{ left: BRANCH_COL_WIDTH, width: gutterColWidth, height: totalHeight }}
           >
             <RowGraphGutter
               model={gutterModel}
               laneColors={laneColors}
-              width={graphWidth}
+              width={gutterColWidth}
+              dotRadius={dotRadius}
               visibleRange={visibleRange}
             />
           </div>
