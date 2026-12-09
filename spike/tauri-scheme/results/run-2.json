@@ -1,0 +1,27 @@
+{
+  "cookie_after_restart": {
+    "ms": 2,
+    "ok": true,
+    "value": "sess=persist123; sess_sec=secure789"
+  },
+  "csp_inline_blocked": {
+    "ms": 0,
+    "ok": true,
+    "value": true
+  },
+  "download_events": [],
+  "global_tauri_absent": {
+    "ms": 0,
+    "ok": true,
+    "value": true
+  },
+  "href": "http://app.localhost/",
+  "origin": "http://app.localhost",
+  "phase": "2",
+  "tauri_internals_present": {
+    "ms": 0,
+    "ok": true,
+    "value": true
+  },
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+}

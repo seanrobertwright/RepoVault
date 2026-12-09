@@ -1,0 +1,212 @@
+{
+  "blob_1mb": {
+    "ms": 9,
+    "ok": true,
+    "value": {
+      "bytes": 1048576,
+      "expected": 1048576,
+      "genMs": "0",
+      "status": 200
+    }
+  },
+  "blob_200mb": {
+    "ms": 1665,
+    "ok": true,
+    "value": {
+      "bytes": 209715200,
+      "expected": 209715200,
+      "genMs": "27",
+      "status": 200
+    }
+  },
+  "blob_500mb": {
+    "ms": 3967,
+    "ok": true,
+    "value": {
+      "bytes": 524288000,
+      "expected": 524288000,
+      "genMs": "62",
+      "status": 200
+    }
+  },
+  "blob_50mb": {
+    "ms": 452,
+    "ok": true,
+    "value": {
+      "bytes": 52428800,
+      "expected": 52428800,
+      "genMs": "6",
+      "status": 200
+    }
+  },
+  "cookie_after_set": {
+    "ms": 1,
+    "ok": true,
+    "value": "sess=persist123; sess_tmp=session456; sess_sec=secure789"
+  },
+  "cookie_before_set": {
+    "ms": 2,
+    "ok": true,
+    "value": ""
+  },
+  "cookie_set": {
+    "ms": 2,
+    "ok": true,
+    "value": {
+      "documentCookie": "",
+      "setCookieVisibleToJs": null,
+      "status": 200
+    }
+  },
+  "csp_inline_blocked": {
+    "ms": 0,
+    "ok": true,
+    "value": true
+  },
+  "download_50mb_anchor": {
+    "ms": 0,
+    "ok": true
+  },
+  "download_events": [
+    {
+      "dest": "<SPIKE_OUT>\\downloads\\spike-0mb.txt",
+      "event": "requested",
+      "url": "http://app.localhost/api/download/0"
+    },
+    {
+      "event": "finished",
+      "path": "<SPIKE_OUT>\\downloads\\spike-0mb.txt",
+      "success": true,
+      "url": "http://app.localhost/api/download/0"
+    },
+    {
+      "dest": "<SPIKE_OUT>\\downloads\\spike-50mb.txt",
+      "event": "requested",
+      "url": "http://app.localhost/api/download/50"
+    },
+    {
+      "event": "finished",
+      "path": "<SPIKE_OUT>\\downloads\\spike-50mb.txt",
+      "success": true,
+      "url": "http://app.localhost/api/download/50"
+    }
+  ],
+  "download_small_anchor": {
+    "ms": 0,
+    "ok": true
+  },
+  "fetch_get": {
+    "ms": 2,
+    "ok": true,
+    "value": {
+      "body": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "referer": "http://app.localhost/",
+          "sec-ch-ua": "\"Microsoft Edge\";v=\"158\", \"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Microsoft Edge WebView2\";v=\"158\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Windows\"",
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+          "x-client": "spike"
+        },
+        "method": "GET",
+        "uri": "app://localhost/api/echo?x=1&y=two"
+      },
+      "ct": "application/json",
+      "status": 200,
+      "xSpike": "yes"
+    }
+  },
+  "fetch_post_json": {
+    "ms": 2,
+    "ok": true,
+    "value": {
+      "body": {
+        "body": {
+          "hello": "world",
+          "n": 42,
+          "nested": {
+            "a": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "headers": {
+          "accept": "*/*",
+          "content-type": "application/json",
+          "origin": "http://app.localhost",
+          "referer": "http://app.localhost/",
+          "sec-ch-ua": "\"Microsoft Edge\";v=\"158\", \"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Microsoft Edge WebView2\";v=\"158\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Windows\"",
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+        },
+        "method": "POST",
+        "uri": "app://localhost/api/echo"
+      },
+      "status": 201,
+      "xSpike": "yes"
+    }
+  },
+  "fetch_status_404_418_500": {
+    "ms": 4,
+    "ok": true,
+    "value": {
+      "404": {
+        "body": "status 404 Not Found",
+        "status": 404,
+        "statusText": "Not Found",
+        "xSpike": "status"
+      },
+      "418": {
+        "body": "status 418 I'm a teapot",
+        "status": 418,
+        "statusText": "I'm a teapot",
+        "xSpike": "status"
+      },
+      "500": {
+        "body": "status 500 Internal Server Error",
+        "status": 500,
+        "statusText": "Internal Server Error",
+        "xSpike": "status"
+      }
+    }
+  },
+  "global_tauri_absent": {
+    "ms": 0,
+    "ok": true,
+    "value": true
+  },
+  "href": "http://app.localhost/",
+  "ipc_channel_stream": {
+    "ms": 989,
+    "ok": true,
+    "value": {
+      "count": 26,
+      "first": {
+        "text": "chunk-0",
+        "type": "delta"
+      },
+      "last": {
+        "count": 25,
+        "type": "done"
+      }
+    }
+  },
+  "ipc_invoke": {
+    "ms": 2,
+    "ok": true,
+    "value": "pong spike"
+  },
+  "origin": "http://app.localhost",
+  "phase": "1",
+  "tauri_internals_present": {
+    "ms": 0,
+    "ok": true,
+    "value": true
+  },
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+}
