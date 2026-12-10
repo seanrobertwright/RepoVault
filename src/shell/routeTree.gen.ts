@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from "./routes/__root";
 import { Route as DashboardRouteImport } from "./routes/_dashboard";
 import { Route as LoginRouteImport } from "./routes/login";
+import { Route as TerminalRouteImport } from "./routes/terminal";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as DashboardSearchRouteImport } from "./routes/_dashboard/search";
 
 const DashboardRoute = DashboardRouteImport.update({
   id: "/_dashboard",
@@ -22,37 +24,60 @@ const LoginRoute = LoginRouteImport.update({
   path: "/login",
   getParentRoute: () => rootRouteImport,
 } as any);
+const TerminalRoute = TerminalRouteImport.update({
+  id: "/terminal",
+  path: "/terminal",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: "/",
   path: "/",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardSearchRoute = DashboardSearchRouteImport.update({
+  id: "/search",
+  path: "/search",
   getParentRoute: () => DashboardRoute,
 } as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof DashboardIndexRoute;
   "/login": typeof LoginRoute;
+  "/terminal": typeof TerminalRoute;
+  "/search": typeof DashboardSearchRoute;
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
+  "/terminal": typeof TerminalRoute;
+  "/search": typeof DashboardSearchRoute;
   "/": typeof DashboardIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_dashboard": typeof DashboardRouteWithChildren;
   "/login": typeof LoginRoute;
+  "/terminal": typeof TerminalRoute;
+  "/_dashboard/search": typeof DashboardSearchRoute;
   "/_dashboard/": typeof DashboardIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: "/" | "/login";
+  fullPaths: "/" | "/login" | "/terminal" | "/search";
   fileRoutesByTo: FileRoutesByTo;
-  to: "/login" | "/";
-  id: "__root__" | "/_dashboard" | "/login" | "/_dashboard/";
+  to: "/login" | "/terminal" | "/search" | "/";
+  id:
+    | "__root__"
+    | "/_dashboard"
+    | "/login"
+    | "/terminal"
+    | "/_dashboard/search"
+    | "/_dashboard/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren;
   LoginRoute: typeof LoginRoute;
+  TerminalRoute: typeof TerminalRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -71,6 +96,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LoginRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/terminal": {
+      id: "/terminal";
+      path: "/terminal";
+      fullPath: "/terminal";
+      preLoaderRoute: typeof TerminalRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/_dashboard/": {
       id: "/_dashboard/";
       path: "/";
@@ -78,14 +110,23 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardIndexRouteImport;
       parentRoute: typeof DashboardRoute;
     };
+    "/_dashboard/search": {
+      id: "/_dashboard/search";
+      path: "/search";
+      fullPath: "/search";
+      preLoaderRoute: typeof DashboardSearchRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
   }
 }
 
 interface DashboardRouteChildren {
+  DashboardSearchRoute: typeof DashboardSearchRoute;
   DashboardIndexRoute: typeof DashboardIndexRoute;
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardSearchRoute: DashboardSearchRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 };
 
@@ -96,6 +137,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   LoginRoute: LoginRoute,
+  TerminalRoute: TerminalRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
