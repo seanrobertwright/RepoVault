@@ -18,37 +18,43 @@ const message = (id: string, role: string, content: string) => ({
   createdAt: TIME,
 });
 
-/** Scout's API, with a reply that arrives as the test sends it. */
+/** Scout's API, with replies that arrive as the test sends them. */
 function scoutApi() {
-  let reply!: ReadableStreamDefaultController<Uint8Array>;
+  // One for each question asked, oldest first.
+  const replies: ReadableStreamDefaultController<Uint8Array>[] = [];
   let cancelled = false;
   const saved = [message("m1", "user", "Find me a parser")];
+  const stream = (init?: RequestInit) => {
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        replies.push(controller);
+        // What the browser does with a request that is cancelled.
+        init!.signal!.addEventListener("abort", () => {
+          cancelled = true;
+          controller.error(init!.signal!.reason);
+        });
+      },
+    });
+    return new Response(body, { headers: { "content-type": "text/event-stream" } });
+  };
   const api = fakeApi({
     "/api/chat": (init) =>
       init?.method === "POST"
         ? Response.json({ id: "c1", title: "New Chat", createdAt: TIME, updatedAt: TIME })
-        : Response.json([]),
+        : Response.json([{ id: "c2", title: "Older chat", createdAt: TIME, updatedAt: TIME }]),
     "/api/chat/c1": () => Response.json({ id: "c1", messages: saved }),
-    "/api/chat/c1/messages/stream": (init) => {
-      const body = new ReadableStream<Uint8Array>({
-        start: (controller) => {
-          reply = controller;
-        },
-      });
-      // What the browser does with a request that is cancelled.
-      init!.signal!.addEventListener("abort", () => {
-        cancelled = true;
-        reply.error(init!.signal!.reason);
-      });
-      return new Response(body, { headers: { "content-type": "text/event-stream" } });
-    },
+    "/api/chat/c1/messages/stream": stream,
+    "/api/chat/c2": () =>
+      Response.json({ id: "c2", messages: [message("m9", "user", "Find me a linter")] }),
+    "/api/chat/c2/messages/stream": stream,
   });
   return {
     api,
     saved,
     wasCancelled: () => cancelled,
-    send: (text: string) => act(async () => reply.enqueue(new TextEncoder().encode(text))),
-    end: () => act(async () => reply.close()),
+    send: (text: string, reply = replies.length - 1) =>
+      act(async () => replies[reply].enqueue(new TextEncoder().encode(text))),
+    end: (reply = replies.length - 1) => act(async () => replies[reply].close()),
   };
 }
 
@@ -117,5 +123,74 @@ describe("Scout", () => {
     await ask("Find me a lexer");
     await scout.send(event("text", { content: "Try octo/lexer" }));
     expect(await screen.findByText("Try octo/lexer")).toBeVisible();
+  });
+
+  it("keeps a reply in its own chat when the user opens another", async () => {
+    const scout = scoutApi();
+    openShell("/scout");
+    await ask("Find me a parser");
+    await scout.send(event("text", { content: "Try octo/" }));
+    expect(await screen.findByText("Try octo/")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Older chat" }));
+
+    expect(await screen.findByText("Find me a linter")).toBeVisible();
+    expect(screen.queryByText("Try octo/")).toBeNull();
+    // It isn't cancelled, so it is there when the user goes back.
+    expect(scout.wasCancelled()).toBe(false);
+    // The first of these buttons starts a chat. The second is the chat itself.
+    fireEvent.click(screen.getAllByRole("button", { name: "New Chat" })[1]);
+    expect(await screen.findByText("Try octo/")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Older chat" }));
+    expect(await screen.findByText("Find me a linter")).toBeVisible();
+    scout.saved.push(message("m2", "assistant", "Try octo/parser, as saved"));
+    await scout.send(event("done", { messageId: "m2", usage: null }));
+    await scout.end();
+
+    expect(screen.getByText("Find me a linter")).toBeVisible();
+    expect(screen.queryByText("Try octo/parser, as saved")).toBeNull();
+  });
+
+  it("shows only the new reply when the user asks in another chat", async () => {
+    const scout = scoutApi();
+    openShell("/scout");
+    await ask("Find me a parser");
+    await scout.send(event("text", { content: "Try octo/parser" }));
+    fireEvent.click(screen.getByRole("button", { name: "Older chat" }));
+    expect(await screen.findByText("Find me a linter")).toBeVisible();
+
+    await ask("A fast one");
+    await scout.send(event("text", { content: "Try octo/linter" }));
+    expect(await screen.findByText("Try octo/linter")).toBeVisible();
+    await scout.send(event("text", { content: ", or not" }), 0);
+    await scout.end(0);
+
+    expect(screen.getByText("Try octo/linter")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Stop reply" })).toBeVisible();
+  });
+
+  it("shows the chat opened last, even if an earlier one loads after it", async () => {
+    const scout = scoutApi();
+    const olderChat = scout.api.answers["/api/chat/c2"];
+    let finishLoading!: () => void;
+    scout.api.answers["/api/chat/c2"] = async () => {
+      await new Promise<void>((resolve) => (finishLoading = resolve));
+      return olderChat();
+    };
+    scout.api.answers["/api/chat"] = () =>
+      Response.json([
+        { id: "c1", title: "Parser chat", createdAt: TIME, updatedAt: TIME },
+        { id: "c2", title: "Older chat", createdAt: TIME, updatedAt: TIME },
+      ]);
+    openShell("/scout");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Older chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Parser chat" }));
+    expect(await screen.findByText("Find me a parser")).toBeVisible();
+    await act(async () => finishLoading());
+
+    expect(screen.getByText("Find me a parser")).toBeVisible();
+    expect(screen.queryByText("Find me a linter")).toBeNull();
   });
 });
