@@ -36,3 +36,32 @@ export function publicDetails(repo: PublicRepo): PublicRepo {
   const columns = Object.keys(PUBLIC_REPO) as (keyof PublicRepo)[];
   return Object.fromEntries(columns.map((column) => [column, repo[column]])) as PublicRepo;
 }
+
+/** A repo as GitHub's REST API describes it. Only the fields that are saved. */
+export interface GitHubRepo {
+  id: number;
+  name: string;
+  full_name: string;
+  owner?: { login: string };
+  description: string | null;
+  html_url: string;
+  language: string | null;
+  stargazers_count: number;
+  forks_count: number;
+}
+
+/**
+ * The repo at this GitHub API address, as the user's own token sees it. Null when
+ * GitHub doesn't show it to them, or can't be reached.
+ */
+export async function fetchVisibleRepo(url: string, token: string | null): Promise<GitHubRepo | null> {
+  try {
+    const response = await fetch(url, {
+      headers: token ? { Authorization: `token ${token}` } : {},
+      signal: AbortSignal.timeout(10_000),
+    });
+    return response.ok ? ((await response.json()) as GitHubRepo) : null;
+  } catch {
+    return null;
+  }
+}
