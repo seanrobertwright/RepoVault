@@ -3,6 +3,8 @@ import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "
 import type { CollectionDetailPageData } from "@/components/collections/collection-detail-client";
 import type { CollectionsPageData } from "@/components/collections/collections-client";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
+import type { ProjectDetailPageData } from "@/components/projects/project-detail-client";
+import type { ProjectsPageData } from "@/components/projects/projects-client";
 import type { AllReposPageData } from "@/components/repos/all-repos-client";
 import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
 import { sessionQuery } from "./session";
@@ -35,6 +37,8 @@ export const repoDetailPage = (id: string) => pageQuery<RepoDetailPageData>("rep
 export const collectionsPage = pageQuery<CollectionsPageData>("collections");
 export const collectionDetailPage = (id: string) =>
   pageQuery<CollectionDetailPageData>("collections", id);
+export const projectsPage = pageQuery<ProjectsPageData>("projects");
+export const projectDetailPage = (id: string) => pageQuery<ProjectDetailPageData>("projects", id);
 
 /**
  * For a route's loader: fills the query cache with fresh page data. If the session

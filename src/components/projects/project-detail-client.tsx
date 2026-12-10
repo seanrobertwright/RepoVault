@@ -33,6 +33,7 @@ import { ExportProjectDialog } from "@/components/projects/export-project-dialog
 import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { projectRepoToCardData } from "@/lib/card-adapters";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
+import { useLoadedState } from "@/hooks/use-loaded-state";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { focusOnMount } from "@/lib/a11y";
@@ -147,7 +148,7 @@ function ProjectDetailClientInner({
   projectRepos: initialRepos,
   projectCounts,
 }: ProjectDetailPageData) {
-  const [repos, setRepos] = useState<ProjectRepoData[]>(initialRepos);
+  const [repos, setRepos] = useLoadedState<ProjectRepoData[]>(initialRepos);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? "");
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
@@ -261,15 +262,16 @@ function ProjectDetailClientInner({
           body: JSON.stringify({ repoId, status }),
         });
         if (res.ok) {
-          // Refresh the page to get updated data
-          window.location.reload();
+          setShowAddRepos(false);
+          window.dispatchEvent(new Event("projects-changed"));
+          router.refresh();
         }
       } catch {
         showToast({ type: "warning", message: "Failed to add repo" });
       }
       setAddingRepoId(null);
     },
-    [project.id, showToast]
+    [project.id, router, showToast]
   );
 
   const handleNameSave = useCallback(
@@ -366,7 +368,7 @@ function ProjectDetailClientInner({
         },
       });
     },
-    [repos, project.id, showToast, selectedRepo]
+    [repos, setRepos, project.id, showToast, selectedRepo]
   );
 
   const handleDeleteProject = useCallback(async () => {
@@ -426,7 +428,7 @@ function ProjectDetailClientInner({
         showToast({ type: "warning", message: "Failed to reorder repos" });
       }
     },
-    [sortedRepos, project.id, showToast]
+    [sortedRepos, setRepos, project.id, showToast]
   );
 
   const techRepos = repos.map((pr) => ({
@@ -584,7 +586,8 @@ function ProjectDetailClientInner({
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({ isArchived: !isArchived }),
                     });
-                    window.location.reload();
+                    window.dispatchEvent(new Event("projects-changed"));
+                    router.refresh();
                   }}
                   className="flex items-center gap-2 w-full px-3 py-2 text-xs text-foreground hover:bg-foreground/10 transition-colors"
                 >
