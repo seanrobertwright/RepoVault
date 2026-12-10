@@ -1,18 +1,26 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import { redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
+import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
+import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
 import { sessionQuery } from "./session";
 
-class SignedOutError extends Error {}
+class PageError extends Error {
+  constructor(readonly status: number) {
+    super(`The page could not be loaded (${status})`);
+  }
+}
 
-/** What a page shows, from its own endpoint: `GET /api/pages/<page>`. */
-function pageQuery<T>(page: string) {
+/** The status the server answered with, when that is why loading failed. */
+const statusOf = (error: unknown) => (error instanceof PageError ? error.status : undefined);
+
+/** What a page shows, from its own endpoint: `GET /api/pages/<page>?<params>`. */
+function pageQuery<T>(page: string, params: Record<string, string> = {}) {
   return queryOptions({
-    queryKey: ["page", page],
+    queryKey: ["page", page, params],
     queryFn: async (): Promise<T> => {
-      const response = await fetch(`/api/pages/${page}`);
-      if (response.status === 401) throw new SignedOutError("The session has ended");
-      if (!response.ok) throw new Error(`The page could not be loaded (${response.status})`);
+      const query = new URLSearchParams(params).toString();
+      const response = await fetch(`/api/pages/${page}${query && `?${query}`}`);
+      if (!response.ok) throw new PageError(response.status);
       return response.json();
     },
     retry: false,
@@ -21,9 +29,18 @@ function pageQuery<T>(page: string) {
 
 export const dashboardPage = pageQuery<DashboardPageData>("dashboard");
 
+interface RepoAddress {
+  owner: string;
+  repo: string;
+}
+
+export const newPullRequestPage = ({ owner, repo }: RepoAddress) =>
+  pageQuery<NewPullRequestPageData>("viewer/new-pull-request", { owner, repo });
+
 /**
- * For a route's loader: fills the query cache with fresh page data. If the session
- * has ended, the user goes to the login page and comes back to `location`.
+ * For a route's loader: fills the query cache with fresh page data. A missing item
+ * shows the not-found page. If the session has ended, the user goes to the login page
+ * and comes back to `location`.
  */
 export async function loadPage<T>(
   queryClient: QueryClient,
@@ -33,7 +50,8 @@ export async function loadPage<T>(
   try {
     await queryClient.fetchQuery({ ...page, staleTime: 0 });
   } catch (error) {
-    if (!(error instanceof SignedOutError)) throw error;
+    if (statusOf(error) === 404) throw notFound();
+    if (statusOf(error) !== 401) throw error;
     queryClient.setQueryData(sessionQuery.queryKey, null);
     throw redirect({ to: "/login", search: { callbackUrl: location.href } });
   }
@@ -51,7 +69,7 @@ export async function refreshPage(
   try {
     await queryClient.invalidateQueries({ queryKey: ["page"] }, { throwOnError: true });
   } catch (error) {
-    if (!(error instanceof SignedOutError)) return;
+    if (statusOf(error) !== 401) return;
     queryClient.setQueryData(sessionQuery.queryKey, null);
     await router.invalidate();
   }
