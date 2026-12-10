@@ -371,7 +371,7 @@ Each setting is a flag or an environment variable, and the flag wins. The server
 
 To keep the data from the Next.js app, stop that app, then put its `dev.db` in the data folder, with `dev.db-wal` if there is one. The server changes the file so that the Next.js app can no longer migrate it, so use a copy.
 
-- Its tables must match the newest Prisma migration. If they don't, the server lists the differences, stops and leaves the file as it was. It also refuses a database that a newer version has used.
+- Its tables must match the newest Prisma migration. If they don't, the server lists the differences, stops and leaves the file as it was. It also refuses a database that a newer version has used. The only change it makes to a refused file is to undo a write that a crash or power cut ended, if there is one.
 - Before it changes an existing database, it saves a copy in the `backups` folder, named `repovault-<UTC time>-before-upgrade.db`, and keeps the last three. They contain your GitHub token. If a change fails, the database stays as it was.
 
 `GET /healthz` returns `{"status":"ok"}`, or a `503` with `{"status":"unavailable"}` when the database doesn't answer.

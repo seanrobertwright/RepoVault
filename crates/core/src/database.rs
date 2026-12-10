@@ -17,7 +17,10 @@ pub struct Database {
 
 impl Database {
     /// Opens the folder's database, creating it if there is none, and runs the migrations
-    /// it doesn't have yet. Refuses a database that something else made, without changing it.
+    /// it doesn't have yet, after a backup unless the database is empty. A database that
+    /// Prisma made is adopted if it has the expected schema. One with any other schema is
+    /// refused, and so is one that a newer version has used. The only change made to a
+    /// refused database is to undo a write that a crash or a power cut ended.
     pub async fn open(data_dir: DataDir) -> Result<Self, Error> {
         migrations::bring_up_to_date(&data_dir).await?;
         let options = SqliteConnectOptions::new()

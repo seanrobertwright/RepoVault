@@ -21,7 +21,8 @@ pub async fn back_up(db: &mut SqliteConnection, folder: &Path) -> Result<(), Err
         source,
     };
     fs::create_dir_all(folder).map_err(failed)?;
-    // Only the owner can read this file, because the database holds GitHub tokens.
+    // The database holds GitHub tokens. On Unix, only the owner can read this file. On
+    // Windows, it gets the folder's permissions.
     let unfinished = tempfile::Builder::new()
         .prefix(PREFIX)
         .suffix(UNFINISHED)
