@@ -38,7 +38,6 @@ export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
 
   return (
     <div className="absolute inset-0 z-0 transition-all duration-500 ease-out opacity-0 group-hover:opacity-20 scale-105 group-hover:scale-100 bg-background">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imageUrl}
         alt="Repository preview"

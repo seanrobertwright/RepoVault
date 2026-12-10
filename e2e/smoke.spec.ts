@@ -1,15 +1,19 @@
-import { test as unauthTest, expect as unauthExpect } from "@playwright/test";
+import { test as signedOut } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
-unauthTest("redirects to login when unauthenticated", async ({ page }) => {
-  await page.goto("/");
-  await unauthExpect(page).toHaveURL(/login/);
+signedOut("a signed-out user is sent to the login page, and the address is kept", async ({ page }) => {
+  await page.goto("/repos?sort=stars");
+  await expect(page).toHaveURL("/login?callbackUrl=%2Frepos%3Fsort%3Dstars");
+  await expect(page.getByRole("button", { name: /sign in with github/i })).toBeVisible();
 });
 
-test("authenticated user reaches dashboard", async ({ page }) => {
+test("a signed-in user reaches the dashboard", async ({ page }) => {
   await page.goto("/");
-  // Should NOT redirect to login — session cookie is injected
-  await expect(page).not.toHaveURL(/login/);
-  // Dashboard should load
-  await expect(page.locator("body")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Collections" })).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
+
+test("an address the app does not know shows the not-found page", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });

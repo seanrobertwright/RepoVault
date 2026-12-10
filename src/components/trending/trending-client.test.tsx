@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TrendingClient } from "./trending-client";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/shell/navigation", () => ({
   useSearchParams: () => new URLSearchParams("window=day&language=Rust"),
   useRouter: () => router,
 }));

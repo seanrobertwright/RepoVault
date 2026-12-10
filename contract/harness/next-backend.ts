@@ -41,7 +41,10 @@ export async function startNext(upstreamUrl: string, { skipBuild }: { skipBuild:
   });
   if (!skipBuild) {
     console.log("[contract] Building the app");
-    execFileSync(process.execPath, [inNodeModules("next/dist/bin/next"), "build"], { env, stdio: "pipe" });
+    // The two steps of `npm run build`. The server also serves the UI.
+    for (const tool of ["vite/bin/vite.js", "next/dist/bin/next"]) {
+      execFileSync(process.execPath, [inNodeModules(tool), "build"], { env, stdio: "pipe" });
+    }
   }
 
   const port = await freePort();

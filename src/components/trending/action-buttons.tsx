@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { Star, GitFork, Check, Plus } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 

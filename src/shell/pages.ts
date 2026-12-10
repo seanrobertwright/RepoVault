@@ -5,7 +5,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
-import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type { GraphDataDTO } from "@/lib/graph/graph-data";
 import type { CollectionDetailPageData } from "@/components/collections/collection-detail-client";
 import type { CollectionsPageData } from "@/components/collections/collections-client";
 import type { ComparePageData } from "@/components/compare/types";
@@ -47,7 +47,7 @@ function pageQuery<T>(page: string, params: Record<string, string> = {}) {
     queryKey: ["page", page, params],
     queryFn: () => fetchPage<T>(page, params),
     retry: false,
-    // Every refresh gives the page a new object, as in Next.js, even when the data is
+    // Every refresh gives the page a new object, even when the data is
     // the same. That is what resets the state that useLoadedState() holds.
     structuralSharing: false,
   });

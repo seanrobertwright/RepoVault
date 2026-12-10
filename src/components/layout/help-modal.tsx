@@ -114,7 +114,6 @@ function Lightbox({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt=""
@@ -201,7 +200,6 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
         aria-label={alt ? `Enlarge image: ${alt}` : "Enlarge image"}
         onClick={() => typeof src === "string" && setLightboxSrc(src)}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
           alt={alt || ""}

@@ -22,7 +22,7 @@ import {
 import type {
   GraphDataDTO,
   GraphCommitMetaDTO,
-} from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+} from "@/lib/graph/graph-data";
 import { buildRowItems } from "./row-graph-model";
 import {
   layoutRowItems,
@@ -102,7 +102,7 @@ export default function RowGraphPanel({
     });
 
   // sha → per-commit meta (types/domains/explanation) for the drawer, derived from
-  // the SAME RSC data the rows already hold (no new fetch).
+  // the SAME data the rows already hold (no new fetch).
   const metaBySha = useMemo(() => {
     const m = new Map<string, GraphCommitMetaDTO>();
     for (const c of data.commitMeta) m.set(c.sha, c);
@@ -133,8 +133,8 @@ export default function RowGraphPanel({
   // `ThemeProvider.setTheme` writes `document.documentElement.dataset.theme`
   // synchronously before the re-render, so re-reading CSS here recolors the
   // gutter + chips IN PLACE with NO panel remount and NO geometry rebuild
-  // (laneColors flow to RowGraphList as a plain prop). This is an ssr:false
-  // island, so `document` exists at render.
+  // (laneColors flow to RowGraphList as a plain prop). The shell only renders in a
+  // browser, so `document` exists at render.
   const laneColors = useMemo<number[]>(() => {
     // `theme` is the reactive trigger: readLaneColors() reads the CSS tokens off
     // `[data-theme]`, so the palette must be recomputed whenever the theme flips

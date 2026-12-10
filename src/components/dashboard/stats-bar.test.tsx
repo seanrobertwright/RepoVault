@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
+import { inApp } from "@/__tests__/helpers/in-app";
 import { StatsBar } from "./stats-bar";
 
 const baseProps = {
@@ -18,7 +19,7 @@ afterEach(() => cleanup());
 
 describe("StatsBar summary strip (D-03 / D-05)", () => {
   it("renders the five counts and a ✦ AI matches link to /trending", () => {
-    render(<StatsBar {...baseProps} />);
+    render(<StatsBar {...baseProps} />, { wrapper: inApp() });
 
     // Five display counts (repos · starred · forked · owned · languages).
     expect(screen.getByText("129")).toBeTruthy();
@@ -33,7 +34,7 @@ describe("StatsBar summary strip (D-03 / D-05)", () => {
   });
 
   it("is display-only: no language <select> and no source-toggle buttons in the strip", () => {
-    const { container } = render(<StatsBar {...baseProps} />);
+    const { container } = render(<StatsBar {...baseProps} />, { wrapper: inApp() });
 
     // The language filter and the owned/starred/forked toggles relocate to the
     // search row (Task 2) — the strip renders neither.
@@ -43,7 +44,7 @@ describe("StatsBar summary strip (D-03 / D-05)", () => {
   });
 
   it("uses neutral typography tokens — no per-count category colors (D-05)", () => {
-    render(<StatsBar {...baseProps} />);
+    render(<StatsBar {...baseProps} />, { wrapper: inApp() });
 
     // The starred count number is neutral foreground (NOT red/--destructive),
     // and its noun is muted-foreground (NOT a saturated accent).
@@ -57,6 +58,7 @@ describe("StatsBar summary strip (D-03 / D-05)", () => {
   it("preserves the forks-behind warning (destructive) only when forks are behind", () => {
     const { rerender } = render(
       <StatsBar {...baseProps} forksBehindCount={0} totalForksChecked={0} />,
+      { wrapper: inApp() },
     );
     expect(screen.queryByText(/forks behind upstream/i)).toBeNull();
 

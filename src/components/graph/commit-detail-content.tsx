@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { Check, Copy } from "lucide-react";
 import { useCommitDetail } from "@/hooks/use-commit-detail";
 import { useTimer } from "@/hooks/use-timer";

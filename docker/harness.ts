@@ -147,7 +147,14 @@ export class Installation {
 
 const REQUEST = `
   fetch("http://127.0.0.1:6809" + process.argv[1], { headers: { cookie: process.argv[2] } })
-    .then(async (r) => console.log(JSON.stringify({ status: r.status, body: await r.text() })))`;
+    .then(async (r) => console.log(JSON.stringify({
+      status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() })))`;
+
+interface Answer {
+  status: number;
+  headers: Record<string, string>;
+  body: string;
+}
 
 class RunningApp {
   constructor(private readonly id: string) {}
@@ -159,7 +166,7 @@ class RunningApp {
       ["exec", this.id, "node", "-e", REQUEST, path, cookie],
       { encoding: "utf8" },
     );
-    return status === 0 ? (JSON.parse(stdout) as { status: number; body: string }) : null;
+    return status === 0 ? (JSON.parse(stdout) as Answer) : null;
   }
 
   async ready() {

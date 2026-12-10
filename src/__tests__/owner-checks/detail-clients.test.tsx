@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { CollectionDetailClient } from "@/components/collections/collection-detail-client";
 import { ProjectDetailClient } from "@/components/projects/project-detail-client";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/shell/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/github-viewer/GitHubViewerPane", () => ({
   GitHubViewerPane: ({ repo }: { repo: { id: string } }) => <output>{repo.id}</output>,
 }));

@@ -1,7 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
-import { nextStandIn } from "./src/shell/next-stand-in/vite-plugin";
 import { noServerCode } from "./src/shell/no-server-code";
 
 export default defineConfig({
@@ -32,10 +31,10 @@ export default defineConfig({
           exclude: ["node_modules", "e2e", "src/shell/**"],
         },
       },
-      // The Vite shell, with the same import rules as its build.
+      // The shell, with the same import rules as its build.
       {
         extends: true,
-        plugins: [nextStandIn(), noServerCode()],
+        plugins: [noServerCode()],
         test: {
           name: "shell",
           include: ["src/shell/**/*.test.{ts,tsx}"],

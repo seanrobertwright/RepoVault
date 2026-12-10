@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { usePRList } from "@/hooks/use-pr";
 import { PRStatusBadge } from "@/components/pulls/pr-status-badge";
 import {

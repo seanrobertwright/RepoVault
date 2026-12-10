@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import {
   GitPullRequest,
   CircleDot,

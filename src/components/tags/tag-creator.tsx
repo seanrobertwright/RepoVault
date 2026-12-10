@@ -4,7 +4,7 @@ import { useState, useRef, useCallback } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { TagBadge } from "./tag-badge";
 import { RadioTiles } from "@/components/ui/radio-tiles";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 
 const QUICK_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#00ff88", "#ff6e27", "#f0c000", "#ff00ff", "#4488ff"];
 

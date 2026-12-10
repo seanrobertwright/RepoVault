@@ -1,7 +1,6 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { GlowProvider } from "@/components/providers/glow-provider";
-import { createQueryClient } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { routeTree } from "./routeTree.gen";
 import { parseSearch, stringifySearch } from "./search-params";
@@ -29,7 +28,14 @@ declare module "@tanstack/react-router" {
 }
 
 export function createShell() {
-  const queryClient = createQueryClient();
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
   return { queryClient, router: createShellRouter(queryClient) };
 }
 

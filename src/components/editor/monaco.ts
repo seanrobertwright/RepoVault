@@ -3,7 +3,7 @@
 import * as monaco from "monaco-editor";
 import { loader } from "@monaco-editor/react";
 
-// Vite and Next.js bundle a worker when they see a literal `new Worker(new URL(...))`.
+// Vite bundles a worker when it sees a literal `new Worker(new URL(...))`.
 function startWorker(label: string): Worker {
   switch (label) {
     case "typescript":

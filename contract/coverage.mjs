@@ -54,15 +54,15 @@ function exportedNames(file) {
 }
 
 function typescriptHandlers() {
-  return files("src/app")
+  return files("src/app/api")
     .filter((file) => /(^|\/)route\.tsx?$/.test(file))
     .flatMap((file) => {
       const folders = file.split("/").slice(0, -1);
       // Next.js leaves (group) folders out of the address.
       const route = folders.filter((folder) => !/^\(.*\)$/.test(folder)).join("/");
-      return exportedNames(`src/app/${file}`)
+      return exportedNames(`src/app/api/${file}`)
         .filter((name) => METHODS.has(name))
-        .map((method) => `${method} /${route}`);
+        .map((method) => `${method} /api/${route}`);
     });
 }
 

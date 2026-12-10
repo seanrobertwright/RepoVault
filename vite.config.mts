@@ -3,18 +3,16 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { THEME_SCRIPT } from "./src/lib/appearance";
-import { nextStandIn } from "./src/shell/next-stand-in/vite-plugin";
 import { noServerCode } from "./src/shell/no-server-code";
 import { securityHeaders } from "./src/shell/headers";
 
 const fromRepo = (file: string) => path.resolve(import.meta.dirname, file);
 
-// The static UI that replaces the Next.js one (src/shell).
+// The UI (src/shell), built to static files that Next.js serves.
 export default defineConfig({
   root: fromRepo("src/shell"),
   publicDir: fromRepo("public"),
   plugins: [
-    nextStandIn(),
     noServerCode(),
     tanstackRouter({
       target: "react",
@@ -35,7 +33,7 @@ export default defineConfig({
   resolve: { alias: { "@": fromRepo("src") } },
   css: { postcss: import.meta.dirname },
   server: {
-    // The address that GitHub sign-in comes back to. `npm run dev:shell` starts
+    // The address that GitHub sign-in comes back to. `npm run dev` starts
     // Next.js on the port below, and the browser only ever talks to this one.
     port: 6809,
     strictPort: true,

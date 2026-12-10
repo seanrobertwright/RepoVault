@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useGraphSync } from "./use-graph-sync";
 
 const refreshMock = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/shell/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock }),
 }));
 

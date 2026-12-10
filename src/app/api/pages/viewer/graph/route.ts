@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { loadGraphData } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import { loadGraphData } from "@/lib/graph/graph-data";
 import { pageResponse, refuseMissing } from "@/lib/pages/page-route";
 
 // GET /api/pages/viewer/graph?owner&repo: the props of a saved repo's commit graph

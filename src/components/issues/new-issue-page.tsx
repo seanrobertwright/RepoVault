@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { useCreateIssue, useLabels, useMilestones } from "@/hooks/use-issues";
 import { LabelBadge } from "@/components/issues/label-badge";
 import { ChevronDown } from "lucide-react";

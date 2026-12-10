@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "@/shell/navigation";
 import { useSecurityReports, useCreateReport, useDeleteReport } from "@/hooks/use-security-reports";
 import { useToast } from "@/components/ui/toast";
 import { ReportList } from "@/components/security/report-list";

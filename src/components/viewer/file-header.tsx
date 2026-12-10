@@ -1,5 +1,5 @@
 import { FileCode, Download, ExternalLink, History } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { formatFileSize } from "@/lib/file-utils";
 
 interface FileHeaderProps {

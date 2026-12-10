@@ -1,6 +1,6 @@
 "use client";
 import { useState, useId } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { X, Loader2, FilePlus } from "lucide-react";
 import { useCommitFile, useCreateBranch } from "@/hooks/use-file-editor";
 import { codeHref } from "@/lib/repo-code-address";

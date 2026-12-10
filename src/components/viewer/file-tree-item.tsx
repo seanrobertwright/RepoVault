@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { codeHref } from "@/lib/repo-code-address";
 import { Folder, File, FileCode, FileText, Image as ImageIcon, FileJson } from "lucide-react";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "@/shell/navigation";
 import { Sparkles, ExternalLink, RefreshCw, AlertCircle, TrendingUp, Zap } from "lucide-react";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { TrendingActionButtons } from "@/components/trending/action-buttons";

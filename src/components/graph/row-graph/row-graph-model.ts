@@ -20,7 +20,7 @@ import { sanitizeChipLabel } from "@/components/graph/scene/scene-math";
 import type {
   GraphDataDTO,
   GraphCommitMetaDTO,
-} from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+} from "@/lib/graph/graph-data";
 
 /** Parsed conventional-commit subject parts (never throws). */
 export interface ConventionalSubject {

@@ -4,10 +4,10 @@ import type { Position } from "@/lib/graph/layout";
  * Validate + resolve the `?c={sha}` deep-link param (DRAWER-06 / T-24-06-01).
  *
  * This is the ONLY place the attacker-controllable `c` query value is ever
- * interpreted. Both exports are PURE (no `next/navigation`, no fetch, no router):
+ * interpreted. Both exports are PURE (no fetch, no router):
  * they cannot themselves leak the raw param anywhere — a caller can only ever act
  * on the FULL sha that `resolveCommitSha` returns, which is guaranteed to already
- * be present in the user-scoped `positions` set (loaded by the RSC page scoped to
+ * be present in the user-scoped `positions` set (loaded by the server, scoped to
  * `repo.userId`), or `null`.
  *
  * Security contract (see 24-06 threat register):

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { Bell, RefreshCw, Loader2 } from "lucide-react";
 import { NotificationItem, type NotificationItemProps } from "./notification-item";
 import { useNotifications, useMarkAsRead, useMarkAllRead } from "@/hooks/use-notifications";

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/shell/link";
+import { useRouter } from "@/shell/navigation";
 import {
   Pin,
   Archive,

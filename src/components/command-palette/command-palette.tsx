@@ -2,7 +2,7 @@
 import { Command } from "cmdk";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { useState } from "react";
 import { Search, ChevronRight, Folder, FileCode } from "lucide-react";
 import { useDashboardStore } from "@/stores/dashboard-store";

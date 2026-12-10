@@ -86,7 +86,6 @@ export function UserSearch() {
                 key={user.login}
                 className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50 transition-colors"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={user.avatar_url}
                   alt={user.login}

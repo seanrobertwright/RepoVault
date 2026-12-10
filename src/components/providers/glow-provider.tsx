@@ -7,7 +7,7 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/shell/session";
 import { useAppearance } from "@/hooks/use-appearance";
 import { DEFAULT_GLOW, GLOW_STORAGE_KEY } from "@/lib/appearance";
 

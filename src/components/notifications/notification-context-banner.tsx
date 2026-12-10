@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "@/shell/navigation";
 import { X, Bell } from "lucide-react";
 import { getReasonMessage } from "@/lib/notification-url-resolver";
 

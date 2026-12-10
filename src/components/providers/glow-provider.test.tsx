@@ -8,7 +8,7 @@ const mockUseSession = vi.fn<
     status: "authenticated" | "unauthenticated" | "loading";
   }
 >(() => ({ data: { user: { id: "u1" } }, status: "authenticated" }));
-vi.mock("next-auth/react", () => ({
+vi.mock("@/shell/session", () => ({
   useSession: () => mockUseSession(),
 }));
 

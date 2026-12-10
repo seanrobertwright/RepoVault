@@ -8,6 +8,26 @@ const jsxA11y = nextVitals.find((config) => config.plugins?.["jsx-a11y"]).plugin
   "jsx-a11y"
 ];
 
+const NEXT_MESSAGE =
+  "Use src/shell/link.tsx, navigation.ts and session.ts, or TanStack Router.";
+
+// Flat config replaces a rule's options instead of merging them. So every later block that
+// sets no-restricted-imports for UI code must repeat this pattern.
+const NEXT_IMPORTS = {
+  group: ["next", "next/*", "next-auth", "next-auth/*", "nuqs", "nuqs/*"],
+  message: NEXT_MESSAGE,
+};
+
+// no-restricted-imports only sees import and export statements. These are import("next/link")
+// as code, with either kind of quotes, and as a type. \x2F is a slash, which would end the
+// selector's pattern.
+const NEXT_MODULE = "/^(next|next-auth|nuqs)(\\x2F|$)/";
+const NEXT_DYNAMIC_IMPORTS = [
+  `ImportExpression > Literal.source[value=${NEXT_MODULE}]`,
+  `ImportExpression > TemplateLiteral.source > TemplateElement:first-child[value.raw=${NEXT_MODULE}]`,
+  `TSImportType > Literal.source[value=${NEXT_MODULE}]`,
+].map((selector) => ({ selector, message: NEXT_MESSAGE }));
+
 const eslintConfig = defineConfig([
   { linterOptions: { reportUnusedDisableDirectives: "error" } },
   ...nextVitals,
@@ -37,12 +57,32 @@ const eslintConfig = defineConfig([
       "no-unreachable": "error",
       "no-unreachable-loop": "error",
       "no-useless-return": "error",
+      // Asks for next/image, which the UI can't use.
+      "@next/next/no-img-element": "off",
     },
   },
   // A standalone CommonJS script that Claude Code runs directly.
   {
     files: ["statusline/**/*.js"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  // The UI is built by Vite, so only the server's code imports Next.js. A folder with both
+  // kinds, like src/lib, counts as UI until a file is named here.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/app/**",
+      "src/__tests__/**",
+      "src/lib/auth.ts",
+      "src/lib/pages/**",
+      "src/lib/security/review.ts",
+      "src/lib/with-github-session.ts",
+      "src/lib/__tests__/with-github-session.test.ts",
+    ],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [NEXT_IMPORTS] }],
+      "no-restricted-syntax": ["error", ...NEXT_DYNAMIC_IMPORTS],
+    },
   },
   // LAYOUT-01: the pure layout engine must never import Pixi or React.
   // persist.ts is the sole exception (it may import Prisma, but never Pixi/React).
@@ -54,6 +94,7 @@ const eslintConfig = defineConfig([
         "error",
         {
           patterns: [
+            NEXT_IMPORTS,
             {
               group: ["pixi.js", "@pixi/*", "pixi-viewport"],
               message: "LAYOUT-01: layout engine must not import Pixi.",
@@ -61,24 +102,6 @@ const eslintConfig = defineConfig([
             {
               group: ["react", "react-dom", "react/*"],
               message: "LAYOUT-01: layout engine must not import React.",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  // The Vite shell replaces the Next.js UI, so its own code never imports Next.js.
-  // Components shared by both still do, through src/shell/next-stand-in.
-  {
-    files: ["src/shell/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["next", "next/*", "next-auth", "next-auth/*", "nuqs", "nuqs/*"],
-              message: "Use TanStack Router and src/shell/session.ts in the Vite shell.",
             },
           ],
         },

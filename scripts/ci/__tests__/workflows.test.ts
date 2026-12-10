@@ -9,9 +9,11 @@ const DIR = resolve(".github/workflows");
 interface Job {
   needs?: string[];
   if?: string;
+  permissions?: Record<string, string>;
   steps?: Array<{ uses?: string; run?: string; with?: Record<string, unknown> }>;
 }
 interface Workflow {
+  on?: { schedule?: Array<{ cron: string }> };
   permissions?: Record<string, string>;
   concurrency?: { "cancel-in-progress"?: boolean };
   jobs: Record<string, Job>;
@@ -52,6 +54,43 @@ describe("CI workflow", () => {
 
   it("cancels older runs", () => {
     expect(ci.concurrency?.["cancel-in-progress"]).toBe(true);
+  });
+});
+
+describe("nightly workflow", () => {
+  const nightly = read("nightly.yml");
+  const commands = (job: string) => (nightly.jobs[job]?.steps ?? []).map((step) => step.run ?? "");
+
+  it("runs once a day, and tests only when master has changed", () => {
+    expect(nightly.on?.schedule?.map(({ cron }) => cron)).toEqual([
+      expect.stringMatching(/^\d+ \d+ \* \* \*$/),
+    ]);
+    expect(commands("due").join("\n")).toContain("scripts/ci/nightly-due.mjs");
+    expect(nightly.jobs.browser?.needs).toEqual(["due"]);
+    expect(nightly.jobs.browser?.if).toContain("needs.due.outputs.due == 'true'");
+  });
+
+  it("runs both Playwright suites", () => {
+    expect(commands("browser")).toEqual(
+      expect.arrayContaining(["npm run test:e2e", "npm run test:e2e:shell"]),
+    );
+  });
+
+  it("finds its open issue after a maintainer has changed the labels", () => {
+    const search = /gh issue list[^|]*/.exec(commands("report").join("\n"))?.[0];
+    expect(search).toContain("--state open");
+    expect(search).not.toContain("--label");
+  });
+
+  it("opens an issue when any other job fails, with no more access than that needs", () => {
+    const { report, ...others } = nightly.jobs;
+    expect([...(report?.needs ?? [])].sort()).toEqual(Object.keys(others).sort());
+    expect(report?.if).toContain("failure()");
+    expect(commands("report").join("\n")).toContain("gh issue create");
+    expect(report?.permissions).toEqual({ issues: "write" });
+    for (const { permissions } of Object.values(others)) {
+      expect(Object.values(permissions ?? {})).not.toContain("write");
+    }
   });
 });
 

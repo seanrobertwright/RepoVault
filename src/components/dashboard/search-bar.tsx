@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, KeyboardEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { Search, X } from "lucide-react";
 
 interface SearchBarProps {

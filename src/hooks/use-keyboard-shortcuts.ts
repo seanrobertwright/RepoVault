@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 
 export function useKeyboardShortcuts(onPaletteToggle: () => void) {
   const router = useRouter();

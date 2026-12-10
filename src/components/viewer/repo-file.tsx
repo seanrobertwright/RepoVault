@@ -44,7 +44,6 @@ export function RepoFile({ owner, repo, branch, path, file, highlightedHtml }: R
           repo={repo}
         />
         <div className="border border-[var(--border-color)] rounded-lg p-8 flex items-center justify-center bg-[var(--background-card)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={file.downloadUrl ?? undefined}
             alt={file.name}
