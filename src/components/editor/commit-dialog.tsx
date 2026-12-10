@@ -3,6 +3,7 @@ import { useState, useId } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2, GitCommit } from "lucide-react";
 import { useCommitFile, useCreateBranch } from "@/hooks/use-file-editor";
+import { codeHref } from "@/lib/repo-code-address";
 
 interface CommitDialogProps {
   owner: string;
@@ -84,7 +85,7 @@ export function CommitDialog({
           `/${owner}/${repo}/pulls/new?head=${encodeURIComponent(targetBranch)}&base=${encodeURIComponent(branch)}`
         );
       } else {
-        router.push(`/${owner}/${repo}/blob/${targetBranch}/${filePath}`);
+        router.push(codeHref("blob", { owner, repo, branch: targetBranch, path: filePath }));
         router.refresh();
       }
     } catch (err) {

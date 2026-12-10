@@ -1,7 +1,7 @@
 "use client";
 
 import { Calendar, Clock, Package } from "lucide-react";
-import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
+import type { CompareRepoData } from "./types";
 
 interface ActivityTimelineProps {
   repos: CompareRepoData[];

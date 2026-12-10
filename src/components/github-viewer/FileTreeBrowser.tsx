@@ -15,6 +15,7 @@ import {
 import { BranchSelector } from "@/components/editor/branch-selector";
 import { CreateFileDialog } from "@/components/editor/create-file-dialog";
 import { getFileIcon, formatFileSize } from "@/lib/file-utils";
+import { gitHubFileUrl } from "@/lib/repo-code-address";
 import { skeletonWidth } from "@/lib/skeleton-width";
 import { errorMessage } from "@/lib/errors";
 
@@ -311,7 +312,7 @@ function FileRow({
     } else {
       // Fallback: open file on GitHub when no onFileSelect provided
       window.open(
-        `https://github.com/${owner}/${repoName}/blob/HEAD/${item.path}`,
+        gitHubFileUrl({ owner, repo: repoName, branch: "HEAD", path: item.path }),
         "_blank"
       );
     }

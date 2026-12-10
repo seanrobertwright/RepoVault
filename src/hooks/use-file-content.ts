@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { getHighlighter, getLanguageFromPath, SHIKI_THEME, SHIKI_COLOR_REPLACEMENTS } from "@/lib/shiki";
+import { getLanguageFromPath, highlightCode } from "@/lib/shiki";
 import { isImageFile, isBinaryContent } from "@/lib/file-utils";
 
 const MAX_DISPLAY_LINES = 2000;
@@ -18,14 +18,6 @@ export interface FileContentData {
   totalLineCount: number;
   downloadUrl: string | null;
   htmlUrl: string | null;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 export function useFileContent(owner: string, repo: string, path: string, ref?: string) {
@@ -84,31 +76,8 @@ export function useFileContent(owner: string, repo: string, path: string, ref?: 
       const displayContent = displayLines.join("\n");
       const lineCount = displayLines.length;
 
-      // Highlight with Shiki
-      let highlightedHtml: string | null = null;
       const language = getLanguageFromPath(path);
-
-      try {
-        const highlighter = await getHighlighter();
-        highlightedHtml = highlighter.codeToHtml(displayContent, {
-          lang: language,
-          theme: SHIKI_THEME,
-          colorReplacements: SHIKI_COLOR_REPLACEMENTS,
-        });
-      } catch {
-        // Retry with plaintext on language error
-        try {
-          const highlighter = await getHighlighter();
-          highlightedHtml = highlighter.codeToHtml(displayContent, {
-            lang: "plaintext",
-            theme: SHIKI_THEME,
-            colorReplacements: SHIKI_COLOR_REPLACEMENTS,
-          });
-        } catch {
-          // Final fallback: escaped HTML
-          highlightedHtml = `<pre><code>${escapeHtml(displayContent)}</code></pre>`;
-        }
-      }
+      const highlightedHtml = await highlightCode(displayContent, language);
 
       return {
         type: "text",

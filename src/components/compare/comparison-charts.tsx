@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { activateOnKey } from "@/lib/a11y";
-import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
+import type { CompareRepoData } from "./types";
 import { formatCount } from "@/lib/format";
 import {
   Dialog,

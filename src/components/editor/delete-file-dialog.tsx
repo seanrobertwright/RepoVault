@@ -3,6 +3,7 @@ import { useState, useId } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2, Trash2, AlertTriangle } from "lucide-react";
 import { useDeleteFile } from "@/hooks/use-file-editor";
+import { codeHref } from "@/lib/repo-code-address";
 
 interface DeleteFileDialogProps {
   owner: string;
@@ -42,7 +43,7 @@ export function DeleteFileDialog({
         : "";
       router.push(
         parentPath
-          ? `/${owner}/${repo}/tree/${branch}/${parentPath}`
+          ? codeHref("tree", { owner, repo, branch, path: parentPath })
           : `/${owner}/${repo}`
       );
     } catch (err) {

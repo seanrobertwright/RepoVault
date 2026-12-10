@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, GitBranch, Search } from "lucide-react";
 import { useBranches } from "@/hooks/use-pr";
 import { focusOnMount } from "@/lib/a11y";
+import { codeHref } from "@/lib/repo-code-address";
 
 interface BranchSelectorProps {
   owner: string;
@@ -32,8 +33,7 @@ export function BranchSelector({
   const handleSelect = (branchName: string) => {
     setOpen(false);
     setSearch("");
-    const pathPart = filePath ? `/${filePath}` : "";
-    router.push(`/${owner}/${repo}/${viewType}/${branchName}${pathPart}`);
+    router.push(codeHref(viewType, { owner, repo, branch: branchName, path: filePath }));
   };
 
   return (

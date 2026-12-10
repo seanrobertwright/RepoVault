@@ -35,11 +35,13 @@ export const REPO = {
   tags: [],
 };
 
-type Answer = (init?: RequestInit) => Response | Promise<Response>;
+export const QUIET = { ...REPO, id: "r2", name: "quiet", fullName: "octo/quiet", description: "A quiet repo" };
+
+type Answer = (init: RequestInit | undefined, query: URLSearchParams) => Response | Promise<Response>;
 
 /**
  * The API as the shell sees it, replaced at the network edge. `answers` is keyed
- * by path, can be changed while a test runs, and is looked up without the query.
+ * by path and can be changed while a test runs. An answer gets the query separately.
  * Anything else the surrounding layout asks for is missing, which it tolerates.
  */
 export function fakeApi(overrides: Record<string, Answer> = {}) {
@@ -59,12 +61,15 @@ export function fakeApi(overrides: Record<string, Answer> = {}) {
       body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
     });
     const answer = Object.hasOwn(answers, path) ? answers[path] : undefined;
-    return answer ? answer(init) : Response.json({ error: "Not found" }, { status: 404 });
+    return answer ? answer(init, new URLSearchParams(query)) : Response.json({ error: "Not found" }, { status: 404 });
   });
   /** The requests made so far, such as "GET /api/projects", oldest first. */
   const sent = (request: string) => requests.filter((r) => r.request === request);
   return { answers, sent, count: (request: string) => sent(request).length };
 }
+
+/** What a page endpoint answers when the user has no such item. */
+export const missing = () => Response.json({ error: "Not found" }, { status: 404 });
 
 export const signedOut = { "/api/auth/session": () => Response.json(null) };
 

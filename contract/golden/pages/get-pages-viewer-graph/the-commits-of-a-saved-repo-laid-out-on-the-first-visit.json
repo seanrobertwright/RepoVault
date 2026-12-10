@@ -1,0 +1,97 @@
+{
+  "handler": "GET /api/pages/viewer/graph",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/pages/viewer/graph?owner=acme&repo=alpha",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "positions": [
+      {
+        "sha": "sha-first",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "sha-second",
+        "laneIdx": 0,
+        "row": 1,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "sha-second",
+        "parentSha": "sha-first",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      }
+    ],
+    "laneCount": 1,
+    "defaultBranchHeadSha": "sha-second",
+    "branches": [
+      {
+        "name": "main",
+        "headSha": "sha-second",
+        "isDefault": true
+      }
+    ],
+    "tags": [],
+    "commitMeta": [
+      {
+        "sha": "sha-first",
+        "authorLogin": "ada",
+        "authorName": "Ada",
+        "types": null,
+        "domains": null,
+        "explanation": null,
+        "subject": "Start",
+        "description": "",
+        "committedAt": 1767258000000
+      },
+      {
+        "sha": "sha-second",
+        "authorLogin": "ada",
+        "authorName": "Ada",
+        "types": null,
+        "domains": null,
+        "explanation": null,
+        "subject": "Go on",
+        "description": "And say why",
+        "committedAt": 1767344400000
+      }
+    ],
+    "lastSyncedAt": null,
+    "aiExplanationsEnabled": false
+  },
+  "database": {
+    "CommitLayout": {
+      "added": [
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-first",
+          "x": 0,
+          "y": 0,
+          "laneIdx": 0,
+          "layoutVersion": 1
+        },
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-second",
+          "x": 0,
+          "y": 1,
+          "laneIdx": 0,
+          "layoutVersion": 1
+        }
+      ]
+    }
+  }
+}

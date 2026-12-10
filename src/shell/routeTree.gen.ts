@@ -12,15 +12,30 @@ import { Route as rootRouteImport } from "./routes/__root";
 import { Route as DashboardRouteImport } from "./routes/_dashboard";
 import { Route as LoginRouteImport } from "./routes/login";
 import { Route as TerminalRouteImport } from "./routes/terminal";
+import { Route as OwnerRepoRouteImport } from "./routes/$owner.$repo";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as DashboardCompareRouteImport } from "./routes/_dashboard/compare";
 import { Route as DashboardNotificationsRouteImport } from "./routes/_dashboard/notifications";
 import { Route as DashboardScoutRouteImport } from "./routes/_dashboard/scout";
 import { Route as DashboardSearchRouteImport } from "./routes/_dashboard/search";
+import { Route as DashboardTagsRouteImport } from "./routes/_dashboard/tags";
 import { Route as DashboardTrendingRouteImport } from "./routes/_dashboard/trending";
 import { Route as DashboardUserVaultRouteImport } from "./routes/_dashboard/user-vault";
+import { Route as OwnerRepoIndexRouteImport } from "./routes/$owner.$repo/index";
+import { Route as OwnerRepoBranchesRouteImport } from "./routes/$owner.$repo/branches";
+import { Route as OwnerRepoCommitsRouteImport } from "./routes/$owner.$repo/commits";
+import { Route as OwnerRepoGraphRouteImport } from "./routes/$owner.$repo/graph";
+import { Route as DashboardCollectionsIndexRouteImport } from "./routes/_dashboard/collections/index";
+import { Route as DashboardCollectionsIdRouteImport } from "./routes/_dashboard/collections/$id";
+import { Route as DashboardProjectsIndexRouteImport } from "./routes/_dashboard/projects/index";
+import { Route as DashboardProjectsIdRouteImport } from "./routes/_dashboard/projects/$id";
+import { Route as DashboardReposIndexRouteImport } from "./routes/_dashboard/repos/index";
+import { Route as DashboardReposIdRouteImport } from "./routes/_dashboard/repos/$id";
 import { Route as DashboardSecurityIndexRouteImport } from "./routes/_dashboard/security/index";
 import { Route as DashboardSettingsIndexRouteImport } from "./routes/_dashboard/settings/index";
 import { Route as DashboardSettingsAiRouteImport } from "./routes/_dashboard/settings/ai";
+import { Route as OwnerRepoBlobSplatRouteImport } from "./routes/$owner.$repo/blob.$";
+import { Route as OwnerRepoTreeSplatRouteImport } from "./routes/$owner.$repo/tree.$";
 import { Route as DashboardSecurityReportsIdRouteImport } from "./routes/_dashboard/security/reports/$id";
 
 const DashboardRoute = DashboardRouteImport.update({
@@ -37,9 +52,19 @@ const TerminalRoute = TerminalRouteImport.update({
   path: "/terminal",
   getParentRoute: () => rootRouteImport,
 } as any);
+const OwnerRepoRoute = OwnerRepoRouteImport.update({
+  id: "/$owner/$repo",
+  path: "/$owner/$repo",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: "/",
   path: "/",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardCompareRoute = DashboardCompareRouteImport.update({
+  id: "/compare",
+  path: "/compare",
   getParentRoute: () => DashboardRoute,
 } as any);
 const DashboardNotificationsRoute = DashboardNotificationsRouteImport.update({
@@ -57,6 +82,11 @@ const DashboardSearchRoute = DashboardSearchRouteImport.update({
   path: "/search",
   getParentRoute: () => DashboardRoute,
 } as any);
+const DashboardTagsRoute = DashboardTagsRouteImport.update({
+  id: "/tags",
+  path: "/tags",
+  getParentRoute: () => DashboardRoute,
+} as any);
 const DashboardTrendingRoute = DashboardTrendingRouteImport.update({
   id: "/trending",
   path: "/trending",
@@ -65,6 +95,57 @@ const DashboardTrendingRoute = DashboardTrendingRouteImport.update({
 const DashboardUserVaultRoute = DashboardUserVaultRouteImport.update({
   id: "/user-vault",
   path: "/user-vault",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const OwnerRepoIndexRoute = OwnerRepoIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoBranchesRoute = OwnerRepoBranchesRouteImport.update({
+  id: "/branches",
+  path: "/branches",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoCommitsRoute = OwnerRepoCommitsRouteImport.update({
+  id: "/commits",
+  path: "/commits",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoGraphRoute = OwnerRepoGraphRouteImport.update({
+  id: "/graph",
+  path: "/graph",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const DashboardCollectionsIndexRoute =
+  DashboardCollectionsIndexRouteImport.update({
+    id: "/collections/",
+    path: "/collections/",
+    getParentRoute: () => DashboardRoute,
+  } as any);
+const DashboardCollectionsIdRoute = DashboardCollectionsIdRouteImport.update({
+  id: "/collections/$id",
+  path: "/collections/$id",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardProjectsIndexRoute = DashboardProjectsIndexRouteImport.update({
+  id: "/projects/",
+  path: "/projects/",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardProjectsIdRoute = DashboardProjectsIdRouteImport.update({
+  id: "/projects/$id",
+  path: "/projects/$id",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardReposIndexRoute = DashboardReposIndexRouteImport.update({
+  id: "/repos/",
+  path: "/repos/",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardReposIdRoute = DashboardReposIdRouteImport.update({
+  id: "/repos/$id",
+  path: "/repos/$id",
   getParentRoute: () => DashboardRoute,
 } as any);
 const DashboardSecurityIndexRoute = DashboardSecurityIndexRouteImport.update({
@@ -82,6 +163,16 @@ const DashboardSettingsAiRoute = DashboardSettingsAiRouteImport.update({
   path: "/settings/ai",
   getParentRoute: () => DashboardRoute,
 } as any);
+const OwnerRepoBlobSplatRoute = OwnerRepoBlobSplatRouteImport.update({
+  id: "/blob/$",
+  path: "/blob/$",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoTreeSplatRoute = OwnerRepoTreeSplatRouteImport.update({
+  id: "/tree/$",
+  path: "/tree/$",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
 const DashboardSecurityReportsIdRoute =
   DashboardSecurityReportsIdRouteImport.update({
     id: "/security/reports/$id",
@@ -93,28 +184,57 @@ export interface FileRoutesByFullPath {
   "/": typeof DashboardIndexRoute;
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
+  "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
+  "/compare": typeof DashboardCompareRoute;
   "/notifications": typeof DashboardNotificationsRoute;
   "/scout": typeof DashboardScoutRoute;
   "/search": typeof DashboardSearchRoute;
+  "/tags": typeof DashboardTagsRoute;
   "/trending": typeof DashboardTrendingRoute;
   "/user-vault": typeof DashboardUserVaultRoute;
+  "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
+  "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
+  "/collections/$id": typeof DashboardCollectionsIdRoute;
+  "/projects/$id": typeof DashboardProjectsIdRoute;
+  "/repos/$id": typeof DashboardReposIdRoute;
   "/settings/ai": typeof DashboardSettingsAiRoute;
+  "/$owner/$repo/": typeof OwnerRepoIndexRoute;
+  "/collections/": typeof DashboardCollectionsIndexRoute;
+  "/projects/": typeof DashboardProjectsIndexRoute;
+  "/repos/": typeof DashboardReposIndexRoute;
   "/security/": typeof DashboardSecurityIndexRoute;
   "/settings/": typeof DashboardSettingsIndexRoute;
+  "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
+  "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
   "/security/reports/$id": typeof DashboardSecurityReportsIdRoute;
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
+  "/compare": typeof DashboardCompareRoute;
   "/notifications": typeof DashboardNotificationsRoute;
   "/scout": typeof DashboardScoutRoute;
   "/search": typeof DashboardSearchRoute;
+  "/tags": typeof DashboardTagsRoute;
   "/trending": typeof DashboardTrendingRoute;
   "/user-vault": typeof DashboardUserVaultRoute;
   "/": typeof DashboardIndexRoute;
+  "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
+  "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
+  "/collections/$id": typeof DashboardCollectionsIdRoute;
+  "/projects/$id": typeof DashboardProjectsIdRoute;
+  "/repos/$id": typeof DashboardReposIdRoute;
   "/settings/ai": typeof DashboardSettingsAiRoute;
+  "/$owner/$repo": typeof OwnerRepoIndexRoute;
+  "/collections": typeof DashboardCollectionsIndexRoute;
+  "/projects": typeof DashboardProjectsIndexRoute;
+  "/repos": typeof DashboardReposIndexRoute;
   "/security": typeof DashboardSecurityIndexRoute;
   "/settings": typeof DashboardSettingsIndexRoute;
+  "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
+  "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
   "/security/reports/$id": typeof DashboardSecurityReportsIdRoute;
 }
 export interface FileRoutesById {
@@ -122,15 +242,30 @@ export interface FileRoutesById {
   "/_dashboard": typeof DashboardRouteWithChildren;
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
+  "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
+  "/_dashboard/compare": typeof DashboardCompareRoute;
   "/_dashboard/notifications": typeof DashboardNotificationsRoute;
   "/_dashboard/scout": typeof DashboardScoutRoute;
   "/_dashboard/search": typeof DashboardSearchRoute;
+  "/_dashboard/tags": typeof DashboardTagsRoute;
   "/_dashboard/trending": typeof DashboardTrendingRoute;
   "/_dashboard/user-vault": typeof DashboardUserVaultRoute;
   "/_dashboard/": typeof DashboardIndexRoute;
+  "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
+  "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
+  "/_dashboard/collections/$id": typeof DashboardCollectionsIdRoute;
+  "/_dashboard/projects/$id": typeof DashboardProjectsIdRoute;
+  "/_dashboard/repos/$id": typeof DashboardReposIdRoute;
   "/_dashboard/settings/ai": typeof DashboardSettingsAiRoute;
+  "/$owner/$repo/": typeof OwnerRepoIndexRoute;
+  "/_dashboard/collections/": typeof DashboardCollectionsIndexRoute;
+  "/_dashboard/projects/": typeof DashboardProjectsIndexRoute;
+  "/_dashboard/repos/": typeof DashboardReposIndexRoute;
   "/_dashboard/security/": typeof DashboardSecurityIndexRoute;
   "/_dashboard/settings/": typeof DashboardSettingsIndexRoute;
+  "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
+  "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
   "/_dashboard/security/reports/$id": typeof DashboardSecurityReportsIdRoute;
 }
 export interface FileRouteTypes {
@@ -139,43 +274,87 @@ export interface FileRouteTypes {
     | "/"
     | "/login"
     | "/terminal"
+    | "/$owner/$repo"
+    | "/compare"
     | "/notifications"
     | "/scout"
     | "/search"
+    | "/tags"
     | "/trending"
     | "/user-vault"
+    | "/$owner/$repo/branches"
+    | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
+    | "/collections/$id"
+    | "/projects/$id"
+    | "/repos/$id"
     | "/settings/ai"
+    | "/$owner/$repo/"
+    | "/collections/"
+    | "/projects/"
+    | "/repos/"
     | "/security/"
     | "/settings/"
+    | "/$owner/$repo/blob/$"
+    | "/$owner/$repo/tree/$"
     | "/security/reports/$id";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/login"
     | "/terminal"
+    | "/compare"
     | "/notifications"
     | "/scout"
     | "/search"
+    | "/tags"
     | "/trending"
     | "/user-vault"
     | "/"
+    | "/$owner/$repo/branches"
+    | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
+    | "/collections/$id"
+    | "/projects/$id"
+    | "/repos/$id"
     | "/settings/ai"
+    | "/$owner/$repo"
+    | "/collections"
+    | "/projects"
+    | "/repos"
     | "/security"
     | "/settings"
+    | "/$owner/$repo/blob/$"
+    | "/$owner/$repo/tree/$"
     | "/security/reports/$id";
   id:
     | "__root__"
     | "/_dashboard"
     | "/login"
     | "/terminal"
+    | "/$owner/$repo"
+    | "/_dashboard/compare"
     | "/_dashboard/notifications"
     | "/_dashboard/scout"
     | "/_dashboard/search"
+    | "/_dashboard/tags"
     | "/_dashboard/trending"
     | "/_dashboard/user-vault"
     | "/_dashboard/"
+    | "/$owner/$repo/branches"
+    | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
+    | "/_dashboard/collections/$id"
+    | "/_dashboard/projects/$id"
+    | "/_dashboard/repos/$id"
     | "/_dashboard/settings/ai"
+    | "/$owner/$repo/"
+    | "/_dashboard/collections/"
+    | "/_dashboard/projects/"
+    | "/_dashboard/repos/"
     | "/_dashboard/security/"
     | "/_dashboard/settings/"
+    | "/$owner/$repo/blob/$"
+    | "/$owner/$repo/tree/$"
     | "/_dashboard/security/reports/$id";
   fileRoutesById: FileRoutesById;
 }
@@ -183,6 +362,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren;
   LoginRoute: typeof LoginRoute;
   TerminalRoute: typeof TerminalRoute;
+  OwnerRepoRoute: typeof OwnerRepoRouteWithChildren;
 }
 
 declare module "@tanstack/react-router" {
@@ -208,11 +388,25 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof TerminalRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/$owner/$repo": {
+      id: "/$owner/$repo";
+      path: "/$owner/$repo";
+      fullPath: "/$owner/$repo";
+      preLoaderRoute: typeof OwnerRepoRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/_dashboard/": {
       id: "/_dashboard/";
       path: "/";
       fullPath: "/";
       preLoaderRoute: typeof DashboardIndexRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/compare": {
+      id: "/_dashboard/compare";
+      path: "/compare";
+      fullPath: "/compare";
+      preLoaderRoute: typeof DashboardCompareRouteImport;
       parentRoute: typeof DashboardRoute;
     };
     "/_dashboard/notifications": {
@@ -236,6 +430,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardSearchRouteImport;
       parentRoute: typeof DashboardRoute;
     };
+    "/_dashboard/tags": {
+      id: "/_dashboard/tags";
+      path: "/tags";
+      fullPath: "/tags";
+      preLoaderRoute: typeof DashboardTagsRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
     "/_dashboard/trending": {
       id: "/_dashboard/trending";
       path: "/trending";
@@ -248,6 +449,76 @@ declare module "@tanstack/react-router" {
       path: "/user-vault";
       fullPath: "/user-vault";
       preLoaderRoute: typeof DashboardUserVaultRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/$owner/$repo/": {
+      id: "/$owner/$repo/";
+      path: "/";
+      fullPath: "/$owner/$repo/";
+      preLoaderRoute: typeof OwnerRepoIndexRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/branches": {
+      id: "/$owner/$repo/branches";
+      path: "/branches";
+      fullPath: "/$owner/$repo/branches";
+      preLoaderRoute: typeof OwnerRepoBranchesRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/commits": {
+      id: "/$owner/$repo/commits";
+      path: "/commits";
+      fullPath: "/$owner/$repo/commits";
+      preLoaderRoute: typeof OwnerRepoCommitsRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/graph": {
+      id: "/$owner/$repo/graph";
+      path: "/graph";
+      fullPath: "/$owner/$repo/graph";
+      preLoaderRoute: typeof OwnerRepoGraphRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/_dashboard/collections/": {
+      id: "/_dashboard/collections/";
+      path: "/collections";
+      fullPath: "/collections/";
+      preLoaderRoute: typeof DashboardCollectionsIndexRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/collections/$id": {
+      id: "/_dashboard/collections/$id";
+      path: "/collections/$id";
+      fullPath: "/collections/$id";
+      preLoaderRoute: typeof DashboardCollectionsIdRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/projects/": {
+      id: "/_dashboard/projects/";
+      path: "/projects";
+      fullPath: "/projects/";
+      preLoaderRoute: typeof DashboardProjectsIndexRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/projects/$id": {
+      id: "/_dashboard/projects/$id";
+      path: "/projects/$id";
+      fullPath: "/projects/$id";
+      preLoaderRoute: typeof DashboardProjectsIdRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/repos/": {
+      id: "/_dashboard/repos/";
+      path: "/repos";
+      fullPath: "/repos/";
+      preLoaderRoute: typeof DashboardReposIndexRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/repos/$id": {
+      id: "/_dashboard/repos/$id";
+      path: "/repos/$id";
+      fullPath: "/repos/$id";
+      preLoaderRoute: typeof DashboardReposIdRouteImport;
       parentRoute: typeof DashboardRoute;
     };
     "/_dashboard/security/": {
@@ -271,6 +542,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardSettingsAiRouteImport;
       parentRoute: typeof DashboardRoute;
     };
+    "/$owner/$repo/blob/$": {
+      id: "/$owner/$repo/blob/$";
+      path: "/blob/$";
+      fullPath: "/$owner/$repo/blob/$";
+      preLoaderRoute: typeof OwnerRepoBlobSplatRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/tree/$": {
+      id: "/$owner/$repo/tree/$";
+      path: "/tree/$";
+      fullPath: "/$owner/$repo/tree/$";
+      preLoaderRoute: typeof OwnerRepoTreeSplatRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
     "/_dashboard/security/reports/$id": {
       id: "/_dashboard/security/reports/$id";
       path: "/security/reports/$id";
@@ -282,26 +567,42 @@ declare module "@tanstack/react-router" {
 }
 
 interface DashboardRouteChildren {
+  DashboardCompareRoute: typeof DashboardCompareRoute;
   DashboardNotificationsRoute: typeof DashboardNotificationsRoute;
   DashboardScoutRoute: typeof DashboardScoutRoute;
   DashboardSearchRoute: typeof DashboardSearchRoute;
+  DashboardTagsRoute: typeof DashboardTagsRoute;
   DashboardTrendingRoute: typeof DashboardTrendingRoute;
   DashboardUserVaultRoute: typeof DashboardUserVaultRoute;
   DashboardIndexRoute: typeof DashboardIndexRoute;
+  DashboardCollectionsIdRoute: typeof DashboardCollectionsIdRoute;
+  DashboardProjectsIdRoute: typeof DashboardProjectsIdRoute;
+  DashboardReposIdRoute: typeof DashboardReposIdRoute;
   DashboardSettingsAiRoute: typeof DashboardSettingsAiRoute;
+  DashboardCollectionsIndexRoute: typeof DashboardCollectionsIndexRoute;
+  DashboardProjectsIndexRoute: typeof DashboardProjectsIndexRoute;
+  DashboardReposIndexRoute: typeof DashboardReposIndexRoute;
   DashboardSecurityIndexRoute: typeof DashboardSecurityIndexRoute;
   DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute;
   DashboardSecurityReportsIdRoute: typeof DashboardSecurityReportsIdRoute;
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardCompareRoute: DashboardCompareRoute,
   DashboardNotificationsRoute: DashboardNotificationsRoute,
   DashboardScoutRoute: DashboardScoutRoute,
   DashboardSearchRoute: DashboardSearchRoute,
+  DashboardTagsRoute: DashboardTagsRoute,
   DashboardTrendingRoute: DashboardTrendingRoute,
   DashboardUserVaultRoute: DashboardUserVaultRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardCollectionsIdRoute: DashboardCollectionsIdRoute,
+  DashboardProjectsIdRoute: DashboardProjectsIdRoute,
+  DashboardReposIdRoute: DashboardReposIdRoute,
   DashboardSettingsAiRoute: DashboardSettingsAiRoute,
+  DashboardCollectionsIndexRoute: DashboardCollectionsIndexRoute,
+  DashboardProjectsIndexRoute: DashboardProjectsIndexRoute,
+  DashboardReposIndexRoute: DashboardReposIndexRoute,
   DashboardSecurityIndexRoute: DashboardSecurityIndexRoute,
   DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,
   DashboardSecurityReportsIdRoute: DashboardSecurityReportsIdRoute,
@@ -311,10 +612,33 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
   DashboardRouteChildren,
 );
 
+interface OwnerRepoRouteChildren {
+  OwnerRepoBranchesRoute: typeof OwnerRepoBranchesRoute;
+  OwnerRepoCommitsRoute: typeof OwnerRepoCommitsRoute;
+  OwnerRepoGraphRoute: typeof OwnerRepoGraphRoute;
+  OwnerRepoIndexRoute: typeof OwnerRepoIndexRoute;
+  OwnerRepoBlobSplatRoute: typeof OwnerRepoBlobSplatRoute;
+  OwnerRepoTreeSplatRoute: typeof OwnerRepoTreeSplatRoute;
+}
+
+const OwnerRepoRouteChildren: OwnerRepoRouteChildren = {
+  OwnerRepoBranchesRoute: OwnerRepoBranchesRoute,
+  OwnerRepoCommitsRoute: OwnerRepoCommitsRoute,
+  OwnerRepoGraphRoute: OwnerRepoGraphRoute,
+  OwnerRepoIndexRoute: OwnerRepoIndexRoute,
+  OwnerRepoBlobSplatRoute: OwnerRepoBlobSplatRoute,
+  OwnerRepoTreeSplatRoute: OwnerRepoTreeSplatRoute,
+};
+
+const OwnerRepoRouteWithChildren = OwnerRepoRoute._addFileChildren(
+  OwnerRepoRouteChildren,
+);
+
 const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   LoginRoute: LoginRoute,
   TerminalRoute: TerminalRoute,
+  OwnerRepoRoute: OwnerRepoRouteWithChildren,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
