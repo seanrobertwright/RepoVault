@@ -162,7 +162,10 @@ Update a single finding's review status.
 - `status: "dismissed"` requires `reviewNote` to be non-empty
 - Recalculates `reviewedScore` and `reviewedGrade` on every update
 - Sets `reviewedAt` on the finding to current timestamp
-- Sets `dismissedFrom: "manual"`
+- Sets `dismissedFrom: "manual"` on a dismissed finding. Any other status removes it, and every review by hand removes `previousReportId`
+- Leaving out `reviewNote` keeps the note, and an empty one removes it. A dismissal always needs one in the request
+- `reviewedScore` and `reviewedGrade` are `null` when every finding is open again
+- Simultaneous changes to different findings are all kept
 
 #### POST `/api/security/reports/[id]/sign-off`
 
@@ -176,8 +179,19 @@ Sign off on the entire report.
 { "reviewedAt": "2026-04-12T...", "reviewNotes": "..." }
 ```
 
-- Records current user and timestamp
-- Stores report-level notes
+- Records the timestamp. Only the report's owner can sign it off, so there is no separate user
+- Stores report-level notes. They are optional, and `reviewNotes` is `null` without them
+
+#### Errors of both endpoints
+
+| Status | When |
+|---|---|
+| 400 | The body isn't a JSON object, the status is unknown, a note isn't text or has more than `MAX_REVIEW_NOTE_LENGTH` characters, a dismissal has no note, or the index isn't a whole number |
+| 401 | Nobody is signed in |
+| 404 | The report is missing or belongs to another user, or the index is past the last finding |
+| 409 | The report isn't completed. The finding endpoint also answers this when other changes to the report kept getting in first, and then the request can be sent again |
+
+Nothing changes when a request fails.
 
 ### Dismissal Persistence Across Re-Scans
 
@@ -186,6 +200,7 @@ When a new scan is created for a repo that has previous reports:
 1. Query the most recent completed report for the same `repoName`
 2. Parse its findings for any with `status: "dismissed"`
 3. For each dismissed finding, check if the new scan has a matching finding (`testId` + `file` + `message` — strict match)
+   - A finding that the user reviewed and left open or acknowledged isn't dismissed because of another one like it. They are told apart by `line`, and it gets `status: "open"` in the new report, so later scans keep it open too. If their lines changed, none is dismissed
 4. If matched, auto-apply the dismissal:
    - `status: "dismissed"`
    - `reviewNote`: original note

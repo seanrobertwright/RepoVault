@@ -6,7 +6,7 @@
   "requestBody": {
     "name": "Job"
   },
-  "status": 500,
+  "status": 404,
   "headers": {
     "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
     "content-type": "application/json",
@@ -15,7 +15,7 @@
     "x-frame-options": "DENY"
   },
   "body": {
-    "error": "Internal server error"
+    "error": "Collection not found"
   },
   "database": {}
 }

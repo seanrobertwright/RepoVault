@@ -83,7 +83,7 @@ scripts/flush.log
 scripts/compile.log
 scripts/session-flush-*.md
 scripts/flush-context-*.md
-reports/
+**/reports/lint-*.md
 
 # Cloned reference repo (not part of this project)
 claude-memory-compiler/

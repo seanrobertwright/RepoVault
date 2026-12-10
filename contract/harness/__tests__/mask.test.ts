@@ -30,6 +30,17 @@ describe("mask", () => {
     expect(mask()({ createdAt: sqlite }, "database")).toEqual({ createdAt: sqlite });
   });
 
+  it("masks IDs and timestamps inside a column that holds JSON, and keeps the column as text", () => {
+    const findings = JSON.stringify([{ testId: "secrets", reviewedAt: "2026-06-01T12:00:00.020Z", tagId: "tag-rust" }]);
+    expect(mask()({ findings }, "database")).toEqual({
+      findings: '[{"testId":"secrets","reviewedAt":"<time:now>","tagId":"<id:tag-rust>"}]',
+    });
+  });
+
+  it("keeps the name of a security check, which is not the ID of a row", () => {
+    expect(mask()({ testId: "secrets" }, "response")).toEqual({ testId: "secrets" });
+  });
+
   it("keeps everything else, including numeric IDs and nulls", () => {
     const body = { githubId: 1001, name: "tag", description: null, ok: true };
     expect(mask()(body, "response")).toEqual(body);

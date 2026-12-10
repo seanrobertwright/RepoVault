@@ -38,9 +38,9 @@
       "createdAt": "<time:earlier>",
       "updatedAt": "<time:earlier>",
       "_count": {
-        "repoCollections": 0
+        "repoCollections": 1
       },
-      "repoCount": 0
+      "repoCount": 1
     },
     {
       "id": "<id:collection-later>",

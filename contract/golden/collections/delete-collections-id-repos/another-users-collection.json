@@ -3,7 +3,7 @@
   "kind": "other-user",
   "as": "user-ada",
   "request": "DELETE /api/collections/collection-bob/repos?repoId=repo-bob",
-  "status": 200,
+  "status": 404,
   "headers": {
     "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
     "content-type": "application/json",
@@ -12,17 +12,7 @@
     "x-frame-options": "DENY"
   },
   "body": {
-    "success": true
+    "error": "Collection not found"
   },
-  "database": {
-    "RepoCollection": {
-      "deleted": [
-        {
-          "id": "<id:link-bob-bob>",
-          "repoId": "<id:repo-bob>",
-          "collectionId": "<id:collection-bob>"
-        }
-      ]
-    }
-  }
+  "database": {}
 }

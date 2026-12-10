@@ -37,12 +37,16 @@ Only the database is reset. The server keeps running, so what it holds in memory
 
 Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler has no ID or input to get wrong, show that it ignores an attempt, as the list cases do.
 
+Requests that are sent together are in `simultaneous.test.ts`. They have no golden files, because the answers depend on which one is handled first.
+
 ## Golden files
 
 `golden/` holds one file per case. IDs and timestamps are masked:
 
 - `<id:tag-rust>` is a seeded row, and `<id:new-1>` is the first ID the case created.
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A timestamp in another format stays visible, so the case fails.
+
+IDs and timestamps inside a column that holds JSON are masked too.
 
 Tokens, cookie values, and email addresses outside `example.com` are removed before a file is written.
 

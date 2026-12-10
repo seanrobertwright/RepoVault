@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth, type SessionWithToken } from "@/lib/auth";
+import { hasErrorCode } from "@/lib/errors";
 
 // POST /api/collections/[id]/repos — add a repo to a collection
 export async function POST(
@@ -23,10 +24,10 @@ export async function POST(
       );
     }
 
-    // Check that both exist
+    // Check that both exist and belong to the user
     const [collection, repo] = await Promise.all([
-      prisma.collection.findUnique({ where: { id: collectionId } }),
-      prisma.repo.findUnique({ where: { id: repoId } }),
+      prisma.collection.findUnique({ where: { id: collectionId, userId: session.user.id } }),
+      prisma.repo.findUnique({ where: { id: repoId, userId: session.user.id } }),
     ]);
 
     if (!collection) {
@@ -80,14 +81,31 @@ export async function DELETE(
       );
     }
 
+    const collection = await prisma.collection.findUnique({
+      where: { id: collectionId, userId: session.user.id },
+      select: { id: true },
+    });
+
+    if (!collection) {
+      return NextResponse.json(
+        { error: "Collection not found" },
+        { status: 404 }
+      );
+    }
+
+    // The repo itself may be another user's: the collection is what must be ours.
     await prisma.repoCollection.delete({
       where: {
         repoId_collectionId: { repoId, collectionId },
+        collection: { userId: session.user.id },
       },
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (hasErrorCode(error, "P2025")) {
+      return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+    }
     console.error("DELETE /api/collections/[id]/repos error:", error);
     return NextResponse.json(
       { error: "Internal server error" },

@@ -3,6 +3,8 @@
  *
  * timeAgo     — "3h ago", "2d ago"            (short labels, string|Date input)
  * timeAgoLong — "3 hours ago", "2 days ago"   (long labels with plurals, string|Date input)
+ * formatDate     — "Jun 1, 2026"             (local time zone, string|Date input)
+ * formatDateTime — "Jun 1, 2026, 02:30 PM"   (local time zone, string|Date input)
  * formatCount — "1.2k", "3.5M"               (compact number)
  */
 
@@ -45,6 +47,18 @@ export function timeAgoLong(date: string | Date): string {
     if (count >= 1) return `${count} ${label}${count > 1 ? "s" : ""} ago`;
   }
   return "just now";
+}
+
+const DATE_FORMAT = { month: "short", day: "numeric", year: "numeric" } as const;
+
+/** Date in the local time zone: "Jun 1, 2026" */
+export function formatDate(date: string | Date): string {
+  return new Date(date).toLocaleDateString("en-US", DATE_FORMAT);
+}
+
+/** Date and time in the local time zone: "Jun 1, 2026, 02:30 PM" */
+export function formatDateTime(date: string | Date): string {
+  return new Date(date).toLocaleDateString("en-US", { ...DATE_FORMAT, hour: "2-digit", minute: "2-digit" });
 }
 
 /** Compact number: 1200 → "1.2k", 2500000 → "2.5M" */

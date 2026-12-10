@@ -12,7 +12,7 @@ interface Props {
 }
 
 export function ReportDetailClient({ reportId }: Props) {
-  const { data: report, isLoading, error } = useSecurityReport(reportId);
+  const { data: report, isLoading } = useSecurityReport(reportId);
   const createReport = useCreateReport();
   const deleteReportMutation = useDeleteReport();
   const router = useRouter();
@@ -45,7 +45,8 @@ export function ReportDetailClient({ reportId }: Props) {
     );
   }
 
-  if (error || !report) {
+  // A report that is already shown stays when loading it again fails.
+  if (!report) {
     return (
       <div className="flex items-center justify-center h-64 text-muted-foreground">
         Report not found or failed to load.

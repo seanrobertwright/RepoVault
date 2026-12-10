@@ -7,6 +7,7 @@ export async function loadDashboardPage(userId: string): Promise<DashboardPageDa
     where: { userId },
     include: {
       repoTags: {
+        where: { tag: { userId } },
         include: { tag: true },
       },
     },
