@@ -2,7 +2,8 @@
 
 How to make RepoVault internet-reachable safely. This covers TLS termination,
 keeping the Python agent off the network, the mandatory environment checklist,
-and the GitHub OAuth secret rotation runbook.
+upgrades and backups, the GitHub OAuth token rotation runbook, and choosing
+between a tailnet and a public VPS.
 
 ## 1. Overview
 
@@ -110,8 +111,8 @@ docker compose cp app:/app/data/backups/. ./repovault-backups
 
 They contain the same GitHub token and AI keys as the database. Keep them private.
 
-See [Upgrading](../README.md#upgrading) for how to go back to a backup, and for the
-manual step that a database made with `prisma db push` needs.
+See [Upgrading](../README.md#upgrading) for how to go back to a backup, and for what
+to do with a database made with `prisma db push`.
 
 ## 6. GitHub OAuth token rotation runbook (HARD-10)
 
