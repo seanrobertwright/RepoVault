@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { securityHeaders } from "./src/shell/headers";
+import { NOTICES_FILE } from "./src/shell/notices-file";
 
 // Serves the API and the built UI (`npm run build`). It has no pages of its own.
 const nextConfig: NextConfig = {
@@ -18,7 +19,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/\\[\\[...path\\]\\]": [
       "./dist/index.html",
-      "./dist/third-party-notices.txt",
+      `./dist/${NOTICES_FILE}`,
       "./dist/assets/**/*",
       "./public/**/*",
     ],

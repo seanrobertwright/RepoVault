@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import type { Plugin, Rolldown } from "vite";
 import { licenceText } from "../../scripts/licences/files.mjs";
 import { checkNpmLicence, type Policy } from "../../scripts/licences/policy.mjs";
+import { NOTICES_FILE } from "./notices-file";
 
 // What the About page shows: RepoVault's version and licence, as the module
 // `virtual:about-repovault`, and the notices for other people's software, as the file
@@ -10,7 +11,6 @@ import { checkNpmLicence, type Policy } from "../../scripts/licences/policy.mjs"
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const MODULE = "virtual:about-repovault";
-const NOTICES = "third-party-notices.txt";
 
 const read = (file: string) => readFileSync(join(ROOT, file), "utf8").replaceAll("\r\n", "\n");
 
@@ -132,11 +132,11 @@ export function aboutRepoVault(): { plugin: Plugin; workerPlugin: Plugin } {
         "",
       ].join("\n");
       // The mark at the start makes every browser read the file as UTF-8.
-      this.emitFile({ type: "asset", fileName: NOTICES, source: `﻿${source}` });
+      this.emitFile({ type: "asset", fileName: NOTICES_FILE, source: `﻿${source}` });
     },
     // Only a build knows what is in the bundle.
     configureServer(server) {
-      server.middlewares.use(`/${NOTICES}`, (_request, response) => {
+      server.middlewares.use(`/${NOTICES_FILE}`, (_request, response) => {
         response.setHeader("content-type", "text/plain; charset=utf-8");
         response.end("The development server doesn't have the notices. `npm run build:shell` writes them to dist.");
       });

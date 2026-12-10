@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
+import { NOTICES_FILE } from "@/shell/notices-file";
 
 // Every address that no other route or file in public/ has: the built files of the UI,
 // the page for the UI's own addresses, and a 404 below /api. The Rust server does the
@@ -10,9 +11,6 @@ const UI = resolve(/* turbopackIgnore: true */ process.cwd(), "dist");
 
 /** The files that the build names after their content. */
 const HASHED = join(UI, "assets") + sep;
-
-/** The licences of other people's software, for the About page. Its name never changes. */
-const NOTICES = "/third-party-notices.txt";
 
 const CONTENT_TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
@@ -57,8 +55,9 @@ export async function GET(request: Request) {
       },
     });
   }
-  if (pathname === NOTICES) {
-    const notices = await readFile(/* turbopackIgnore: true */ join(UI, NOTICES));
+  // Its name never changes, so browsers have to ask whether the content did.
+  if (pathname === `/${NOTICES_FILE}`) {
+    const notices = await readFile(/* turbopackIgnore: true */ join(UI, NOTICES_FILE));
     return new Response(new Uint8Array(notices), {
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache" },
     });

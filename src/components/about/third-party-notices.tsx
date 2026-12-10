@@ -2,9 +2,9 @@ import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Button } from "@/components/ui/button";
+import { NOTICES_FILE } from "@/shell/notices-file";
 
-/** The file that every build of the UI writes (`src/shell/about-repovault.ts`). */
-export const THIRD_PARTY_NOTICES = "/third-party-notices.txt";
+export const THIRD_PARTY_NOTICES = `/${NOTICES_FILE}`;
 
 async function fetchLines() {
   const response = await fetch(THIRD_PARTY_NOTICES);
