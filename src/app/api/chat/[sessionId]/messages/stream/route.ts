@@ -109,7 +109,12 @@ export async function POST(
   // Create SSE stream
   const encoder = new TextEncoder();
   const abortController = new AbortController();
-  const overallTimeout = setTimeout(() => abortController.abort(), 60_000);
+  // The Claude CLI starts a program for every round, so it is often slower than this.
+  // It limits each of those runs itself.
+  const overallTimeout =
+    aiSettings.provider === "claude-cli"
+      ? undefined
+      : setTimeout(() => abortController.abort(), 60_000);
 
   const stream = new ReadableStream({
     async start(controller) {
