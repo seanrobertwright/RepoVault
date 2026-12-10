@@ -63,3 +63,17 @@ When using git worktrees (e.g., via `isolation: "worktree"` in Agent tool):
 - Always run `npm install` in a worktree before building — worktrees do not share `node_modules` with the main working directory.
 - After merging worktree branches, resolve `package.json` / `package-lock.json` conflicts by keeping the main branch version (which already has all dependencies installed).
 - Clean up worktrees after merging: `git worktree prune && git branch -D <branch-name>`
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues (uses `gh`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
