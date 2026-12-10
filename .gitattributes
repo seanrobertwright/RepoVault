@@ -18,3 +18,6 @@ crates/core/migrations/*.sql text eol=lf
 
 # A test compares this with what the Rust types generate.
 src/generated/api-types.ts text eol=lf
+
+# The generator always writes these with LF.
+crates/core/tests/fixtures/*.sql text eol=lf
