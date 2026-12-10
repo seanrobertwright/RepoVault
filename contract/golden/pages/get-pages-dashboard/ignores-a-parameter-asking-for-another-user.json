@@ -1,0 +1,65 @@
+{
+  "handler": "GET /api/pages/dashboard",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "GET /api/pages/dashboard?userId=user-bob",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "initialRepos": [
+      {
+        "id": "<id:repo-beta>",
+        "name": "beta",
+        "owner": "acme",
+        "fullName": "acme/beta",
+        "description": "About beta",
+        "language": "Rust",
+        "stargazersCount": 12,
+        "forksCount": 0,
+        "source": "star",
+        "isFork": false,
+        "parentFullName": null,
+        "behindBy": null,
+        "aheadBy": null,
+        "forkCheckedAt": null,
+        "lastActivityAt": "<time:earlier>",
+        "latestRelease": null,
+        "url": "https://github.com/acme/beta",
+        "tags": []
+      },
+      {
+        "id": "<id:repo-alpha>",
+        "name": "alpha",
+        "owner": "acme",
+        "fullName": "acme/alpha",
+        "description": "About alpha",
+        "language": "Rust",
+        "stargazersCount": 12,
+        "forksCount": 0,
+        "source": "star",
+        "isFork": false,
+        "parentFullName": null,
+        "behindBy": null,
+        "aheadBy": null,
+        "forkCheckedAt": null,
+        "lastActivityAt": "<time:earlier>",
+        "latestRelease": null,
+        "url": "https://github.com/acme/alpha",
+        "tags": [
+          {
+            "id": "<id:tag-rust>",
+            "name": "rust",
+            "color": "#ff8800"
+          }
+        ]
+      }
+    ]
+  },
+  "database": {}
+}

@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { createClient } from "@libsql/client";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { collectionCases } from "./cases/collections";
+import { pageCases } from "./cases/pages";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
 import { type ContractCase, goldenName, servesPath } from "./harness/case";
@@ -15,6 +16,7 @@ import intendedDifferences from "./intended-differences.json";
 
 const AREAS: Record<string, ContractCase[]> = {
   collections: collectionCases,
+  pages: pageCases,
   tags: tagCases,
 };
 const CASES = Object.entries(AREAS).flatMap(([area, cases]) =>

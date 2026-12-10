@@ -7,7 +7,7 @@ import type { Seed } from "./database";
 const CREATED = "2026-01-01T09:00:00.000+00:00";
 const UPDATED = "2026-01-02T09:00:00.000+00:00";
 
-const repo = (id: string, githubId: number, owner: string, name: string, userId: string) => ({
+const repo = (id: string, githubId: number, owner: string, name: string, userId: string, lastActivityAt: string) => ({
   id,
   githubId,
   fullName: `${owner}/${name}`,
@@ -17,6 +17,7 @@ const repo = (id: string, githubId: number, owner: string, name: string, userId:
   url: `https://github.com/${owner}/${name}`,
   language: "Rust",
   stargazersCount: 12,
+  lastActivityAt,
   userId,
   createdAt: CREATED,
   updatedAt: UPDATED,
@@ -46,9 +47,10 @@ export const SEED: Seed = {
     },
   ],
   Repo: [
-    repo("repo-alpha", 1001, "acme", "alpha", "user-ada"),
-    repo("repo-beta", 1002, "acme", "beta", "user-ada"),
-    repo("repo-bob", 1003, "bobs", "gamma", "user-bob"),
+    // The latest activity was in the repo that was added second.
+    repo("repo-alpha", 1001, "acme", "alpha", "user-ada", CREATED),
+    repo("repo-beta", 1002, "acme", "beta", "user-ada", UPDATED),
+    repo("repo-bob", 1003, "bobs", "gamma", "user-bob", UPDATED),
   ],
   // The display order differs from the order of creation, names and update times.
   Collection: [
