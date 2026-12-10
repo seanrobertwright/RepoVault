@@ -23,6 +23,7 @@ jobs:
       frontend: ${{ steps.jobs.outputs.frontend }}
       contract: ${{ steps.jobs.outputs.contract }}
       docker: ${{ steps.jobs.outputs.docker }}
+      rust: ${{ steps.jobs.outputs.rust }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,6 +108,23 @@ jobs:
       - run: npm ci
       - run: npm run test:docker
 
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The version and components in rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Also fails when the generated TypeScript types are out of date.
+      - run: cargo test --workspace --locked
+
   hygiene:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -149,7 +167,7 @@ jobs:
 
   # The one check `master` requires.
   ci-ok:
-    needs: [changes, frontend, contract, docker, hygiene]
+    needs: [changes, frontend, contract, docker, rust, hygiene]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

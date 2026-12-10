@@ -1,0 +1,70 @@
+//! The one place that reads, writes and creates dates.
+
+use std::{fmt, str::FromStr};
+
+use chrono::{DateTime, SecondsFormat, SubsecRound, Utc};
+use sqlx::{
+    Decode, Encode, Sqlite, Type, TypeInfo,
+    encode::IsNull,
+    error::BoxDynError,
+    sqlite::{SqliteArgumentsBuffer, SqliteTypeInfo, SqliteValueRef},
+};
+
+use crate::Error;
+
+/// A moment in UTC, to the millisecond.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Timestamp(DateTime<Utc>);
+
+impl FromStr for Timestamp {
+    type Err = Error;
+
+    /// Reads ISO text, and the `YYYY-MM-DD HH:MM:SS` that SQLite's defaults write.
+    /// Without a zone, the time is UTC.
+    fn from_str(text: &str) -> Result<Self, Error> {
+        DateTime::parse_from_rfc3339(text)
+            .or_else(|_| DateTime::parse_from_rfc3339(&format!("{text}Z")))
+            .map(|date| Self::from_utc(date.to_utc()))
+            .map_err(|_| Error::InvalidDate(text.to_owned()))
+    }
+}
+
+impl Timestamp {
+    pub fn now() -> Self {
+        Self::from_utc(Utc::now())
+    }
+
+    fn from_utc(date: DateTime<Utc>) -> Self {
+        Self(date.trunc_subsecs(3))
+    }
+}
+
+/// Writes `2026-03-01T09:30:00.250+00:00`, the form the database holds.
+impl fmt::Display for Timestamp {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0.to_rfc3339_opts(SecondsFormat::Millis, false))
+    }
+}
+
+// In the database a date is text, whatever type its column was given.
+impl Type<Sqlite> for Timestamp {
+    fn type_info() -> SqliteTypeInfo {
+        <String as Type<Sqlite>>::type_info()
+    }
+
+    fn compatible(ty: &SqliteTypeInfo) -> bool {
+        <String as Type<Sqlite>>::compatible(ty) || ty.name() == "DATETIME"
+    }
+}
+
+impl Encode<'_, Sqlite> for Timestamp {
+    fn encode_by_ref(&self, args: &mut SqliteArgumentsBuffer) -> Result<IsNull, BoxDynError> {
+        <String as Encode<'_, Sqlite>>::encode(self.to_string(), args)
+    }
+}
+
+impl Decode<'_, Sqlite> for Timestamp {
+    fn decode(value: SqliteValueRef<'_>) -> Result<Self, BoxDynError> {
+        Ok(<&str as Decode<'_, Sqlite>>::decode(value)?.parse()?)
+    }
+}

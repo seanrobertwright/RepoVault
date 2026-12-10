@@ -110,6 +110,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "dist/**",
+    // Rust build output
+    "target/**",
     "next-env.d.ts",
     // Generated files should not be linted
     "src/generated/**",

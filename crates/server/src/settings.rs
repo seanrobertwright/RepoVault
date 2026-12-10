@@ -1,0 +1,215 @@
+//! The values the program needs to start. Each comes from a flag, an environment
+//! variable or a default, in that order.
+
+use std::{
+    env::{self, VarError},
+    net::{IpAddr, SocketAddr},
+    path::PathBuf,
+};
+
+use clap::Args;
+use tracing::level_filters::LevelFilter;
+use url::Url;
+
+/// Where a setting's value comes from, and what it must be.
+struct Setting<'a> {
+    /// Without the dashes.
+    flag: &'static str,
+    /// The first one that is set applies.
+    variables: &'static [&'static str],
+    default: &'a str,
+    expected: &'static str,
+}
+
+const DATA_DIR: Setting = Setting {
+    flag: "data-dir",
+    variables: &["REPOVAULT_DATA_DIR"],
+    default: "/app/data",
+    expected: "a folder",
+};
+const UI_DIR: Setting = Setting {
+    flag: "ui-dir",
+    variables: &["REPOVAULT_UI_DIR"],
+    default: "dist",
+    expected: "a folder",
+};
+const BIND_ADDRESS: Setting = Setting {
+    flag: "bind-address",
+    variables: &["REPOVAULT_BIND_ADDRESS"],
+    default: "127.0.0.1",
+    expected: "an IP address, such as 127.0.0.1 or 0.0.0.0",
+};
+const PORT: Setting = Setting {
+    flag: "port",
+    variables: &["REPOVAULT_PORT"],
+    default: "6809",
+    expected: "a number from 1 to 65535",
+};
+/// `<PORT>` in the default stands for the port that applies.
+const PUBLIC_URL: Setting = Setting {
+    flag: "public-url",
+    variables: &["REPOVAULT_PUBLIC_URL", "NEXTAUTH_URL"],
+    default: "http://localhost:<PORT>",
+    expected: "an http or https address without a path, such as https://repovault.example.com",
+};
+const LOG_LEVEL: Setting = Setting {
+    flag: "log-level",
+    variables: &["LOG_LEVEL"],
+    default: "info",
+    expected: "error, warn, info or debug",
+};
+
+// Read as text, so that a bad flag and a bad variable get the same message.
+#[derive(Args)]
+pub struct Flags {
+    #[arg(long = DATA_DIR.flag, global = true, value_name = "FOLDER")]
+    #[arg(help = DATA_DIR.help("The folder for the database and everything else RepoVault keeps"))]
+    data_dir: Option<String>,
+
+    #[arg(long = UI_DIR.flag, global = true, value_name = "FOLDER")]
+    #[arg(help = UI_DIR.help("The folder with the built UI"))]
+    ui_dir: Option<String>,
+
+    #[arg(long = BIND_ADDRESS.flag, global = true, value_name = "IP")]
+    #[arg(help = BIND_ADDRESS.help("The IP address to listen on"))]
+    bind_address: Option<String>,
+
+    #[arg(long = PORT.flag, global = true)]
+    #[arg(help = PORT.help("The port to listen on"))]
+    port: Option<String>,
+
+    #[arg(long = PUBLIC_URL.flag, global = true, value_name = "URL")]
+    #[arg(help = PUBLIC_URL.help("The address people open in their browser"))]
+    public_url: Option<String>,
+
+    #[arg(long = LOG_LEVEL.flag, global = true, value_name = "LEVEL")]
+    #[arg(help = LOG_LEVEL.help("How much to log: error, warn, info or debug"))]
+    log_level: Option<String>,
+}
+
+pub struct Settings {
+    pub data_dir: Sourced<PathBuf>,
+    pub ui_dir: Sourced<PathBuf>,
+    pub bind_address: Sourced<IpAddr>,
+    pub port: Sourced<u16>,
+    /// The scheme, host and port, without a path.
+    pub public_url: String,
+    pub log_level: LevelFilter,
+}
+
+/// A value, and the setting to name when it turns out not to work.
+pub struct Sourced<T> {
+    pub value: T,
+    /// The flag or variable it came from. For a default, the variable that replaces it.
+    pub source: String,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum InvalidSetting {
+    #[error("{0} is empty. Give it a value, or remove it to use the default.")]
+    Empty(String),
+    #[error("{0} isn't valid text.")]
+    NotText(String),
+    #[error("{name} is {value:?}, but it must be {expected}.")]
+    Malformed {
+        name: String,
+        value: String,
+        expected: &'static str,
+    },
+}
+
+impl Settings {
+    pub fn read(flags: Flags) -> Result<Self, InvalidSetting> {
+        let port: Sourced<u16> = PORT.read(flags.port, |value| {
+            value.parse().ok().filter(|port| *port != 0)
+        })?;
+        let public_url = PUBLIC_URL
+            .default
+            .replace("<PORT>", &port.value.to_string());
+        let public_url = Setting {
+            default: &public_url,
+            ..PUBLIC_URL
+        };
+        Ok(Self {
+            data_dir: DATA_DIR.read(flags.data_dir, |value| Some(value.into()))?,
+            ui_dir: UI_DIR.read(flags.ui_dir, |value| Some(value.into()))?,
+            bind_address: BIND_ADDRESS.read(flags.bind_address, |value| value.parse().ok())?,
+            port,
+            public_url: public_url.read(flags.public_url, parse_origin)?.value,
+            log_level: LOG_LEVEL.read(flags.log_level, parse_log_level)?.value,
+        })
+    }
+
+    pub fn address(&self) -> SocketAddr {
+        SocketAddr::new(self.bind_address.value, self.port.value)
+    }
+}
+
+impl Setting<'_> {
+    fn help(&self, purpose: &str) -> String {
+        let variables = self.variables.join(", ");
+        format!("{purpose} [env: {variables}] [default: {}]", self.default)
+    }
+
+    /// Finds the value that applies and parses it.
+    fn read<T>(
+        &self,
+        given: Option<String>,
+        parse: impl FnOnce(&str) -> Option<T>,
+    ) -> Result<Sourced<T>, InvalidSetting> {
+        let Sourced { value, source } = self.find(given)?;
+        if value.trim().is_empty() {
+            return Err(InvalidSetting::Empty(source));
+        }
+        match parse(&value) {
+            Some(value) => Ok(Sourced { value, source }),
+            None => Err(InvalidSetting::Malformed {
+                name: source,
+                value,
+                expected: self.expected,
+            }),
+        }
+    }
+
+    fn find(&self, given: Option<String>) -> Result<Sourced<String>, InvalidSetting> {
+        if let Some(value) = given {
+            let source = format!("--{}", self.flag);
+            return Ok(Sourced { value, source });
+        }
+        for name in self.variables {
+            let source = (*name).to_owned();
+            match env::var(name) {
+                Ok(value) => return Ok(Sourced { value, source }),
+                Err(VarError::NotPresent) => {}
+                Err(VarError::NotUnicode(_)) => return Err(InvalidSetting::NotText(source)),
+            }
+        }
+        Ok(Sourced {
+            value: self.default.to_owned(),
+            source: self.variables[0].to_owned(),
+        })
+    }
+}
+
+/// Accepts only a scheme, host and port, because the UI and the API are always at the
+/// root of their address.
+fn parse_origin(value: &str) -> Option<String> {
+    let url = Url::parse(value).ok()?;
+    let only_origin = url.path() == "/"
+        && url.query().is_none()
+        && url.fragment().is_none()
+        && url.username().is_empty()
+        && url.password().is_none();
+    (matches!(url.scheme(), "http" | "https") && only_origin)
+        .then(|| url.origin().ascii_serialization())
+}
+
+fn parse_log_level(value: &str) -> Option<LevelFilter> {
+    match value {
+        "error" => Some(LevelFilter::ERROR),
+        "warn" => Some(LevelFilter::WARN),
+        "info" => Some(LevelFilter::INFO),
+        "debug" => Some(LevelFilter::DEBUG),
+        _ => None,
+    }
+}
