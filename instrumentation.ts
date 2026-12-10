@@ -6,12 +6,13 @@
  * the root location is the canonical path and is required for the recovery
  * sweep to run on every deployment (`pm2 reload`, container restart, etc.).
  *
- * Two responsibilities:
- *   1. Start the OpenTelemetry + Langfuse + Anthropic SDK instrumentation, if
- *      both Langfuse keys are set.
- *   2. Sweep orphaned `SyncJob` rows — Plan 16-04, Pitfall 7: if the server
+ * Three responsibilities, in this order:
+ *   1. Sweep orphaned `SyncJob` rows — Plan 16-04, Pitfall 7: if the server
  *      died mid-sync, `queueMicrotask(runSync)` is gone but the `running`
  *      row is still there. Mark it `failed` so the UI shows a Retry button.
+ *   2. Delete commit classifications that got stuck, so they are retried.
+ *   3. Start the OpenTelemetry + Langfuse + Anthropic SDK instrumentation, if
+ *      both Langfuse keys are set.
  */
 export async function register() {
   // Only instrument in Node.js runtime (not Edge). This hook runs once per
@@ -32,7 +33,7 @@ export async function register() {
   }
 
   // ---------------------------------------------------------------------
-  // 1b. Classifier watchdog (Plan 17-02) — delete CommitClassification
+  // 2. Classifier watchdog (Plan 17-02) — delete CommitClassification
   // rows stuck in status='classifying' older than 5 min, so the next
   // runClassifier pass retries them from a clean slate.
   // ---------------------------------------------------------------------
@@ -49,7 +50,7 @@ export async function register() {
   }
 
   // ---------------------------------------------------------------------
-  // 2. OpenTelemetry / Langfuse / Anthropic SDK patching. Without keys, the span
+  // 3. OpenTelemetry / Langfuse / Anthropic SDK patching. Without keys, the span
   // processor still sends every prompt and reply, to cloud.langfuse.com by default.
   // So nothing starts until both keys are set.
   // ---------------------------------------------------------------------
