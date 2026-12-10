@@ -121,7 +121,7 @@ export function SecurityReportsClient() {
   }, [showToast]);
 
   return (
-    <>
+    <div className="flex flex-col gap-6 p-6">
       <ReportList
         reports={reports}
         filters={filters}
@@ -163,6 +163,6 @@ export function SecurityReportsClient() {
           onComplete={handleReportComplete}
         />
       ))}
-    </>
+    </div>
   );
 }

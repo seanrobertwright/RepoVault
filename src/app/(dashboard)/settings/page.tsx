@@ -1,7 +1,7 @@
+import { SettingsPage } from "@/components/settings/settings-page";
 import { auth } from "@/lib/auth";
-import { SettingsClient } from "./settings-client";
 
-export default async function SettingsPage() {
+export default async function SettingsRoute() {
   const session = await auth();
 
   if (!session?.user?.id) {
@@ -13,18 +13,5 @@ export default async function SettingsPage() {
     );
   }
 
-  return (
-    <div className="flex flex-col gap-6 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground tracking-tight">
-          Settings
-        </h1>
-        <p className="text-sm text-muted-foreground mt-2">
-          Configure your RepoVault experience and AI integrations.
-        </p>
-      </div>
-
-      <SettingsClient />
-    </div>
-  );
+  return <SettingsPage />;
 }

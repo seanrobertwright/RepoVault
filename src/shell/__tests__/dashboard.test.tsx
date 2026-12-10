@@ -125,4 +125,15 @@ describe("dashboard", () => {
     expect(await screen.findByText("A busy repo")).toBeVisible();
     expect(api.count("GET /api/pages/dashboard")).toBe(2);
   });
+
+  it.each([
+    ["/terminal", "/"],
+    ["/terminal?owned=1", "/?owned=1"],
+  ])("opens for the old address %s", async (old, shown) => {
+    fakeApi();
+    openShell(old);
+
+    expect(await screen.findByText("A busy repo")).toBeVisible();
+    expect(address()).toBe(shown);
+  });
 });

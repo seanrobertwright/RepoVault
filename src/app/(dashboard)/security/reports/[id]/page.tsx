@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { ReportDetailClient } from "./report-detail-client";
+import { ReportDetailClient } from "@/components/security/report-detail-client";
 
 export default async function ReportDetailPage({
   params,

@@ -1,5 +1,5 @@
 import { auth } from "@/lib/auth";
-import { UserVaultClient } from "./user-vault-client";
+import { UserVaultClient } from "@/components/user-vault/user-vault-client";
 
 export default async function UserVaultPage() {
   const session = await auth();
