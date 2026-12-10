@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import nextConfig from "../../next.config";
+import { securityHeaders } from "@/shell/headers";
 
 describe("next.config devIndicators (D-07)", () => {
   it("repositions the Next.js dev-tools overlay to bottom-right (or disables it)", () => {
@@ -24,13 +25,24 @@ describe("next.config devIndicators (D-07)", () => {
     expect(nextConfig.experimental?.agentUpgrade).toBe(false);
   });
 
-  it("still emits the Content-Security-Policy header", async () => {
-    expect(typeof nextConfig.headers).toBe("function");
-    const headerRules = await nextConfig.headers!();
-    const cspHeader = headerRules
-      .flatMap((rule) => rule.headers)
-      .find((h) => h.key === "Content-Security-Policy");
-    expect(cspHeader).toBeDefined();
-    expect(cspHeader?.value).toContain("default-src 'self'");
+  // The pages of Next.js start from inline scripts that differ on every page.
+  it("sends the shared security headers, and loosens only the rule for scripts", async () => {
+    const rules = await nextConfig.headers!();
+    expect(rules.map((rule) => rule.source)).toEqual(["/(.*)"]);
+    const headers = Object.fromEntries(rules[0].headers.map(({ key, value }) => [key, value]));
+    const { "content-security-policy": policy, ...others } = headers;
+    expect(others).toEqual({
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-frame-options": "DENY",
+    });
+
+    const byName = (text: string) =>
+      Object.fromEntries(text.split("; ").map((rule) => [rule.split(" ")[0], rule]));
+    const shared = byName(securityHeaders()["content-security-policy"]);
+    expect(byName(policy)).toEqual({
+      ...shared,
+      "script-src": "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    });
   });
 });

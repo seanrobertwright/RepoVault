@@ -11,7 +11,7 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use repovault_core::{DataDir, Database};
-use repovault_server::Ui;
+use repovault_server::{Build, Ui};
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
 
@@ -78,6 +78,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         data_dir = %data_dir.value.display(),
         "RepoVault is ready at {}", settings.public_url
     );
-    axum::serve(listener, repovault_server::router(database, ui)).await?;
+    let router = repovault_server::router(database, ui, Build::Web);
+    axum::serve(listener, router).await?;
     Ok(())
 }

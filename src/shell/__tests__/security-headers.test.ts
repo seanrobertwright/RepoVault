@@ -2,9 +2,12 @@
 import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import { THEME_SCRIPT } from "@/lib/appearance";
-import headers from "../security-headers.json";
+import { securityHeaders } from "../headers";
 
 it("allows the theme script, the only inline one, by its hash", () => {
   const hash = createHash("sha256").update(THEME_SCRIPT).digest("base64");
-  expect(headers["content-security-policy"]["script-src"]).toEqual(["'self'", `'sha256-${hash}'`]);
+  const rules = securityHeaders()["content-security-policy"].split("; ");
+
+  expect(rules).toContain(`script-src 'self' 'sha256-${hash}'`);
+  expect(rules).toContain("default-src 'self'");
 });

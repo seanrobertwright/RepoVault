@@ -9,7 +9,7 @@ use std::{
 };
 
 use repovault_core::{DataDir, Database};
-use repovault_server::Ui;
+use repovault_server::{Build, Ui};
 use tempfile::TempDir;
 
 /// Every variable the program reads, so that a developer's own don't reach it.
@@ -209,7 +209,7 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let ui = Ui::open(&folder.path().join("ui")).unwrap();
-    let router = repovault_server::router(database, ui);
+    let router = repovault_server::router(database, ui, Build::Web);
     tokio::spawn(async move { axum::serve(listener, router).await });
 
     let output = finish(repovault(folder.path(), &port).arg("healthcheck"));

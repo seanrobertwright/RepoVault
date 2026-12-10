@@ -4,6 +4,8 @@ import { E2E_DATABASE_URL } from "./e2e/database";
 export default defineConfig({
   globalSetup: require.resolve("./e2e/global-setup"),
   testDir: "./e2e",
+  // These run with playwright.shell.config.ts.
+  testIgnore: "shell/**",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
