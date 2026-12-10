@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, requireAuth, type SessionWithToken } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
 import { getAISettings, updateAISettings } from "@/lib/ai/ai-settings";
 import { isEncryptionConfigured } from "@/lib/ai/encryption";
 import { filterProvidersForMode } from "@/lib/ai/provider-registry";
@@ -56,28 +56,30 @@ function isValidEndpointUrl(value: string, mode: "local" | "remote"): boolean {
 }
 
 export async function GET() {
-  const session = (await auth()) as SessionWithToken | null;
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    await requireAuth();
+
+    const settings = await getAISettings();
+
+    // D-04: read the deployment mode server-side only. The raw mode string never
+    // leaves the server — only the already-filtered provider list is returned.
+    const mode = process.env.DEPLOYMENT_MODE === "remote" ? "remote" : "local";
+
+    // Never send the actual API key to the client
+    return NextResponse.json({
+      provider: settings.provider,
+      model: settings.model,
+      endpointUrl: settings.endpointUrl,
+      features: settings.features,
+      isConfigured: settings.isConfigured,
+      hasApiKey: settings.apiKey !== "",
+      encryptionConfigured: isEncryptionConfigured(),
+      availableProviders: filterProvidersForMode(mode),
+    });
+  } catch (error) {
+    if (error instanceof Response) return error;
+    throw error;
   }
-
-  const settings = await getAISettings();
-
-  // D-04: read the deployment mode server-side only. The raw mode string never
-  // leaves the server — only the already-filtered provider list is returned.
-  const mode = process.env.DEPLOYMENT_MODE === "remote" ? "remote" : "local";
-
-  // Never send the actual API key to the client
-  return NextResponse.json({
-    provider: settings.provider,
-    model: settings.model,
-    endpointUrl: settings.endpointUrl,
-    features: settings.features,
-    isConfigured: settings.isConfigured,
-    hasApiKey: settings.apiKey !== "",
-    encryptionConfigured: isEncryptionConfigured(),
-    availableProviders: filterProvidersForMode(mode),
-  });
 }
 
 export async function PUT(request: NextRequest) {

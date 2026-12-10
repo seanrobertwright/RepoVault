@@ -126,8 +126,9 @@ export interface SessionWithToken {
 }
 
 /**
- * Require authentication for API routes. Returns the session with access token,
- * or throws a Response with 401 status if not authenticated.
+ * Require a signed-in user with an ID. Returns the session, without the GitHub
+ * access token, or throws a 401 Response that the route handler must catch and
+ * return. Use requireAuthWithToken when the handler needs the token.
  */
 export async function requireAuth(): Promise<SessionWithToken> {
   const session = (await auth()) as SessionWithToken | null;
