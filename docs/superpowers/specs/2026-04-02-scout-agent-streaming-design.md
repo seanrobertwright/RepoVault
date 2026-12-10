@@ -57,7 +57,7 @@ Typical AI strategy: `web_search` for broad discovery, extract GitHub URLs from 
 
 New endpoint: `POST /api/chat/[sessionId]/messages/stream`
 
-The existing `POST /api/chat/[sessionId]/messages` endpoint is deprecated but kept for backward compatibility during migration. It will be removed once the streaming endpoint is stable.
+It replaced the non-streaming `POST /api/chat/[sessionId]/messages` endpoint, which has been removed.
 
 Server-Sent Events with typed payloads:
 
@@ -136,10 +136,10 @@ Token usage from the `done` event is logged via the existing `logUsage()` system
 
 ### Legacy Code Removal
 
-The following can be removed after migration:
+The following was removed after migration:
 - `buildSearchQueries()` in `src/lib/scout-ai/scoring.ts` (replaced by AI-driven tool calls)
-- Direct GitHub search logic in `src/app/api/chat/[sessionId]/messages/route.ts`
-- The `searchGitHubRepos()` calls in the messages route
+- `src/app/api/chat/[sessionId]/messages/route.ts`, including its direct GitHub search logic
+- The `searchGitHubRepos()` calls in that route
 - Refinement-related code in `scout-chat.tsx`
 
 ## Dev Environment — SearXNG
@@ -174,4 +174,4 @@ No existing `docker-compose.dev.yml` exists in the repo — this will be created
 | History format | Text-only (no prior tool calls), keeps token usage low |
 | Error handling | Per-tool timeouts, max rounds, graceful fallbacks |
 | Dev environment | SearXNG via docker-compose.dev.yml |
-| Old endpoint | Deprecated, kept during migration, removed when stable |
+| Old endpoint | Deprecated during migration, then removed |
