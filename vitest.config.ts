@@ -16,6 +16,9 @@ export default defineConfig({
     // busy_timeout=5000 because the libsql adapter serializes at the connection
     // level, so files run one at a time.
     fileParallelism: false,
+    // next-auth imports "next/server" without a file extension, which Vite can
+    // resolve and Node cannot. Tests that run the real Auth.js need this.
+    server: { deps: { inline: ["next-auth"] } },
     coverage: {
       provider: "v8",
       include: ["src/lib/**", "src/hooks/**", "src/components/**"],
