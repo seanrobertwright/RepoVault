@@ -7,6 +7,7 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
+import { useSession } from "next-auth/react";
 import { useAppearance } from "@/hooks/use-appearance";
 
 export const GLOW_STORAGE_KEY = "thegridcn-glow";
@@ -56,27 +57,30 @@ export function GlowProvider({
     fallback: defaultLevel,
   });
 
+  const { status } = useSession();
+
   // A device with nothing stored yet takes the level saved in the database.
   useEffect(() => {
-    if (!isNewDevice()) return;
+    if (status !== "authenticated" || !isNewDevice()) return;
     fetch("/api/settings/sync")
-      .then((r) => r.json())
+      .then((r) => (r.ok === false ? null : r.json()))
       .then((data) => {
         const dbLevel = data?.glowLevel;
         if (typeof dbLevel === "string" && isValidGlowLevel(dbLevel)) storeLevel(dbLevel);
       })
       .catch(() => {});
-  }, [storeLevel]);
+  }, [status, storeLevel]);
 
   const setGlowLevel = useCallback((level: GlowLevel) => {
     storeLevel(level);
+    if (status !== "authenticated") return;
     // Fire-and-forget sync to DB
     fetch("/api/settings/sync", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ glowLevel: level }),
     }).catch(() => {});
-  }, [storeLevel]);
+  }, [status, storeLevel]);
 
   return (
     <GlowContext.Provider

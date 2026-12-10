@@ -380,7 +380,7 @@ function GitHubSyncCard() {
                 <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
               )}
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p suppressHydrationWarning className="text-sm text-muted-foreground">
               {lastSyncedAt
                 ? `Last synced: ${timeAgo(new Date(lastSyncedAt))}`
                 : "Never synced"}

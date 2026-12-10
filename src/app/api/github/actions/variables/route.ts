@@ -8,8 +8,19 @@ export const GET = withGitHubSession(async (req, octokit) => {
     return NextResponse.json({ error: "owner and repo required" }, { status: 400 });
   }
 
-  const { data } = await octokit.rest.actions.listRepoVariables({ owner, repo });
-  return NextResponse.json(data);
+  try {
+    const { data } = await octokit.rest.actions.listRepoVariables({ owner, repo });
+    return NextResponse.json(data);
+  } catch (error) {
+    const status =
+      typeof error === "object" && error !== null && "status" in error
+        ? (error as { status?: number }).status
+        : undefined;
+    if (status === 403 || status === 404) {
+      return NextResponse.json({ total_count: 0, variables: [], restricted: true });
+    }
+    throw error;
+  }
 });
 
 export const POST = withGitHubSession(async (req, octokit) => {

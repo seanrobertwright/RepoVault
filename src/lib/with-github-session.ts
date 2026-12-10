@@ -9,6 +9,18 @@ type GitHubRouteHandler = (
   session: SessionWithToken
 ) => Promise<NextResponse>;
 
+function getHttpStatus(error: unknown): number | null {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof error.status === "number"
+  ) {
+    return error.status;
+  }
+  return null;
+}
+
 export function withGitHubSession(handler: GitHubRouteHandler) {
   return async (req: NextRequest, _context?: unknown) => {
     const start = Date.now();
@@ -43,6 +55,21 @@ export function withGitHubSession(handler: GitHubRouteHandler) {
     } catch (error) {
       if (error instanceof Response) {
         return error;
+      }
+
+      const status = getHttpStatus(error);
+      if (status !== null && status >= 400 && status < 500) {
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "GitHub API request failed";
+        logger.warn("route_client_error", {
+          route,
+          status,
+          error: message,
+          durationMs: Date.now() - start,
+        });
+        return NextResponse.json({ error: message }, { status });
       }
 
       logger.error("route_error", {

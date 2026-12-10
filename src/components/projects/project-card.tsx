@@ -138,7 +138,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
 
         {/* Footer: updated time + actions */}
         <div className="mt-auto flex items-center justify-between pt-1">
-          <span className="text-xs text-muted-foreground/60">
+          <span suppressHydrationWarning className="text-xs text-muted-foreground/60">
             Updated {timeAgo(project.updatedAt)}
           </span>
 

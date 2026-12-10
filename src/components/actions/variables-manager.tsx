@@ -15,6 +15,7 @@ export function VariablesManager({ owner, repo }: { owner: string; repo: string 
   const [editValue, setEditValue] = useState("");
 
   const variables = data?.variables || [];
+  const restricted = Boolean(data?.restricted);
 
   const handleCreate = () => {
     createVariable.mutate({ name, value }, {
@@ -32,9 +33,11 @@ export function VariablesManager({ owner, repo }: { owner: string; repo: string 
     <div>
       <div className="flex items-center justify-between p-4 border-b border-gray-800">
         <h3 className="text-sm font-medium text-gray-400">Repository Variables</h3>
-        <button onClick={() => setShowForm(!showForm)} className="text-sm text-blue-400 hover:text-blue-300">
-          <Plus className="w-4 h-4 inline mr-1" />New variable
-        </button>
+        {!restricted && (
+          <button onClick={() => setShowForm(!showForm)} className="text-sm text-blue-400 hover:text-blue-300">
+            <Plus className="w-4 h-4 inline mr-1" />New variable
+          </button>
+        )}
       </div>
       {showForm && (
         <div className="p-4 bg-gray-800/30 border-b border-gray-800 space-y-3">
@@ -75,7 +78,13 @@ export function VariablesManager({ owner, repo }: { owner: string; repo: string 
               </div>
             </div>
           ))}
-          {variables.length === 0 && <div className="p-4 text-gray-500 text-sm">No variables configured</div>}
+          {variables.length === 0 && (
+            <div className="p-4 text-gray-500 text-sm">
+              {restricted
+                ? "Admin access required to view or manage repository variables"
+                : "No variables configured"}
+            </div>
+          )}
         </div>
       )}
     </div>

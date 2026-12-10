@@ -25,7 +25,7 @@ export function TrendingRefresh({ lastRefreshedAt, onRefresh }: TrendingRefreshP
   return (
     <div className="flex items-center gap-3">
       {lastRefreshedAt && (
-        <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+        <span suppressHydrationWarning className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
           <Clock className="w-3 h-3" />
           Updated {timeAgoShort(lastRefreshedAt)}
         </span>

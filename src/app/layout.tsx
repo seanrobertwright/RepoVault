@@ -51,16 +51,16 @@ export default function RootLayout({
         className="antialiased min-h-screen bg-background text-foreground"
       >
         <ThemeProvider>
-          <GlowProvider>
-            <AuthSessionProvider>
+          <AuthSessionProvider>
+            <GlowProvider>
               <QueryProvider>
                 <PaletteProvider>
                   {children}
                   <KeyboardShortcutsModal />
                 </PaletteProvider>
               </QueryProvider>
-            </AuthSessionProvider>
-          </GlowProvider>
+            </GlowProvider>
+          </AuthSessionProvider>
         </ThemeProvider>
       </body>
     </html>

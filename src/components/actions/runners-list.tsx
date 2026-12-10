@@ -7,6 +7,7 @@ export function RunnersList({ owner, repo }: { owner: string; repo: string }) {
   if (isLoading) return <div className="p-4 text-gray-400">Loading...</div>;
 
   const runners = data?.runners || [];
+  const restricted = Boolean(data?.restricted);
 
   return (
     <div>
@@ -32,7 +33,11 @@ export function RunnersList({ owner, repo }: { owner: string; repo: string }) {
           </div>
         ))}
         {runners.length === 0 && (
-          <div className="p-4 text-gray-500 text-sm">No self-hosted runners</div>
+          <div className="p-4 text-gray-500 text-sm">
+            {restricted
+              ? "Admin access required to view self-hosted runners"
+              : "No self-hosted runners"}
+          </div>
         )}
       </div>
     </div>
