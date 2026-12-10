@@ -44,6 +44,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchReadme() {
       setLoading(true);
       setError(null);
@@ -54,14 +55,17 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
           throw new Error(data.error || `Error ${res.status}`);
         }
         const data = await res.json();
-        setContent(data.content);
+        if (!cancelled) setContent(data.content);
       } catch (err) {
-        setError(errorMessage(err, "Failed to load README"));
+        if (!cancelled) setError(errorMessage(err, "Failed to load README"));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchReadme();
+    return () => {
+      cancelled = true;
+    };
   }, [repoId]);
 
   if (loading) {

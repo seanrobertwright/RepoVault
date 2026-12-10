@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Sparkles, ExternalLink, RefreshCw, AlertCircle, TrendingUp, Zap } from "lucide-react";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { TrendingActionButtons } from "@/components/trending/action-buttons";
-import { TrendingFilters } from "@/components/trending/trending-filters";
+import { TrendingFilters, type TimeWindow } from "@/components/trending/trending-filters";
 import { TrendingRefresh } from "@/components/trending/trending-refresh";
 import { FeedbackButtons } from "@/components/trending/feedback-buttons";
 import { DismissButton } from "@/components/trending/dismiss-button";
@@ -97,8 +97,6 @@ export function TrendingClient() {
   );
 }
 
-type TimeWindow = 'day' | 'week' | 'month';
-
 function parseTimeWindow(value: string | null): TimeWindow {
   return value === 'day' || value === 'month' ? value : 'week';
 }
@@ -160,7 +158,11 @@ function TrendingClientInner() {
     return sortedCards.map((card) => cardPairs.find((p) => p.card.fullName === card.fullName)!);
   }, [explore, sortPreference]);
 
+  // Only the newest request may fill the page
+  const latestRequest = useRef(0);
   const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false, repoLimit?: number, recLimit?: number) => {
+    latestRequest.current += 1;
+    const request = latestRequest.current;
     setLoading(true);
     setError(null);
     setTrendingRateLimit(null);
@@ -183,6 +185,7 @@ function TrendingClientInner() {
     try {
       const res = await fetch(`/api/trending?${params.toString()}`);
       const data = await res.json();
+      if (request !== latestRequest.current) return;
       if (!res.ok) throw new Error(data.error || "Failed to fetch");
 
       // FOUND-05: recoverable rate limit — show the chart-4 countdown notice in
@@ -207,14 +210,15 @@ function TrendingClientInner() {
       const qs = urlParams.toString();
       router.push(`/trending${qs ? '?' + qs : ''}`, { scroll: false });
     } catch (err) {
-      setError(errorMessage(err, "Failed to fetch"));
+      if (request === latestRequest.current) setError(errorMessage(err, "Failed to fetch"));
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [router, sortMode, trendingLimit, recommendedLimit]);
 
   // Load user's trending repo count setting, then initial fetch
   useEffect(() => {
+    let cancelled = false;
     async function init() {
       let repoLimit = 10;
       let recLimit = 10;
@@ -230,9 +234,13 @@ function TrendingClientInner() {
       } catch {
         // Use default
       }
-      fetchTrending(timeWindow, language, false, repoLimit, recLimit);
+      if (!cancelled) fetchTrending(timeWindow, language, false, repoLimit, recLimit);
     }
     init();
+    return () => {
+      cancelled = true;
+      latestRequest.current += 1;
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch star/fork status after repos load
@@ -240,11 +248,13 @@ function TrendingClientInner() {
     const allRepos = [...forYou, ...explore];
     if (allRepos.length === 0 || loading) return;
     const fullNames = allRepos.map(r => r.fullName).join(",");
+    let cancelled = false;
     async function fetchStatuses() {
       setStatusLoading(true);
       try {
         const res = await fetch(`/api/github/status?repos=${encodeURIComponent(fullNames)}`);
         const data = await res.json();
+        if (cancelled) return;
         if (data.rateLimitReset) {
           setRateLimited(true);
         }
@@ -253,10 +263,13 @@ function TrendingClientInner() {
       } catch {
         // Silent fail -- buttons will show default unstarred/unforked state
       } finally {
-        setStatusLoading(false);
+        if (!cancelled) setStatusLoading(false);
       }
     }
     fetchStatuses();
+    return () => {
+      cancelled = true;
+    };
   }, [forYou, explore, loading]);
 
   const handleRateLimitHit = useCallback((resetTimestamp: number) => {
@@ -266,7 +279,7 @@ function TrendingClientInner() {
     showToast({ type: "warning", message: `GitHub rate limit reached. Try again in ${minutes} minutes.` });
   }, [showToast]);
 
-  const handleTimeWindowChange = useCallback((tw: 'day' | 'week' | 'month') => {
+  const handleTimeWindowChange = useCallback((tw: TimeWindow) => {
     setTimeWindow(tw);
     fetchTrending(tw, language);
   }, [language, fetchTrending]);

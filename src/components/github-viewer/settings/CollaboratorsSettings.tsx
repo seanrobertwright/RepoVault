@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Users, UserPlus, Trash2, Loader2 } from "lucide-react";
 
 interface CollaboratorsSettingsProps {
@@ -34,34 +34,37 @@ export function CollaboratorsSettings({
   const [newPermission, setNewPermission] = useState("push");
   const [removingId, setRemovingId] = useState<number | null>(null);
 
-  const fetchCollaborators = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(
-        `/api/github/repos/collaborators?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}`,
-        { credentials: "include" }
-      );
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || `Error ${res.status}`);
-        return;
-      }
-      const data = await res.json();
-      setCollaborators(data.items || []);
-    } catch {
-      setError("Failed to load collaborators");
-    } finally {
-      setLoading(false);
-    }
-  }, [owner, name]);
+  // Raised to load the list again
+  const [loadCount, setLoadCount] = useState(0);
 
   useEffect(() => {
-    async function load() {
-      await fetchCollaborators();
+    let cancelled = false;
+    async function fetchCollaborators() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(
+          `/api/github/repos/collaborators?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}`,
+          { credentials: "include" }
+        );
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (!cancelled) setError(data.error || `Error ${res.status}`);
+          return;
+        }
+        const data = await res.json();
+        if (!cancelled) setCollaborators(data.items || []);
+      } catch {
+        if (!cancelled) setError("Failed to load collaborators");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
-    load();
-  }, [fetchCollaborators]);
+    fetchCollaborators();
+    return () => {
+      cancelled = true;
+    };
+  }, [owner, name, loadCount]);
 
   const handleAdd = async () => {
     if (!newUsername.trim()) return;
@@ -85,7 +88,7 @@ export function CollaboratorsSettings({
         return;
       }
       setNewUsername("");
-      await fetchCollaborators();
+      setLoadCount((count) => count + 1);
     } catch {
       setError("Failed to add collaborator");
     } finally {

@@ -48,6 +48,7 @@ export function ManagementTab({
     useState<SettingsSection | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchBranches() {
       setLoading(true);
       setError(null);
@@ -59,22 +60,26 @@ export function ManagementTab({
 
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          setError(data.error || `Error ${res.status}`);
+          if (!cancelled) setError(data.error || `Error ${res.status}`);
           return;
         }
 
         const data = await res.json();
+        if (cancelled) return;
         setBranches(data.items);
         if (onRateLimitUpdate) {
           onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
         }
       } catch {
-        setError("Failed to load branches");
+        if (!cancelled) setError("Failed to load branches");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchBranches();
+    return () => {
+      cancelled = true;
+    };
   }, [owner, name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleSection = (section: SettingsSection) => {

@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { BookOpen, ExternalLink, FileText } from "lucide-react";
+import { skeletonWidth } from "@/lib/skeleton-width";
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -27,7 +28,6 @@ const sanitizeSchema = {
     th: ["align", "valign", "colSpan", "rowSpan"],
   },
 };
-import { skeletonWidth } from "@/lib/skeleton-width";
 
 interface WikiPage {
   name: string;
@@ -50,6 +50,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
 
   // Fetch page list
   useEffect(() => {
+    let cancelled = false;
     async function fetchPages() {
       setLoadingPages(true);
       setError(null);
@@ -59,6 +60,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
         );
         if (!res.ok) throw new Error("Failed to load wiki");
         const data = await res.json();
+        if (cancelled) return;
         setPages(data.pages || []);
         setHasWiki(data.hasWiki !== false);
 
@@ -70,16 +72,20 @@ export function WikiTab({ owner, name }: WikiTabProps) {
           setSelectedPage(home ? home.name : data.pages[0].name);
         }
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Failed to load wiki");
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load wiki");
       } finally {
-        setLoadingPages(false);
+        if (!cancelled) setLoadingPages(false);
       }
     }
     fetchPages();
+    return () => {
+      cancelled = true;
+    };
   }, [owner, name]);
 
   // Fetch selected page content
   useEffect(() => {
+    let cancelled = false;
     async function fetchPageContent(pageName: string) {
       setLoadingContent(true);
       setPageContent(null);
@@ -89,14 +95,17 @@ export function WikiTab({ owner, name }: WikiTabProps) {
         );
         if (!res.ok) throw new Error("Failed to load page");
         const data = await res.json();
-        setPageContent(data.content);
+        if (!cancelled) setPageContent(data.content);
       } catch {
-        setPageContent("*Failed to load this page.*");
+        if (!cancelled) setPageContent("*Failed to load this page.*");
       } finally {
-        setLoadingContent(false);
+        if (!cancelled) setLoadingContent(false);
       }
     }
     if (selectedPage) fetchPageContent(selectedPage);
+    return () => {
+      cancelled = true;
+    };
   }, [owner, name, selectedPage]);
 
   // Handle wiki-internal links

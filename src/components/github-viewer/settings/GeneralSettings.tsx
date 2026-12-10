@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Settings, Save, Loader2 } from "lucide-react";
+import { useTimer } from "@/hooks/use-timer";
 
 interface GeneralSettingsProps {
   owner: string;
@@ -29,8 +30,10 @@ export function GeneralSettings({ owner, name }: GeneralSettingsProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const startSuccessTimer = useTimer();
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchSettings() {
       setLoading(true);
       setError(null);
@@ -41,10 +44,11 @@ export function GeneralSettings({ owner, name }: GeneralSettingsProps) {
         );
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          setError(data.error || `Error ${res.status}`);
+          if (!cancelled) setError(data.error || `Error ${res.status}`);
           return;
         }
         const data = await res.json();
+        if (cancelled) return;
         setSettings({
           name: data.name,
           description: data.description || "",
@@ -60,12 +64,15 @@ export function GeneralSettings({ owner, name }: GeneralSettingsProps) {
           delete_branch_on_merge: data.delete_branch_on_merge,
         });
       } catch {
-        setError("Failed to load settings");
+        if (!cancelled) setError("Failed to load settings");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchSettings();
+    return () => {
+      cancelled = true;
+    };
   }, [owner, name]);
 
   const handleSave = async () => {
@@ -86,7 +93,7 @@ export function GeneralSettings({ owner, name }: GeneralSettingsProps) {
         return;
       }
       setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
+      startSuccessTimer(() => setSuccess(false), 3000);
     } catch {
       setError("Failed to save settings");
     } finally {

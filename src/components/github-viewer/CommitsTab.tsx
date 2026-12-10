@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { GitCommit } from "lucide-react";
 import { CommitDetail } from "@/components/commits/commit-detail";
+import { usePagedGitHubList } from "@/hooks/use-paged-github-list";
 import { timeAgo } from "@/lib/format";
 
 interface GitHubCommit {
@@ -22,69 +23,11 @@ interface CommitsTabProps {
 }
 
 export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) {
-  const [commits, setCommits] = useState<GitHubCommit[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
   const [selectedCommit, setSelectedCommit] = useState<string | null>(null);
-
-  const fetchCommits = useCallback(
-    async (pageNum: number, append: boolean) => {
-      if (!append) {
-        setLoading(true);
-      } else {
-        setLoadingMore(true);
-      }
-      setError(null);
-
-      try {
-        const res = await fetch(
-          `/api/github/commits?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}&page=${pageNum}&per_page=25`,
-          { credentials: "include" }
-        );
-
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          setError(data.error || `Error ${res.status}`);
-          return;
-        }
-
-        const data = await res.json();
-        if (append) {
-          setCommits((prev) => [...prev, ...data.items]);
-        } else {
-          setCommits(data.items);
-        }
-        setHasMore(data.hasMore);
-        if (onRateLimitUpdate) {
-          onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
-        }
-      } catch {
-        setError("Failed to load commits");
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [owner, name, onRateLimitUpdate]
+  const { items: commits, hasMore, loading, loadingMore, failed, loadMore } = usePagedGitHubList<GitHubCommit>(
+    `/api/github/commits?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}`,
+    onRateLimitUpdate
   );
-
-  useEffect(() => {
-    async function loadFirstPage() {
-      setCommits([]);
-      setPage(1);
-      await fetchCommits(1, false);
-    }
-    loadFirstPage();
-  }, [owner, name]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleLoadMore = () => {
-    const nextPage = page + 1;
-    setPage(nextPage);
-    fetchCommits(nextPage, true);
-  };
 
   // Commit detail view (replaces list when a commit is selected)
   if (selectedCommit !== null) {
@@ -115,7 +58,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
   }
 
   // Error state
-  if (error) {
+  if (failed) {
     return (
       <div className="mx-4 my-4">
         <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
@@ -178,7 +121,7 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
           {hasMore && (
             <div className="px-4 py-3">
               <button
-                onClick={handleLoadMore}
+                onClick={loadMore}
                 disabled={loadingMore}
                 className={`w-full py-2 text-xs font-medium text-primary bg-primary/5 border border-primary/20 rounded-lg hover:bg-primary/10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""

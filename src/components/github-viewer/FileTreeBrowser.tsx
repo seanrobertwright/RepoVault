@@ -58,6 +58,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
   }
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchContents(path: string) {
       setLoading(true);
       setError(null);
@@ -72,16 +73,19 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
           throw new Error(data.error || `Error ${res.status}`);
         }
         const data = await res.json();
-        if (data.type === "directory") {
+        if (!cancelled && data.type === "directory") {
           setItems(data.items);
         }
       } catch (err) {
-        setError(errorMessage(err, "Failed to load file tree"));
+        if (!cancelled) setError(errorMessage(err, "Failed to load file tree"));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchContents(currentPath);
+    return () => {
+      cancelled = true;
+    };
   }, [repoId, effectiveBranch, currentPath]);
 
   const handleNavigate = (path: string) => {

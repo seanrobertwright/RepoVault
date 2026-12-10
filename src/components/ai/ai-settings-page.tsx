@@ -1,6 +1,7 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, useId } from "react";
+import { useState, useEffect, useMemo, useId } from "react";
 import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
+import { useTimer } from "@/hooks/use-timer";
 import { LogIn, RefreshCw, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import {
   getProviderDescriptor,
@@ -319,8 +320,8 @@ function CLIStatusPanel({ provider }: { provider: string }) {
   // Build the panel's view model from the registry descriptor (identity, copy,
   // env var) plus the cli-status API key — no local provider map remains.
   // Memoize on `provider` so `cli` keeps a stable identity across renders.
-  // Rebuilding this object literal every render made `checkStatus` (and the
-  // effect that calls it) fire on every render → infinite setState loop.
+  // Rebuilding this object literal every render made the effect
+  // that checks the status fire on every render → infinite setState loop.
   const cli = useMemo(() => {
     const descriptor = getProviderDescriptor(provider);
     const statusKey = CLI_STATUS_KEYS[provider];
@@ -346,34 +347,41 @@ function CLIStatusPanel({ provider }: { provider: string }) {
   const [authCode, setAuthCode] = useState("");
   const [codeSubmitting, setCodeSubmitting] = useState(false);
 
-  const checkStatus = useCallback(async () => {
-    if (!cli) return;
-    setStatus((s) => ({ ...s, checking: true }));
-    try {
-      const res = await fetch("/api/ai/cli-status");
-      if (res.ok) {
-        const data = await res.json();
-        const cliStatus = data[cli.key];
-        setStatus({
-          checking: false,
-          available: cliStatus?.available ?? false,
-          authenticated: cliStatus?.authenticated ?? false,
-          error: cliStatus?.error,
-        });
-      } else {
-        setStatus({ checking: false, available: false, authenticated: false, error: "Failed to check" });
-      }
-    } catch {
-      setStatus({ checking: false, available: false, authenticated: false, error: "Failed to check" });
-    }
-  }, [cli]);
+  // Raised to check again
+  const [checkCount, setCheckCount] = useState(0);
+  const checkAgain = () => setCheckCount((count) => count + 1);
+  const startCheckTimer = useTimer();
 
   useEffect(() => {
-    async function checkOnOpen() {
-      await checkStatus();
+    let cancelled = false;
+    async function checkStatus() {
+      if (!cli) return;
+      setStatus((s) => ({ ...s, checking: true }));
+      const failed = { checking: false, available: false, authenticated: false, error: "Failed to check" };
+      try {
+        const res = await fetch("/api/ai/cli-status");
+        const data = res.ok ? await res.json() : null;
+        if (cancelled) return;
+        const cliStatus = data?.[cli.key];
+        setStatus(
+          data
+            ? {
+                checking: false,
+                available: cliStatus?.available ?? false,
+                authenticated: cliStatus?.authenticated ?? false,
+                error: cliStatus?.error,
+              }
+            : failed
+        );
+      } catch {
+        if (!cancelled) setStatus(failed);
+      }
     }
-    checkOnOpen();
-  }, [checkStatus]);
+    checkStatus();
+    return () => {
+      cancelled = true;
+    };
+  }, [cli, checkCount]);
 
   const handleLogin = async () => {
     if (!cli) return;
@@ -442,7 +450,7 @@ function CLIStatusPanel({ provider }: { provider: string }) {
         setLoginMessage(data.message || "Credentials saved successfully.");
         setShowCodeInput(false);
         setAuthCode("");
-        setTimeout(() => checkStatus(), 1500);
+        startCheckTimer(checkAgain, 1500);
       } else {
         setLoginMessage(data.error || "Failed to submit.");
       }
@@ -504,7 +512,7 @@ function CLIStatusPanel({ provider }: { provider: string }) {
           </button>
         )}
         <button
-          onClick={checkStatus}
+          onClick={checkAgain}
           disabled={status.checking}
           className="inline-flex items-center gap-2 px-4 py-2 text-sm border border-gray-700 text-gray-400 rounded-md hover:text-white hover:border-gray-600 disabled:opacity-50"
         >

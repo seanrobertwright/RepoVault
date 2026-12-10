@@ -23,6 +23,7 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       setLoading(true);
       try {
@@ -32,17 +33,20 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
         ]);
         if (colRes.ok) {
           const data = await colRes.json();
-          setCollections(data.map((c: Collection) => ({ id: c.id, name: c.name, color: c.color })));
+          if (!cancelled) setCollections(data.map((c: Collection) => ({ id: c.id, name: c.name, color: c.color })));
         }
         if (repoColRes.ok) {
           const data = await repoColRes.json();
-          setRepoCollections(new Set(data.map((c: Collection) => c.id)));
+          if (!cancelled) setRepoCollections(new Set(data.map((c: Collection) => c.id)));
         }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     if (open) fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [open, repoId]);
 
   // Close on outside click

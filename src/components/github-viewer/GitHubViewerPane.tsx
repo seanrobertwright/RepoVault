@@ -60,6 +60,7 @@ import {
 } from "@/components/ui/sheet";
 import { formatCount } from "@/lib/format";
 import { useRemainingSeconds } from "@/hooks/use-remaining-seconds";
+import { useTimer } from "@/hooks/use-timer";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { errorMessage } from "@/lib/errors";
@@ -140,6 +141,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
 
   // Fetch extended GitHub info
   useEffect(() => {
+    let cancelled = false;
     async function fetchInfo() {
       setLoading(true);
       setError(null);
@@ -148,6 +150,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         if (!res.ok) {
           // Classify the error for defaultBranchError
           const text = await res.text();
+          if (cancelled) return;
           const isRateLimit = res.status === 403 || text.toLowerCase().includes("rate limit");
           if (isRateLimit) {
             setDefaultBranchError("Rate limit exceeded");
@@ -164,9 +167,11 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
           }
         }
         const data = await res.json();
+        if (cancelled) return;
         setGithubInfo(data);
         setStarCount(data.stargazersCount);
       } catch (err) {
+        if (cancelled) return;
         const message = errorMessage(err, "");
         console.error("[GitHubViewerPane] Failed to fetch default branch:", err);
         if (!defaultBranchError) {
@@ -179,26 +184,33 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         }
         setError(message || "Failed to load repository info");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchInfo();
+    return () => {
+      cancelled = true;
+    };
   }, [repo.id]);
 
   // Check if user has starred this repo
   useEffect(() => {
+    let cancelled = false;
     async function checkStarred() {
       try {
         const res = await fetch(`/api/github/star?fullName=${encodeURIComponent(`${repo.owner}/${repo.name}`)}`);
         if (res.ok) {
           const data = await res.json();
-          setStarred(data.starred);
+          if (!cancelled) setStarred(data.starred);
         }
       } catch {
         // Silently fail — button defaults to unstarred
       }
     }
     checkStarred();
+    return () => {
+      cancelled = true;
+    };
   }, [repo.owner, repo.name]);
 
   const handleStarToggle = useCallback(async () => {
@@ -651,6 +663,7 @@ function CloneOptions({
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const startCopiedTimer = useTimer();
   const [forked, setForked] = useState(false);
   const [forkLoading, setForkLoading] = useState(false);
   const [showForkConfirm, setShowForkConfirm] = useState(false);
@@ -662,7 +675,7 @@ function CloneOptions({
   const handleCopy = async (text: string, label: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(label);
-    setTimeout(() => setCopied(null), 2000);
+    startCopiedTimer(() => setCopied(null), 2000);
   };
 
   const handleForkConfirm = async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GitHubViewerPane } from "./GitHubViewerPane";
 import { ToastProvider } from "@/components/ui/toast";
@@ -58,6 +58,47 @@ const repo: RepoCardData = {
   latestRelease: null,
   url: "https://github.com/octocat/hello-world",
 };
+
+describe("GitHubViewerPane — switching repos", () => {
+  it("ignores late info and star status of the previous repo", async () => {
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => { open = resolve; });
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const isSlow = url.includes("slow");
+      if (isSlow) await gate;
+      if (url.includes("/github-info")) {
+        return Response.json({
+          stargazersCount: isSlow ? 111 : 222, forksCount: 0, openIssuesCount: 0, subscribersCount: 0,
+          topics: [], owner: { login: "octocat", avatarUrl: "", htmlUrl: "" },
+        });
+      }
+      if (url.startsWith("/api/github/star?")) return Response.json({ starred: isSlow });
+      return Response.json({}, { status: 404 });
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const pane = (name: string) => (
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <GitHubViewerPane
+            repo={{ ...repo, id: name, name, fullName: `octocat/${name}` }}
+            onClose={() => {}}
+          />
+        </ToastProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(pane("slow"));
+    rerender(pane("fast"));
+    expect(await screen.findByText("222")).toBeInTheDocument();
+
+    await act(async () => {
+      open();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(screen.getByText("222")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Star" })).toBeInTheDocument();
+  });
+});
 
 describe("GitHubViewerPane — Graph reachability (GRAPH-01)", () => {
   function renderPane() {
