@@ -7,8 +7,8 @@
  * sweep to run on every deployment (`pm2 reload`, container restart, etc.).
  *
  * Two responsibilities:
- *   1. Start the OpenTelemetry + Langfuse + Anthropic SDK instrumentation
- *      (pre-existing — migrated from src/instrumentation.ts).
+ *   1. Start the OpenTelemetry + Langfuse + Anthropic SDK instrumentation, if
+ *      both Langfuse keys are set.
  *   2. Sweep orphaned `SyncJob` rows — Plan 16-04, Pitfall 7: if the server
  *      died mid-sync, `queueMicrotask(runSync)` is gone but the `running`
  *      row is still there. Mark it `failed` so the UI shows a Retry button.
@@ -49,8 +49,11 @@ export async function register() {
   }
 
   // ---------------------------------------------------------------------
-  // 2. OpenTelemetry / Langfuse / Anthropic SDK patching.
+  // 2. OpenTelemetry / Langfuse / Anthropic SDK patching. Without keys, the span
+  // processor still sends every prompt and reply, to cloud.langfuse.com by default.
+  // So nothing starts until both keys are set.
   // ---------------------------------------------------------------------
+  if (!process.env.LANGFUSE_PUBLIC_KEY || !process.env.LANGFUSE_SECRET_KEY) return;
   try {
     const { NodeSDK } = await import("@opentelemetry/sdk-node");
     const { LangfuseSpanProcessor } = await import("@langfuse/otel");
