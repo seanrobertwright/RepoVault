@@ -8,13 +8,35 @@
  */
 
 /**
+ * Whether the policy accepts an npm package's licence, and the name of the exception that it
+ * needs for that, if it needs one.
+ *
+ * @param {Policy} policy
+ * @param {string} name
+ * @param {string | null} licence
+ * @returns {{ accepted: boolean, exception?: string }}
+ */
+export function checkNpmLicence({ allowed, exceptions }, name, licence) {
+  if (licence !== null && isAllowed(licence, allowed)) return { accepted: true };
+  const exception = findException(exceptions.npm, name, licence);
+  return { accepted: exception !== undefined, exception };
+}
+
+/**
+ * An exception without a reason doesn't count.
+ *
+ * @param {Exception} exception
+ */
+export const hasReason = ({ reason }) => Boolean(reason?.trim());
+
+/**
  * Whether the terms of an SPDX expression can be met with only these licences. Of "A OR B"
  * one is enough, and "A AND B" needs both. Anything it can't read is refused.
  *
  * @param {string} expression
  * @param {string[]} allowed
  */
-export function isAllowed(expression, allowed) {
+function isAllowed(expression, allowed) {
   const tokens = expression.match(/[()]|[^\s()]+/g) ?? [];
   let next = 0;
 
@@ -60,10 +82,9 @@ export function isAllowed(expression, allowed) {
  * @param {string} name
  * @param {string | null} licence
  */
-export function findException(exceptions, name, licence) {
+function findException(exceptions, name, licence) {
   return Object.keys(exceptions).find((key) => {
     const covers = key.endsWith("*") ? name.startsWith(key.slice(0, -1)) : name === key;
-    const { licence: accepted, reason } = exceptions[key];
-    return covers && accepted === licence && Boolean(reason?.trim());
+    return covers && exceptions[key].licence === licence && hasReason(exceptions[key]);
   });
 }

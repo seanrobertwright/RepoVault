@@ -5,14 +5,14 @@
 //
 // Usage: node scripts/licences/check-npm.mjs package-lock.json scripts/licences/policy.json
 import { readFileSync } from "node:fs";
-import { findException, isAllowed } from "./policy.mjs";
+import { checkNpmLicence } from "./policy.mjs";
 
 const [lockFile, policyFile] = process.argv.slice(2);
 const { packages } = JSON.parse(readFileSync(lockFile, "utf8"));
 if (!packages) throw new Error(`${lockFile} is not a package-lock.json.`);
 
 /** @type {import("./policy.mjs").Policy} */
-const { allowed, exceptions } = JSON.parse(readFileSync(policyFile, "utf8"));
+const policy = JSON.parse(readFileSync(policyFile, "utf8"));
 
 const problems = new Set();
 const used = new Set();
@@ -22,13 +22,12 @@ for (const [path, { license, version }] of Object.entries(packages)) {
   if (!path) continue;
   count++;
   const licence = license ?? null;
-  if (licence !== null && isAllowed(licence, allowed)) continue;
   const name = path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length);
-  const exception = findException(exceptions.npm, name, licence);
+  const { accepted, exception } = checkNpmLicence(policy, name, licence);
   if (exception) used.add(exception);
-  else problems.add(`${name} ${version}: ${licence || "no licence named"}`);
+  if (!accepted) problems.add(`${name} ${version}: ${licence || "no licence named"}`);
 }
-for (const name of Object.keys(exceptions.npm)) {
+for (const name of Object.keys(policy.exceptions.npm)) {
   if (!used.has(name)) problems.add(`${name}: no package needs this exception as it is written`);
 }
 

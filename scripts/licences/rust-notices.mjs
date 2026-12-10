@@ -13,6 +13,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { licenceText } from "./files.mjs";
+import { hasReason } from "./policy.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const FILE = join(ROOT, "src/generated/rust-notices.json");
@@ -22,12 +23,13 @@ const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-
 
 /** cargo-about's settings, made from the allowlist that the npm packages share. */
 function settings() {
+  /** @type {import("./policy.mjs").Policy} */
   const { allowed, exceptions } = JSON.parse(
     readFileSync(join(import.meta.dirname, "policy.json"), "utf8"),
   );
-  const crates = Object.entries(exceptions.rust).map(([name, { licence, reason }]) => {
-    if (!reason?.trim()) throw new Error(`The exception for the crate ${name} needs a reason.`);
-    return `[${JSON.stringify(name)}]\naccepted = [${JSON.stringify(licence)}]`;
+  const crates = Object.entries(exceptions.rust).map(([name, exception]) => {
+    if (!hasReason(exception)) throw new Error(`The exception for the crate ${name} needs a reason.`);
+    return `[${JSON.stringify(name)}]\naccepted = [${JSON.stringify(exception.licence)}]`;
   });
   // A JSON list of strings is a TOML list too.
   return [

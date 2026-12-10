@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Plugin, Rolldown } from "vite";
 import { licenceText } from "../../scripts/licences/files.mjs";
-import { findException, isAllowed, type Policy } from "../../scripts/licences/policy.mjs";
+import { checkNpmLicence, type Policy } from "../../scripts/licences/policy.mjs";
 
 // What the About page shows: RepoVault's version and licence, as the module
 // `virtual:about-repovault`, and the notices for other people's software, as the file
@@ -60,13 +60,10 @@ function packagesIn(bundle: Rolldown.OutputBundle) {
 }
 
 /** Fails when the licence isn't on the allowlist and no exception covers it. */
-function npmNotice(folder: string, { allowed, exceptions }: Policy): Notice {
+function npmNotice(folder: string, policy: Policy): Notice {
   const manifest = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
   const licence: string | null = manifest.license ?? null;
-  const accepted =
-    (licence !== null && isAllowed(licence, allowed)) ||
-    findException(exceptions.npm, manifest.name, licence);
-  if (!accepted) {
+  if (!checkNpmLicence(policy, manifest.name, licence).accepted) {
     throw new Error(
       `The UI contains ${manifest.name}, whose licence (${licence ?? "none named"}) scripts/licences/policy.json doesn't accept.`,
     );
