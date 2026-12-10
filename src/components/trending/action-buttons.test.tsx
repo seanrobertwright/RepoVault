@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { inApp } from "@/__tests__/helpers/in-app";
 import { ToastProvider } from "@/components/ui/toast";
 import { TrendingActionButtons } from "./action-buttons";
 
@@ -29,7 +30,7 @@ describe("TrendingActionButtons", () => {
   });
 
   it("shows the star and fork status only once it has loaded", () => {
-    const { rerender } = render(buttons({ statusLoading: true }));
+    const { rerender } = render(buttons({ statusLoading: true }), { wrapper: inApp() });
 
     rerender(buttons({ statusLoading: true, initialStarred: true, initialForked: true }));
     expect(screen.getByRole("button", { name: "Star 10" })).toBeInTheDocument();
@@ -41,7 +42,7 @@ describe("TrendingActionButtons", () => {
   });
 
   it("keeps a star the user just added until the status is loaded again", async () => {
-    const { rerender } = render(buttons({}));
+    const { rerender } = render(buttons({}), { wrapper: inApp() });
     fireEvent.click(screen.getByRole("button", { name: "Star 10" }));
     await screen.findByText("Repository starred.");
 
