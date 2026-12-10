@@ -132,7 +132,7 @@ export function aboutRepoVault(): { plugin: Plugin; workerPlugin: Plugin } {
         "",
       ].join("\n");
       // The mark at the start makes every browser read the file as UTF-8.
-      this.emitFile({ type: "asset", fileName: NOTICES_FILE, source: `﻿${source}` });
+      this.emitFile({ type: "asset", fileName: NOTICES_FILE, source: `\uFEFF${source}` });
     },
     // Only a build knows what is in the bundle.
     configureServer(server) {

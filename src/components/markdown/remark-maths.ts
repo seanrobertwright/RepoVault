@@ -78,7 +78,7 @@ export function remarkMaths(this: unknown) {
 
   return (tree: object, file: { value: unknown }): object => {
     // The parser doesn't count a byte order mark in its offsets.
-    const markdown = String(file.value).replace(/^﻿/, "");
+    const markdown = String(file.value).replace(/^\uFEFF/, "");
     const dollars = dollarsInText(tree as Node, markdown);
     const formulas: Node[] = [];
     let rest = "";

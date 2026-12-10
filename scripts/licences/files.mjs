@@ -8,7 +8,7 @@ const NOTICE = /^(notice|copyright|third[-_ ]?party)/i;
 const TEXTS = join(import.meta.dirname, "texts");
 
 /** @param {string} text */
-const tidy = (text) => text.replace(/^﻿/, "").replaceAll("\r\n", "\n").trim();
+const tidy = (text) => text.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").trim();
 
 /**
  * The text of a package's licence files, followed by its notices about code from others.
