@@ -67,12 +67,13 @@ describe("licences of npm packages", () => {
 
   it("refuses an exception without a reason, or for another licence or package", () => {
     const reason = "Only the server loads it.";
-    for (const exceptions of [
+    const tooWeak: Record<string, Exception>[] = [
       { "@img/vips-linux": { licence: "LGPL-3.0-or-later" } },
       { "@img/vips-linux": { licence: "LGPL-3.0-or-later", reason: " " } },
       { "@img/vips-linux": { licence: "MPL-2.0", reason } },
       { "@img/vips": { licence: "LGPL-3.0-or-later", reason } },
-    ]) {
+    ];
+    for (const exceptions of tooWeak) {
       const result = check(lgpl, exceptions);
       expect(result.status).toBe(1);
       expect(result.stderr).toContain("@img/vips-linux");

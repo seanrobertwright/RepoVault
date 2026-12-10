@@ -16,7 +16,12 @@ const nextConfig: NextConfig = {
   // Copies the built UI into the standalone build, for src/app/[[...path]]/route.ts, and
   // public/, which Next.js serves itself. The key is a pattern, so its brackets are escaped.
   outputFileTracingIncludes: {
-    "/\\[\\[...path\\]\\]": ["./dist/index.html", "./dist/assets/**/*", "./public/**/*"],
+    "/\\[\\[...path\\]\\]": [
+      "./dist/index.html",
+      "./dist/third-party-notices.txt",
+      "./dist/assets/**/*",
+      "./public/**/*",
+    ],
   },
   headers: async () => [
     {

@@ -11,6 +11,9 @@ const UI = resolve(/* turbopackIgnore: true */ process.cwd(), "dist");
 /** The files that the build names after their content. */
 const HASHED = join(UI, "assets") + sep;
 
+/** The licences of other people's software, for the About page. Its name never changes. */
+const NOTICES = "/third-party-notices.txt";
+
 const CONTENT_TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -24,7 +27,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-/** The file at this address, or null unless it is one that the build made. */
+/** The file at this address, or null unless it is one that the build named. */
 async function readHashedFile(pathname: string) {
   try {
     const path = join(UI, decodeURIComponent(pathname));
@@ -52,6 +55,12 @@ export async function GET(request: Request) {
         "content-type": file.type,
         "cache-control": "public, max-age=31536000, immutable",
       },
+    });
+  }
+  if (pathname === NOTICES) {
+    const notices = await readFile(/* turbopackIgnore: true */ join(UI, NOTICES));
+    return new Response(new Uint8Array(notices), {
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache" },
     });
   }
   // Read each time, because `npm run build:shell` can replace it while the server runs.

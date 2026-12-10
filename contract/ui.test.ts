@@ -53,6 +53,8 @@ it.each([
   ["/logo.png", "image/png"],
   ["/favicon.ico", "image/x-icon"],
   ["/licenses/fonts/orbitron.txt", "text/plain"],
+  // The build writes this one. The rest come from public/.
+  ["/third-party-notices.txt", "text/plain"],
 ])("makes browsers check whether %s is still current", async (path, type) => {
   const { status, headers } = await send(path);
 
