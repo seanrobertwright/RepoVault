@@ -1,15 +1,50 @@
 use std::{
-    fs::File,
+    fs::{self, File},
     io::{self, ErrorKind},
     path::PathBuf,
+    sync::{Mutex, PoisonError},
 };
 
 use percent_encoding::percent_decode_str;
+use tauri::Url;
 
 /// The folder that files are saved in.
-pub struct Downloads(pub PathBuf);
+pub struct Downloads {
+    folder: PathBuf,
+    /// What WebView2 is still saving, and where.
+    running: Mutex<Vec<(Url, PathBuf)>>,
+}
 
 impl Downloads {
+    pub fn new(folder: PathBuf) -> Self {
+        Self {
+            folder,
+            running: Mutex::default(),
+        }
+    }
+
+    /// Returns the file that WebView2 should save a download in.
+    pub fn start(&self, url: &Url, name: &str) -> io::Result<PathBuf> {
+        let (_, path) = self.reserve(name)?;
+        let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+        running.push((url.clone(), path.clone()));
+        Ok(path)
+    }
+
+    /// Removes the file of a download that failed. Returns false for one that was started
+    /// and failed.
+    pub fn finish(&self, url: &Url, succeeded: bool) -> bool {
+        let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(index) = running.iter().position(|(started, _)| started == url) else {
+            return true;
+        };
+        let (_, path) = running.swap_remove(index);
+        if !succeeded && let Err(error) = fs::remove_file(path) {
+            tracing::warn!(%error, "The file of a failed download is still there");
+        }
+        succeeded
+    }
+
     /// Makes an empty file with this name. If there is one already, the new one gets a
     /// number after its name, as in a browser.
     pub fn reserve(&self, name: &str) -> io::Result<(File, PathBuf)> {
@@ -18,11 +53,11 @@ impl Downloads {
             Some((stem, extension)) if !stem.is_empty() => (stem, format!(".{extension}")),
             _ => (name.as_str(), String::new()),
         };
-        let mut path = self.0.join(&name);
+        let mut path = self.folder.join(&name);
         for number in 1.. {
             match File::create_new(&path) {
                 Err(error) if error.kind() == ErrorKind::AlreadyExists => {
-                    path = self.0.join(format!("{stem} ({number}){extension}"));
+                    path = self.folder.join(format!("{stem} ({number}){extension}"));
                 }
                 file => return file.map(|file| (file, path)),
             }

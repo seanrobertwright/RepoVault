@@ -32,7 +32,7 @@ fn app(router: Router) -> App {
         .build(repovault_desktop::context())
         .unwrap();
     app.manage(router);
-    app.manage(Downloads(downloads.path().to_owned()));
+    app.manage(Downloads::new(downloads.path().to_owned()));
     App { app, downloads }
 }
 

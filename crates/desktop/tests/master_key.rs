@@ -34,7 +34,10 @@ impl Drop for Credential {
 fn the_first_start_makes_a_key_and_later_ones_read_it() {
     let credential = Credential::new("first");
     let key = master_key(&credential.service).unwrap().to_text();
-    assert_eq!(credential.entry().get_password().unwrap(), key.expose_secret());
+    assert_eq!(
+        credential.entry().get_password().unwrap(),
+        key.expose_secret()
+    );
     let again = master_key(&credential.service).unwrap().to_text();
     assert_eq!(again.expose_secret(), key.expose_secret());
 

@@ -43,7 +43,6 @@ fn read_or_make(service: &str) -> Result<SecretString, Error> {
             entry.set_password(MasterKey::generate().to_text().expose_secret())?;
             // What counts is the key that the next start will read.
             entry.get_password().map(Into::into)
-
         }
         found => found.map(Into::into),
     }
