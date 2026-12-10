@@ -1,5 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
+import type { CollectionDetailPageData } from "@/components/collections/collection-detail-client";
+import type { CollectionsPageData } from "@/components/collections/collections-client";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
 import type { AllReposPageData } from "@/components/repos/all-repos-client";
 import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
@@ -30,6 +32,9 @@ function pageQuery<T>(page: string, id?: string) {
 export const dashboardPage = pageQuery<DashboardPageData>("dashboard");
 export const reposPage = pageQuery<AllReposPageData>("repos");
 export const repoDetailPage = (id: string) => pageQuery<RepoDetailPageData>("repos", id);
+export const collectionsPage = pageQuery<CollectionsPageData>("collections");
+export const collectionDetailPage = (id: string) =>
+  pageQuery<CollectionDetailPageData>("collections", id);
 
 /**
  * For a route's loader: fills the query cache with fresh page data. If the session
@@ -53,8 +58,8 @@ export async function loadPage<T>(
 
 /**
  * For `router.refresh()`: asks again for the data of the page on screen. If the
- * session has ended, the route guard runs again and sends the user to the login
- * page. After any other failure the page keeps the data it has.
+ * session has ended or the item is gone, the route runs again, which opens the login
+ * page or the not-found page. After any other failure the page keeps the data it has.
  */
 export async function refreshPage(
   queryClient: QueryClient,
@@ -63,8 +68,8 @@ export async function refreshPage(
   try {
     await queryClient.invalidateQueries({ queryKey: ["page"] }, { throwOnError: true });
   } catch (error) {
-    if (!(error instanceof SignedOutError)) return;
-    queryClient.setQueryData(sessionQuery.queryKey, null);
+    if (error instanceof SignedOutError) queryClient.setQueryData(sessionQuery.queryKey, null);
+    else if (!(error instanceof MissingItemError)) return;
     await router.invalidate();
   }
 }

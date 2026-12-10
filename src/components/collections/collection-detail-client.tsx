@@ -8,6 +8,7 @@ import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { TechStackBar } from "@/components/projects/tech-stack-bar";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
+import { useLoadedState } from "@/hooks/use-loaded-state";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { ToastProvider, useToast } from "@/components/ui/toast";
@@ -115,7 +116,7 @@ function CollectionDetailClientInner({
   collection,
   repos: initialRepos,
 }: CollectionDetailPageData) {
-  const [repos, setRepos] = useState<CollectionRepoData[]>(initialRepos);
+  const [repos, setRepos] = useLoadedState<CollectionRepoData[]>(initialRepos);
   const [name, setName] = useState(collection.name);
   const [description, setDescription] = useState(collection.description ?? "");
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
@@ -203,13 +204,15 @@ function CollectionDetailClientInner({
           body: JSON.stringify({ repoId }),
         });
         if (res.ok) {
-          window.location.reload();
+          setShowAddRepos(false);
+          window.dispatchEvent(new Event("collections-changed"));
+          router.refresh();
         }
       } catch {
         showToast({ type: "warning", message: "Failed to add repo" });
       }
     },
-    [collectionId, showToast]
+    [collectionId, router, showToast]
   );
 
   const handleRemoveRepo = useCallback(
@@ -244,7 +247,7 @@ function CollectionDetailClientInner({
         },
       });
     },
-    [repos, collectionId, showToast, selectedRepo]
+    [repos, setRepos, collectionId, showToast, selectedRepo]
   );
 
   const handleNameSave = useCallback(
