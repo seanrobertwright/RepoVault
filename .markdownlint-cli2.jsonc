@@ -2,6 +2,8 @@
   // Documentation people maintain. Generated planning and session records, agent
   // tooling, vendored files and verbatim third-party text are left as they are.
   "globs": ["**/*.md"],
+  // Local files Git ignores are not documentation.
+  "gitignore": true,
   "ignores": [
     "**/node_modules/**",
     ".next/**",
