@@ -52,6 +52,13 @@ describe("CI workflow", () => {
     );
   });
 
+  it("checks the licences of npm packages on every pull request, and of crates when code changes", () => {
+    const commands = (job: string) => ci.jobs[job]?.steps?.map((step) => step.run);
+    expect(ci.jobs.hygiene.if).toBeUndefined();
+    expect(commands("hygiene")).toContain("npm run check:licences");
+    expect(commands("rust")).toContain("npm run generate:notices -- --check");
+  });
+
   it("cancels older runs", () => {
     expect(ci.concurrency?.["cancel-in-progress"]).toBe(true);
   });
