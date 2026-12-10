@@ -9,6 +9,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { RadioTiles } from "@/components/ui/radio-tiles";
 
 interface CreateCollectionModalProps {
   open: boolean;
@@ -118,48 +119,48 @@ export function CreateCollectionModal({
 
           {/* Color picker */}
           <div>
-            <div id={`${formId}-color`} className="block text-xs text-muted-foreground mb-1.5">
+            <div className="block text-xs text-muted-foreground mb-1.5">
               Accent Color
             </div>
-            <div className="flex gap-2 flex-wrap" role="group" aria-labelledby={`${formId}-color`}>
-              {PRESET_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  className={`w-8 h-8 rounded-lg border-2 transition-all ${
-                    color === c
-                      ? "scale-110 border-foreground/60"
-                      : "border-transparent hover:scale-105"
-                  }`}
-                  style={{ backgroundColor: c }}
-                  aria-label={`Color ${c}`}
-                />
-              ))}
-            </div>
+            <RadioTiles
+              label="Accent color"
+              className="flex gap-2 flex-wrap"
+              options={PRESET_COLORS.map((c) => ({
+                value: c,
+                label: `Color ${c}`,
+                style: { backgroundColor: c },
+              }))}
+              value={color}
+              onChange={setColor}
+              tileClassName={(selected) =>
+                `w-8 h-8 rounded-lg border-2 transition-all ${selected ? "scale-110 border-foreground/60" : "border-transparent hover:scale-105"}`
+              }
+            />
           </div>
 
           {/* Icon picker */}
           <div>
-            <div id={`${formId}-icon`} className="block text-xs text-muted-foreground mb-1.5">
+            <div className="block text-xs text-muted-foreground mb-1.5">
               Icon (optional)
             </div>
-            <div className="flex gap-2 flex-wrap" role="group" aria-labelledby={`${formId}-icon`}>
-              {PRESET_ICONS.map((i) => (
-                <button
-                  key={i || "none"}
-                  type="button"
-                  onClick={() => setIcon(i)}
-                  className={`w-8 h-8 rounded-lg border text-sm flex items-center justify-center transition-all ${
-                    icon === i
-                      ? "border-primary/50 bg-primary/10"
-                      : "border-border hover:border-muted-foreground/40"
-                  }`}
-                >
-                  {i || "---"}
-                </button>
-              ))}
-            </div>
+            <RadioTiles
+              label="Icon"
+              className="flex gap-2 flex-wrap"
+              options={PRESET_ICONS.map((i) => ({
+                value: i,
+                label: i || "No icon",
+                content: i || "---",
+              }))}
+              value={icon}
+              onChange={setIcon}
+              tileClassName={(selected) =>
+                `w-8 h-8 rounded-lg border text-sm flex items-center justify-center transition-all ${
+                  selected
+                    ? "border-primary/50 bg-primary/10"
+                    : "border-border hover:border-muted-foreground/40"
+                }`
+              }
+            />
           </div>
 
           <DialogFooter>

@@ -8,7 +8,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { RadioTiles } from "@/components/ui/radio-tiles";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, Globe, Loader2, Info } from "lucide-react";
 import { SCAN_TESTS, SCAN_PRESETS } from "@/lib/security/types";
@@ -287,28 +288,26 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset, defaul
           <div className="flex flex-col gap-4">
             {/* Preset buttons */}
             <div>
-              <div id={`${formId}-preset`} className="text-sm font-medium text-foreground mb-2 block">
+              <div className="text-sm font-medium text-foreground mb-2 block">
                 Preset
               </div>
-              <div className="flex gap-2" role="group" aria-labelledby={`${formId}-preset`}>
-                {Object.entries(SCAN_PRESETS).map(([key, preset]) => (
-                  <Button
-                    key={key}
-                    variant={activePreset === key ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => applyPreset(key)}
-                  >
-                    {preset.icon} {preset.label}
-                  </Button>
-                ))}
-                <Button
-                  variant={activePreset === "custom" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => applyPreset("custom")}
-                >
-                  Custom
-                </Button>
-              </div>
+              <RadioTiles
+                label="Preset"
+                className="flex gap-2"
+                options={[
+                  ...Object.entries(SCAN_PRESETS).map(([key, preset]) => ({
+                    value: key,
+                    label: preset.label,
+                    content: `${preset.icon} ${preset.label}`,
+                  })),
+                  { value: "custom", label: "Custom", content: "Custom" },
+                ]}
+                value={activePreset}
+                onChange={applyPreset}
+                tileClassName={(selected) =>
+                  buttonVariants({ variant: selected ? "default" : "outline", size: "sm" })
+                }
+              />
             </div>
 
             {/* Local Source Scans */}

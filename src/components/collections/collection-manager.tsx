@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { Plus, X } from "lucide-react";
 import { CollectionBadge } from "./collection-badge";
+import { RadioTiles } from "@/components/ui/radio-tiles";
 
 interface CollectionData {
   id: string;
@@ -129,22 +130,20 @@ export function CollectionManager({
                 </button>
               </div>
               {/* Color swatches */}
-              <div className="flex gap-1.5 mt-2">
-                {QUICK_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setNewCollectionColor(c)}
-                    className={`w-5 h-5 rounded-full border transition-all ${
-                      newCollectionColor === c
-                        ? "border-white/50 scale-110"
-                        : "border-transparent"
-                    }`}
-                    style={{ backgroundColor: c }}
-                    aria-label={`Color ${c}`}
-                  />
-                ))}
-              </div>
+              <RadioTiles
+                label="Collection color"
+                className="flex gap-1.5 mt-2"
+                options={QUICK_COLORS.map((c) => ({
+                  value: c,
+                  label: `Color ${c}`,
+                  style: { backgroundColor: c },
+                }))}
+                value={newCollectionColor}
+                onChange={setNewCollectionColor}
+                tileClassName={(selected) =>
+                  `w-5 h-5 rounded-full border transition-all ${selected ? "border-white/50 scale-110" : "border-transparent"}`
+                }
+              />
             </div>
           </div>
         )}
