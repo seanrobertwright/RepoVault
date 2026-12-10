@@ -11,3 +11,10 @@ docker-entrypoint.sh text eol=lf
 
 # `npm run contract -- -u` always writes these with LF.
 contract/golden/** text eol=lf
+
+# The database records a checksum of each migration, so its bytes must be the same on
+# every platform.
+crates/core/migrations/*.sql text eol=lf
+
+# A test compares this with what the Rust types generate.
+src/generated/api-types.ts text eol=lf

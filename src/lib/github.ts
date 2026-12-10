@@ -2,7 +2,7 @@ import { logger } from "@/lib/logger";
 
 const GITHUB_API_BASE = "https://api.github.com";
 
-interface GitHubRepo {
+export interface GitHubRepo {
   id: number;
   full_name: string;
   name: string;

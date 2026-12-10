@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { hasErrorCode } from "@/lib/errors";
+import { PUBLIC_REPO } from "@/lib/saved-repos";
 
 // GET /api/compare/[id] — fetch a saved comparison with full repo data
 export async function GET(
@@ -16,17 +18,25 @@ export async function GET(
     const { id } = await params;
 
     const comparison = await prisma.comparison.findUnique({
-      where: { id },
+      where: { id, userId: session.user.id },
     });
 
-    if (!comparison || comparison.userId !== session.user.id) {
+    if (!comparison) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     const repoIds = JSON.parse(comparison.repoIds) as string[];
-    const repos = await prisma.repo.findMany({
-      where: { id: { in: repoIds } },
-    });
+    // An older comparison can hold another user's repo.
+    const [own, others] = await Promise.all([
+      prisma.repo.findMany({
+        where: { id: { in: repoIds }, userId: session.user.id },
+      }),
+      prisma.repo.findMany({
+        where: { id: { in: repoIds }, userId: { not: session.user.id } },
+        select: PUBLIC_REPO,
+      }),
+    ]);
+    const repos = [...own, ...others];
 
     return NextResponse.json({
       comparison: {
@@ -58,18 +68,13 @@ export async function DELETE(
 
     const { id } = await params;
 
-    const comparison = await prisma.comparison.findUnique({
-      where: { id },
-    });
-
-    if (!comparison || comparison.userId !== session.user.id) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-
-    await prisma.comparison.delete({ where: { id } });
+    await prisma.comparison.delete({ where: { id, userId: session.user.id } });
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (hasErrorCode(error, "P2025")) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
     console.error("DELETE /api/compare/[id] error:", error);
     return NextResponse.json(
       { error: "Internal server error" },

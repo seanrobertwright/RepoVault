@@ -1,0 +1,20 @@
+# Domain logic and the database. It must not depend on axum or Tauri, so that the
+# web server and the desktop app can share it.
+[package]
+name = "repovault-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+sqlx.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
