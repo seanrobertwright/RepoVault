@@ -57,7 +57,7 @@ Typical AI strategy: `web_search` for broad discovery, extract GitHub URLs from 
 
 New endpoint: `POST /api/chat/[sessionId]/messages/stream`
 
-The existing `POST /api/chat/[sessionId]/messages` endpoint is deprecated but kept for backward compatibility during migration. It will be removed once the streaming endpoint is stable.
+It replaced the non-streaming `POST /api/chat/[sessionId]/messages` endpoint, which has been removed.
 
 Server-Sent Events with typed payloads:
 
@@ -174,4 +174,4 @@ No existing `docker-compose.dev.yml` exists in the repo — this will be created
 | History format | Text-only (no prior tool calls), keeps token usage low |
 | Error handling | Per-tool timeouts, max rounds, graceful fallbacks |
 | Dev environment | SearXNG via docker-compose.dev.yml |
-| Old endpoint | Deprecated, kept during migration, removed when stable |
+| Old endpoint | Deprecated during migration, then removed |
