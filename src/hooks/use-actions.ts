@@ -52,10 +52,16 @@ export function useRun(owner: string, repo: string, runId: string) {
   });
 }
 
-export function useRunJobs(owner: string, repo: string, runId: string) {
-  return useQuery({
+function runJobsQuery(owner: string, repo: string, runId: string) {
+  return {
     queryKey: ["run-jobs", owner, repo, runId],
     queryFn: () => apiFetch(actionsUrl(`runs/${runId}/jobs`, { owner, repo })),
+  };
+}
+
+export function useRunJobs(owner: string, repo: string, runId: string) {
+  return useQuery({
+    ...runJobsQuery(owner, repo, runId),
     refetchInterval: (query) => {
       const jobs = (query.state.data as { jobs?: Array<{ status: string }> })?.jobs;
       if (!jobs) return false;
@@ -115,6 +121,27 @@ export function useRunners(owner: string, repo: string) {
 }
 
 // --- Mutations ---
+
+/**
+ * Loads the whole log of the run's first failed job, or null when no job failed.
+ * It fetches the jobs again first, so a retry sees jobs that failed since the page loaded.
+ */
+export function useLoadFailedJobLog(owner: string, repo: string, runId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { jobs } = await queryClient.fetchQuery<{
+        jobs: { id: number; conclusion: string | null }[];
+      }>({ ...runJobsQuery(owner, repo, runId), staleTime: 0 });
+      const failedJob = jobs.find((job) => job.conclusion === "failure");
+      if (!failedJob) return null;
+      const log = await apiFetch<{ content: string }>(
+        actionsUrl(`jobs/${failedJob.id}/logs`, { owner, repo })
+      );
+      return log.content;
+    },
+  });
+}
 
 export function useDispatchWorkflow(owner: string, repo: string) {
   const queryClient = useQueryClient();
