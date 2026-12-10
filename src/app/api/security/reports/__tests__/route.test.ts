@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/auth", () => ({
-  auth: vi.fn().mockResolvedValue({ user: { id: "user-1" }, accessToken: "tok" }),
+  auth: vi.fn().mockResolvedValue({ user: { id: "user-1" } }),
+  getGitHubAccessToken: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock("@/lib/prisma", () => ({

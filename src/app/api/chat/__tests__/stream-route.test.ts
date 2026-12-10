@@ -6,7 +6,6 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn().mockResolvedValue({
     user: { id: "user-1" },
-    accessToken: "gho_fake_token",
     expires: "2099-01-01",
   }),
   getGitHubAccessToken: vi.fn().mockResolvedValue("gho_fake_token"),
