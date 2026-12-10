@@ -369,7 +369,7 @@ Each setting is an environment variable. Most have a flag too, and the flag wins
 | `REPOVAULT_PUBLIC_URL` | `--public-url` | `http://localhost:<port>` | Address people open in their browser, without a path. `NEXTAUTH_URL` works too. |
 | `LOG_LEVEL` | `--log-level` | `info` | `error`, `warn`, `info` or `debug` |
 | `REPOVAULT_MASTER_KEY` | none | the `master-key` file | Key that protects stored credentials, as 64 hexadecimal digits. Make one with `openssl rand -hex 32`. |
-| `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. At startup, AI keys saved with it are stored again under the master key. After that you can remove it. |
+| `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. It has no use yet, because the server can't open that app's database. Once it can, the first start with this key will store the saved AI keys again under the master key, and you can then remove it. |
 
 Without `REPOVAULT_MASTER_KEY`, the first start makes a random key and keeps it in the file `master-key` in the data folder. On Linux and macOS, only the server's user can read that file. On Windows, the folder's permissions apply. Back the key up with the database: without it, stored credentials count as not set and have to be entered again.
 
