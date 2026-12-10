@@ -8,6 +8,7 @@ use axum::{
     http::{Method, Request, StatusCode, header::HeaderMap},
 };
 use repovault_core::{DataDir, Database};
+use repovault_server::Ui;
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -33,7 +34,7 @@ async fn app() -> App {
         .await
         .unwrap();
     App {
-        router: repovault_server::router(database.clone(), &ui),
+        router: repovault_server::router(database.clone(), Ui::open(&ui).unwrap()),
         database,
         _folder: folder,
     }

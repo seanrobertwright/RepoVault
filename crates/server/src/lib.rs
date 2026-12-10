@@ -1,11 +1,10 @@
-//! The HTTP API and the UI. The web server uses this [`router`], and the desktop app (#76) will too.
+//! The HTTP API and the UI. The web server uses this [`router`], and the desktop app (#76)
+//! will too.
 
 pub mod api;
 mod health;
 mod security;
 mod ui;
-
-use std::path::Path;
 
 use axum::{
     Json, Router,
@@ -15,15 +14,17 @@ use axum::{
 };
 use repovault_core::Database;
 
-/// Serves the API, and the built UI in the folder `ui`.
-pub fn router(database: Database, ui: &Path) -> Router {
+pub use ui::{MissingPage, Ui};
+
+/// Serves the API and the UI.
+pub fn router(database: Database, ui: Ui) -> Router {
     Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
         .route("/api/", any(unknown_api))
         .route("/api/{*path}", any(unknown_api))
         .with_state(database)
-        .merge(ui::routes(ui))
+        .merge(ui.routes())
         .layer(map_response(security::add_headers()))
 }
 

@@ -11,6 +11,7 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use repovault_core::{DataDir, Database};
+use repovault_server::Ui;
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
 
@@ -53,34 +54,30 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .with_ansi(io::stdout().is_terminal())
         .init();
 
-    let page = settings.ui_dir.join("index.html");
-    if !page.is_file() {
-        return Err(format!(
-            "REPOVAULT_UI_DIR must be the folder with the built UI, but there is no {}. \
-             `npm run build:shell` makes it in `dist`.",
-            page.display()
-        )
-        .into());
-    }
-    let data_dir = DataDir::open(&settings.data_dir)
-        .map_err(|error| format!("REPOVAULT_DATA_DIR: {error}."))?;
-    let database = Database::open(data_dir).await?;
+    let Settings {
+        data_dir,
+        ui_dir,
+        bind_address,
+        port,
+        ..
+    } = &settings;
+    let ui = Ui::open(&ui_dir.value).map_err(|error| format!("{}: {error}.", ui_dir.source))?;
+    let folder =
+        DataDir::open(&data_dir.value).map_err(|error| format!("{}: {error}.", data_dir.source))?;
+    let database = Database::open(folder).await?;
 
-    let address = settings.address;
+    let address = settings.address();
     let listener = TcpListener::bind(address).await.map_err(|error| {
         format!(
-            "Can't listen on {address}, from REPOVAULT_BIND_ADDRESS and REPOVAULT_PORT: {error}"
+            "Can't listen on {address}, from {} and {}: {error}",
+            bind_address.source, port.source
         )
     })?;
     tracing::info!(
         %address,
-        data_dir = %settings.data_dir.display(),
+        data_dir = %data_dir.value.display(),
         "RepoVault is ready at {}", settings.public_url
     );
-    axum::serve(
-        listener,
-        repovault_server::router(database, &settings.ui_dir),
-    )
-    .await?;
+    axum::serve(listener, repovault_server::router(database, ui)).await?;
     Ok(())
 }

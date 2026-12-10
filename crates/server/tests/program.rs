@@ -9,6 +9,7 @@ use std::{
 };
 
 use repovault_core::{DataDir, Database};
+use repovault_server::Ui;
 use tempfile::TempDir;
 
 /// Every variable the program reads, so that a developer's own don't reach it.
@@ -173,13 +174,28 @@ fn a_missing_ui_stops_it() {
 }
 
 #[test]
+fn a_folder_from_a_flag_is_refused_with_the_name_of_the_flag() {
+    for (flag, variable) in [
+        ("--data-dir", "REPOVAULT_DATA_DIR"),
+        ("--ui-dir", "REPOVAULT_UI_DIR"),
+    ] {
+        let message = refusal(|command, folder| {
+            command.arg(flag).arg(folder.join("ui/index.html"));
+        });
+        assert!(message.contains(flag), "{message}");
+        assert!(!message.contains(variable), "{message}");
+    }
+}
+
+#[test]
 fn a_port_in_use_stops_it() {
     let taken = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = taken.local_addr().unwrap().port().to_string();
     let message = refusal(|command, _| {
         command.args(["--port", &port]);
     });
-    assert!(message.contains("REPOVAULT_PORT"), "{message}");
+    assert!(message.contains("REPOVAULT_BIND_ADDRESS"), "{message}");
+    assert!(message.contains("--port"), "{message}");
     assert!(message.contains(&port), "{message}");
 }
 
@@ -192,7 +208,8 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     database.close().await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
-    let router = repovault_server::router(database, &folder.path().join("ui"));
+    let ui = Ui::open(&folder.path().join("ui")).unwrap();
+    let router = repovault_server::router(database, ui);
     tokio::spawn(async move { axum::serve(listener, router).await });
 
     let output = finish(repovault(folder.path(), &port).arg("healthcheck"));

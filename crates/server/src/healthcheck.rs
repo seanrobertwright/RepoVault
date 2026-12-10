@@ -14,7 +14,7 @@ const LIMIT: Duration = Duration::from_secs(5);
 
 /// Asks the running server for its status.
 pub async fn run(flags: Flags) -> Result<(), Box<dyn Error>> {
-    let address = reachable(Settings::read(flags)?.address);
+    let address = reachable(Settings::read(flags)?.address());
     let client = Client::builder()
         .no_proxy()
         .redirect(Policy::none())
