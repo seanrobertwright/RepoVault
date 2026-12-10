@@ -19,7 +19,7 @@ const HERE = import.meta.dirname;
 /** A problem the person running the container has to solve. Printed without a stack trace. */
 class Stop extends Error {}
 
-const NO_HISTORY = `The database has no migration history, so it was probably made with "prisma db push".
+const NO_HISTORY = `The database has no record of its first migration, so it was probably made with "prisma db push".
 It was not changed. Do this once:
 
   1. Stop the app and back it up:
@@ -131,7 +131,13 @@ async function backUp(database) {
   try {
     const tables = await tableNames(db);
     const history = tables.includes("_prisma_migrations") ? await migrationHistory(db) : [];
-    if (history.length === 0 && tables.some((name) => name !== "_prisma_migrations")) {
+    const applied = new Set(
+      history.filter((row) => row.rolled_back_at === null).map((row) => row.name),
+    );
+    const migrations = migrationNames();
+    // Looking for any history is not enough: a `prisma migrate` command run on a database
+    // made with `prisma db push` can record a later migration without the first one.
+    if (!applied.has(migrations[0]) && tables.some((name) => name !== "_prisma_migrations")) {
       throw new Stop(NO_HISTORY);
     }
     const failed = history.find((row) => row.finished_at === null && row.rolled_back_at === null);
@@ -140,10 +146,7 @@ async function backUp(database) {
         `The migration ${failed.name} did not finish on an earlier start.\n${whereBackupsAre(database)}`,
       );
     }
-    const applied = new Set(
-      history.filter((row) => row.rolled_back_at === null).map((row) => row.name),
-    );
-    await copyDatabase(db, database, migrationNames().some((name) => !applied.has(name)));
+    await copyDatabase(db, database, migrations.some((name) => !applied.has(name)));
   } finally {
     db.close();
   }

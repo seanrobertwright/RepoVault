@@ -238,4 +238,37 @@ describe("a database made with `prisma db push`", () => {
     await installation.serve();
     expect(await query(join(installation.copyOut(), "dev.db"), SAVED)).toEqual(ADAS_ROWS);
   });
+
+  it("is refused the same way when one later migration was recorded", async () => {
+    const database = pushedDatabase();
+    // One `prisma migrate` command among the pushes leaves a history without the first migration.
+    await addRows(
+      database,
+      `
+        DROP TABLE ClassifierLock;
+        CREATE TABLE _prisma_migrations (
+          id TEXT PRIMARY KEY NOT NULL, checksum TEXT NOT NULL, finished_at DATETIME,
+          migration_name TEXT NOT NULL, logs TEXT, rolled_back_at DATETIME,
+          started_at DATETIME NOT NULL DEFAULT current_timestamp,
+          applied_steps_count INTEGER UNSIGNED NOT NULL DEFAULT 0
+        );
+        INSERT INTO _prisma_migrations (id, checksum, finished_at, migration_name, applied_steps_count)
+          VALUES ('m1', '', 1775000000000, '20260320000000_add_ai_settings_and_usage', 1);
+      `,
+    );
+    const installation = install();
+    installation.copyIn(database);
+
+    const refused = installation.run();
+
+    expect(refused.status).toBe(1);
+    expect(refused.output).toContain("app prisma db push");
+    expect(refused.output).not.toContain("The migration failed.");
+    expect(backupsIn(installation.copyOut())).toEqual([]);
+
+    expect(installation.run("prisma", "db", "push").status).toBe(0);
+    expect(installation.run("record-migrations").status).toBe(0);
+    await installation.serve();
+    expect(await query(join(installation.copyOut(), "dev.db"), SAVED)).toEqual(ADAS_ROWS);
+  });
 });
