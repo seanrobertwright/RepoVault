@@ -21,9 +21,6 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
   const [creating, setCreating] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Don't render for synthetic (trending) repos
-  if (repoId.startsWith("github:")) return null;
-
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
@@ -59,6 +56,9 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
+
+  // Don't render for synthetic (trending) repos
+  if (repoId.startsWith("github:")) return null;
 
   const handleAdd = async (collectionId: string) => {
     const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/collections`, {
