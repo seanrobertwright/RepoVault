@@ -15,12 +15,6 @@ export interface RepoSuggestion {
   relevantFeatures: string[];
 }
 
-export interface ScoutResponse {
-  message: string;
-  suggestions: RepoSuggestion[];
-  followUpQuestion?: string;
-}
-
 export interface UserContext {
   repos: Array<{
     fullName: string;

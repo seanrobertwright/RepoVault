@@ -370,4 +370,4 @@ CI also scans the Git history for secrets with [gitleaks](https://github.com/git
 
 ## License
 
-This project is released under the [MIT License](https://opensource.org/licenses/MIT).
+This project is released under the [MIT License](LICENSE).
