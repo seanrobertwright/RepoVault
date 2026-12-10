@@ -1,3 +1,6 @@
+/** How many repos can be compared at once. The compare API has the same limit. */
+export const MAX_COMPARED_REPOS = 4;
+
 export interface CompareRepoData {
   id: string;
   name: string;

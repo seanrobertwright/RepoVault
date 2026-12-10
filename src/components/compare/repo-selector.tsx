@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Search, X, Star, GitFork, Check } from "lucide-react";
-import type { CompareRepoData } from "./types";
+import { MAX_COMPARED_REPOS, type CompareRepoData } from "./types";
 import { languageColors } from "@/lib/language-colors";
 
 interface RepoSelectorProps {
@@ -108,8 +108,8 @@ export function RepoSelector({
           <input
             type="text"
             placeholder={
-              selectedRepoIds.length >= 4
-                ? "Maximum 4 repos selected"
+              selectedRepoIds.length >= MAX_COMPARED_REPOS
+                ? `Maximum ${MAX_COMPARED_REPOS} repos selected`
                 : "Search repos to compare..."
             }
             value={search}
@@ -118,16 +118,16 @@ export function RepoSelector({
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
-            disabled={selectedRepoIds.length >= 4}
+            disabled={selectedRepoIds.length >= MAX_COMPARED_REPOS}
             className="bg-transparent flex-1 text-sm text-foreground placeholder-muted-foreground outline-none disabled:opacity-50"
           />
           <span className="text-xs text-muted-foreground shrink-0">
-            {selectedRepoIds.length}/4 selected
+            {selectedRepoIds.length}/{MAX_COMPARED_REPOS} selected
           </span>
         </div>
 
         {/* Dropdown */}
-        {isOpen && selectedRepoIds.length < 4 && (
+        {isOpen && selectedRepoIds.length < MAX_COMPARED_REPOS && (
           <>
             {/* Backdrop to close dropdown */}
             <div
