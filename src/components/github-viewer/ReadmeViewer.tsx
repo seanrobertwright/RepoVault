@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { memo, useState, useEffect, useMemo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
@@ -8,6 +8,9 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { FileText } from "lucide-react";
 import { skeletonWidth } from "@/lib/skeleton-width";
 import { errorMessage } from "@/lib/errors";
+import { extractMaths, formulaOf } from "@/components/markdown/extract-maths";
+import { Maths } from "@/components/markdown/maths";
+import { MermaidDiagram } from "@/components/markdown/mermaid-diagram";
 
 // Custom sanitization schema based on GitHub's — allows safe HTML while blocking XSS vectors
 const sanitizeSchema = {
@@ -38,10 +41,12 @@ interface ReadmeViewerProps {
   name: string;
 }
 
-export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
+// Without `memo`, each render of the parent would draw every formula and diagram again.
+export const ReadmeViewer = memo(function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { markdown, formulas } = useMemo(() => extractMaths(content ?? ""), [content]);
 
   useEffect(() => {
     let cancelled = false;
@@ -187,6 +192,8 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
                 );
               },
               code: ({ className, children, ...props }) => {
+                const formula = formulaOf(className, formulas);
+                if (formula) return <Maths {...formula} />;
                 const isInline = !className;
                 if (isInline) {
                   return (
@@ -201,11 +208,22 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
                   </code>
                 );
               },
-              pre: ({ children }) => (
-                <pre className="bg-background border border-destructive/15 rounded-lg p-4 mb-4 overflow-x-auto text-sm font-mono text-foreground/90">
-                  {children}
-                </pre>
-              ),
+              pre: ({ node, children }) => {
+                // In a fenced block this is the `<code>`, whose class names the language.
+                const block = node?.children[0];
+                if (block?.type === "element") {
+                  const language = String(block.properties.className);
+                  const [text] = block.children;
+                  const code = text?.type === "text" ? text.value.trim() : "";
+                  if (language === "language-math") return <Maths tex={code} display />;
+                  if (language === "language-mermaid") return <MermaidDiagram code={code} />;
+                }
+                return (
+                  <pre className="bg-background border border-destructive/15 rounded-lg p-4 mb-4 overflow-x-auto text-sm font-mono text-foreground/90">
+                    {children}
+                  </pre>
+                );
+              },
               blockquote: ({ children }) => (
                 <blockquote className="border-l-3 border-primary/40 pl-4 my-4 text-muted-foreground italic">
                   {children}
@@ -263,10 +281,10 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
               },
             }}
           >
-            {content}
+            {markdown}
           </ReactMarkdown>
         </div>
       </div>
     </div>
   );
-}
+});
