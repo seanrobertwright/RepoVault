@@ -56,6 +56,16 @@ describe("scrub", () => {
     });
   });
 
+  it("removes the values of cookies, but keeps their names and attributes", () => {
+    const session = "authjs.session-token=0b9c2f6e; Path=/; Expires=Wed, 09 Jun 2027 10:18:14 GMT; HttpOnly";
+    expect(scrub({ "set-cookie": `${session}, __Secure-state=a=b, old=; Max-Age=0` })).toEqual({
+      "set-cookie":
+        "authjs.session-token=<token>; Path=/; Expires=Wed, 09 Jun 2027 10:18:14 GMT; HttpOnly, " +
+        "__Secure-state=<token>, old=; Max-Age=0",
+    });
+    expect(scrub({ "Set-Cookie": "theme=dark" })).toEqual({ "Set-Cookie": "theme=<token>" });
+  });
+
   it("removes email addresses other than the reserved example ones", () => {
     expect(scrub(["Jo <jo.b+x@mail.test.org>", "ada@example.com"])).toEqual(["Jo <<email>>", "ada@example.com"]);
   });

@@ -21,6 +21,8 @@ const TOKENS = [
   /\bsk-[A-Za-z0-9_-]{20,}/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/g,
 ];
+/** The value of each cookie in a `set-cookie` header. A cookie being cleared has none. */
+const COOKIE_VALUE = /(^|,\s*)([^=;,\s]+)=[^;,]+/g;
 /** Addresses at example.com are reserved for documentation, so they belong to nobody. */
 const EMAIL = /[\w.+-]+@(?!example\.com\b)[\w-]+(\.[\w-]+)+/g;
 
@@ -37,6 +39,7 @@ function mapStrings(value: Json, replace: (text: string, field: string) => strin
 export function scrub(value: Json): Json {
   return mapStrings(value, (text, field) => {
     if (text !== "" && SECRET_FIELD.test(field)) return "<token>";
+    if (/^set-cookie$/i.test(field)) return text.replace(COOKIE_VALUE, "$1$2=<token>");
     const withoutTokens = TOKENS.reduce((result, token) => result.replace(token, "<token>"), text);
     return withoutTokens.replace(EMAIL, "<email>");
   });
