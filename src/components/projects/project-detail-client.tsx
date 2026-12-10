@@ -311,7 +311,7 @@ function ProjectDetailClientInner({
         body: JSON.stringify({ status: newStatus }),
       });
     },
-    [project.id]
+    [setRepos, project.id]
   );
 
   const handleNotesSave = useCallback(
@@ -323,7 +323,7 @@ function ProjectDetailClientInner({
       );
       // API call happens in the notes editor component
     },
-    []
+    [setRepos]
   );
 
   const handleRemove = useCallback(
