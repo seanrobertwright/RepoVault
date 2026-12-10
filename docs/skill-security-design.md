@@ -162,7 +162,10 @@ Update a single finding's review status.
 - `status: "dismissed"` requires `reviewNote` to be non-empty
 - Recalculates `reviewedScore` and `reviewedGrade` on every update
 - Sets `reviewedAt` on the finding to current timestamp
-- Sets `dismissedFrom: "manual"`
+- Sets `dismissedFrom: "manual"` on a dismissed finding. Any other status removes it, and every review by hand removes `previousReportId`
+- Leaving out `reviewNote` keeps the note, and an empty one removes it. A dismissal always needs one in the request
+- `reviewedScore` and `reviewedGrade` are `null` when every finding is open again
+- Simultaneous changes to different findings are all kept
 
 #### POST `/api/security/reports/[id]/sign-off`
 
@@ -176,8 +179,18 @@ Sign off on the entire report.
 { "reviewedAt": "2026-04-12T...", "reviewNotes": "..." }
 ```
 
-- Records current user and timestamp
-- Stores report-level notes
+- Records the timestamp. Only the report's owner can sign it off, so there is no separate user
+- Stores report-level notes. They are optional, and `reviewNotes` is `null` without them
+
+#### Errors of both endpoints
+
+| Status | When |
+|---|---|
+| 400 | The body isn't a JSON object, the status is unknown, a note isn't text or has more than `MAX_REVIEW_NOTE_LENGTH` characters, a dismissal has no note, or the index isn't a whole number |
+| 404 | The report is missing or belongs to another user, or the index is past the last finding |
+| 409 | The report isn't completed |
+
+Nothing changes when a request fails.
 
 ### Dismissal Persistence Across Re-Scans
 

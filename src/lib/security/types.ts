@@ -1,4 +1,5 @@
-export type FindingStatus = "open" | "acknowledged" | "dismissed";
+export const FINDING_STATUSES = ["open", "acknowledged", "dismissed"] as const;
+export type FindingStatus = (typeof FINDING_STATUSES)[number];
 
 export interface Finding {
   testId: string;
@@ -74,3 +75,6 @@ export const SCAN_PRESETS: Record<string, ScanPreset> = {
 };
 
 export const MAX_FINDINGS = 500;
+
+/** The longest note on a finding or a sign-off, in UTF-16 code units, like `maxLength` in HTML. */
+export const MAX_REVIEW_NOTE_LENGTH = 2000;

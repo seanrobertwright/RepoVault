@@ -1,0 +1,22 @@
+{
+  "handler": "PATCH /api/security/reports/[id]/findings/[index]",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "PATCH /api/security/reports/report-done/findings/0",
+  "requestBody": {
+    "status": "dismissed",
+    "reviewNote": "  "
+  },
+  "status": 400,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Add a note that says why you are dismissing this finding"
+  },
+  "database": {}
+}
