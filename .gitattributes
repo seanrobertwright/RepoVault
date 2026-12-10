@@ -3,3 +3,7 @@
 # and fail with "no such file or directory" at container start.
 docker-entrypoint.sh text eol=lf
 *.sh text eol=lf
+
+# Vitest always writes snapshots with LF. A CRLF checkout would show them as
+# modified after every local test run.
+*.snap text eol=lf
