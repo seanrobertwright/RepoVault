@@ -15,7 +15,7 @@ export async function GET(_request: NextRequest) {
       where: { userId: session.user.id },
       include: {
         _count: {
-          select: { repoTags: true },
+          select: { repoTags: { where: { repo: { userId: session.user.id } } } },
         },
       },
       orderBy: { name: "asc" },

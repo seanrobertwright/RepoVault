@@ -1,5 +1,5 @@
 import { auth } from "@/lib/auth";
-import { SecurityReportsClient } from "./security-reports-client";
+import { SecurityReportsClient } from "@/components/security/security-reports-client";
 
 export default async function SecurityPage() {
   const session = await auth();
@@ -12,9 +12,5 @@ export default async function SecurityPage() {
     );
   }
 
-  return (
-    <div className="flex flex-col gap-6 p-6">
-      <SecurityReportsClient />
-    </div>
-  );
+  return <SecurityReportsClient />;
 }

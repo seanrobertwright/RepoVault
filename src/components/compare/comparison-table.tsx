@@ -13,7 +13,7 @@ import {
   ExternalLink,
   Trophy,
 } from "lucide-react";
-import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
+import type { CompareRepoData } from "./types";
 import { languageColors } from "@/lib/language-colors";
 import { timeAgo, formatCount } from "@/lib/format";
 

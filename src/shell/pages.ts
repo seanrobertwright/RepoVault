@@ -5,8 +5,15 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
+import type { CollectionDetailPageData } from "@/components/collections/collection-detail-client";
+import type { CollectionsPageData } from "@/components/collections/collections-client";
+import type { ComparePageData } from "@/components/compare/types";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
+import type { ProjectDetailPageData } from "@/components/projects/project-detail-client";
+import type { ProjectsPageData } from "@/components/projects/projects-client";
 import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
+import type { AllReposPageData } from "@/components/repos/all-repos-client";
+import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
 import type { RepoAddress } from "@/lib/repo-code-address";
 import { RequestError } from "@/lib/request-error";
 import { sessionQuery } from "./session";
@@ -14,6 +21,11 @@ import { sessionQuery } from "./session";
 /** The status the server answered with, when that is why loading failed. */
 const statusOf = (error: unknown) =>
   error instanceof RequestError ? error.status : undefined;
+
+const isSignedOut = (error: unknown) => statusOf(error) === 401;
+
+/** GitHub answers 410 for an issue that was deleted. */
+const isMissing = (error: unknown) => statusOf(error) === 404 || statusOf(error) === 410;
 
 /** What a page shows, from its own endpoint: `GET /api/pages/<page>?<params>`. */
 function pageQuery<T>(page: string, params: Record<string, string> = {}) {
@@ -28,19 +40,34 @@ function pageQuery<T>(page: string, params: Record<string, string> = {}) {
       return response.json();
     },
     retry: false,
+    // Every refresh gives the page a new object, as in Next.js, even when the data is
+    // the same. That is what resets the state that useLoadedState() holds.
+    structuralSharing: false,
   });
 }
 
+/** What the page of one item shows: `GET /api/pages/<page>/<id>`. */
+const itemQuery = <T>(page: string, id: string) =>
+  pageQuery<T>(`${page}/${encodeURIComponent(id)}`);
+
 export const dashboardPage = pageQuery<DashboardPageData>("dashboard");
+export const reposPage = pageQuery<AllReposPageData>("repos");
+export const repoDetailPage = (id: string) => itemQuery<RepoDetailPageData>("repos", id);
+export const collectionsPage = pageQuery<CollectionsPageData>("collections");
+export const collectionDetailPage = (id: string) =>
+  itemQuery<CollectionDetailPageData>("collections", id);
+export const projectsPage = pageQuery<ProjectsPageData>("projects");
+export const projectDetailPage = (id: string) => itemQuery<ProjectDetailPageData>("projects", id);
+export const comparePage = pageQuery<ComparePageData>("compare");
 
 export const newPullRequestPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<NewPullRequestPageData>("viewer/new-pull-request", { owner, repo });
 
 /**
  * For a route's loader: fills the query cache with page data, which is fresh unless
- * the query has its own `staleTime`, and returns it. A missing item shows the
- * not-found page. If the session has ended, the user goes to the login page and
- * comes back to `location`.
+ * the query has its own `staleTime`, and returns it. If the session has ended, the
+ * user goes to the login page and comes back to `location`. If the item is missing or
+ * belongs to another user, the not-found page shows.
  */
 export async function loadPage<T, K extends QueryKey>(
   queryClient: QueryClient,
@@ -50,10 +77,8 @@ export async function loadPage<T, K extends QueryKey>(
   try {
     return await queryClient.fetchQuery({ staleTime: 0, ...page });
   } catch (error) {
-    const status = statusOf(error);
-    // GitHub answers 410 for an issue that was deleted.
-    if (status === 404 || status === 410) throw notFound();
-    if (status !== 401) throw error;
+    if (isMissing(error)) throw notFound();
+    if (!isSignedOut(error)) throw error;
     queryClient.setQueryData(sessionQuery.queryKey, null);
     throw redirect({ to: "/login", search: { callbackUrl: location.href } });
   }
@@ -61,8 +86,8 @@ export async function loadPage<T, K extends QueryKey>(
 
 /**
  * For `router.refresh()`: asks again for the data of the page on screen. If the
- * session has ended, the route guard runs again and sends the user to the login
- * page. After any other failure the page keeps the data it has.
+ * session has ended or the item is gone, the route runs again, which opens the login
+ * page or the not-found page. After any other failure the page keeps the data it has.
  */
 export async function refreshPage(
   queryClient: QueryClient,
@@ -71,8 +96,8 @@ export async function refreshPage(
   try {
     await queryClient.invalidateQueries({ queryKey: ["page"] }, { throwOnError: true });
   } catch (error) {
-    if (statusOf(error) !== 401) return;
-    queryClient.setQueryData(sessionQuery.queryKey, null);
+    if (isSignedOut(error)) queryClient.setQueryData(sessionQuery.queryKey, null);
+    else if (!isMissing(error)) return;
     await router.invalidate();
   }
 }

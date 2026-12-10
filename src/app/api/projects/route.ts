@@ -11,10 +11,11 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const userId = session.user.id;
     const { searchParams } = new URL(request.url);
     const includeArchived = searchParams.get("includeArchived") === "true";
 
-    const where: Record<string, unknown> = { userId: session.user.id };
+    const where: Record<string, unknown> = { userId };
     if (!includeArchived) {
       where.isArchived = false;
     }

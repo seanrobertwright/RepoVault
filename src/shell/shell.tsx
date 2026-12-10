@@ -14,6 +14,8 @@ function createShellRouter(queryClient: QueryClient) {
     parseSearch,
     stringifySearch,
     scrollRestoration: true,
+    // Coming back to a page waits for its data instead of showing the last visit's.
+    defaultStaleReloadMode: "blocking",
     defaultPendingComponent: PendingState,
     defaultErrorComponent: ErrorState,
     defaultNotFoundComponent: NotFoundState,
