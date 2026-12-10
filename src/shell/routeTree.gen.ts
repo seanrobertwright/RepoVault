@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from "./routes/__root";
 import { Route as DashboardRouteImport } from "./routes/_dashboard";
 import { Route as LoginRouteImport } from "./routes/login";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as DashboardTagsRouteImport } from "./routes/_dashboard/tags";
 import { Route as DashboardCollectionsIndexRouteImport } from "./routes/_dashboard/collections/index";
 import { Route as DashboardCollectionsIdRouteImport } from "./routes/_dashboard/collections/$id";
 import { Route as DashboardProjectsIndexRouteImport } from "./routes/_dashboard/projects/index";
@@ -31,6 +32,11 @@ const LoginRoute = LoginRouteImport.update({
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: "/",
   path: "/",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardTagsRoute = DashboardTagsRouteImport.update({
+  id: "/tags",
+  path: "/tags",
   getParentRoute: () => DashboardRoute,
 } as any);
 const DashboardCollectionsIndexRoute =
@@ -68,6 +74,7 @@ const DashboardReposIdRoute = DashboardReposIdRouteImport.update({
 export interface FileRoutesByFullPath {
   "/": typeof DashboardIndexRoute;
   "/login": typeof LoginRoute;
+  "/tags": typeof DashboardTagsRoute;
   "/collections/$id": typeof DashboardCollectionsIdRoute;
   "/projects/$id": typeof DashboardProjectsIdRoute;
   "/repos/$id": typeof DashboardReposIdRoute;
@@ -77,6 +84,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
+  "/tags": typeof DashboardTagsRoute;
   "/": typeof DashboardIndexRoute;
   "/collections/$id": typeof DashboardCollectionsIdRoute;
   "/projects/$id": typeof DashboardProjectsIdRoute;
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_dashboard": typeof DashboardRouteWithChildren;
   "/login": typeof LoginRoute;
+  "/_dashboard/tags": typeof DashboardTagsRoute;
   "/_dashboard/": typeof DashboardIndexRoute;
   "/_dashboard/collections/$id": typeof DashboardCollectionsIdRoute;
   "/_dashboard/projects/$id": typeof DashboardProjectsIdRoute;
@@ -102,6 +111,7 @@ export interface FileRouteTypes {
   fullPaths:
     | "/"
     | "/login"
+    | "/tags"
     | "/collections/$id"
     | "/projects/$id"
     | "/repos/$id"
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/login"
+    | "/tags"
     | "/"
     | "/collections/$id"
     | "/projects/$id"
@@ -122,6 +133,7 @@ export interface FileRouteTypes {
     | "__root__"
     | "/_dashboard"
     | "/login"
+    | "/_dashboard/tags"
     | "/_dashboard/"
     | "/_dashboard/collections/$id"
     | "/_dashboard/projects/$id"
@@ -157,6 +169,13 @@ declare module "@tanstack/react-router" {
       path: "/";
       fullPath: "/";
       preLoaderRoute: typeof DashboardIndexRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/tags": {
+      id: "/_dashboard/tags";
+      path: "/tags";
+      fullPath: "/tags";
+      preLoaderRoute: typeof DashboardTagsRouteImport;
       parentRoute: typeof DashboardRoute;
     };
     "/_dashboard/collections/": {
@@ -205,6 +224,7 @@ declare module "@tanstack/react-router" {
 }
 
 interface DashboardRouteChildren {
+  DashboardTagsRoute: typeof DashboardTagsRoute;
   DashboardIndexRoute: typeof DashboardIndexRoute;
   DashboardCollectionsIdRoute: typeof DashboardCollectionsIdRoute;
   DashboardProjectsIdRoute: typeof DashboardProjectsIdRoute;
@@ -215,6 +235,7 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardTagsRoute: DashboardTagsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardCollectionsIdRoute: DashboardCollectionsIdRoute,
   DashboardProjectsIdRoute: DashboardProjectsIdRoute,
