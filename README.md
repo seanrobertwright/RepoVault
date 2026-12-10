@@ -348,7 +348,7 @@ npm run build:shell  # the static files, in dist/
 
 Stop anything else on port 6809 first, including `npm run dev` and the Docker container. GitHub sign-in comes back to that port, so the new UI uses it and passes `/api` on to Next.js.
 
-The new UI loads no scripts, styles or fonts from other sites, and its Content Security Policy blocks any that slip in. Only images may come from other hosts. `src/shell/security-headers.json` holds that policy and the other security headers. The Rust server, `vite preview` and Next.js all send them from that file. Next.js also has to allow inline scripts until its pages are gone. The licences of the fonts are in `public/licenses/fonts`.
+The new UI loads no scripts, styles or fonts from other sites, and its Content Security Policy blocks any that slip in. Only images may come from other hosts. `src/shell/security-headers.json` holds that policy and the other security headers. The Rust server, `vite preview` and Next.js all send them from that file. Next.js also has to allow inline scripts until its pages are gone. The licences of Orbitron, Rajdhani and Fira Code are in `public/licenses/fonts`.
 
 Both UIs share their components. `src/shell/next-stand-in` is temporary: it takes the place of the Next.js imports those components still have.
 
