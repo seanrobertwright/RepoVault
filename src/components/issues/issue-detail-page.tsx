@@ -112,11 +112,11 @@ export function IssueDetailPage({
           {/* Comments */}
           {commentsLoading ? (
             <div className="flex flex-col gap-4">
-              {Array.from({ length: 3 }).map((_, i) => (
+              {["0s", "0.1s", "0.2s"].map((animationDelay) => (
                 <div
-                  key={i}
+                  key={animationDelay}
                   className="h-24 bg-card rounded-xl animate-pulse"
-                  style={{ animationDelay: `${i * 0.1}s` }}
+                  style={{ animationDelay }}
                 />
               ))}
             </div>
@@ -127,8 +127,8 @@ export function IssueDetailPage({
               </h2>
               <div className="bg-secondary border border-border rounded-xl px-4">
                 {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                {comments.map((comment: any, idx: number) => (
-                  <IssueComment key={comment.id ?? idx} comment={comment} />
+                {comments.map((comment: any) => (
+                  <IssueComment key={comment.id} comment={comment} />
                 ))}
               </div>
             </div>
@@ -159,6 +159,8 @@ export function IssueDetailPage({
                   <button
                     onClick={() => setShowCloseDropdown(!showCloseDropdown)}
                     disabled={updateMutation.isPending}
+                    aria-label="Choose why to close"
+                    aria-expanded={showCloseDropdown}
                     className="px-2 py-2 text-sm rounded-r-lg bg-destructive/10 border border-l-0 border-destructive/30 text-destructive hover:bg-destructive/20 transition-all disabled:opacity-50"
                   >
                     <ChevronDown className="w-4 h-4" />

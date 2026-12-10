@@ -38,11 +38,11 @@ export function IssueListPage({
           <div className="h-8 w-28 bg-card rounded-lg animate-pulse" />
         </div>
         <div className="border border-border rounded-xl overflow-hidden">
-          {Array.from({ length: 6 }).map((_, i) => (
+          {["0s", "0.05s", "0.1s", "0.15s", "0.2s", "0.25s"].map((animationDelay) => (
             <div
-              key={i}
+              key={animationDelay}
               className="h-16 bg-secondary border-b border-border last:border-b-0 animate-pulse"
-              style={{ animationDelay: `${i * 0.05}s` }}
+              style={{ animationDelay }}
             />
           ))}
         </div>
@@ -65,6 +65,7 @@ export function IssueListPage({
         <div className="flex items-center gap-2">
           <button
             onClick={() => handleStateChange("open")}
+            aria-pressed={state === "open"}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
               state === "open"
                 ? "bg-chart-5/10 border-chart-5/30 text-chart-5"
@@ -76,6 +77,7 @@ export function IssueListPage({
           </button>
           <button
             onClick={() => handleStateChange("closed")}
+            aria-pressed={state === "closed"}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
               state === "closed"
                 ? "bg-ring/10 border-ring/30 text-ring"

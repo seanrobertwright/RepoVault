@@ -81,6 +81,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Pull request title"
+          aria-label="Title"
           className="w-full px-4 py-3 bg-card border border-border rounded-md text-foreground text-lg placeholder-muted-foreground/50 focus:border-primary/50 focus:outline-none"
           required
         />
@@ -92,6 +93,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
           <button
             type="button"
             onClick={() => setPreview(false)}
+            aria-pressed={!preview}
             className={`px-3 py-1 text-sm rounded ${
               !preview
                 ? "bg-primary/15 text-primary border border-primary/30"
@@ -103,6 +105,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
           <button
             type="button"
             onClick={() => setPreview(true)}
+            aria-pressed={preview}
             className={`px-3 py-1 text-sm rounded ${
               preview
                 ? "bg-primary/15 text-primary border border-primary/30"
@@ -126,6 +129,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Describe your changes..."
+            aria-label="Description"
             rows={10}
             className="w-full px-4 py-3 bg-card border border-border rounded-md text-foreground text-sm placeholder-muted-foreground/50 focus:border-primary/50 focus:outline-none resize-y"
           />

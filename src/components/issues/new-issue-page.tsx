@@ -65,6 +65,7 @@ export function NewIssuePage({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
+              aria-label="Title"
               className="w-full bg-card border border-border rounded-lg px-4 py-3 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/40 transition-colors"
             />
 
@@ -73,6 +74,7 @@ export function NewIssuePage({
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Leave a comment"
+              aria-label="Description"
               rows={12}
               className="w-full bg-card border border-border rounded-lg px-4 py-3 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/40 resize-y transition-colors font-mono"
             />
@@ -110,6 +112,7 @@ export function NewIssuePage({
                       setShowLabelDropdown(!showLabelDropdown);
                       setShowMilestoneDropdown(false);
                     }}
+                    aria-expanded={showLabelDropdown}
                     className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:border-primary/30 transition-colors"
                   >
                     <span>
@@ -127,6 +130,7 @@ export function NewIssuePage({
                           type="button"
                           key={label.name}
                           onClick={() => toggleLabel(label.name)}
+                          aria-pressed={selectedLabels.includes(label.name)}
                           className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-muted transition-colors ${
                             selectedLabels.includes(label.name)
                               ? "bg-muted/50"
@@ -141,7 +145,7 @@ export function NewIssuePage({
                             {label.name}
                           </span>
                           {selectedLabels.includes(label.name) && (
-                            <span className="ml-auto text-primary">
+                            <span aria-hidden="true" className="ml-auto text-primary">
                               &#10003;
                             </span>
                           )}
@@ -187,6 +191,7 @@ export function NewIssuePage({
                       setShowMilestoneDropdown(!showMilestoneDropdown);
                       setShowLabelDropdown(false);
                     }}
+                    aria-expanded={showMilestoneDropdown}
                     className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:border-primary/30 transition-colors"
                   >
                     <span>
@@ -219,6 +224,7 @@ export function NewIssuePage({
                             setSelectedMilestone(milestone.number);
                             setShowMilestoneDropdown(false);
                           }}
+                          aria-pressed={selectedMilestone === milestone.number}
                           className={`w-full px-3 py-2 text-sm text-left hover:bg-muted transition-colors ${
                             selectedMilestone === milestone.number
                               ? "bg-muted/50 text-primary"

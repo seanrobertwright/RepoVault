@@ -51,6 +51,7 @@ export function PullRequestListPage({
             setStateFilter("open");
             setPage(1);
           }}
+          aria-pressed={stateFilter === "open"}
           className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             stateFilter === "open"
               ? "bg-chart-5/15 text-chart-5 border border-chart-5/30"
@@ -64,6 +65,7 @@ export function PullRequestListPage({
             setStateFilter("closed");
             setPage(1);
           }}
+          aria-pressed={stateFilter === "closed"}
           className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             stateFilter === "closed"
               ? "bg-destructive/15 text-destructive border border-destructive/30"

@@ -142,6 +142,7 @@ export function PullRequestDetailPage({
       <div className="flex items-center gap-1 mb-6 bg-card border border-border rounded-xl p-1 w-fit">
         <button
           onClick={() => setActiveTab("conversation")}
+          aria-pressed={activeTab === "conversation"}
           className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             activeTab === "conversation"
               ? "bg-primary/15 text-primary border border-primary/30"
@@ -153,6 +154,7 @@ export function PullRequestDetailPage({
         </button>
         <button
           onClick={() => setActiveTab("files")}
+          aria-pressed={activeTab === "files"}
           className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             activeTab === "files"
               ? "bg-primary/15 text-primary border border-primary/30"
