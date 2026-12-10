@@ -72,9 +72,12 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
   );
 
   useEffect(() => {
-    setCommits([]);
-    setPage(1);
-    fetchCommits(1, false);
+    async function loadFirstPage() {
+      setCommits([]);
+      setPage(1);
+      await fetchCommits(1, false);
+    }
+    loadFirstPage();
   }, [owner, name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleLoadMore = () => {

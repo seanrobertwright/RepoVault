@@ -86,9 +86,12 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
   );
 
   useEffect(() => {
-    setPrs([]);
-    setPage(1);
-    fetchPRs(1, false);
+    async function loadFirstPage() {
+      setPrs([]);
+      setPage(1);
+      await fetchPRs(1, false);
+    }
+    loadFirstPage();
   }, [owner, name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleLoadMore = () => {

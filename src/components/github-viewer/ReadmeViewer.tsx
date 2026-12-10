@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { FileText } from "lucide-react";
+import { skeletonWidth } from "@/lib/skeleton-width";
 import { errorMessage } from "@/lib/errors";
 
 // Custom sanitization schema based on GitHub's — allows safe HTML while blocking XSS vectors
@@ -74,7 +75,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
           <div
             key={i}
             className="h-4 bg-card rounded animate-pulse mb-3"
-            style={{ width: `${40 + Math.random() * 55}%`, animationDelay: `${i * 0.05}s` }}
+            style={{ width: `${skeletonWidth(i, 40, 95)}%`, animationDelay: `${i * 0.05}s` }}
           />
         ))}
       </div>

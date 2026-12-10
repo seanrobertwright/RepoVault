@@ -77,10 +77,13 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
   );
 
   useEffect(() => {
-    setIssues([]);
-    setPage(1);
-    setSelectedIssue(null);
-    fetchIssues(1, false);
+    async function loadFirstPage() {
+      setIssues([]);
+      setPage(1);
+      setSelectedIssue(null);
+      await fetchIssues(1, false);
+    }
+    loadFirstPage();
   }, [owner, name, filter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleLoadMore = () => {

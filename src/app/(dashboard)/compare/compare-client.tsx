@@ -56,31 +56,28 @@ export function CompareClient({
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(false);
 
-  // Handle ?add=owner/repo flow from trending cards
+  // Handle ?add=owner/repo flow from trending cards. A repo we already have is
+  // selected here, once per link, so the user can still deselect it.
+  const syntheticId = addRepo ? `github:${addRepo}` : null;
+  const linkedRepoId = !addRepo
+    ? null
+    : addRepoExistingId ??
+      (allRepos.some((r) => r.id === syntheticId) ? syntheticId : null);
+  const [handledRepoId, setHandledRepoId] = useState<string | null>(null);
+  if (linkedRepoId !== handledRepoId) {
+    setHandledRepoId(linkedRepoId);
+    if (
+      linkedRepoId &&
+      !selectedRepoIds.includes(linkedRepoId) &&
+      selectedRepoIds.length < 4
+    ) {
+      setSelectedRepoIds([...selectedRepoIds, linkedRepoId]);
+    }
+  }
+
+  // Any other repo is fetched from the GitHub API, then selected.
   useEffect(() => {
-    if (!addRepo) return;
-
-    // If the repo exists in Prisma, just select it
-    if (addRepoExistingId) {
-      setSelectedRepoIds((prev) => {
-        if (prev.includes(addRepoExistingId)) return prev;
-        if (prev.length >= 4) return prev;
-        return [...prev, addRepoExistingId];
-      });
-      return;
-    }
-
-    // Otherwise fetch from GitHub API
-    const syntheticId = `github:${addRepo}`;
-    // Don't re-fetch if already added
-    if (allRepos.some((r) => r.id === syntheticId)) {
-      setSelectedRepoIds((prev) => {
-        if (prev.includes(syntheticId)) return prev;
-        if (prev.length >= 4) return prev;
-        return [...prev, syntheticId];
-      });
-      return;
-    }
+    if (!addRepo || linkedRepoId) return;
 
     fetch(`/api/github/repo?fullName=${encodeURIComponent(addRepo)}`)
       .then((res) => {

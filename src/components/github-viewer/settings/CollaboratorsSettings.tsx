@@ -57,7 +57,10 @@ export function CollaboratorsSettings({
   }, [owner, name]);
 
   useEffect(() => {
-    fetchCollaborators();
+    async function load() {
+      await fetchCollaborators();
+    }
+    load();
   }, [fetchCollaborators]);
 
   const handleAdd = async () => {

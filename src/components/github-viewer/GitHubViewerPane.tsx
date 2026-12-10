@@ -59,6 +59,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { formatCount } from "@/lib/format";
+import { useRemainingSeconds } from "@/components/rate-limit-notice";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { errorMessage } from "@/lib/errors";
@@ -128,12 +129,14 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   };
 
   const rateLimitLow = rateLimitRemaining < 500;
-  const resetMinutes = rateLimitReset > 0
-    ? Math.max(1, Math.ceil((rateLimitReset * 1000 - Date.now()) / 60000))
-    : 0;
 
   // Reset file selection when repo changes
-  useEffect(() => { setSelectedFile(null); setTreeInitialPath(undefined); }, [repo.id]);
+  const [shownRepoId, setShownRepoId] = useState(repo.id);
+  if (shownRepoId !== repo.id) {
+    setShownRepoId(repo.id);
+    setSelectedFile(null);
+    setTreeInitialPath(undefined);
+  }
 
   // Fetch extended GitHub info
   useEffect(() => {
@@ -162,6 +165,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         }
         const data = await res.json();
         setGithubInfo(data);
+        setStarCount(data.stargazersCount);
       } catch (err) {
         const message = errorMessage(err, "");
         console.error("[GitHubViewerPane] Failed to fetch default branch:", err);
@@ -196,11 +200,6 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
     }
     checkStarred();
   }, [repo.owner, repo.name]);
-
-  // Sync star count when githubInfo loads
-  useEffect(() => {
-    if (githubInfo) setStarCount(githubInfo.stargazersCount);
-  }, [githubInfo]);
 
   const handleStarToggle = useCallback(async () => {
     if (starLoading) return;
@@ -500,7 +499,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         {rateLimitLow && (
           <div className="bg-destructive/10 border border-destructive/30 rounded-lg px-4 py-2 text-xs text-destructive flex items-center gap-2 mx-4 mt-2">
             <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-            Rate limit low — data may be stale. Resets in {resetMinutes} min.
+            Rate limit low — data may be stale. Resets in <ResetMinutes resetAt={rateLimitReset} /> min.
           </div>
         )}
 
@@ -616,6 +615,12 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
       </SheetContent>
     </Sheet>
   );
+}
+
+/** Whole minutes until the rate limit resets. `resetAt` is in epoch seconds, 0 if unknown. */
+function ResetMinutes({ resetAt }: { resetAt: number }) {
+  const seconds = useRemainingSeconds(resetAt * 1000) ?? 0;
+  return resetAt > 0 ? Math.max(1, Math.ceil(seconds / 60)) : 0;
 }
 
 /* ---------- Clone/Fork dropdown ---------- */

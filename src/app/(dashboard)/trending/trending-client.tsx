@@ -97,6 +97,12 @@ export function TrendingClient() {
   );
 }
 
+type TimeWindow = 'day' | 'week' | 'month';
+
+function parseTimeWindow(value: string | null): TimeWindow {
+  return value === 'day' || value === 'month' ? value : 'week';
+}
+
 function formatModelLabel(model?: string): string {
   if (!model) return "AI";
   if (model.includes("claude")) return "Claude";
@@ -113,8 +119,8 @@ function TrendingClientInner() {
 
   const [forYou, setForYou] = useState<ForYouRepo[]>([]);
   const [explore, setExplore] = useState<ExploreRepo[]>([]);
-  const [timeWindow, setTimeWindow] = useState<'day' | 'week' | 'month'>('week');
-  const [language, setLanguage] = useState<string | null>(null);
+  const [timeWindow, setTimeWindow] = useState(() => parseTimeWindow(searchParams.get('window')));
+  const [language, setLanguage] = useState(() => searchParams.get('language') || null);
   const [sortMode, setSortMode] = useState<'personalized' | 'trending'>('personalized');
   const [meta, setMeta] = useState<{ source: 'ai-agent' | 'fallback'; model?: string; cachedAt?: string; refreshedAt?: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -153,16 +159,6 @@ function TrendingClientInner() {
     const sortedCards = sortRepos(cardPairs.map((p) => p.card), sortPreference);
     return sortedCards.map((card) => cardPairs.find((p) => p.card.fullName === card.fullName)!);
   }, [explore, sortPreference]);
-
-  // Initialize from URL params on mount
-  useEffect(() => {
-    const urlWindow = searchParams.get('window');
-    if (urlWindow && ['day', 'week', 'month'].includes(urlWindow)) {
-      setTimeWindow(urlWindow as 'day' | 'week' | 'month');
-    }
-    const urlLang = searchParams.get('language');
-    if (urlLang) setLanguage(urlLang);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false, repoLimit?: number, recLimit?: number) => {
     setLoading(true);
@@ -234,12 +230,7 @@ function TrendingClientInner() {
       } catch {
         // Use default
       }
-      const urlWindow = searchParams.get('window');
-      const tw = (urlWindow && ['day', 'week', 'month'].includes(urlWindow))
-        ? urlWindow as 'day' | 'week' | 'month'
-        : 'week';
-      const lang = searchParams.get('language') || null;
-      fetchTrending(tw, lang, false, repoLimit, recLimit);
+      fetchTrending(timeWindow, language, false, repoLimit, recLimit);
     }
     init();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -248,21 +239,24 @@ function TrendingClientInner() {
   useEffect(() => {
     const allRepos = [...forYou, ...explore];
     if (allRepos.length === 0 || loading) return;
-    setStatusLoading(true);
     const fullNames = allRepos.map(r => r.fullName).join(",");
-    fetch(`/api/github/status?repos=${encodeURIComponent(fullNames)}`)
-      .then(res => res.json())
-      .then(data => {
+    async function fetchStatuses() {
+      setStatusLoading(true);
+      try {
+        const res = await fetch(`/api/github/status?repos=${encodeURIComponent(fullNames)}`);
+        const data = await res.json();
         if (data.rateLimitReset) {
           setRateLimited(true);
         }
         const statuses = data.statuses || data;
         setRepoStatuses(statuses);
-      })
-      .catch(() => {
+      } catch {
         // Silent fail -- buttons will show default unstarred/unforked state
-      })
-      .finally(() => setStatusLoading(false));
+      } finally {
+        setStatusLoading(false);
+      }
+    }
+    fetchStatuses();
   }, [forYou, explore, loading]);
 
   const handleRateLimitHit = useCallback((resetTimestamp: number) => {

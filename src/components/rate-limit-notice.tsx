@@ -54,7 +54,7 @@ function formatCountdown(totalSec: number): string {
  * Every tick reads the clock again instead of counting down, so a throttled
  * background tab cannot drift.
  */
-function useRemainingSeconds(resetMs: number): number | null {
+export function useRemainingSeconds(resetMs: number): number | null {
   const subscribe = useCallback(
     (onTick: () => void) => {
       if (resetMs <= Date.now()) return () => {};

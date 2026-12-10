@@ -103,23 +103,6 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
     }
   }, [hoveredDropId, activeData]);
 
-  // Reset auto-expand state when drag ends
-  useEffect(() => {
-    if (!activeData) {
-      setAutoExpandCollections(false);
-      setAutoExpandProjects(false);
-      setHoveredDropId(null);
-      if (collectionsTimerRef.current) {
-        clearTimeout(collectionsTimerRef.current);
-        collectionsTimerRef.current = null;
-      }
-      if (projectsTimerRef.current) {
-        clearTimeout(projectsTimerRef.current);
-        projectsTimerRef.current = null;
-      }
-    }
-  }, [activeData]);
-
   const executeDrop = useCallback(async (repo: RepoDragData, target: DropTarget) => {
     let repoId = repo.repoId;
 
@@ -263,6 +246,12 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
     const data = event.active.data.current as RepoDragData | undefined;
     setActiveData(null);
     setHoveredDropId(null);
+    setAutoExpandCollections(false);
+    setAutoExpandProjects(false);
+    for (const timer of [collectionsTimerRef, projectsTimerRef]) {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    }
 
     if (data?.type !== "repo-card") return;
 

@@ -84,17 +84,14 @@ export function CommitDetailContent({
   onSelectSha,
 }: CommitDetailContentProps) {
   const detail = useCommitDetail(owner, name, sha);
-  const [copied, setCopied] = React.useState(false);
-
-  // Reset the copy affordance whenever a different commit opens.
-  React.useEffect(() => {
-    setCopied(false);
-  }, [sha]);
+  // Keeps which commit was copied, so opening another one resets the button.
+  const [copiedSha, setCopiedSha] = React.useState<string | null>(null);
+  const copied = copiedSha === sha;
 
   const copySha = React.useCallback(() => {
     void navigator.clipboard?.writeText(sha);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+    setCopiedSha(sha);
+    window.setTimeout(() => setCopiedSha(null), 1500);
   }, [sha]);
 
   const message = detail.data?.message ?? "";

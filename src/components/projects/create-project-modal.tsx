@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useId } from "react";
+import { useState, useCallback, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -34,19 +34,29 @@ export function CreateProjectModal({
   onCreated,
   quickCreate = false,
 }: CreateProjectModalProps) {
+  return (
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+      <DialogContent showCloseButton>
+        <DialogHeader>
+          <DialogTitle>New Project</DialogTitle>
+        </DialogHeader>
+        {/* Mounted only while the dialog is open, so every opening starts afresh. */}
+        <ProjectForm onClose={onClose} onCreated={onCreated} quickCreate={quickCreate} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ProjectForm({
+  onClose,
+  onCreated,
+  quickCreate,
+}: Omit<CreateProjectModalProps, "open">) {
   const formId = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setDescription("");
-      setError(null);
-    }
-  }, [open]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -83,67 +93,59 @@ export function CreateProjectModal({
   );
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
-      <DialogContent showCloseButton>
-        <DialogHeader>
-          <DialogTitle>New Project</DialogTitle>
-        </DialogHeader>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {/* Name */}
+      <div>
+        <label htmlFor={`${formId}-name`} className="block text-xs text-muted-foreground mb-1.5">
+          Name <span className="text-destructive">*</span>
+        </label>
+        <input id={`${formId}-name`}
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="My Project"
+          required
+          className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
+        />
+      </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {/* Name */}
-          <div>
-            <label htmlFor={`${formId}-name`} className="block text-xs text-muted-foreground mb-1.5">
-              Name <span className="text-destructive">*</span>
-            </label>
-            <input id={`${formId}-name`}
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="My Project"
-              required
-              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
-            />
-          </div>
+      {/* Description (hidden in quickCreate mode) */}
+      {!quickCreate && (
+        <div>
+          <label htmlFor={`${formId}-description`} className="block text-xs text-muted-foreground mb-1.5">
+            Description <span className="text-destructive">*</span>
+          </label>
+          <textarea id={`${formId}-description`}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="What is this project about?"
+            rows={3}
+            required
+            className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all resize-none"
+          />
+        </div>
+      )}
 
-          {/* Description (hidden in quickCreate mode) */}
-          {!quickCreate && (
-            <div>
-              <label htmlFor={`${formId}-description`} className="block text-xs text-muted-foreground mb-1.5">
-                Description <span className="text-destructive">*</span>
-              </label>
-              <textarea id={`${formId}-description`}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="What is this project about?"
-                rows={3}
-                required
-                className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all resize-none"
-              />
-            </div>
-          )}
+      {/* Error */}
+      {error && (
+        <p className="text-xs text-destructive">{error}</p>
+      )}
 
-          {/* Error */}
-          {error && (
-            <p className="text-xs text-destructive">{error}</p>
-          )}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={submitting || !name.trim()}
-            >
-              {submitting ? "Creating..." : "Create Project"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={submitting || !name.trim()}
+        >
+          {submitting ? "Creating..." : "Create Project"}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

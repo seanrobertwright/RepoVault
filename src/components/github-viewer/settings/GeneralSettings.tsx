@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Settings, Save, Loader2 } from "lucide-react";
 
 interface GeneralSettingsProps {
@@ -30,44 +30,43 @@ export function GeneralSettings({ owner, name }: GeneralSettingsProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const fetchSettings = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(
-        `/api/github/repos/settings?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}`,
-        { credentials: "include" }
-      );
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || `Error ${res.status}`);
-        return;
-      }
-      const data = await res.json();
-      setSettings({
-        name: data.name,
-        description: data.description || "",
-        homepage: data.homepage || "",
-        private: data.private,
-        has_issues: data.has_issues,
-        has_projects: data.has_projects,
-        has_wiki: data.has_wiki,
-        default_branch: data.default_branch,
-        allow_squash_merge: data.allow_squash_merge,
-        allow_merge_commit: data.allow_merge_commit,
-        allow_rebase_merge: data.allow_rebase_merge,
-        delete_branch_on_merge: data.delete_branch_on_merge,
-      });
-    } catch {
-      setError("Failed to load settings");
-    } finally {
-      setLoading(false);
-    }
-  }, [owner, name]);
-
   useEffect(() => {
+    async function fetchSettings() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(
+          `/api/github/repos/settings?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}`,
+          { credentials: "include" }
+        );
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setError(data.error || `Error ${res.status}`);
+          return;
+        }
+        const data = await res.json();
+        setSettings({
+          name: data.name,
+          description: data.description || "",
+          homepage: data.homepage || "",
+          private: data.private,
+          has_issues: data.has_issues,
+          has_projects: data.has_projects,
+          has_wiki: data.has_wiki,
+          default_branch: data.default_branch,
+          allow_squash_merge: data.allow_squash_merge,
+          allow_merge_commit: data.allow_merge_commit,
+          allow_rebase_merge: data.allow_rebase_merge,
+          delete_branch_on_merge: data.delete_branch_on_merge,
+        });
+      } catch {
+        setError("Failed to load settings");
+      } finally {
+        setLoading(false);
+      }
+    }
     fetchSettings();
-  }, [fetchSettings]);
+  }, [owner, name]);
 
   const handleSave = async () => {
     if (!settings) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   Folder,
   FolderOpen,
@@ -15,6 +15,7 @@ import {
 import { BranchSelector } from "@/components/editor/branch-selector";
 import { CreateFileDialog } from "@/components/editor/create-file-dialog";
 import { getFileIcon, formatFileSize } from "@/lib/file-utils";
+import { skeletonWidth } from "@/lib/skeleton-width";
 import { errorMessage } from "@/lib/errors";
 
 interface FileItem {
@@ -31,11 +32,12 @@ interface FileTreeBrowserProps {
   defaultBranch?: string;
   defaultBranchError?: string;
   onFileSelect?: (path: string) => void;
+  /** The folder to open first. Later changes are ignored. */
   initialPath?: string;
 }
 
 export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBranchError, onFileSelect, initialPath }: FileTreeBrowserProps) {
-  const [currentPath, setCurrentPath] = useState("");
+  const [currentPath, setCurrentPath] = useState(initialPath ?? "");
   const [items, setItems] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,8 +57,8 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
     console.warn(`[FileTreeBrowser] defaultBranch not provided for ${owner}/${name}, falling back to 'main'`, defaultBranchError ?? "");
   }
 
-  const fetchContents = useCallback(
-    async (path: string) => {
+  useEffect(() => {
+    async function fetchContents(path: string) {
       setLoading(true);
       setError(null);
       try {
@@ -78,21 +80,9 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
       } finally {
         setLoading(false);
       }
-    },
-    [repoId, effectiveBranch]
-  );
-
-  useEffect(() => {
-    fetchContents(currentPath);
-  }, [currentPath, fetchContents]);
-
-  useEffect(() => {
-    if (initialPath !== undefined) {
-      setCurrentPath(initialPath);
-      // Reset expanded dirs since we're navigating to a new directory context
-      setExpandedDirs({});
     }
-  }, [initialPath]);
+    fetchContents(currentPath);
+  }, [repoId, effectiveBranch, currentPath]);
 
   const handleNavigate = (path: string) => {
     setCurrentPath(path);
@@ -148,7 +138,7 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
               <div className="w-4 h-4 bg-background rounded animate-pulse" />
               <div
                 className="h-4 bg-background rounded animate-pulse"
-                style={{ width: `${80 + Math.random() * 120}px`, animationDelay: `${i * 0.04}s` }}
+                style={{ width: `${skeletonWidth(i, 80, 200)}px`, animationDelay: `${i * 0.04}s` }}
               />
             </div>
           ))}

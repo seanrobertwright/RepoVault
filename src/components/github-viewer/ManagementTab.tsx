@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   GitBranch,
   Settings,
@@ -47,34 +47,33 @@ export function ManagementTab({
   const [expandedSection, setExpandedSection] =
     useState<SettingsSection | null>(null);
 
-  const fetchBranches = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(
-        `/api/github/branches?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}`,
-        { credentials: "include" }
-      );
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || `Error ${res.status}`);
-        return;
-      }
-
-      const data = await res.json();
-      setBranches(data.items);
-      if (onRateLimitUpdate) {
-        onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
-      }
-    } catch {
-      setError("Failed to load branches");
-    } finally {
-      setLoading(false);
-    }
-  }, [owner, name, onRateLimitUpdate]);
-
   useEffect(() => {
+    async function fetchBranches() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(
+          `/api/github/branches?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}`,
+          { credentials: "include" }
+        );
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setError(data.error || `Error ${res.status}`);
+          return;
+        }
+
+        const data = await res.json();
+        setBranches(data.items);
+        if (onRateLimitUpdate) {
+          onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
+        }
+      } catch {
+        setError("Failed to load branches");
+      } finally {
+        setLoading(false);
+      }
+    }
     fetchBranches();
   }, [owner, name]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Star, GitFork, Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
@@ -39,19 +39,22 @@ export function TrendingActionButtons({
   const [forkLoading, setForkLoading] = useState(false);
   const [showForkConfirm, setShowForkConfirm] = useState(false);
 
-  // Sync from props when status loading completes
-  useEffect(() => {
+  // Take the status from props again when it changes or finishes loading. Until
+  // then, what the user did here stays.
+  const [seen, setSeen] = useState({ statusLoading, initialStarred, initialStarCount, initialForked });
+  if (
+    seen.statusLoading !== statusLoading ||
+    seen.initialStarred !== initialStarred ||
+    seen.initialStarCount !== initialStarCount ||
+    seen.initialForked !== initialForked
+  ) {
+    setSeen({ statusLoading, initialStarred, initialStarCount, initialForked });
     if (!statusLoading) {
       setStarred(initialStarred);
       setStarCount(initialStarCount);
-    }
-  }, [statusLoading, initialStarred, initialStarCount]);
-
-  useEffect(() => {
-    if (!statusLoading) {
       setForked(initialForked);
     }
-  }, [statusLoading, initialForked]);
+  }
 
   const handleStarToggle = useCallback(async () => {
     if (starLoading || rateLimited || statusLoading) return;

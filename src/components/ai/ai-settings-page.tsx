@@ -369,7 +369,10 @@ function CLIStatusPanel({ provider }: { provider: string }) {
   }, [cli]);
 
   useEffect(() => {
-    checkStatus();
+    async function checkOnOpen() {
+      await checkStatus();
+    }
+    checkOnOpen();
   }, [checkStatus]);
 
   const handleLogin = async () => {

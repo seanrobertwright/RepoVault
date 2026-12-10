@@ -27,6 +27,7 @@ const sanitizeSchema = {
     th: ["align", "valign", "colSpan", "rowSpan"],
   },
 };
+import { skeletonWidth } from "@/lib/skeleton-width";
 
 interface WikiPage {
   name: string;
@@ -78,8 +79,8 @@ export function WikiTab({ owner, name }: WikiTabProps) {
   }, [owner, name]);
 
   // Fetch selected page content
-  const fetchPageContent = useCallback(
-    async (pageName: string) => {
+  useEffect(() => {
+    async function fetchPageContent(pageName: string) {
       setLoadingContent(true);
       setPageContent(null);
       try {
@@ -94,15 +95,9 @@ export function WikiTab({ owner, name }: WikiTabProps) {
       } finally {
         setLoadingContent(false);
       }
-    },
-    [owner, name]
-  );
-
-  useEffect(() => {
-    if (selectedPage) {
-      fetchPageContent(selectedPage);
     }
-  }, [selectedPage, fetchPageContent]);
+    if (selectedPage) fetchPageContent(selectedPage);
+  }, [owner, name, selectedPage]);
 
   // Handle wiki-internal links
   const handleWikiLink = useCallback(
@@ -143,7 +138,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
             <div
               key={i}
               className="h-7 bg-card rounded animate-pulse mb-2"
-              style={{ width: `${50 + Math.random() * 40}%`, animationDelay: `${i * 0.05}s` }}
+              style={{ width: `${skeletonWidth(i, 50, 90)}%`, animationDelay: `${i * 0.05}s` }}
             />
           ))}
         </div>
@@ -154,7 +149,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
             <div
               key={i}
               className="h-4 bg-card rounded animate-pulse mb-3"
-              style={{ width: `${40 + Math.random() * 55}%`, animationDelay: `${i * 0.05}s` }}
+              style={{ width: `${skeletonWidth(i, 40, 95)}%`, animationDelay: `${i * 0.05}s` }}
             />
           ))}
         </div>
@@ -231,7 +226,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
               <div
                 key={i}
                 className="h-4 bg-card rounded animate-pulse mb-3"
-                style={{ width: `${40 + Math.random() * 55}%`, animationDelay: `${i * 0.05}s` }}
+                style={{ width: `${skeletonWidth(i, 40, 95)}%`, animationDelay: `${i * 0.05}s` }}
               />
             ))}
           </div>

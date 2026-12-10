@@ -12,30 +12,30 @@ interface ListItem {
 }
 
 export function DropPickerDialog() {
+  const { pendingDrop } = useDragDropContext();
+  if (!pendingDrop || pendingDrop.target.id || pendingDrop.target.type === "security") {
+    return null;
+  }
+  return <DropPicker key={pendingDrop.target.type} />;
+}
+
+/** Mounted only while the dialog is open, so every opening starts afresh. */
+function DropPicker() {
   const { pendingDrop, clearPendingDrop } = useDragDropContext();
   const { showToast } = useToast();
 
   const [items, setItems] = useState<ListItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const isOpen =
-    !!pendingDrop &&
-    !pendingDrop.target.id &&
-    pendingDrop.target.type !== "security";
-
   const targetType = pendingDrop?.target.type as "collection" | "project" | undefined;
 
   // Fetch items when dialog opens
   useEffect(() => {
-    if (!isOpen || !targetType) return;
-
-    setLoading(true);
-    setSearch("");
-    setNewName("");
+    if (!targetType) return;
 
     const endpoint = targetType === "collection" ? "/api/collections" : "/api/projects";
     fetch(endpoint)
@@ -51,14 +51,12 @@ export function DropPickerDialog() {
         setItems([]);
       })
       .finally(() => setLoading(false));
-  }, [isOpen, targetType]);
+  }, [targetType]);
 
   // Focus search on open
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => searchRef.current?.focus(), 50);
-    }
-  }, [isOpen]);
+    setTimeout(() => searchRef.current?.focus(), 50);
+  }, []);
 
   const executeDrop = useCallback(
     async (repo: RepoDragData, target: DropTarget) => {
@@ -178,8 +176,6 @@ export function DropPickerDialog() {
       setCreating(false);
     }
   }, [pendingDrop, newName, targetType, executeDrop, clearPendingDrop, showToast]);
-
-  if (!isOpen) return null;
 
   const filtered = items.filter((item) =>
     item.name.toLowerCase().includes(search.toLowerCase())
