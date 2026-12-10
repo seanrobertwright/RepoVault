@@ -11,7 +11,7 @@ import {
 import type {
   GraphDataDTO,
   GraphCommitMetaDTO,
-} from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+} from "@/lib/graph/graph-data";
 
 // A fixed "now" so relative/day labels are deterministic: 2026-07-10T12:00 local.
 const NOW = new Date("2026-07-10T12:00:00").getTime();

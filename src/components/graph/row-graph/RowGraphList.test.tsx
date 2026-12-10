@@ -12,7 +12,7 @@ import {
   DOT_RADIUS,
 } from "./row-graph-geometry";
 import { RowGraphList } from "./RowGraphList";
-import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type { GraphDataDTO } from "@/lib/graph/graph-data";
 
 let restoreVirtualizer: () => void;
 beforeAll(() => {

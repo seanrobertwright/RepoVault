@@ -1,14 +1,13 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
-import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import CollectionPage from "@/app/(dashboard)/collections/[id]/page";
-import ComparePage from "@/app/(dashboard)/compare/page";
-import DashboardPage from "@/app/(dashboard)/page";
-import ProjectPage from "@/app/(dashboard)/projects/[id]/page";
-import ProjectsPage from "@/app/(dashboard)/projects/page";
-import RepoPage from "@/app/(dashboard)/repos/[id]/page";
-import AllReposPage from "@/app/(dashboard)/repos/page";
+import { GET as collectionPage } from "@/app/api/pages/collections/[id]/route";
+import { GET as comparePage } from "@/app/api/pages/compare/route";
+import { GET as dashboardPage } from "@/app/api/pages/dashboard/route";
+import { GET as projectPage } from "@/app/api/pages/projects/[id]/route";
+import { GET as projectsPage } from "@/app/api/pages/projects/route";
+import { GET as repoPage } from "@/app/api/pages/repos/[id]/route";
+import { GET as reposPage } from "@/app/api/pages/repos/route";
 import { GET as listRepos } from "@/app/api/repos/route";
 import { prisma } from "@/lib/prisma";
 import {
@@ -25,10 +24,15 @@ import {
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
+const request = new Request("http://localhost:6809/api/pages");
 const at = (id: string) => ({ params: Promise.resolve({ id }) });
-/** What the server sends the browser for this page: the props of its components. */
-const sent = (page: unknown) =>
-  JSON.stringify(page, (key, value) => (key === "type" || key === "_owner" ? undefined : value));
+
+/** The data that a page's endpoint sends the browser. */
+async function load(answer: Promise<Response>) {
+  const response = await answer;
+  expect(response.status).toBe(200);
+  return response.json();
+}
 
 describe("pages of two users", () => {
   let ada: TestUser;
@@ -58,9 +62,9 @@ describe("pages of two users", () => {
       },
     });
 
-    const page = (await CollectionPage(at(collection.id))) as ReactElement<{ repos: object[] }>;
+    const page = await load(collectionPage(request, at(collection.id)));
 
-    expect(page.props.repos).toEqual([
+    expect(page.repos).toEqual([
       expect.objectContaining({
         id: bobsRepo.id,
         fullName: "acme/gamma",
@@ -70,7 +74,7 @@ describe("pages of two users", () => {
         tags: [],
       }),
     ]);
-    expectNothingOfBobs(sent(page));
+    expectNothingOfBobs(JSON.stringify(page));
   });
 
   it("shows the owner of a repo only their own tags and collections on it", async () => {
@@ -88,11 +92,11 @@ describe("pages of two users", () => {
 
     incoming.headers = bob.headers;
     const pages = [
-      await RepoPage(at(bobsRepo.id)),
-      await AllReposPage(),
-      await DashboardPage(),
-      await listRepos(new NextRequest("http://localhost:6809/api/repos")).then((r) => r.json()),
-    ].map(sent);
+      await load(repoPage(request, at(bobsRepo.id))),
+      await load(reposPage()),
+      await load(dashboardPage()),
+      await load(listRepos(new NextRequest("http://localhost:6809/api/repos"))),
+    ].map((page) => JSON.stringify(page));
 
     for (const page of pages) {
       expect(page).toContain(PRIVATE_TAG);
@@ -111,13 +115,10 @@ describe("pages of two users", () => {
       data: { name: "Mine", userId: ada.userId, ...link },
     });
 
-    const page = (await ProjectPage(at(project.id))) as ReactElement<{
-      projectCounts: object;
-      projectRepos: { repo: object }[];
-    }>;
+    const page = await load(projectPage(request, at(project.id)));
 
-    expect(page.props.projectCounts).toEqual({ [bobsRepo.id]: 0 });
-    expect(page.props.projectRepos[0].repo).toEqual({
+    expect(page.projectCounts).toEqual({ [bobsRepo.id]: 0 });
+    expect(page.projectRepos[0].repo).toEqual({
       id: bobsRepo.id,
       viewerId: "github:acme/gamma",
       fullName: "acme/gamma",
@@ -129,8 +130,8 @@ describe("pages of two users", () => {
       url: "https://github.com/acme/gamma",
       topics: null,
     });
-    expectNothingOfBobs(sent(page));
-    expectNothingOfBobs(sent(await ProjectsPage()));
+    expectNothingOfBobs(JSON.stringify(page));
+    expectNothingOfBobs(JSON.stringify(await load(projectsPage())));
   });
 
   it("shows another user's repo in an older comparison with only its public GitHub details", async () => {
@@ -140,27 +141,28 @@ describe("pages of two users", () => {
       data: { userId: ada.userId, repoIds: JSON.stringify([adasRepo.id, bobsRepo.id]) },
     });
 
-    const page = (await ComparePage({ searchParams: Promise.resolve({}) })) as ReactElement<{
-      allRepos: { id: string }[];
-      savedComparisons: { repos: object[] }[];
-    }>;
+    const page = await load(comparePage());
 
-    expect(page.props.allRepos.map(({ id }) => id)).toEqual([adasRepo.id]);
-    expect(page.props.savedComparisons[0].repos).toContainEqual({
+    expect(page.allRepos.map(({ id }: { id: string }) => id)).toEqual([adasRepo.id]);
+    expect(page.savedComparisons[0].repos).toContainEqual({
       id: bobsRepo.id,
       name: "gamma",
       owner: "acme",
       fullName: "acme/gamma",
     });
-    expectNothingOfBobs(sent(page));
+    expectNothingOfBobs(JSON.stringify(page));
   });
 
   it("shows no page for another user's collection, project or repo", async () => {
     const { repo, collection } = await saveRepoWithPrivateData(bob, "gamma");
     const project = await prisma.project.create({ data: { name: "Bob's", userId: bob.userId } });
 
-    for (const page of [CollectionPage(at(collection.id)), ProjectPage(at(project.id)), RepoPage(at(repo.id))]) {
-      await expect(page).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    for (const answer of [
+      collectionPage(request, at(collection.id)),
+      projectPage(request, at(project.id)),
+      repoPage(request, at(repo.id)),
+    ]) {
+      expect((await answer).status).toBe(404);
     }
   });
 });

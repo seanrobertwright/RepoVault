@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type { GraphDataDTO } from "@/lib/graph/graph-data";
 
 /**
  * Client fetch of the ownership-scoped `GraphDataDTO` so the graph can render

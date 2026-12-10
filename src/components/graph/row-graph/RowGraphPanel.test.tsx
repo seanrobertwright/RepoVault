@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { installVirtualizerJsdom } from "@/__tests__/helpers/virtualizer-jsdom";
-import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type { GraphDataDTO } from "@/lib/graph/graph-data";
 
 // useGraphSync fetches settings/status through react-query; stub it to an inert
 // idle controller so the panel renders the list surface directly (no network).

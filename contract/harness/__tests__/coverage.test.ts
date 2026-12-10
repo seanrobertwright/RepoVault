@@ -57,6 +57,11 @@ describe("contract coverage", () => {
     ]);
   });
 
+  it("leaves out handlers outside /api, which serve the UI", () => {
+    write("src/app/[[...path]]/route.ts", "export function GET() {}");
+    expect(run()).toMatchObject({ status: 0 });
+  });
+
   it("names the kinds of case that a handler still needs", () => {
     write("src/app/api/repos/route.ts", "export function GET() {}");
     cover("GET /api/repos", ["success", "bad-input"]);

@@ -14,7 +14,7 @@
  */
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { loadGraphData } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import { loadGraphData } from "@/lib/graph/graph-data";
 
 export async function GET(
   _req: Request,

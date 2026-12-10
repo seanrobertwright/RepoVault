@@ -17,7 +17,7 @@ import {
   bezierControlPoints,
   defaultBranchDisplayLane,
 } from "@/components/graph/scene/scene-math";
-import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type { GraphDataDTO } from "@/lib/graph/graph-data";
 import type { RowItem } from "./row-graph-model";
 
 /** Fixed height of a commit row, in px (matches the approved mockup `--row`). */

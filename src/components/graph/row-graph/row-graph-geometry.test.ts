@@ -19,7 +19,7 @@ import {
   buildGutterModel,
 } from "./row-graph-geometry";
 import { buildRowItems } from "./row-graph-model";
-import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type { GraphDataDTO } from "@/lib/graph/graph-data";
 
 const NOW = new Date("2026-07-10T12:00:00").getTime();
 const dayMs = 86_400_000;

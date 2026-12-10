@@ -5,7 +5,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
-import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type { GraphDataDTO } from "@/lib/graph/graph-data";
 import type { CollectionDetailPageData } from "@/components/collections/collection-detail-client";
 import type { CollectionsPageData } from "@/components/collections/collections-client";
 import type { ComparePageData } from "@/components/compare/types";

@@ -3,11 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 6809",
+    "dev": "concurrently -k -n next,vite -c cyan,green \"next dev -p 6810\" \"vite\"",
     "dev:agent": "cd python-agent && pip install -q -r requirements.txt && python run.py",
-    "dev:shell": "concurrently -k -n next,vite -c cyan,green \"next dev -p 6810\" \"vite\"",
     "dev:all": "concurrently -n next,agent -c cyan,magenta \"npm run dev\" \"npm run dev:agent\"",
-    "build": "next build",
+    "build": "npm run build:shell && next build",
     "build:shell": "vite build",
     "start": "next start -p 6809",
     "lint": "eslint",

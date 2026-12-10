@@ -22,7 +22,7 @@ import {
 import type {
   GraphDataDTO,
   GraphCommitMetaDTO,
-} from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+} from "@/lib/graph/graph-data";
 import { buildRowItems } from "./row-graph-model";
 import {
   layoutRowItems,

@@ -5,7 +5,7 @@ Proves that the API behaves the same on any backend. The suite sends HTTP reques
 ## Run it
 
 ```bash
-npm run contract              # builds and starts the Next.js app, then runs every case
+npm run contract              # builds the UI and the Next.js app, starts it, then runs every case
 npm run contract -- -t tags   # only the cases with "tags" in their name
 npm run contract -- -u        # records the golden files
 npm run contract:coverage     # lists the handlers without cases, and those live in both backends
@@ -38,6 +38,8 @@ Only the database is reset. The server keeps running, so what it holds in memory
 Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler has no ID or input to get wrong, show that it ignores an attempt, as the list cases do.
 
 Requests that are sent together are in `simultaneous.test.ts`. They have no golden files, because the answers depend on which one is handled first.
+
+How the server answers every address that isn't a handler's is in `ui.test.ts`: the files of the built UI, its page, and a `404` below `/api`.
 
 ## Golden files
 
