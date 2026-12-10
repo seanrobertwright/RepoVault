@@ -1,0 +1,61 @@
+use std::{path::Path, sync::Arc, time::Duration};
+
+use sqlx::{
+    Connection, SqliteConnection, SqlitePool,
+    migrate::Migrator,
+    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
+};
+
+use crate::{DataDir, Error};
+
+static MIGRATIONS: Migrator = sqlx::migrate!();
+
+/// An open database that has every migration.
+#[derive(Clone, Debug)]
+pub struct Database {
+    pool: SqlitePool,
+    /// Keeps the folder locked for as long as the database can be used.
+    _data_dir: Arc<DataDir>,
+}
+
+impl Database {
+    /// Opens the folder's database, creating it if there is none, and runs the migrations
+    /// it doesn't have yet. Refuses a database that something else made, without changing it.
+    pub async fn open(data_dir: DataDir) -> Result<Self, Error> {
+        let file = data_dir.database();
+        if file.exists() && !is_ours(&file).await? {
+            return Err(Error::UnknownDatabase(file));
+        }
+        let options = SqliteConnectOptions::new()
+            .filename(file)
+            .create_if_missing(true)
+            .foreign_keys(true)
+            .journal_mode(SqliteJournalMode::Wal)
+            .synchronous(SqliteSynchronous::Normal)
+            .busy_timeout(Duration::from_secs(5));
+        let pool = SqlitePoolOptions::new().connect_with(options).await?;
+        MIGRATIONS.run(&pool).await?;
+        Ok(Self {
+            pool,
+            _data_dir: Arc::new(data_dir),
+        })
+    }
+
+    /// Finishes running queries and closes the file.
+    pub async fn close(&self) {
+        self.pool.close().await;
+    }
+}
+
+/// Whether the database is empty or has a record of our migrations.
+async fn is_ours(file: &Path) -> Result<bool, Error> {
+    let options = SqliteConnectOptions::new().filename(file).read_only(true);
+    let mut db = SqliteConnection::connect_with(&options).await?;
+    let ours = sqlx::query_scalar(
+        "SELECT count(*) = 0 OR sum(name = '_sqlx_migrations') > 0 FROM sqlite_schema",
+    )
+    .fetch_one(&mut db)
+    .await?;
+    db.close().await?;
+    Ok(ours)
+}

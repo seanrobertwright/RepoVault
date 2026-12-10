@@ -115,3 +115,6 @@ dist
 
 # What the server printed in the last contract run
 contract/server.log
+
+# Rust build
+target/
