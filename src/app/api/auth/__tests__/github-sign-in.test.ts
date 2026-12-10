@@ -2,6 +2,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanupUser, ensureReady } from "@/__tests__/helpers/db";
+import { SESSION_COOKIE } from "@/__tests__/helpers/session";
 import { prisma } from "@/lib/prisma";
 
 // Signs in through the real Auth.js endpoints and database. GitHub is replaced at
@@ -162,7 +163,7 @@ describe("GitHub sign-in", () => {
   // Any script in the page can read this response, so it must match exactly: no
   // session token and no other stored column.
   it("accepts a session that is already stored and returns only what the UI needs", async () => {
-    const browser = await openBrowser({ "authjs.session-token": "existing-session" });
+    const browser = await openBrowser({ [SESSION_COOKIE]: "existing-session" });
 
     expect(await (await browser("session")).json()).toEqual({
       expires: "2999-01-01T00:00:00.000Z",
@@ -176,7 +177,7 @@ describe("GitHub sign-in", () => {
   });
 
   it("ends the session on sign-out", async () => {
-    const browser = await openBrowser({ "authjs.session-token": "existing-session" });
+    const browser = await openBrowser({ [SESSION_COOKIE]: "existing-session" });
     const { csrfToken } = await (await browser("csrf")).json();
     await browser("signout", { csrfToken });
 

@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { cleanupUser, ensureReady } from "./helpers/db";
+import { SESSION_COOKIE, storeSession } from "./helpers/session";
 
 // The route handlers run against the real Auth.js, Prisma adapter and database.
 // Only what Next.js gives a running handler is replaced: the request's headers.
@@ -13,7 +14,6 @@ vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
 const API_DIR = resolve("src/app/api");
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
-const SESSION_COOKIE = "authjs.session-token";
 
 type Handler = (
   request: NextRequest,
@@ -125,20 +125,13 @@ describe("API routes without a valid session", () => {
     const file = "settings/ai/usage/route.ts";
     const { GET } = (await import(resolve(API_DIR, file))) as { GET: Handler };
     const user = await prisma.user.create({ data: { name: "Session owner" } });
-    const status = async (token: string) =>
-      (await call(file, "GET", GET, `${SESSION_COOKIE}=${token}`)).status;
+    const status = async (offset: number) => {
+      const cookie = await storeSession(user.id, new Date(Date.now() + offset));
+      return (await call(file, "GET", GET, cookie)).status;
+    };
     try {
-      for (const [name, offset] of [["expired", -60_000], ["current", 60_000]] as const) {
-        await prisma.session.create({
-          data: {
-            sessionToken: `${user.id}-${name}`,
-            userId: user.id,
-            expires: new Date(Date.now() + offset),
-          },
-        });
-      }
-      expect(await status(`${user.id}-expired`)).toBe(401);
-      expect(await status(`${user.id}-current`)).toBe(200);
+      expect(await status(-60_000)).toBe(401);
+      expect(await status(60_000)).toBe(200);
     } finally {
       await cleanupUser(user.id);
     }
