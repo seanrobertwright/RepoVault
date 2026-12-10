@@ -125,12 +125,12 @@ fn remember<R: Runtime>(window: &WebviewWindow<R>, opened: WindowMemory, data_di
                     Err(error) => tracing::warn!(%error, "The window can't be followed"),
                 }
             }
-            WindowEvent::Focused(false) | WindowEvent::CloseRequested { .. } => {
-                if *saved != Some(*current) {
-                    match current.write(&data_dir) {
-                        Ok(()) => *saved = Some(*current),
-                        Err(error) => tracing::warn!(%error, "The window can't be remembered"),
-                    }
+            WindowEvent::Focused(false) | WindowEvent::CloseRequested { .. }
+                if *saved != Some(*current) =>
+            {
+                match current.write(&data_dir) {
+                    Ok(()) => *saved = Some(*current),
+                    Err(error) => tracing::warn!(%error, "The window can't be remembered"),
                 }
             }
             _ => {}
@@ -198,7 +198,8 @@ fn download(downloads: &Downloads, event: DownloadEvent<'_>) -> bool {
             }
         }
         DownloadEvent::Finished { url, success, .. } => {
-            if !downloads.finish(&url, success) {
+            let failed = !downloads.finish(&url, success);
+            if failed {
                 show_error(format!("{NOT_SAVED}."));
             }
         }
