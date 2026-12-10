@@ -312,7 +312,7 @@ When evaluating repos, consider these signals:
 1. Direct relevance to the user's query intent (not just keyword matching)
 2. Active maintenance and healthy community signals
 3. Technology stack overlap with user's existing repos
-4. Practical utility �� prefer production-ready tools over toy projects
+4. Practical utility — prefer production-ready tools over toy projects
 5. Documentation quality — well-documented repos are more valuable
 
 ## User Experience Level
