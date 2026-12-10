@@ -8,3 +8,6 @@ docker-entrypoint.sh text eol=lf
 # Vitest always writes snapshots with LF. A CRLF checkout would show them as
 # modified after every local test run.
 *.snap text eol=lf
+
+# `npm run contract -- -u` always writes these with LF.
+contract/golden/** text eol=lf

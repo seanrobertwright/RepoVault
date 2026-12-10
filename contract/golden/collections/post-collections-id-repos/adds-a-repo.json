@@ -1,0 +1,74 @@
+{
+  "handler": "POST /api/collections/[id]/repos",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/collections/collection-work/repos",
+  "requestBody": {
+    "repoId": "repo-beta"
+  },
+  "status": 201,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>",
+    "repoId": "<id:repo-beta>",
+    "collectionId": "<id:collection-work>",
+    "repo": {
+      "id": "<id:repo-beta>",
+      "githubId": 1002,
+      "fullName": "acme/beta",
+      "name": "beta",
+      "owner": "acme",
+      "description": "About beta",
+      "url": "https://github.com/acme/beta",
+      "homepage": null,
+      "language": "Rust",
+      "stargazersCount": 12,
+      "forksCount": 0,
+      "openIssuesCount": 0,
+      "isArchived": false,
+      "isFork": false,
+      "source": "star",
+      "lastActivityAt": null,
+      "latestRelease": null,
+      "latestReleaseAt": null,
+      "notes": null,
+      "thumbnailUrl": null,
+      "parentFullName": null,
+      "behindBy": null,
+      "aheadBy": null,
+      "forkCheckedAt": null,
+      "userId": "<id:user-ada>",
+      "topics": null,
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>"
+    },
+    "collection": {
+      "id": "<id:collection-work>",
+      "name": "Work",
+      "description": "For the day job",
+      "icon": "briefcase",
+      "color": "#123456",
+      "sortOrder": 1,
+      "userId": "<id:user-ada>",
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>"
+    }
+  },
+  "database": {
+    "RepoCollection": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "repoId": "<id:repo-beta>",
+          "collectionId": "<id:collection-work>"
+        }
+      ]
+    }
+  }
+}

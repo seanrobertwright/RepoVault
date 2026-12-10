@@ -9,7 +9,7 @@ export default defineConfig({
     globals: true,
     globalSetup: ["./src/__tests__/global-setup.ts"],
     setupFiles: ["./src/__tests__/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "contract/harness/**/*.test.ts"],
     exclude: ["node_modules", "e2e"],
     // All test files share one throwaway database per run (see global-setup.ts).
     // Parallel file execution causes SQLITE_BUSY/deadlocks even with

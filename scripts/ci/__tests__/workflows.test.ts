@@ -9,7 +9,7 @@ const DIR = resolve(".github/workflows");
 interface Job {
   needs?: string[];
   if?: string;
-  steps?: Array<{ uses?: string }>;
+  steps?: Array<{ uses?: string; run?: string; with?: Record<string, unknown> }>;
 }
 interface Workflow {
   permissions?: Record<string, string>;
@@ -29,6 +29,15 @@ describe("CI workflow", () => {
 
   it("runs ci-ok even when another job failed, because a skipped check counts as passed", () => {
     expect(ci.jobs["ci-ok"].if).toContain("always()");
+  });
+
+  it("runs the contract suite and compares its list of uncovered handlers with the base", () => {
+    const steps = ci.jobs.contract?.steps ?? [];
+    expect(steps.map((step) => step.run)).toEqual(
+      expect.arrayContaining(["npm run contract", "npm run contract:coverage -- --base HEAD^1"]),
+    );
+    // HEAD^1 has to be fetched too.
+    expect(steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["fetch-depth"]).toBe(2);
   });
 
   it("cancels older runs", () => {

@@ -1,0 +1,28 @@
+{
+  "handler": "GET /api/tags",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "GET /api/tags",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": [
+    {
+      "id": "<id:tag-bob>",
+      "name": "bob",
+      "color": "#ff00ff",
+      "userId": "<id:user-bob>",
+      "createdAt": "<time:earlier>",
+      "_count": {
+        "repoTags": 1
+      },
+      "repoCount": 1
+    }
+  ],
+  "database": {}
+}
