@@ -145,28 +145,11 @@ docker compose run --rm --no-deps --entrypoint sh app -c "cd /app/data && rm -f 
 
 Starting the same version then tries the migration again. Versions from before this upgrade process can replace the whole database when they start, so before you run one, check that `./repovault-backups` has your backup.
 
-**If the database was made with `prisma db push`**, it has no migration history, so the container stops without changing it. Do this once:
+**If the database was made with `prisma db push`**, it has no migration history, so the container stops without changing it and prints the steps to follow once: back up the data, run `prisma db push` without `--accept-data-loss`, then record the migrations as applied. To see the steps and their commands again:
 
-1. Stop the app and back it up:
-
-   ```bash
-   docker compose stop app
-   docker compose cp app:/app/data ./repovault-data-backup
-   ```
-
-2. Bring its tables up to date. Don't add `--accept-data-loss`. If Prisma warns about data loss, answer no and stop here.
-
-   ```bash
-   docker compose run --rm --no-deps app prisma db push
-   ```
-
-3. Record the migrations as applied. This refuses if the tables don't match this version.
-
-   ```bash
-   docker compose run --rm --no-deps app record-migrations
-   ```
-
-4. Start the app with `docker compose up -d`.
+```bash
+docker compose logs app
+```
 
 ## Usage
 

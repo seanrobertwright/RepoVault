@@ -119,6 +119,22 @@ describe("starting the image on an older database", () => {
   });
 });
 
+describe("the backup", () => {
+  it("is readable only by its owner, even in a folder that others can open", async () => {
+    const database = databaseBefore("20260707170000");
+    const installation = install();
+    installation.copyIn(database);
+    const permissions = "chmod 755 /app/data/backups && stat -c %a /app/data/backups/*.db";
+    expect(installation.run("sh", "-c", permissions).output).toMatch(/^600$/m);
+
+    const { status, output } = installation.run("sh", "-c", permissions);
+
+    expect(status).toBe(0);
+    // The backup made before the upgrade, and the one this start made.
+    expect(output.match(/^600$/gm)).toHaveLength(2);
+  });
+});
+
 describe("starting the image again without upgrading", () => {
   it("keeps the backup made before the upgrade and only the newest of the others", async () => {
     const database = databaseBefore("20260707170000");
@@ -200,6 +216,7 @@ describe("a database made with `prisma db push`", () => {
 
     expect(refused.status).toBe(1);
     expect(refused.output).toContain("RepoVault did not start.");
+    expect(refused.output).toContain("docker compose stop app");
     expect(refused.output).toContain("docker compose cp app:/app/data");
     expect(refused.output).toContain("app prisma db push");
     expect(refused.output).toContain("Do not add --accept-data-loss");
@@ -213,6 +230,8 @@ describe("a database made with `prisma db push`", () => {
     const tooEarly = installation.run("record-migrations");
     expect(tooEarly.status).toBe(1);
     expect(tooEarly.output).toContain("does not match this version");
+    // This command does not start the app, so it must not say that the app did not start.
+    expect(tooEarly.output).not.toContain("RepoVault did not start.");
 
     expect(installation.run("prisma", "db", "push").status).toBe(0);
     expect(installation.run("record-migrations").status).toBe(0);

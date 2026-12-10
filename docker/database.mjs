@@ -9,7 +9,7 @@
 // back-up and migrate are separate processes because the database client can keep the
 // file locked after it is closed, and then Prisma cannot open it.
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { createClient } from "@libsql/client";
 
@@ -20,9 +20,10 @@ const HERE = import.meta.dirname;
 class Stop extends Error {}
 
 const NO_HISTORY = `The database has no migration history, so it was probably made with "prisma db push".
-It was not changed. Do this once, with the app stopped:
+It was not changed. Do this once:
 
-  1. Back it up:
+  1. Stop the app and back it up:
+       docker compose stop app
        docker compose cp app:/app/data ./repovault-data-backup
   2. Bring its tables up to date:
        docker compose run --rm --no-deps app prisma db push
@@ -30,7 +31,8 @@ It was not changed. Do this once, with the app stopped:
   3. Record the migrations as applied:
        docker compose run --rm --no-deps app record-migrations
 
-Then start the app again.`;
+Then start the app again:
+       docker compose up -d`;
 
 /** The database file that DATABASE_URL names. */
 function databasePath() {
@@ -85,15 +87,16 @@ const BEFORE_UPGRADE = "-before-upgrade.db";
  * not fill the disk.
  */
 async function copyDatabase(db, database, upgrading) {
+  // Only the owner may read a backup, from its first byte. It holds the same GitHub
+  // tokens as the database.
+  process.umask(0o077);
   const folder = backupFolder(database);
-  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  mkdirSync(folder, { recursive: true });
   const name = new Date().toISOString().replace(/[:.]/g, "-") + (upgrading ? BEFORE_UPGRADE : ".db");
   const backup = join(folder, name);
   const unfinished = `${backup}.partial`;
   try {
     await db.execute({ sql: "VACUUM INTO ?", args: [unfinished] });
-    // It holds the same GitHub tokens as the database.
-    chmodSync(unfinished, 0o600);
     renameSync(unfinished, backup);
   } catch (error) {
     rmSync(unfinished, { force: true });
@@ -191,12 +194,15 @@ const commands = {
   "record-migrations": recordMigrations,
 };
 
+/** The commands that run on every start. If one fails, the app does not start. */
+const START_COMMANDS = ["back-up", "migrate"];
+
+const [name = "", ...args] = process.argv.slice(2);
 try {
-  const [name = "", ...args] = process.argv.slice(2);
   if (!Object.hasOwn(commands, name)) throw new Stop(`Unknown command: ${name}`);
   await commands[name](databasePath(), args);
 } catch (error) {
-  console.error("\nRepoVault did not start.\n");
+  if (START_COMMANDS.includes(name)) console.error("\nRepoVault did not start.\n");
   console.error(error instanceof Stop ? error.message : error);
   process.exitCode = 1;
 }
