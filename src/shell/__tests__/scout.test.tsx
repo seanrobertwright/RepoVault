@@ -87,4 +87,35 @@ describe("Scout", () => {
     expect(await screen.findByText("Try octo/parser, as saved")).toBeVisible();
     expect(screen.queryByText("Try octo/parser")).toBeNull();
   });
+
+  it("shows all of a reply that the network cuts up in the middle of an event", async () => {
+    const scout = scoutApi();
+    openShell("/scout");
+    await ask("Find me a parser");
+    const [type, data] = event("text", { content: "Try octo/parser" }).split("\n");
+
+    await scout.send(`${type}\n`);
+    await scout.send(`${data}\n\n`);
+
+    expect(await screen.findByText("Try octo/parser")).toBeVisible();
+  });
+
+  it("stops a reply the user cancels, and lets them ask again", async () => {
+    const scout = scoutApi();
+    openShell("/scout");
+    await ask("Find me a parser");
+    await scout.send(event("text", { content: "Try octo/" }));
+    expect(await screen.findByText("Try octo/")).toBeVisible();
+    expect(scout.wasCancelled()).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop reply" }));
+
+    await waitFor(() => expect(screen.queryByText("Try octo/")).toBeNull());
+    expect(scout.wasCancelled()).toBe(true);
+    expect(screen.queryByText("Dismiss")).toBeNull();
+
+    await ask("Find me a lexer");
+    await scout.send(event("text", { content: "Try octo/lexer" }));
+    expect(await screen.findByText("Try octo/lexer")).toBeVisible();
+  });
 });

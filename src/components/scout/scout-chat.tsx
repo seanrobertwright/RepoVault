@@ -18,6 +18,7 @@ import {
   Check,
   ChevronDown,
   Sparkles,
+  Square,
   Pencil,
 } from "lucide-react";
 import { useScoutStream } from "@/hooks/use-scout-stream";
@@ -97,6 +98,7 @@ export function ScoutChat() {
     repos: streamedRepos,
     error: streamError,
     sendMessage: streamSend,
+    cancel: cancelStream,
   } = useScoutStream();
 
   const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
@@ -539,23 +541,34 @@ export function ScoutChat() {
                 }}
               />
             </div>
-            <button
-              onClick={sendMessage}
-              disabled={!inputValue.trim() || isStreaming}
-              className="px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
-              style={{
-                boxShadow: inputValue.trim()
-                  ? "0 0 15px rgba(0,240,255,0.15)"
-                  : "none",
-              }}
-              title="Send message"
-            >
-              {isStreaming ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
+            {isStreaming ? (
+              <button
+                onClick={cancelStream}
+                className="px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary transition-all self-end"
+                title="Stop reply"
+                aria-label="Stop reply"
+              >
+                <span className="relative block">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Square className="absolute inset-0 m-auto w-2 h-2" fill="currentColor" />
+                </span>
+              </button>
+            ) : (
+              <button
+                onClick={sendMessage}
+                disabled={!inputValue.trim()}
+                className="px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
+                style={{
+                  boxShadow: inputValue.trim()
+                    ? "0 0 15px rgba(0,240,255,0.15)"
+                    : "none",
+                }}
+                title="Send message"
+                aria-label="Send message"
+              >
                 <Send className="w-5 h-5" />
-              )}
-            </button>
+              </button>
+            )}
           </div>
         </div>
       </div>

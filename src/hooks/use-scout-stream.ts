@@ -72,7 +72,9 @@ export function useScoutStream() {
         }
 
         const decoder = new TextDecoder();
+        // Both carry over, because a chunk can end anywhere inside an event.
         let buffer = "";
+        let eventType = "";
 
         while (true) {
           const { done, value } = await reader.read();
@@ -83,7 +85,6 @@ export function useScoutStream() {
           const lines = buffer.split("\n");
           buffer = lines.pop() || "";
 
-          let eventType = "";
           for (const line of lines) {
             if (line.startsWith("event: ")) {
               eventType = line.slice(7).trim();
