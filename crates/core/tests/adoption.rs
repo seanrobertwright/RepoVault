@@ -362,15 +362,23 @@ async fn a_new_database_or_one_that_is_up_to_date_is_not_backed_up() {
     assert!(backups(folder.path()).is_empty());
 }
 
+/// Each user's ID and GitHub ID.
+async fn github_ids(file: &Path) -> Vec<String> {
+    texts(
+        file,
+        "SELECT id || ': ' || coalesce(githubId, 'none') FROM User ORDER BY id",
+    )
+    .await
+}
+
 #[tokio::test]
 async fn the_github_id_comes_from_the_linked_github_account() {
-    let ids = "SELECT id || ': ' || coalesce(githubId, 'none') FROM User ORDER BY id";
     for tables in [MIGRATE_DEPLOY, DB_PUSH] {
         let folder = folder();
         let file = folder.path().join("dev.db");
         run_sql(&file, tables).await;
         run_sql(&file, SEVERAL_USERS).await;
-        let before = texts(&file, ids).await;
+        let before = github_ids(&file).await;
         assert!(before.iter().all(|id| id.ends_with(": none")), "{before:?}");
 
         open(folder.path()).await.unwrap();
@@ -381,7 +389,7 @@ async fn the_github_id_comes_from_the_linked_github_account() {
             "linked-elsewhere: none",
             "not-linked: none",
         ];
-        assert_eq!(texts(&file, ids).await, expected);
+        assert_eq!(github_ids(&file).await, expected);
     }
 }
 
@@ -399,8 +407,7 @@ async fn a_github_id_that_is_already_filled_in_stays() {
 
     open(folder.path()).await.unwrap();
 
-    let ids = "SELECT id || ': ' || coalesce(githubId, 'none') FROM User ORDER BY id";
-    assert_eq!(texts(&file, ids).await, ["first: 1", "second: none"]);
+    assert_eq!(github_ids(&file).await, ["first: 1", "second: none"]);
 }
 
 /// Makes the database that the first version of this program made. It has one user.
@@ -523,8 +530,24 @@ async fn an_adopted_database_has_the_schema_of_a_new_one() {
     }
 }
 
-/// What a power cut during a write leaves: some changes are in the database file, and the
-/// pages they replaced are in a journal. SQLite puts them back the next time it can write.
+/// Copies the folder as a power cut during a write leaves it: some changes are in the
+/// database file, and the pages they replaced are in a journal. SQLite puts them back the
+/// next time it can write.
+async fn cut_during_a_write(running: &Path) -> TempDir {
+    let file = running.join("dev.db");
+    let before = fs::read(&file).unwrap();
+    let mut db = connect(&file).await;
+    // With so small a cache, SQLite writes changes to the file before they're committed.
+    let unfinished = "PRAGMA cache_size = 1; BEGIN; UPDATE Repo SET notes = 'lost';
+                      DELETE FROM \"Commit\"; DROP TABLE Embedding; DROP TABLE SyncJob;";
+    sqlx::raw_sql(unfinished).execute(&mut db).await.unwrap();
+    let cut = copy_of(running);
+    db.close().await.unwrap();
+    assert!(cut.path().join("dev.db-journal").exists());
+    assert!(fs::read(cut.path().join("dev.db")).unwrap() != before);
+    cut
+}
+
 #[tokio::test]
 async fn a_write_that_a_power_cut_ended_is_undone_first() {
     let running = folder();
@@ -532,18 +555,31 @@ async fn a_write_that_a_power_cut_ended_is_undone_first() {
     run_sql(&file, MIGRATE_DEPLOY).await;
     run_sql(&file, ONE_USER).await;
     let before = rows(&file).await;
-    let mut db = connect(&file).await;
-    // With so small a cache, SQLite writes changes to the file before they're committed.
-    let unfinished = "PRAGMA cache_size = 1; BEGIN; UPDATE Repo SET notes = 'lost';
-                      DELETE FROM \"Commit\"; DROP TABLE Embedding; DROP TABLE SyncJob;";
-    sqlx::raw_sql(unfinished).execute(&mut db).await.unwrap();
-    let cut = copy_of(running.path());
-    db.close().await.unwrap();
-    assert!(cut.path().join("dev.db-journal").exists());
+    let cut = cut_during_a_write(running.path()).await;
 
     open(cut.path())
         .await
         .unwrap_or_else(|error| panic!("{error}"));
 
     assert_eq!(rows(&cut.path().join("dev.db")).await, before);
+}
+
+#[tokio::test]
+async fn undoing_a_write_is_the_only_change_to_a_refused_database() {
+    let running = folder();
+    let file = running.path().join("dev.db");
+    run_sql(&file, MIGRATE_DEPLOY).await;
+    run_sql(&file, ONE_USER).await;
+    run_sql(&file, "DROP INDEX Repo_userId_idx;").await;
+    let before = fs::read(&file).unwrap();
+    let cut = cut_during_a_write(running.path()).await;
+
+    let message = open(cut.path()).await.unwrap_err().to_string();
+
+    assert!(
+        message.contains("index Repo_userId_idx is missing"),
+        "{message}"
+    );
+    assert!(fs::read(cut.path().join("dev.db")).unwrap() == before);
+    assert!(backups(cut.path()).is_empty());
 }

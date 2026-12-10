@@ -15,20 +15,39 @@ static MIGRATIONS: Migrator = sqlx::migrate!();
 /// The migration with the schema that Prisma databases have.
 const BASELINE: i64 = 1;
 
+/// What is in a database file that this version can use.
+enum Found {
+    Nothing,
+    /// Our database, with every migration.
+    Current,
+    /// Our database, without some of the migrations.
+    Outdated,
+    /// A Prisma database with the baseline's schema.
+    Prisma,
+}
+
 /// Creates the database, or backs it up and runs the migrations it doesn't have yet.
-/// Refuses a database with an unexpected schema, without changing it.
+/// Refuses a database with an unexpected schema or from a newer version. The only change
+/// made to a refused database is to undo a write that a crash or a power cut ended.
 pub async fn bring_up_to_date(data_dir: &DataDir) -> Result<(), Error> {
     let file = data_dir.database();
-    let mut adopt = false;
+    let mut found = Found::Nothing;
     if file.exists() {
         undo_unfinished_write(&file).await?;
         let options = SqliteConnectOptions::new().filename(&file).read_only(true);
         let mut db = SqliteConnection::connect_with(&options).await?;
-        let prepared = prepare(&mut db, data_dir).await;
+        let checked = async {
+            let found = identify(&mut db, &file).await?;
+            if matches!(found, Found::Outdated | Found::Prisma) {
+                back_up(&mut db, &data_dir.backups()).await?;
+            }
+            Ok::<_, Error>(found)
+        }
+        .await;
         db.close().await?;
-        adopt = prepared?;
+        found = checked?;
     }
-    migrate(&file, adopt).await?;
+    migrate(&file, matches!(found, Found::Prisma)).await?;
     Ok(())
 }
 
@@ -48,16 +67,15 @@ async fn undo_unfinished_write(file: &Path) -> Result<(), sqlx::Error> {
     db.close().await
 }
 
-/// Checks that the database can be migrated, and backs it up if it's going to be. Returns
-/// whether Prisma made it.
-async fn prepare(db: &mut SqliteConnection, data_dir: &DataDir) -> Result<bool, Error> {
+/// Finds out what the database is, and fails if this version can't use it. Only reads it.
+async fn identify(db: &mut SqliteConnection, file: &Path) -> Result<Found, Error> {
     let (objects, ours): (i64, bool) = sqlx::query_as(
         "SELECT count(*), coalesce(sum(name = '_sqlx_migrations'), 0) > 0 FROM sqlite_schema",
     )
     .fetch_one(&mut *db)
     .await?;
     if objects == 0 {
-        return Ok(false);
+        return Ok(Found::Nothing);
     }
     if ours {
         let applied: Vec<i64> = sqlx::query_scalar("SELECT version FROM _sqlx_migrations")
@@ -67,27 +85,27 @@ async fn prepare(db: &mut SqliteConnection, data_dir: &DataDir) -> Result<bool, 
             .iter()
             .all(|version| MIGRATIONS.version_exists(*version))
         {
-            return Err(Error::NewerDatabase(data_dir.database()));
+            return Err(Error::NewerDatabase(file.to_owned()));
         }
-        if MIGRATIONS
+        let current = MIGRATIONS
             .iter()
-            .all(|migration| applied.contains(&migration.version))
-        {
-            return Ok(false);
-        }
-    } else {
-        let differences = baseline_schema()
-            .await?
-            .differences(&Schema::read(db).await?);
-        if !differences.is_empty() {
-            return Err(Error::UnexpectedSchema {
-                path: data_dir.database(),
-                differences,
-            });
-        }
+            .all(|migration| applied.contains(&migration.version));
+        return Ok(if current {
+            Found::Current
+        } else {
+            Found::Outdated
+        });
     }
-    back_up(db, &data_dir.backups()).await?;
-    Ok(!ours)
+    let differences = baseline_schema()
+        .await?
+        .differences(&Schema::read(db).await?);
+    if !differences.is_empty() {
+        return Err(Error::UnexpectedSchema {
+            path: file.to_owned(),
+            differences,
+        });
+    }
+    Ok(Found::Prisma)
 }
 
 /// The schema a Prisma database must have to be adopted: the one the baseline makes.
