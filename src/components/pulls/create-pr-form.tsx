@@ -25,7 +25,7 @@ export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) 
   const [draft, setDraft] = useState(false);
   const [preview, setPreview] = useState(false);
 
-  const branches = branchData?.branches ?? [];
+  const branches = branchData?.items ?? [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
