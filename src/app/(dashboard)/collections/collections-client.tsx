@@ -8,11 +8,11 @@ import {
 } from "@/components/collections/collection-card";
 import { CreateCollectionModal } from "@/components/collections/create-collection-modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { errorMessage } from "@/lib/errors";
 
 export function CollectionsClient({ initialCollections }: { initialCollections: CollectionCardData[] }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [collections, setCollections] = useState<CollectionCardData[]>(initialCollections);
-  const [creating, setCreating] = useState(false);
 
   const handleCreate = async (data: {
     name: string;
@@ -20,7 +20,6 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
     color: string;
     icon: string;
   }) => {
-    setCreating(true);
     try {
       const res = await fetch("/api/collections", {
         method: "POST",
@@ -46,11 +45,9 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
       ]);
       window.dispatchEvent(new Event("collections-changed"));
       setModalOpen(false);
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      alert(error.message || "Failed to create collection.");
-    } finally {
-      setCreating(false);
+      alert(errorMessage(error, "Failed to create collection."));
     }
   };
 

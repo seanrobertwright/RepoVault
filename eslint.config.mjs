@@ -2,22 +2,47 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// The copy of eslint-plugin-jsx-a11y that eslint-config-next already registers.
+// Flat config rejects a second copy under the same name.
+const jsxA11y = nextVitals.find((config) => config.plugins?.["jsx-a11y"]).plugins[
+  "jsx-a11y"
+];
+
 const eslintConfig = defineConfig([
+  { linterOptions: { reportUnusedDisableDirectives: "error" } },
   ...nextVitals,
   ...nextTs,
-  // Downgrade pre-existing violations to warnings so lint passes.
+  // Accessibility, unused code and dead code are errors. Correctness rules keep
+  // their upstream severity: to accept an exception, suppress it on the line or in the
+  // file that needs it, never here.
   {
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-require-imports": "warn",
-      "prefer-const": "warn",
-      "react-hooks/rules-of-hooks": "warn",
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/purity": "warn",
-      "react-hooks/preserve-manual-memoization": "warn",
-      "react-hooks/immutability": "warn",
-      "react-hooks/incompatible-library": "warn",
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // `role` on our own components is a chat role, not an ARIA one.
+      "jsx-a11y/aria-role": ["error", { ignoreNonDOM: true }],
+      // Labels wrap their text in nested elements, so look deeper than two levels.
+      "jsx-a11y/label-has-associated-control": ["error", { depth: 5 }],
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+          ignoreRestSiblings: true,
+        },
+      ],
+      "@typescript-eslint/no-unused-expressions": "error",
+      "no-unreachable": "error",
+      "no-unreachable-loop": "error",
+      "no-useless-return": "error",
     },
+  },
+  // A standalone CommonJS script that Claude Code runs directly.
+  {
+    files: ["statusline/**/*.js"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   // LAYOUT-01: the pure layout engine must never import Pixi or React.
   // persist.ts is the sole exception (it may import Prisma, but never Pixi/React).
@@ -51,6 +76,11 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated files should not be linted
     "src/generated/**",
+    // Agent worktrees are separate checkouts of this repo
+    ".claude/worktrees/**",
+    ".worktrees/**",
+    // Vendored design prototype, not our code
+    "docs/Repository design improvements/**",
   ]),
 ]);
 

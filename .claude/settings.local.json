@@ -13,7 +13,6 @@
       "Bash(mkdir -p ./agent-mon)",
       "Bash(npm init:*)",
       "Bash(npm install:*)",
-      "Bash(CLAUDE_PLUGIN_ROOT=\"C:/Users/seanr/.claude/plugins/marketplaces/lril-superpowers\")",
       "Bash(bash \"$CLAUDE_PLUGIN_ROOT/lib/brainstorm-server/start-server.sh\" --project-dir \"E:/Projects/tp1/agent-mon\")",
       "Bash(npx maestro-bundle:*)",
       "Bash(bash \"$CLAUDE_PLUGIN_ROOT/lib/brainstorm-server/stop-server.sh\" \"E:/Projects/tp1/agent-mon/.superpowers/brainstorm/3264-1774782753\")",

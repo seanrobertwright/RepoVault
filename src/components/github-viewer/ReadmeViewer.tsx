@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { FileText } from "lucide-react";
+import { errorMessage } from "@/lib/errors";
 
 // Custom sanitization schema based on GitHub's — allows safe HTML while blocking XSS vectors
 const sanitizeSchema = {
@@ -53,8 +54,8 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
         }
         const data = await res.json();
         setContent(data.content);
-      } catch (err: any) {
-        setError(err.message || "Failed to load README");
+      } catch (err) {
+        setError(errorMessage(err, "Failed to load README"));
       } finally {
         setLoading(false);
       }

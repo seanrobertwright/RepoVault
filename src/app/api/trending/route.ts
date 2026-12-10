@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchTrendingByTimeWindow } from "@/lib/github";
-import { buildUserContext, calculateRelevanceScore, UserContext } from "@/lib/scout-ai";
+import { buildUserContext, calculateRelevanceScore } from "@/lib/scout-ai";
 import { generateAIRecommendations } from "@/lib/ai/recommendations";
 import type { NormalizedRepo } from "@/lib/github";
 
@@ -121,19 +121,6 @@ export async function GET(request: NextRequest) {
       select: { repoFullName: true },
     });
     const dismissedSet = new Set(dismissedRecords.map((d) => d.repoFullName));
-
-    // Extract top languages and tags for personalized queries
-    const langCounts = new Map<string, number>();
-    for (const r of userRepos) {
-      if (r.language) {
-        const lang = r.language.toLowerCase();
-        langCounts.set(lang, (langCounts.get(lang) || 0) + 1);
-      }
-    }
-    const topLanguages = [...langCounts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([lang]) => lang);
 
     // "For You" section: try Python agent first, fallback to calculateRelevanceScore
     let forYouRepos: Array<NormalizedRepo & { reason: string }> = [];

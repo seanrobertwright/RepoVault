@@ -12,6 +12,7 @@ import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { focusOnMount } from "@/lib/a11y";
 
 interface CollectionInfo {
   name: string;
@@ -171,7 +172,7 @@ function CollectionDetailClientInner({
       if (res.ok) {
         const data = await res.json();
         setVaultRepos(
-          (data.repos || []).map((r: any) => ({
+          (data.repos || []).map((r: { id: string; name: string; fullName: string; language: string | null }) => ({
             id: r.id,
             name: r.name,
             fullName: r.fullName,
@@ -406,7 +407,7 @@ function CollectionDetailClientInner({
                   onChange={(e) => setVaultSearch(e.target.value)}
                   placeholder="Search your vault..."
                   className="w-full bg-background border border-ring/20 rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-muted-foreground/50 outline-none focus:border-ring/50 transition-all"
-                  autoFocus
+                  ref={focusOnMount}
                 />
               </div>
             </div>

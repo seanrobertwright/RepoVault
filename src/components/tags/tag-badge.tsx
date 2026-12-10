@@ -1,5 +1,7 @@
 "use client";
 
+import { activateOnKey } from "@/lib/a11y";
+
 interface TagBadgeProps {
   name: string;
   color: string;
@@ -39,6 +41,7 @@ export function TagBadge({
         backgroundColor: `${color}10`,
       }}
       onClick={onClick}
+      onKeyDown={onClick ? activateOnKey(onClick) : undefined}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
     >

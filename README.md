@@ -297,16 +297,39 @@ Contributions are welcome! Here's how to get started:
 
 1. **Fork** the repository
 2. **Create a branch** for your feature or fix:
+
    ```bash
    git checkout -b feature/your-feature-name
    ```
-3. **Make your changes** and verify they build:
-   ```bash
-   npm run build
-   ```
+
+3. **Make your changes** and run the [same checks as CI](#checks)
+
 4. **Submit a pull request** with a clear description of what you changed and why
 
-Please make sure your code builds successfully before submitting a PR — the build will catch TypeScript errors and any other issues.
+### Checks
+
+Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation skips the first group.
+
+```bash
+# Frontend (after npm ci and npx prisma generate)
+npm run type-check
+npm run lint
+npm test
+npm run build
+
+# Hygiene
+npm run check:text               # text that must never be committed
+npm run lint:md                  # Markdown
+npm run check:advisories         # new high or critical npm advisories
+npm run check:advisories:python  # any advisory for the Python agent (needs pipx)
+```
+
+To run the first hygiene check before each commit, turn on the hook once per clone: `git config core.hooksPath .githooks`.
+
+CI also scans the Git history for secrets with [gitleaks](https://github.com/gitleaks/gitleaks).
+
+- **Tests never touch your database.** `npm test` migrates a throwaway one for each run. `npm run test:e2e` uses `e2e/test.db` and starts its own server, so stop `npm run dev` first.
+- **Known advisories** are listed in `scripts/ci/known-advisories.json`. Remove entries as dependencies are upgraded.
 
 ## License
 

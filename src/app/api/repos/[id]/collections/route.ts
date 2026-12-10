@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SessionWithToken } from "@/lib/auth";
+import { hasErrorCode } from "@/lib/errors";
 
 // GET /api/repos/[id]/collections — list collections for a repo
 export async function GET(
@@ -87,9 +88,9 @@ export async function POST(
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     // Ignore unique constraint violations (already tagged)
-    if (error.code === "P2002") {
+    if (hasErrorCode(error, "P2002")) {
         return NextResponse.json({ success: true });
     }
 
@@ -148,8 +149,8 @@ export async function DELETE(
       });
   
       return NextResponse.json({ success: true });
-    } catch (error: any) {
-      if (error.code === "P2025") {
+    } catch (error) {
+      if (hasErrorCode(error, "P2025")) {
           // Record to delete does not exist
           return NextResponse.json({ success: true });
       }

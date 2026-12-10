@@ -209,7 +209,6 @@ interface CommitDetailProps {
   name: string;
   sha: string;
   onBack: () => void;
-  onRateLimitUpdate?: (remaining: number, reset: number) => void;
 }
 
 export function CommitDetail({
@@ -217,14 +216,8 @@ export function CommitDetail({
   name,
   sha,
   onBack,
-  onRateLimitUpdate,
 }: CommitDetailProps) {
-  const { data: commit, isLoading, error, refetch } = useCommitDetail(
-    owner,
-    name,
-    sha,
-    { onRateLimitUpdate }
-  );
+  const { data: commit, isLoading, error, refetch } = useCommitDetail(owner, name, sha);
   const fileListRef = useRef<HTMLDivElement>(null);
 
   const scrollToFile = (filename: string) => {

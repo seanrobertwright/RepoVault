@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { existsSync } from "fs";
+import { existsSync, mkdirSync } from "fs";
 
 // These tests use the real filesystem but mock git. clone.ts calls
 // promisify(execFile), so we mock execFile with the callback convention:
@@ -17,8 +17,7 @@ vi.mock("child_process", async () => {
       const args = callArgs[1] as string[];
       if (file === "git" && Array.isArray(args) && args[0] === "clone") {
         // Simulate clone by creating the destination directory (last arg)
-        const fs = require("fs");
-        fs.mkdirSync(args[args.length - 1], { recursive: true });
+        mkdirSync(args[args.length - 1], { recursive: true });
       }
       if (typeof callback === "function") callback(null, "", "");
       return {};

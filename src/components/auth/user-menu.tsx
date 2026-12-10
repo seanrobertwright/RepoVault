@@ -54,6 +54,7 @@ export function UserMenu() {
       {isOpen && (
         <>
           <div
+            role="presentation"
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />

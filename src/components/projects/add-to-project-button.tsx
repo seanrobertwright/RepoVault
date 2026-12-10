@@ -56,7 +56,7 @@ export function AddToProjectButton({
       if (res.ok) {
         const data = await res.json();
         setProjects(
-          data.map((p: any) => ({
+          data.map((p: Project & { _count?: { projectRepos?: number } }) => ({
             id: p.id,
             name: p.name,
             repoCount: p.repoCount ?? p._count?.projectRepos ?? 0,
@@ -230,6 +230,7 @@ export function AddToProjectButton({
       {step !== "closed" && (
         <div
           className="absolute z-50 mt-2 right-0 w-64 bg-card border border-ring/30 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.5)] overflow-hidden"
+          role="presentation"
           onClick={(e) => e.stopPropagation()}
         >
           {step === "pick-project" && (

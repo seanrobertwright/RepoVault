@@ -1,6 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import { ChevronDown, GitBranch, Search } from "lucide-react";
+import { focusOnMount } from "@/lib/a11y";
 
 interface BranchPickerProps {
   branches: Array<{ name: string; protected?: boolean }>;
@@ -52,7 +53,7 @@ export function BranchPicker({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter branches..."
                 className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder-muted-foreground/50"
-                autoFocus
+                ref={focusOnMount}
               />
             </div>
           </div>

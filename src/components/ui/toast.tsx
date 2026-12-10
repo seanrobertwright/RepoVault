@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { AlertCircle, Check, Info, X } from "lucide-react";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 interface ToastAction {
   label: string;
@@ -60,10 +61,8 @@ const BORDER_MAP = {
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [mounted, setMounted] = useState(false);
+  const hydrated = useHydrated();
   const timersRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
-
-  useEffect(() => setMounted(true), []);
 
   const removeToast = useCallback((id: string) => {
     // Trigger exit animation
@@ -128,7 +127,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {mounted &&
+      {hydrated &&
         createPortal(<ToastContainer toasts={toasts} onDismiss={removeToast} />, document.body)}
     </ToastContext.Provider>
   );

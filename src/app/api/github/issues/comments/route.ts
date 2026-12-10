@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     const page = request.nextUrl.searchParams.get("page") || "1";
     const url = `https://api.github.com/repos/${owner}/${repo}/issues/${number}/comments?per_page=30&page=${page}`;
-    const result = await cachedGitHubFetch(url, accessToken);
+    const result = await cachedGitHubFetch(url, accessToken, session.user.id);
 
     return NextResponse.json({
       items: result.data,

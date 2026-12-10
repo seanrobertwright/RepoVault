@@ -8,7 +8,11 @@ interface ReportFilters {
   sort?: string;
 }
 
-export function useSecurityReports(filters?: ReportFilters, hasInProgress?: boolean) {
+function hasRunningScan(reports: Array<{ status: string }> | undefined): boolean {
+  return (reports ?? []).some(({ status }) => status === "pending" || status === "running");
+}
+
+export function useSecurityReports(filters?: ReportFilters) {
   const params = new URLSearchParams();
   if (filters?.search) params.set("search", filters.search);
   if (filters?.status) params.set("status", filters.status);
@@ -23,8 +27,9 @@ export function useSecurityReports(filters?: ReportFilters, hasInProgress?: bool
       if (!res.ok) throw new Error("Failed to fetch reports");
       return res.json();
     },
-    staleTime: hasInProgress ? 0 : 10_000,
-    refetchInterval: hasInProgress ? 5_000 : false,
+    // Poll while a scan is running.
+    staleTime: (query) => (hasRunningScan(query.state.data) ? 0 : 10_000),
+    refetchInterval: (query) => (hasRunningScan(query.state.data) ? 5_000 : false),
   });
 }
 

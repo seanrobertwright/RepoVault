@@ -154,13 +154,13 @@ export function ProjectsTab({ owner, name, onRateLimitUpdate }: ProjectsTabProps
   return (
     <div className="p-4 flex flex-col gap-4">
       {data.projects.map((project) => (
-        <ProjectCard key={project.id} project={project} owner={owner} />
+        <ProjectCard key={project.id} project={project} />
       ))}
     </div>
   );
 }
 
-function ProjectCard({ project, owner }: { project: Project; owner: string }) {
+function ProjectCard({ project }: { project: Project }) {
   const [expanded, setExpanded] = useState(!project.closed);
 
   // Group items by status

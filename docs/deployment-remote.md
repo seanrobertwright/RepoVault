@@ -13,7 +13,7 @@ exactly one GitHub identity is allowed to sign in, enforced by the
 
 The deployment shape is always the same:
 
-```
+```text
 Internet / tailnet  →  reverse proxy (TLS)  →  127.0.0.1:6809 (Next.js app)
                                                     │ internal Docker network only
                                                     └→ http://agent:8008 (Python agent)
@@ -30,7 +30,7 @@ reach it. Put one of the following in front:
 
 `Caddyfile`:
 
-```
+```text
 repovault.example.com {
     reverse_proxy 127.0.0.1:6809
 }
@@ -82,7 +82,7 @@ Do not expose the app until every one of these is set:
 **OAuth callback URL:** update the GitHub OAuth app's authorization callback
 URL to:
 
-```
+```text
 https://<domain>/api/auth/callback/github
 ```
 

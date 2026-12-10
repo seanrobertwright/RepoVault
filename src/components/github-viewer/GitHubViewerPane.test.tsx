@@ -9,8 +9,8 @@ import type { RepoCardData } from "@/components/dashboard/repo-card";
 // next/link passthrough — renders a plain anchor so href assertions are deterministic
 // and no App Router context is required in jsdom.
 vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: any) => (
-    <a href={typeof href === "string" ? href : String(href)} {...rest}>
+  default: ({ href, children, ...rest }: React.ComponentProps<"a">) => (
+    <a href={href} {...rest}>
       {children}
     </a>
   ),
@@ -18,11 +18,11 @@ vi.mock("next/link", () => ({
 
 // The pane's tab-bar effect constructs a ResizeObserver, which jsdom does not
 // polyfill (src/__tests__/setup.ts does NOT provide it).
-const OriginalResizeObserver = (global as any).ResizeObserver;
+const OriginalResizeObserver = global.ResizeObserver;
 const OriginalFetch = global.fetch;
 
 beforeEach(() => {
-  (global as any).ResizeObserver = class {
+  global.ResizeObserver = class {
     observe() {}
     unobserve() {}
     disconnect() {}
@@ -41,7 +41,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   global.fetch = OriginalFetch;
-  (global as any).ResizeObserver = OriginalResizeObserver;
+  global.ResizeObserver = OriginalResizeObserver;
 });
 
 const repo: RepoCardData = {

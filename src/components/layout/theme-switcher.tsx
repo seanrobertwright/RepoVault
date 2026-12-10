@@ -1,6 +1,6 @@
 "use client";
 
-import { useTheme, THEMES, type ThemeId } from "@/components/providers/theme-provider";
+import { useTheme, THEMES } from "@/components/providers/theme-provider";
 import { cn } from "@/lib/utils";
 
 /**

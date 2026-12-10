@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
+import type { Octokit } from "octokit";
 import { scanSbom } from "../sbom";
 
 function mockOctokit(sbom: unknown, error?: { status: number }) {
@@ -11,7 +12,7 @@ function mockOctokit(sbom: unknown, error?: { status: number }) {
           : () => Promise.resolve({ data: sbom }),
       },
     },
-  } as any;
+  } as unknown as Octokit;
 }
 
 describe("scanSbom", () => {

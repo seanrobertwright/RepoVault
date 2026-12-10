@@ -10,7 +10,7 @@ export function JobDetail({
   owner: string; repo: string; runId: string; jobId: string;
 }) {
   const { data: jobsData, isLoading } = useRunJobs(owner, repo, runId);
-  const { expandedSteps, toggleStep, expandAllSteps, collapseAllSteps } = useActionsUI();
+  const { toggleStep, expandAllSteps, collapseAllSteps } = useActionsUI();
 
   if (isLoading) return <div className="p-4 text-gray-400">Loading job...</div>;
 

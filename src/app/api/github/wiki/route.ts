@@ -27,7 +27,7 @@ export const GET = withGitHubSession(async (req, octokit) => {
       }
 
       return NextResponse.json({ error: "Not a file" }, { status: 404 });
-    } catch (err: unknown) {
+    } catch {
       // Try without .md extension (some wiki pages use other formats)
       try {
         const { data } = await octokit.rest.repos.getContent({

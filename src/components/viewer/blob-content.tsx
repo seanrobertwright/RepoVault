@@ -150,7 +150,6 @@ export function BlobContent({
         htmlUrl={htmlUrl}
         owner={owner}
         repo={repo}
-        branch={branch}
       />
 
       {/* Content: Shiki read view or Monaco editor */}

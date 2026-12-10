@@ -41,35 +41,42 @@ For "Scan My Local Skills", scan these global paths on the user's machine:
 All findings use `testId: "skill-audit"`.
 
 #### Permission Scope (SKILL.md frontmatter)
+
 - `Bash` in `allowed-tools` → **high** — "Skill requests Bash access, which allows arbitrary command execution"
 - `Write` + `Edit` both present → **medium** — "Skill requests both Write and Edit file access"
 - No `allowed-tools` declared → **medium** — "Skill does not declare required permissions"
 
 #### Network Exfiltration (script files: .sh, .py, .js, .ts)
+
 - `curl`, `wget`, `fetch`, `http.request`, `axios`, `requests.get/post`, `urllib`, `ssh`, `scp`, `nc`/`netcat` to unknown URLs → **critical**
 - Same patterns to known registries (npmjs.org, pypi.org, github.com) → **info**
 
 #### Code Execution
+
 - `eval()`, `exec()`, `Function()` constructor → **high**
 - `child_process`, `subprocess`, `os.system`, `os.popen` → **high**
 - `curl | bash`, `wget | sh`, pipe-to-shell → **critical**
 
 #### File System Escape
+
 - Absolute paths (`/etc/`, `/usr/`, `C:\`) → **critical**
 - Home directory access (`$HOME`, `~`, `%USERPROFILE%`) → **critical**
 - Parent traversal (`../`) outside skill dir → **high**
 - Writes to dotfiles (`.bashrc`, `.ssh/`, `.gitconfig`, `.npmrc`) → **critical**
 
 #### Obfuscation
+
 - Base64 encode/decode (`btoa`, `atob`, `base64`, `Buffer.from(..., 'base64')`) → **high**
 - `String.fromCharCode`, hex string construction → **high**
 - Minified/packed code (entropy-based detection) → **medium**
 
 #### Integrity
+
 - Script files in directory not referenced by SKILL.md → **medium** — "Undeclared script: scripts/hidden.sh"
 - SKILL.md references scripts that don't exist → **low** — "Missing referenced script"
 
 #### Secrets (reuse existing scanner patterns)
+
 - API keys, tokens, passwords in skill files → **critical**
 
 ### Integration Points
@@ -193,7 +200,7 @@ User can re-open any auto-dismissed finding by changing its status back to `open
 
 ### Score Calculation
 
-```
+```text
 reviewedScore = 100 - (non-dismissed criticals × 20 + non-dismissed highs × 8 + non-dismissed mediums × 3 + non-dismissed lows × 1)
 ```
 
@@ -202,12 +209,14 @@ Uses the same `calculateScore()` function from `src/lib/security/scoring.ts`, ju
 ### UI Changes
 
 #### Report Detail — Finding Rows
+
 - Status dropdown: Open | Acknowledge | Dismiss
 - Note text field (expands on click, required for dismiss)
 - Dismissed findings: muted opacity, strikethrough severity badge, still visible
 
 #### Report Detail — Score Header
-```
+
+```text
 Scanner Score: 62 / Warning
   Your Review: 88 / Healthy  (3 findings dismissed)
   [ Sign Off on Report ]
@@ -218,6 +227,7 @@ Scanner Score: 62 / Warning
 - Sign-off button records timestamp, shows badge: "Reviewed by Sean on Apr 12, 2026"
 
 #### Report Card (list view)
+
 - Show reviewed score/grade if available, with small label "(reviewed)"
 - Raw score accessible on hover or in detail view
 
@@ -239,12 +249,14 @@ All export formats (markdown, PDF, DOCX) include:
 ## File Manifest
 
 ### New Files
+
 - `src/lib/security/scanners/skill-audit.ts` — skill scanner implementation
 - `src/app/api/security/reports/[id]/findings/[index]/route.ts` — finding review endpoint
 - `src/app/api/security/reports/[id]/sign-off/route.ts` — report sign-off endpoint
 - `prisma/migrations/YYYYMMDD_add_review_fields/migration.sql` — schema migration
 
 ### Modified Files
+
 - `prisma/schema.prisma` — add 4 columns to SecurityReport
 - `src/lib/security/types.ts` — add `skill-audit` to ScanTestId, SCAN_TESTS, full preset; extend Finding interface
 - `src/lib/security/scanners/index.ts` — register skill-audit scanner

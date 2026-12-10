@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { SessionWithToken } from "@/lib/auth";
+import { hasErrorCode } from "@/lib/errors";
 
 // POST /api/repos/[id]/tags — add a tag to a repo
 export async function POST(
@@ -110,8 +111,8 @@ export async function DELETE(
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    if (error.code === 'P2025') {
+  } catch (error) {
+    if (hasErrorCode(error, "P2025")) {
        return NextResponse.json({ success: true }); // already deleted
     }
 

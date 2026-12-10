@@ -283,7 +283,7 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
     const target = parseDroppableId(event.over.id as string);
     if (!target) return;
 
-    target.name = (event.over.data.current as any)?.name;
+    target.name = event.over.data.current?.name;
 
     if (target.id || target.type === "security") {
       executeDrop(data, target);

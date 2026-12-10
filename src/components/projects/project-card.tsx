@@ -143,7 +143,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
           </span>
 
           {/* Quick actions */}
-          <div className="flex items-center gap-1" onClick={(e) => e.preventDefault()}>
+          <div role="presentation" className="flex items-center gap-1" onClick={(e) => e.preventDefault()}>
             <button
               onClick={handlePin}
               className={`p-1.5 rounded-md transition-colors ${

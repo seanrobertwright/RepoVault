@@ -37,9 +37,6 @@ export function useCommitDetail(
   owner: string,
   name: string,
   sha: string | null,
-  options?: {
-    onRateLimitUpdate?: (remaining: number, reset: number) => void;
-  }
 ) {
   return useQuery<CommitDetail>({
     queryKey: ["commit-detail", owner, name, sha],

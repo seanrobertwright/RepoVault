@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
-  X,
   Star,
   GitFork,
   Eye,
@@ -10,7 +9,6 @@ import {
   Copy,
   Check,
   ChevronDown,
-  FileText,
   FolderCode,
   Info,
   Scale,
@@ -37,7 +35,6 @@ import {
   Download,
   Network,
 } from "lucide-react";
-import Link from "next/link";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { ReadmeViewer } from "./ReadmeViewer";
 import { FileTreeBrowser } from "./FileTreeBrowser";
@@ -64,6 +61,7 @@ import {
 import { formatCount } from "@/lib/format";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { errorMessage } from "@/lib/errors";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "graph" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
 
@@ -164,17 +162,18 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         }
         const data = await res.json();
         setGithubInfo(data);
-      } catch (err: any) {
+      } catch (err) {
+        const message = errorMessage(err, "");
         console.error("[GitHubViewerPane] Failed to fetch default branch:", err);
         if (!defaultBranchError) {
           // Classify network/fetch errors
-          if (err instanceof TypeError || err.message?.includes("fetch")) {
+          if (err instanceof TypeError || message.includes("fetch")) {
             setDefaultBranchError("Network error");
-          } else if (!err.message?.startsWith("Error ")) {
-            setDefaultBranchError(err.message || "Unknown error");
+          } else if (!message.startsWith("Error ")) {
+            setDefaultBranchError(message || "Unknown error");
           }
         }
-        setError(err.message || "Failed to load repository info");
+        setError(message || "Failed to load repository info");
       } finally {
         setLoading(false);
       }
@@ -577,7 +576,6 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <WikiTab
               owner={repo.owner}
               name={repo.name}
-              onRateLimitUpdate={handleRateLimitUpdate}
             />
           ) : activeTab === "insights" ? (
             <InsightsTab
@@ -601,7 +599,6 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             <ActionsTab
               owner={repo.owner}
               name={repo.name}
-              onRateLimitUpdate={handleRateLimitUpdate}
             />
           ) : activeTab === "management" ? (
             <ManagementTab
@@ -613,7 +610,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
               onRateLimitUpdate={handleRateLimitUpdate}
             />
           ) : (
-            <AboutTab info={githubInfo} loading={loading} repo={repo} />
+            <AboutTab info={githubInfo} loading={loading} />
           )}
         </div>
       </SheetContent>
@@ -821,17 +818,15 @@ function CloneRow({
 function AboutTab({
   info,
   loading,
-  repo,
 }: {
   info: GitHubInfo | null;
   loading: boolean;
-  repo: RepoCardData;
 }) {
   if (loading) {
     return (
       <div className="p-6 flex flex-col gap-4">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="h-5 bg-card rounded animate-pulse" style={{ width: `${60 + Math.random() * 30}%` }} />
+          <div key={i} className="h-5 bg-card rounded animate-pulse" style={{ width: `${60 + ((i * 17) % 30)}%` }} />
         ))}
       </div>
     );

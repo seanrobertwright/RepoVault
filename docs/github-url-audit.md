@@ -40,5 +40,6 @@ These resolve to clickable `<a>` tags or navigation targets in the UI.
 ## Excluded (26 instances, 14 files)
 
 All intentional "Open in GitHub" links (external `<a>` tags, buttons, error-state fallbacks) were excluded, including:
+
 - `FileContentPanel.tsx:40` — initially miscategorized as a data URL, but actually used as `<a href>` in 3 fallback locations (error state, truncated file, binary file)
 - 25 other instances across `github-viewer/` components (`ActionsTab`, `AgentsTab`, `CommitsTab`, `FileTreeBrowser`, `GitHubViewerPane`, `IssuesTab`, `ProjectsTab`, `PullRequestsTab`, `SecurityTab`, `WikiTab`), `user-profile-panel.tsx:132`, etc.

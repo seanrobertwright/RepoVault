@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchRepoReadmeImage } from "@/lib/github";
+import { errorMessage } from "@/lib/errors";
 
 export async function GET(
   request: NextRequest,
@@ -47,10 +48,14 @@ export async function GET(
     });
 
     return NextResponse.json({ url });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error fetching repo thumbnail:", error);
     return NextResponse.json(
-      { error: "Internal Server Error", details: error.message, stack: error.stack },
+      {
+        error: "Internal Server Error",
+        details: errorMessage(error, String(error)),
+        stack: error instanceof Error ? error.stack : undefined,
+      },
       { status: 500 }
     );
   }

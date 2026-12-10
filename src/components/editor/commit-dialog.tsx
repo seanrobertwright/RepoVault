@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2, GitCommit } from "lucide-react";
 import { useCommitFile, useCreateBranch } from "@/hooks/use-file-editor";
@@ -23,6 +23,7 @@ export function CommitDialog({
   const commitFile = useCommitFile();
   const createBranch = useCreateBranch();
 
+  const formId = useId();
   const [message, setMessage] = useState(`Update ${fileName}`);
   const [description, setDescription] = useState("");
   const [branchMode, setBranchMode] = useState<"current" | "new">("current");
@@ -95,7 +96,7 @@ export function CommitDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div role="presentation" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
 
       <div className="relative w-[500px] bg-secondary border border-border rounded-xl overflow-hidden shadow-2xl">
         {/* Header */}
@@ -112,20 +113,20 @@ export function CommitDialog({
         {/* Body */}
         <div className="px-5 py-4 space-y-4">
           <div>
-            <label className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Commit message</label>
-            <input type="text" value={message} onChange={(e) => setMessage(e.target.value)}
+            <label htmlFor={`${formId}-message`} className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Commit message</label>
+            <input id={`${formId}-message`} type="text" value={message} onChange={(e) => setMessage(e.target.value)}
               className="w-full px-3 py-2 bg-card border border-border rounded-md text-foreground text-sm focus:border-primary/50 focus:outline-none" required />
           </div>
 
           <div>
-            <label className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Extended description (optional)</label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)}
+            <label htmlFor={`${formId}-description`} className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Extended description (optional)</label>
+            <textarea id={`${formId}-description`} value={description} onChange={(e) => setDescription(e.target.value)}
               placeholder="Add an optional extended description..." rows={3}
               className="w-full px-3 py-2 bg-card border border-border rounded-md text-foreground text-sm placeholder-muted-foreground/50 focus:border-primary/50 focus:outline-none resize-y" />
           </div>
 
           <div className="space-y-2">
-            <label onClick={() => setBranchMode("current")}
+            <label
               className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer border ${
                 branchMode === "current" ? "border-primary/30 bg-primary/5" : "border-border bg-card"
               }`}>
@@ -136,7 +137,7 @@ export function CommitDialog({
               </span>
             </label>
 
-            <label onClick={() => setBranchMode("new")}
+            <label
               className={`flex items-start gap-3 p-3 rounded-lg cursor-pointer border ${
                 branchMode === "new" ? "border-primary/30 bg-primary/5" : "border-border bg-card"
               }`}>

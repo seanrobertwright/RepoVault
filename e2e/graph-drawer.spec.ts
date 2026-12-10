@@ -1,6 +1,5 @@
 import { test, expect } from "./fixtures";
-import { PrismaClient } from "../src/generated/prisma/client";
-import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { createE2EClient } from "./client";
 
 /**
  * DRAWER-04/05/06 round-trip: the validated `?c={sha}` deep-link opens the drawer
@@ -15,10 +14,7 @@ import { PrismaLibSql } from "@prisma/adapter-libsql";
  */
 test.describe.configure({ mode: "serial" });
 
-const adapter = new PrismaLibSql({
-  url: process.env.DATABASE_URL || "file:./dev.db",
-});
-const prisma = new PrismaClient({ adapter });
+const prisma = createE2EClient();
 
 const OWNER = "e2euser";
 const REPO = "drawerdemo";

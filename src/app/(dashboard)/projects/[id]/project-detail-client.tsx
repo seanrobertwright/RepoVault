@@ -35,6 +35,7 @@ import { projectRepoToCardData } from "@/lib/card-adapters";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { focusOnMount } from "@/lib/a11y";
 
 interface ProjectInfo {
   id: string;
@@ -172,7 +173,6 @@ function ProjectDetailClientInner({
   const [vaultSearch, setVaultSearch] = useState("");
   const [vaultLoading, setVaultLoading] = useState(false);
   const [addingRepoId, setAddingRepoId] = useState<string | null>(null);
-  const [addingStatus, setAddingStatus] = useState<string | null>(null);
   const addReposRef = useRef<HTMLDivElement>(null);
 
   const existingRepoIds = new Set(repos.map((pr) => pr.repo.id));
@@ -202,7 +202,7 @@ function ProjectDetailClientInner({
       if (res.ok) {
         const data = await res.json();
         setVaultRepos(
-          (data.repos || []).map((r: any) => ({
+          (data.repos || []).map((r: { id: string; name: string; fullName: string; language: string | null }) => ({
             id: r.id,
             name: r.name,
             fullName: r.fullName,
@@ -236,7 +236,6 @@ function ProjectDetailClientInner({
       if (addReposRef.current && !addReposRef.current.contains(e.target as Node)) {
         setShowAddRepos(false);
         setAddingRepoId(null);
-        setAddingStatus(null);
       }
     };
     document.addEventListener("mousedown", handler);
@@ -268,7 +267,6 @@ function ProjectDetailClientInner({
         showToast({ type: "warning", message: "Failed to add repo" });
       }
       setAddingRepoId(null);
-      setAddingStatus(null);
     },
     [project.id, showToast]
   );
@@ -663,7 +661,7 @@ function ProjectDetailClientInner({
                   onChange={(e) => setVaultSearch(e.target.value)}
                   placeholder="Search your vault..."
                   className="w-full bg-background border border-ring/20 rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-muted-foreground/50 outline-none focus:border-ring/50 transition-all"
-                  autoFocus
+                  ref={focusOnMount}
                 />
               </div>
             </div>

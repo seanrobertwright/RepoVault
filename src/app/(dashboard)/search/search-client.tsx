@@ -155,7 +155,6 @@ function SearchResults({
         query={query}
         page={page}
         onPageChange={onPageChange}
-        onSwitchTab={() => onPageChange(1)}
       />
     );
   }
@@ -266,13 +265,11 @@ function VaultResults({
   query,
   page,
   onPageChange,
-  onSwitchTab,
 }: {
   vault: ReturnType<typeof useSearchVault>;
   query: string;
   page: number;
   onPageChange: (p: number) => void;
-  onSwitchTab: () => void;
 }) {
   if (vault.isLoading) return <SkeletonList />;
 

@@ -109,14 +109,16 @@ function Lightbox({
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80"
-      onClick={onClose}
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt=""
         className="max-w-[90vw] max-h-[90vh] rounded-lg"
-        onClick={(e) => e.stopPropagation()}
       />
     </div>
   );
@@ -193,13 +195,19 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
   const componentsWithImages: Components = {
     ...markdownComponents,
     img: ({ src, alt }) => (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={src}
-        alt={alt || ""}
-        className="max-w-sm rounded-lg border border-border cursor-pointer hover:border-primary/50 transition-colors"
+      <button
+        type="button"
+        className="block cursor-pointer"
+        aria-label={alt ? `Enlarge image: ${alt}` : "Enlarge image"}
         onClick={() => typeof src === "string" && setLightboxSrc(src)}
-      />
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt || ""}
+          className="max-w-sm rounded-lg border border-border hover:border-primary/50 transition-colors"
+        />
+      </button>
     ),
   };
 

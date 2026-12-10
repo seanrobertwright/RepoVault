@@ -28,15 +28,15 @@ export function FileContentPanel({
   const [copied, setCopied] = useState(false);
   const [imgDimensions, setImgDimensions] = useState<{ width: number; height: number } | null>(null);
 
+  const content = data?.content;
   const handleCopy = useCallback(async () => {
-    if (!data?.content) return;
-    await navigator.clipboard.writeText(data.content);
+    if (!content) return;
+    await navigator.clipboard.writeText(content);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  }, [data?.content]);
+  }, [content]);
 
   const segments = filePath.split("/");
-  const fileName = segments[segments.length - 1];
   const githubUrl = `https://github.com/${owner}/${name}/blob/${branch}/${filePath}`;
 
   // -- Breadcrumb bar --
@@ -82,7 +82,7 @@ export function FileContentPanel({
               <div className="w-8 h-4 rounded animate-pulse bg-card" />
               <div
                 className="h-4 rounded animate-pulse bg-card"
-                style={{ width: `${40 + Math.random() * 50}%` }}
+                style={{ width: `${40 + ((i * 37) % 50)}%` }}
               />
             </div>
           ))}

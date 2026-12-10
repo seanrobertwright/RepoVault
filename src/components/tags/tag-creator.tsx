@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { Plus, X, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { TagBadge } from "./tag-badge";
+import { RadioTiles } from "@/components/ui/radio-tiles";
 import { useRouter } from "next/navigation";
 
 const QUICK_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#00ff88", "#ff6e27", "#f0c000", "#ff00ff", "#4488ff"];
@@ -100,7 +101,6 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
               onKeyDown={handleKeyDown}
               placeholder="Tag name — press Enter to add"
               className="flex-1 bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-ring/50 transition-all"
-              autoFocus
             />
           </div>
           <button
@@ -116,19 +116,20 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
         {/* Color picker row */}
         <div className="flex items-center gap-2 mt-3">
           <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Color:</span>
-          <div className="flex gap-1.5">
-            {QUICK_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setColor(c)}
-                className={`w-6 h-6 rounded-full border-2 transition-all ${
-                  color === c ? "border-white/60 scale-110" : "border-transparent hover:border-white/20"
-                }`}
-                style={{ backgroundColor: c }}
-              />
-            ))}
-          </div>
+          <RadioTiles
+            label="Tag color"
+            className="flex gap-1.5"
+            options={QUICK_COLORS.map((c) => ({
+              value: c,
+              label: `Color ${c}`,
+              style: { backgroundColor: c },
+            }))}
+            value={color}
+            onChange={setColor}
+            tileClassName={(selected) =>
+              `w-6 h-6 rounded-full border-2 transition-all ${selected ? "border-white/60 scale-110" : "border-transparent hover:border-white/20"}`
+            }
+          />
         </div>
 
         {error && (

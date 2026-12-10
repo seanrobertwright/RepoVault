@@ -9,6 +9,7 @@
 
 import { LRUCache } from "lru-cache";
 import { prisma } from "@/lib/prisma";
+import { userCacheKey } from "@/lib/github-cache-key";
 import { GitHubUnauthorizedError } from "@/lib/graph/types";
 
 const STALE_MS = 5 * 60 * 1000;
@@ -49,7 +50,8 @@ export interface CachedFetchResult {
 }
 
 // ---------------------------------------------------------------------------
-// In-memory cache (module-scoped — shared across requests in the same worker)
+// In-memory cache (module-scoped — shared across requests in the same worker, so
+// every key comes from userCacheKey)
 // ---------------------------------------------------------------------------
 
 const cache = new LRUCache<string, CacheEntry>({ max: 1000 });
@@ -81,9 +83,10 @@ function hasNextPage(linkHeader: string | null): boolean {
 export async function cachedGitHubFetch(
   url: string,
   token: string,
-  userId?: string
+  userId: string
 ): Promise<CachedFetchResult> {
-  let entry = cache.get(url);
+  const key = userCacheKey(userId, url);
+  const entry = cache.get(key);
 
   // Fresh cache hit — return immediately without network request
   if (entry && Date.now() - entry.fetchedAt < STALE_MS) {
@@ -96,9 +99,9 @@ export async function cachedGitHubFetch(
     };
   }
 
-  // SQLite fallback (if no in-memory hit and userId provided)
-  if (!entry && userId) {
-    const sqliteEntry = await checkSqliteCache(url, userId);
+  // SQLite fallback (if no in-memory hit)
+  if (!entry) {
+    const sqliteEntry = await checkSqliteCache(key, userId);
     if (sqliteEntry && Date.now() - sqliteEntry.fetchedAt < STALE_MS) {
       return {
         data: sqliteEntry.data,
@@ -134,9 +137,7 @@ export async function cachedGitHubFetch(
     entry.fetchedAt = Date.now();
     entry.rateLimitRemaining = rateLimitRemaining;
     entry.rateLimitReset = rateLimitReset;
-    if (userId) {
-      writeSqliteCache(url, entry, userId);
-    }
+    writeSqliteCache(key, entry, userId);
     return {
       data: entry.data,
       rateLimitRemaining: entry.rateLimitRemaining,
@@ -198,7 +199,7 @@ export async function cachedGitHubFetch(
   const linkHeader = response.headers.get("link");
   const hasMore = hasNextPage(linkHeader);
 
-  cache.set(url, {
+  const fresh: CacheEntry = {
     etag,
     data,
     fetchedAt: Date.now(),
@@ -206,11 +207,9 @@ export async function cachedGitHubFetch(
     rateLimitReset,
     hasMore,
     link: linkHeader,
-  });
-
-  if (userId) {
-    writeSqliteCache(url, cache.get(url)!, userId);
-  }
+  };
+  cache.set(key, fresh);
+  writeSqliteCache(key, fresh, userId);
 
   return { data, rateLimitRemaining, rateLimitReset, hasMore, link: linkHeader };
 }
@@ -219,9 +218,14 @@ export async function cachedGitHubFetch(
 // SQLite persistent cache helpers
 // ---------------------------------------------------------------------------
 
-async function checkSqliteCache(url: string, userId: string): Promise<CacheEntry | null> {
+async function checkSqliteCache(
+  key: string,
+  userId: string
+): Promise<CacheEntry | null> {
   try {
-    const row = await prisma.githubCache.findUnique({ where: { url } });
+    const row = await prisma.githubCache.findUnique({
+      where: { url: key, userId },
+    });
     if (!row || row.expiresAt < new Date()) return null;
     const entry: CacheEntry = {
       etag: row.etag ?? "",
@@ -235,19 +239,19 @@ async function checkSqliteCache(url: string, userId: string): Promise<CacheEntry
       hasMore: row.hasMore,
       link: row.link,
     };
-    cache.set(url, entry);
+    cache.set(key, entry);
     return entry;
   } catch {
     return null;
   }
 }
 
-function writeSqliteCache(url: string, entry: CacheEntry, userId: string): void {
+function writeSqliteCache(key: string, entry: CacheEntry, userId: string): void {
   const expiresAt = new Date(entry.fetchedAt + STALE_MS * 4);
   prisma.githubCache.upsert({
-    where: { url },
+    where: { url: key, userId },
     create: {
-      url,
+      url: key,
       etag: entry.etag || null,
       data: JSON.stringify(entry.data),
       userId,
@@ -263,7 +267,6 @@ function writeSqliteCache(url: string, entry: CacheEntry, userId: string): void 
     update: {
       etag: entry.etag || null,
       data: JSON.stringify(entry.data),
-      userId,
       fetchedAt: new Date(entry.fetchedAt),
       expiresAt,
       hasMore: entry.hasMore,

@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dropdown } from "@/components/ui/dropdown";
 import { FindingItem } from "@/components/security/finding-item";
-import type { Finding, SeverityCounts, ScanTestId } from "@/lib/security/types";
+import type { Finding, SeverityCounts } from "@/lib/security/types";
 import { SCAN_TESTS } from "@/lib/security/types";
 
 // --- Types ---
@@ -187,9 +187,7 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
 
   // Determine which tests have findings and which passed
   const testSummaries = useMemo(() => {
-    // All tests that have findings
-    const testIds = new Set<string>(Object.keys(findingsByTest));
-    // Also include tests from SCAN_TESTS that might have passed
+    // Every test, including those that passed with no findings
     const allTestIds = SCAN_TESTS.map((t) => t.id);
     return allTestIds.map((id) => {
       const test = SCAN_TESTS.find((t) => t.id === id)!;

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const { githubCacheMocks } = vi.hoisted(() => ({
   githubCacheMocks: {
@@ -56,7 +56,50 @@ describe("SQLite cache tier restart rehydration (FOUND-01)", () => {
     expect(result.data).toEqual([{ sha: "c1" }]);
     // Served entirely from the SQLite tier — no network round-trip.
     expect(githubCacheMocks.findUnique).toHaveBeenCalledWith({
-      where: { url },
+      where: { url: `user:user-1:${url}`, userId: "user-1" },
     });
+  });
+});
+
+describe("one user's cached response is never given to another", () => {
+  const respondWith = (...bodies: unknown[]) => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    for (const body of bodies) {
+      spy.mockResolvedValueOnce(
+        new Response(JSON.stringify(body), { headers: { etag: 'W/"e"' } })
+      );
+    }
+    return spy;
+  };
+
+  beforeEach(() => githubCacheMocks.findUnique.mockResolvedValue(null));
+  afterEach(() => vi.restoreAllMocks());
+
+  it("in memory", async () => {
+    const url = "https://api.github.com/repos/o/private#memory";
+    const fetchSpy = respondWith({ for: "user-1" }, { for: "user-2" });
+
+    const first = await cachedGitHubFetch(url, "tok-1", "user-1");
+    const second = await cachedGitHubFetch(url, "tok-2", "user-2");
+    const again = await cachedGitHubFetch(url, "tok-1", "user-1");
+
+    expect(first.data).toEqual({ for: "user-1" });
+    expect(second.data).toEqual({ for: "user-2" });
+    expect(again.data).toEqual({ for: "user-1" });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    // The second user's request must not carry the first user's ETag either.
+    expect(fetchSpy.mock.calls[1][1]?.headers).not.toHaveProperty("If-None-Match");
+  });
+
+  it("in the database", async () => {
+    const url = "https://api.github.com/repos/o/private#database";
+    respondWith({ for: "user-1" }, { for: "user-2" });
+
+    await cachedGitHubFetch(url, "tok-1", "user-1");
+    await cachedGitHubFetch(url, "tok-2", "user-2");
+
+    const written = githubCacheMocks.upsert.mock.calls.map(([args]) => args);
+    expect(written.map((args) => args.where.userId)).toEqual(["user-1", "user-2"]);
+    expect(written[0].where.url).not.toBe(written[1].where.url);
   });
 });

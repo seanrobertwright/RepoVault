@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     }
 
     const url = `https://api.github.com/repos/${owner}/${repo}/issues/${number}`;
-    const result = await cachedGitHubFetch(url, accessToken);
+    const result = await cachedGitHubFetch(url, accessToken, session.user.id);
 
     return NextResponse.json({
       item: result.data,

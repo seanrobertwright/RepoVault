@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withGitHubSession } from "@/lib/with-github-session";
 
+/** The part of Octokit's GraphQL error this route reads. */
+interface GraphQLErrorResponse {
+  errors?: Array<{ message?: string }>;
+}
+
 export const GET = withGitHubSession(
   async (
     req: NextRequest,
@@ -64,10 +69,10 @@ export const GET = withGitHubSession(
           })),
         })),
       });
-    } catch (error: any) {
+    } catch (error) {
       // GitHub returns GraphQL errors for orgs or non-existent users
       const isNotFound =
-        error?.errors?.some((e: any) =>
+        (error as GraphQLErrorResponse | null)?.errors?.some((e) =>
           e.message?.includes("Could not resolve to a User")
         ) ?? false;
 

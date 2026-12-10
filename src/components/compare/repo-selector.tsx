@@ -100,6 +100,7 @@ export function RepoSelector({
       {/* Search / Dropdown */}
       <div className="relative">
         <div
+          role="presentation"
           className="flex items-center gap-2 bg-card border border-destructive/20 rounded-xl px-4 py-3 focus-within:border-primary/50 focus-within:shadow-[var(--glow-muted)] transition-all duration-300 cursor-text"
           onClick={() => setIsOpen(true)}
         >
@@ -130,6 +131,7 @@ export function RepoSelector({
           <>
             {/* Backdrop to close dropdown */}
             <div
+              role="presentation"
               className="fixed inset-0 z-10"
               onClick={() => setIsOpen(false)}
             />

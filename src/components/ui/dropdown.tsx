@@ -49,7 +49,8 @@ export function Dropdown({ items, align = "left", side = "bottom", children, cla
 
   return (
     <div ref={ref} className={cn("relative inline-block", className)}>
-      <div onClick={() => setOpen(!open)} className="cursor-pointer">
+      {/* The trigger in `children` is a button, so its clicks (mouse or keyboard) bubble here. */}
+      <div role="presentation" onClick={() => setOpen(!open)} className="cursor-pointer">
         {children}
       </div>
 

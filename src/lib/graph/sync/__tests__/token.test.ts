@@ -9,7 +9,11 @@ const { accountMocks } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: { account: accountMocks },
+  // An always-empty database cache, so every request goes to the network.
+  prisma: {
+    account: accountMocks,
+    githubCache: { findUnique: async () => null, upsert: async () => ({}) },
+  },
   pragmasApplied: Promise.resolve(),
 }));
 
@@ -135,12 +139,11 @@ describe("withGitHubToken (SYNC-09)", () => {
         });
       });
 
-    // No userId → the SQLite cache tier is skipped, so prisma.githubCache is
-    // never touched; this isolates the 401-refresh contract cleanly.
     const out = await withGitHubToken("user-1", (token) =>
       cachedGitHubFetch(
         "https://api.github.com/repos/o/r/commits#found02-fixture",
-        token
+        token,
+        "user-1"
       )
     );
 

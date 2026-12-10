@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { Plus, X } from "lucide-react";
 import { TagBadge } from "./tag-badge";
+import { RadioTiles } from "@/components/ui/radio-tiles";
 
 interface TagData {
   id: string;
@@ -134,22 +135,20 @@ export function TagManager({
                 </button>
               </div>
               {/* Color swatches */}
-              <div className="flex gap-1.5 mt-2">
-                {QUICK_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setNewTagColor(c)}
-                    className={`w-5 h-5 rounded-full border transition-all ${
-                      newTagColor === c
-                        ? "border-white/50 scale-110"
-                        : "border-transparent"
-                    }`}
-                    style={{ backgroundColor: c }}
-                    aria-label={`Color ${c}`}
-                  />
-                ))}
-              </div>
+              <RadioTiles
+                label="Tag color"
+                className="flex gap-1.5 mt-2"
+                options={QUICK_COLORS.map((c) => ({
+                  value: c,
+                  label: `Color ${c}`,
+                  style: { backgroundColor: c },
+                }))}
+                value={newTagColor}
+                onChange={setNewTagColor}
+                tileClassName={(selected) =>
+                  `w-5 h-5 rounded-full border transition-all ${selected ? "border-white/50 scale-110" : "border-transparent"}`
+                }
+              />
             </div>
           </div>
         )}

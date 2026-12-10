@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useId } from "react";
 import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
 import { LogIn, RefreshCw, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import {
@@ -34,6 +34,7 @@ export function AISettingsPage() {
   const { data: usage } = useAIUsage();
   const updateSettings = useUpdateAISettings();
 
+  const formId = useId();
   const [provider, setProvider] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState("");
@@ -75,10 +76,10 @@ export function AISettingsPage() {
 
       {/* Provider Selection */}
       <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-300 mb-2">
+        <label htmlFor={`${formId}-provider`} className="block text-sm font-medium text-gray-300 mb-2">
           Provider
         </label>
-        <select
+        <select id={`${formId}-provider`}
           value={provider}
           onChange={(e) => {
             const next = e.target.value;
@@ -149,11 +150,11 @@ export function AISettingsPage() {
 
           {/* Model — free-text for providers without a fixed catalog (openrouter/local) */}
           <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label htmlFor={`${formId}-model`} className="block text-sm font-medium text-gray-300 mb-2">
               Model
             </label>
             {descriptor?.models ? (
-              <select
+              <select id={`${formId}-model`}
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
@@ -167,6 +168,7 @@ export function AISettingsPage() {
             ) : (
               <>
                 <input
+                  id={`${formId}-model`}
                   type="text"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
@@ -185,10 +187,10 @@ export function AISettingsPage() {
           {/* Endpoint URL — exposed for openai-compat / openrouter / local */}
           {descriptor?.endpointEditable && (
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label htmlFor={`${formId}-endpoint`} className="block text-sm font-medium text-gray-300 mb-2">
                 {provider === "openai-compat" ? "Custom Endpoint URL" : "Endpoint URL"}
               </label>
-              <input
+              <input id={`${formId}-endpoint`}
                 type="url"
                 value={endpointUrl}
                 onChange={(e) => setEndpointUrl(e.target.value)}

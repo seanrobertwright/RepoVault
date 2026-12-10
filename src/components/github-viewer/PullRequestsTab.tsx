@@ -43,8 +43,6 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
-  const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
-  const [rateLimitReset, setRateLimitReset] = useState(0);
 
   const fetchPRs = useCallback(
     async (pageNum: number, append: boolean) => {
@@ -74,8 +72,6 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
           setPrs(data.items);
         }
         setHasMore(data.hasMore);
-        setRateLimitRemaining(data.rateLimitRemaining);
-        setRateLimitReset(data.rateLimitReset);
         if (onRateLimitUpdate) {
           onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
         }
@@ -109,7 +105,6 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
         name={name}
         number={selectedPR}
         onBack={() => setSelectedPR(null)}
-        onRateLimitUpdate={onRateLimitUpdate}
       />
     );
   }

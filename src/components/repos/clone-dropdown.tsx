@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import { Copy, Check, ChevronDown, Terminal } from "lucide-react";
 
 interface CloneDropdownProps {
@@ -9,6 +9,7 @@ interface CloneDropdownProps {
 }
 
 export function CloneDropdown({ owner, repoName }: CloneDropdownProps) {
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -53,11 +54,11 @@ export function CloneDropdown({ owner, repoName }: CloneDropdownProps) {
           <div className="p-3 space-y-3">
             {/* HTTPS */}
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1 block">
+              <label htmlFor={`${formId}-https`} className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1 block">
                 HTTPS
               </label>
               <div className="flex items-center gap-1.5">
-                <input
+                <input id={`${formId}-https`}
                   readOnly
                   value={httpsUrl}
                   className="flex-1 bg-background border border-destructive/10 rounded-md px-2.5 py-1.5 text-xs text-foreground font-mono outline-none"
@@ -77,11 +78,11 @@ export function CloneDropdown({ owner, repoName }: CloneDropdownProps) {
 
             {/* SSH */}
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1 block">
+              <label htmlFor={`${formId}-ssh`} className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1 block">
                 SSH
               </label>
               <div className="flex items-center gap-1.5">
-                <input
+                <input id={`${formId}-ssh`}
                   readOnly
                   value={sshUrl}
                   className="flex-1 bg-background border border-destructive/10 rounded-md px-2.5 py-1.5 text-xs text-foreground font-mono outline-none"
@@ -101,11 +102,11 @@ export function CloneDropdown({ owner, repoName }: CloneDropdownProps) {
 
             {/* GitHub CLI */}
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1 block">
+              <label htmlFor={`${formId}-cli`} className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1 block">
                 GitHub CLI
               </label>
               <div className="flex items-center gap-1.5">
-                <input
+                <input id={`${formId}-cli`}
                   readOnly
                   value={ghCliCmd}
                   className="flex-1 bg-background border border-destructive/10 rounded-md px-2.5 py-1.5 text-xs text-foreground font-mono outline-none"

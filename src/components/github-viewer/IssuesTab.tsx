@@ -30,8 +30,6 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
   const [filter, setFilter] = useState<"open" | "closed">("open");
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
-  const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
-  const [rateLimitReset, setRateLimitReset] = useState(0);
 
   const fetchIssues = useCallback(
     async (pageNum: number, append: boolean) => {
@@ -65,8 +63,6 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
           setIssues(data.items);
         }
         setHasMore(data.hasMore);
-        setRateLimitRemaining(data.rateLimitRemaining);
-        setRateLimitReset(data.rateLimitReset);
         if (onRateLimitUpdate) {
           onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
         }
@@ -101,7 +97,6 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
         name={name}
         number={selectedIssue}
         onBack={() => setSelectedIssue(null)}
-        onRateLimitUpdate={onRateLimitUpdate}
       />
     );
   }

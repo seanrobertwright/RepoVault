@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { buildRepoDragData, type RepoDragData } from "./types";
@@ -28,7 +28,7 @@ export function DraggableRepoCard({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     didDragRef.current = false;
-    listeners?.onPointerDown?.(e as any);
+    listeners?.onPointerDown?.(e);
   };
 
   const handleViewerOpen = (r: RepoCardData) => {
@@ -39,9 +39,9 @@ export function DraggableRepoCard({
     onViewerOpen(r);
   };
 
-  if (isDragging) {
-    didDragRef.current = true;
-  }
+  useEffect(() => {
+    if (isDragging) didDragRef.current = true;
+  }, [isDragging]);
 
   return (
     <div

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Folder, File, FileCode, FileText, Image, FileJson } from "lucide-react";
+import { Folder, File, FileCode, FileText, Image as ImageIcon, FileJson } from "lucide-react";
 
 interface FileTreeItemProps {
   name: string; path: string; type: "blob" | "tree";
@@ -16,7 +16,7 @@ function getFileIcon(name: string, type: "blob" | "tree") {
   const jsonExts = ["json", "yaml", "yml", "toml"];
   if (codeExts.includes(ext)) return <FileCode size={16} className="text-ring" />;
   if (docExts.includes(ext)) return <FileText size={16} className="text-chart-5" />;
-  if (imgExts.includes(ext)) return <Image size={16} className="text-destructive" />;
+  if (imgExts.includes(ext)) return <ImageIcon size={16} className="text-destructive" />;
   if (jsonExts.includes(ext)) return <FileJson size={16} className="text-destructive" />;
   return <File size={16} className="text-muted-foreground" />;
 }

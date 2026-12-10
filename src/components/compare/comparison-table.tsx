@@ -23,15 +23,6 @@ interface ComparisonTableProps {
   dataAsOf: string | null;
 }
 
-function formatDate(dateStr: string | null): string {
-  if (!dateStr) return "N/A";
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 function formatFreshness(isoDate: string): string {
   const date = new Date(isoDate);
   const relative = timeAgo(isoDate);

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { hasErrorCode } from "@/lib/errors";
 
 const TAG_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#00ff88", "#ff6e27", "#f0c000", "#ff00ff", "#4488ff"];
 
@@ -47,9 +48,9 @@ export async function syncRepoTopicsAsTags(
       await prisma.repoTag.create({
         data: { repoId, tagId: tag.id },
       });
-    } catch (e: any) {
+    } catch (e) {
       // P2002 = unique constraint (already linked)
-      if (e.code !== "P2002") throw e;
+      if (!hasErrorCode(e, "P2002")) throw e;
     }
   }
 

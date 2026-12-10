@@ -6,7 +6,7 @@ import { TEST_SESSION_TOKEN } from "./auth-setup";
  * before each test, bypassing GitHub OAuth for e2e tests.
  */
 export const test = base.extend({
-  page: async ({ page, baseURL }, use) => {
+  page: async ({ page, baseURL }, runTest) => {
     const domain = new URL(baseURL!).hostname;
     await page.context().addCookies([
       {
@@ -16,7 +16,7 @@ export const test = base.extend({
         path: "/",
       },
     ]);
-    await use(page);
+    await runTest(page);
   },
 });
 

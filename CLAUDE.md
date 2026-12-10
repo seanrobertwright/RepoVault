@@ -6,13 +6,15 @@ This project uses the `/rlm-navigator` skill. You MUST follow the RLM Navigator 
 
 **Mandatory workflow: `rlm_tree` → `rlm_map` → `rlm_drill` → Edit**
 
-### What you MUST do:
+### What you MUST do
+
 - Use `rlm_tree` instead of `ls`, `find`, or `Glob` for directory exploration
 - Use `rlm_map` instead of `Read` or `cat` to understand file contents
 - Use `rlm_drill` to read only the specific symbol you need
 - Use `rlm_search` to find symbols across files
 
-### What you MUST NOT do:
+### What you MUST NOT do
+
 - Do NOT read full files with the `Read` tool unless the file is under 50 lines or is a config file
 - Do NOT use `Glob` or `find` to explore the project structure
 - Do NOT use `grep` or `Grep` for code search — use `rlm_search` or the REPL's `grep()` helper
@@ -51,6 +53,7 @@ This project uses the `/rlm-navigator` skill. You MUST follow the RLM Navigator 
 | `add_buffer` | `add_buffer(key, text)` | Accumulate findings in named buffers |
 
 ### Session End
+
 - Before ending a session, call `get_status` to show the token savings summary
 
 <!-- rlm-navigator:end -->

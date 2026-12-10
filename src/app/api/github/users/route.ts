@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { withGitHubSession } from "@/lib/with-github-session";
 import { prisma } from "@/lib/prisma";
 

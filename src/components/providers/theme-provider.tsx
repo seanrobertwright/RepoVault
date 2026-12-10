@@ -2,12 +2,10 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
-  useEffect,
-  useState,
   type ReactNode,
 } from "react";
+import { useAppearance } from "@/hooks/use-appearance";
 
 export const THEME_STORAGE_KEY = "thegridcn-theme";
 
@@ -37,32 +35,12 @@ export function ThemeProvider({
   children: ReactNode;
   defaultTheme?: ThemeId;
 }) {
-  const [theme, setThemeState] = useState<ThemeId>(defaultTheme);
-
-  // Sync from localStorage on mount (client-side only)
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(THEME_STORAGE_KEY) as ThemeId | null;
-      if (stored && THEMES.some((t) => t.id === stored)) {
-        setThemeState(stored);
-        document.documentElement.dataset.theme = stored;
-      } else {
-        document.documentElement.dataset.theme = defaultTheme;
-      }
-    } catch {
-      document.documentElement.dataset.theme = defaultTheme;
-    }
-  }, [defaultTheme]);
-
-  const setTheme = useCallback((newTheme: ThemeId) => {
-    setThemeState(newTheme);
-    document.documentElement.dataset.theme = newTheme;
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, newTheme);
-    } catch {
-      // localStorage unavailable -- ignore
-    }
-  }, []);
+  const [theme, setTheme] = useAppearance({
+    attribute: "theme",
+    storageKey: THEME_STORAGE_KEY,
+    options: THEMES,
+    fallback: defaultTheme,
+  });
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, themes: THEMES }}>

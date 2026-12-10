@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { FolderPlus, Check, Plus, X } from "lucide-react";
+import { RadioTiles } from "@/components/ui/radio-tiles";
 
 interface Collection {
   id: string;
@@ -21,9 +22,6 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
   const [creating, setCreating] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Don't render for synthetic (trending) repos
-  if (repoId.startsWith("github:")) return null;
-
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
@@ -33,11 +31,11 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
       ]);
       if (colRes.ok) {
         const data = await colRes.json();
-        setCollections(data.map((c: any) => ({ id: c.id, name: c.name, color: c.color })));
+        setCollections(data.map((c: Collection) => ({ id: c.id, name: c.name, color: c.color })));
       }
       if (repoColRes.ok) {
         const data = await repoColRes.json();
-        setRepoCollections(new Set(data.map((c: any) => c.id)));
+        setRepoCollections(new Set(data.map((c: Collection) => c.id)));
       }
     } finally {
       setLoading(false);
@@ -59,6 +57,9 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
+
+  // Don't render for synthetic (trending) repos
+  if (repoId.startsWith("github:")) return null;
 
   const handleAdd = async (collectionId: string) => {
     const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/collections`, {
@@ -206,19 +207,20 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
                     {creating ? "..." : "Add"}
                   </button>
                 </div>
-                <div className="flex gap-1.5 mt-2">
-                  {QUICK_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setNewColor(c)}
-                      className={`w-5 h-5 rounded-full border transition-all ${
-                        newColor === c ? "border-white/50 scale-110" : "border-transparent"
-                      }`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
+                <RadioTiles
+                  label="Collection color"
+                  className="flex gap-1.5 mt-2"
+                  options={QUICK_COLORS.map((c) => ({
+                    value: c,
+                    label: `Color ${c}`,
+                    style: { backgroundColor: c },
+                  }))}
+                  value={newColor}
+                  onChange={setNewColor}
+                  tileClassName={(selected) =>
+                    `w-5 h-5 rounded-full border transition-all ${selected ? "border-white/50 scale-110" : "border-transparent"}`
+                  }
+                />
               </div>
             </>
           )}

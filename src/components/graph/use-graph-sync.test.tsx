@@ -94,6 +94,18 @@ describe("useGraphSync", () => {
     expect(result.current.showSkeleton).toBe(true);
   });
 
+  it.each(["completed", "failed"])("drops the skeleton once the sync has %s", async (ended) => {
+    installFetch({ statusValue: ended });
+    const { result } = renderHook(
+      () =>
+        useGraphSync({ owner: "acme", name: "repo", hasData: false, lastSyncedAt: null }),
+      { wrapper: createWrapper() }
+    );
+
+    expect(result.current.showSkeleton).toBe(true);
+    await waitFor(() => expect(result.current.showSkeleton).toBe(false));
+  });
+
   it("treats a 409 (already in flight) as success and keeps polling", async () => {
     installFetch({ statusValue: "running", postStatus: 409 });
 

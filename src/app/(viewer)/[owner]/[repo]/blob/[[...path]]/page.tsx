@@ -90,7 +90,6 @@ export default async function BlobPage({
           htmlUrl={fileData.html_url}
           owner={owner}
           repo={repo}
-          branch={branch}
         />
         <div className="border border-[var(--border-color)] rounded-lg p-8 flex items-center justify-center bg-[var(--background-card)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}

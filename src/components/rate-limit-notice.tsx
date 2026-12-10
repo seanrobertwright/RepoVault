@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { Clock } from "lucide-react";
 
 /**
@@ -30,14 +30,13 @@ interface RateLimitNoticeProps {
 }
 
 /**
- * Format a remaining-ms duration per UI-SPEC:
+ * Format a number of seconds per UI-SPEC:
  *   >= 1h  → "{H}h {mm}m"   (e.g. "1h 03m")
  *   < 1min → "{ss}s"        (e.g. "42s")
  *   else   → "{mm}:{ss}"    (e.g. "04:07")
  * Zero-padded, tabular-mono at the call site to avoid width jitter.
  */
-function formatCountdown(remainingMs: number): string {
-  const totalSec = Math.max(0, Math.floor(remainingMs / 1000));
+function formatCountdown(totalSec: number): string {
   const hours = Math.floor(totalSec / 3600);
   const minutes = Math.floor((totalSec % 3600) / 60);
   const seconds = totalSec % 60;
@@ -48,6 +47,32 @@ function formatCountdown(remainingMs: number): string {
   return `${pad(minutes)}:${pad(seconds)}`;
 }
 
+/**
+ * Whole seconds until `resetMs`, rounded up, so 0 means it has passed. Null on the
+ * server and while React hydrates its markup, where the clock would not match.
+ *
+ * Every tick reads the clock again instead of counting down, so a throttled
+ * background tab cannot drift.
+ */
+function useRemainingSeconds(resetMs: number): number | null {
+  const subscribe = useCallback(
+    (onTick: () => void) => {
+      if (resetMs <= Date.now()) return () => {};
+      const id = setInterval(() => {
+        onTick();
+        if (resetMs <= Date.now()) clearInterval(id);
+      }, 1000);
+      return () => clearInterval(id);
+    },
+    [resetMs],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => Math.max(0, Math.ceil((resetMs - Date.now()) / 1000)),
+    () => null,
+  );
+}
+
 export function RateLimitNotice({
   resetAt,
   onRetry,
@@ -55,36 +80,9 @@ export function RateLimitNotice({
 }: RateLimitNoticeProps) {
   const resetMs = resetAt != null ? resetAt * 1000 : 0;
 
-  // SSR-safe: never read Date.now() during the first paint. `mounted` gates the
-  // live value so the server render and the initial client render agree.
-  const [mounted, setMounted] = useState(false);
-  const [remaining, setRemaining] = useState(0);
-
-  useEffect(() => {
-    setMounted(true);
-
-    // Drift-free: recompute against Date.now() each tick rather than
-    // decrementing a stored counter (survives tab-throttling).
-    const compute = () => Math.max(0, resetMs - Date.now());
-
-    const initial = compute();
-    setRemaining(initial);
-    // Elapsed on mount → skip the interval entirely.
-    if (initial === 0) return;
-
-    const id = setInterval(() => {
-      const next = compute();
-      setRemaining(next);
-      // Clear at 0 — never leave a live interval running.
-      if (next === 0) clearInterval(id);
-    }, 1000);
-
-    // Clear on unmount.
-    return () => clearInterval(id);
-  }, [resetMs]);
-
-  const elapsed = mounted && remaining === 0;
-  const countdown = mounted ? formatCountdown(remaining) : "shortly";
+  const remaining = useRemainingSeconds(resetMs);
+  const elapsed = remaining === 0;
+  const countdown = remaining === null ? "shortly" : formatCountdown(remaining);
 
   const padding = variant === "trending" ? "py-16" : "py-12";
 

@@ -5,6 +5,7 @@ import {
   buildUserContext,
   generateScoutResponse,
 } from "@/lib/scout-ai";
+import { errorMessage } from "@/lib/errors";
 
 // POST /api/chat/[sessionId]/messages — send a message and get AI response
 // DEPRECATED: Use /api/chat/[sessionId]/messages/stream instead
@@ -145,10 +146,10 @@ export async function POST(
       },
       userRepoFullNames: Array.from(userRepoFullNames),
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("POST /api/chat/[sessionId]/messages error:", error);
     return NextResponse.json(
-      { error: "Internal server error", details: error.message },
+      { error: "Internal server error", details: errorMessage(error, String(error)) },
       { status: 500 }
     );
   }

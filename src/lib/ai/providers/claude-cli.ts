@@ -161,7 +161,7 @@ export function createClaudeCLIProvider(model: string): AIProvider {
       const toolSystemSuffix = `\n\nYou have access to these tools:\n${toolDescriptions}\n\nTo call a tool, output a JSON block like this on its own line:\n<tool_call>{"name": "tool_name", "input": {"param": "value"}}</tool_call>\n\nYou may call multiple tools. After receiving tool results, continue your response. When you have enough information, respond normally without tool calls.`;
 
       // Inject tool instructions into messages
-      const augmentedMessages = messages.map((m, i) => {
+      const augmentedMessages = messages.map((m) => {
         if (m.role === "system") {
           return { ...m, content: m.content + toolSystemSuffix };
         }

@@ -385,7 +385,6 @@ function checkPermissions(fm: SkillFrontmatter, skill: SkillDir, skillMdRelPath:
   }
 
   // Check for broad file permissions
-  const hasWrite = tools.some((t) => BROAD_FILE_PERMISSIONS.includes(t));
   const hasMultipleFilePerms = tools.filter((t) => BROAD_FILE_PERMISSIONS.includes(t)).length >= 2;
   if (hasMultipleFilePerms) {
     findings.push(createFinding(TEST_ID, TEST_NAME, "medium",

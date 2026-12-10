@@ -1,0 +1,23 @@
+# Findings in the existing history, checked by hand. None is a live secret of ours.
+# For a deliberate fake in new code, add a `gitleaks:allow` comment to its line.
+
+# Fake keys used to test the secret scanner, and the plan that introduced them
+7b6dd0939207d52d0ea66a716d06b3b48dd5a975:src/lib/security/scanners/__tests__/secrets.test.ts:stripe-access-token:40
+b7b6411f1b0379c57939f95fddda0bf22da86313:src/lib/security/scanners/__tests__/secrets.test.ts:stripe-access-token:40
+9621035b2ebaf7b90ed212c9803238ef034b451b:docs/superpowers/plans/2026-03-31-security-reports.md:stripe-access-token:696
+9621035b2ebaf7b90ed212c9803238ef034b451b:docs/superpowers/plans/2026-03-31-security-reports.md:private-key:689
+4a0a93ac22cdab50ff3ee36a6b256cff4c40ecb3:docs/superpowers/plans/2026-03-31-security-reports.md:stripe-access-token:696
+4a0a93ac22cdab50ff3ee36a6b256cff4c40ecb3:docs/superpowers/plans/2026-03-31-security-reports.md:private-key:689
+
+# Public OAuth client of Google's open-source Gemini CLI, since removed
+5b11d725004e0033899f2b99524cbda81a8ab930:src/lib/ai/providers/gemini-cli.ts:generic-api-key:17
+
+# Encryption key used only by the tests, and the plan that introduced it
+f8884528193a04da73e318a302ef160cb8ed250c:src/lib/ai/__tests__/encryption.test.ts:generic-api-key:6
+cb606f5327cc76f822df761efa290ccbc7eebd60:src/lib/ai/__tests__/encryption.test.ts:generic-api-key:6
+9b20952b8a91e761e792c67d3d3a6b3e75492230:src/__tests__/setup.ts:generic-api-key:4
+630d26f84c18abcf735af5e42556e7aca0e61169:src/__tests__/setup.ts:generic-api-key:4
+86a44b2240a0c335151d27868c45a37a51806eb3:docs/superpowers/plans/2026-03-20-phase3a-foundations.md:generic-api-key:86
+86a44b2240a0c335151d27868c45a37a51806eb3:docs/superpowers/plans/2026-03-20-phase3a-foundations.md:generic-api-key:938
+7643127d6545334319fdcb6c187155a6ebfcb9da:docs/superpowers/plans/2026-03-20-phase3a-foundations.md:generic-api-key:86
+7643127d6545334319fdcb6c187155a6ebfcb9da:docs/superpowers/plans/2026-03-20-phase3a-foundations.md:generic-api-key:938

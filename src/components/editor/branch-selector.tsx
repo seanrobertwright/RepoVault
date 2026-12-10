@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, GitBranch, Search } from "lucide-react";
 import { useBranches } from "@/hooks/use-pr";
+import { focusOnMount } from "@/lib/a11y";
 
 interface BranchSelectorProps {
   owner: string;
@@ -19,7 +20,7 @@ export function BranchSelector({
   const [search, setSearch] = useState("");
   const router = useRouter();
   const { data: branchData } = useBranches(owner, repo);
-  const branches = branchData?.branches ?? [];
+  const branches = useMemo(() => branchData?.branches ?? [], [branchData]);
 
   const filtered = useMemo(
     () => branches.filter((b: { name: string }) =>
@@ -58,7 +59,7 @@ export function BranchSelector({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter branches..."
                 className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder-muted-foreground/50"
-                autoFocus
+                ref={focusOnMount}
               />
             </div>
           </div>

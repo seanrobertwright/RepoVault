@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,11 +9,22 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/errors";
+
+/** The project as `POST /api/projects` returns it. */
+export interface CreatedProject {
+  id: string;
+  name: string;
+  description: string | null;
+  isPinned?: boolean;
+  isArchived?: boolean;
+  updatedAt?: string;
+}
 
 interface CreateProjectModalProps {
   open: boolean;
   onClose: () => void;
-  onCreated: (project: any) => void;
+  onCreated: (project: CreatedProject) => void;
   quickCreate?: boolean;
 }
 
@@ -23,6 +34,7 @@ export function CreateProjectModal({
   onCreated,
   quickCreate = false,
 }: CreateProjectModalProps) {
+  const formId = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -61,8 +73,8 @@ export function CreateProjectModal({
         const project = await res.json();
         onCreated(project);
         onClose();
-      } catch (err: any) {
-        setError(err.message || "Something went wrong");
+      } catch (err) {
+        setError(errorMessage(err, "Something went wrong"));
       } finally {
         setSubmitting(false);
       }
@@ -80,16 +92,15 @@ export function CreateProjectModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Name */}
           <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">
+            <label htmlFor={`${formId}-name`} className="block text-xs text-muted-foreground mb-1.5">
               Name <span className="text-destructive">*</span>
             </label>
-            <input
+            <input id={`${formId}-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="My Project"
               required
-              autoFocus
               className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
             />
           </div>
@@ -97,10 +108,10 @@ export function CreateProjectModal({
           {/* Description (hidden in quickCreate mode) */}
           {!quickCreate && (
             <div>
-              <label className="block text-xs text-muted-foreground mb-1.5">
+              <label htmlFor={`${formId}-description`} className="block text-xs text-muted-foreground mb-1.5">
                 Description <span className="text-destructive">*</span>
               </label>
-              <textarea
+              <textarea id={`${formId}-description`}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="What is this project about?"

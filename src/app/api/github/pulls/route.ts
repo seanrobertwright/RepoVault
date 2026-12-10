@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
 
     const url = `https://api.github.com/repos/${owner}/${repo}/pulls?state=${state}&per_page=${perPage}&page=${page}&sort=updated&direction=desc`;
 
-    const result = await cachedGitHubFetch(url, accessToken);
+    const result = await cachedGitHubFetch(url, accessToken, session.user.id);
 
     // PRs with state "closed" and merged_at !== null are merged
     const items = (result.data as Array<Record<string, unknown>>).map(

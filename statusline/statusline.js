@@ -78,7 +78,7 @@ function getGitInfo(cwd) {
         if (cached.cwd === cwd) return cached.data;
       }
     }
-  } catch (e) { /* cache miss */ }
+  } catch { /* cache miss */ }
 
   const result = { branch: '', dirty: false, staged: 0, modified: 0, remoteUrl: '' };
 
@@ -88,7 +88,7 @@ function getGitInfo(cwd) {
     // Branch name
     try {
       result.branch = execSync('git rev-parse --abbrev-ref HEAD', opts).trim();
-    } catch (e) {
+    } catch {
       return result; // not a git repo
     }
 
@@ -105,20 +105,20 @@ function getGitInfo(cwd) {
           if (wt === 'M' || wt === 'D') result.modified++;
         }
       }
-    } catch (e) { /* ignore */ }
+    } catch { /* ignore */ }
 
     // Remote URL for clickable link
     try {
       result.remoteUrl = execSync('git config --get remote.origin.url', opts).trim();
-    } catch (e) { /* no remote */ }
-  } catch (e) {
+    } catch { /* no remote */ }
+  } catch {
     // not a git repo or git not available
   }
 
   // Write cache
   try {
     fs.writeFileSync(cacheFile, JSON.stringify({ cwd, data: result }));
-  } catch (e) { /* ignore */ }
+  } catch { /* ignore */ }
 
   return result;
 }
@@ -153,10 +153,6 @@ process.stdin.on('end', () => {
 
     // Context window
     const remaining = data.context_window?.remaining_percentage;
-    const ctxSize = data.context_window?.context_window_size || 200000;
-    const inputTokens = data.context_window?.current_usage?.input_tokens || 0;
-    const outputTokens = data.context_window?.current_usage?.output_tokens || 0;
-    const cacheCreate = data.context_window?.current_usage?.cache_creation_input_tokens || 0;
     const cacheRead = data.context_window?.current_usage?.cache_read_input_tokens || 0;
     const totalInput = data.context_window?.total_input_tokens || 0;
     const totalOutput = data.context_window?.total_output_tokens || 0;
@@ -275,7 +271,7 @@ process.stdin.on('end', () => {
 
     process.stdout.write(line1 + '\n' + line2);
 
-  } catch (e) {
+  } catch {
     // Silent fail
     process.stdout.write(`${C.frame}\u2554${C.reset} ${C.dimWhite}statusline error${C.reset} ${C.frame}\u2557${C.reset}`);
   }

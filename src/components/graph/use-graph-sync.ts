@@ -59,7 +59,9 @@ export function useGraphSync({
 }: UseGraphSyncArgs): UseGraphSyncResult {
   const queryClient = useQueryClient();
   const router = useRouter();
-  const [showSkeleton, setShowSkeleton] = useState(false);
+  // The skeleton stands in for a graph that was empty on mount, until a sync ends.
+  // A failed sync must drop it too, so the error surface shows.
+  const [showSkeleton, setShowSkeleton] = useState(!hasData);
 
   // 24-02 staleness setting; defaults to 5 min on absence/error.
   const settingsQuery = useQuery<{ graphStalenessMs: number }>({
@@ -83,6 +85,9 @@ export function useGraphSync({
   const progress = statusQuery.data?.progress ?? 0;
   const total = statusQuery.data?.total ?? null;
   const isSyncing = status === "queued" || status === "running";
+  if (showSkeleton && (status === "completed" || status === "failed")) {
+    setShowSkeleton(false);
+  }
 
   // Error surface: a thrown status fetch → network; otherwise classify lastError.
   const classified = classifySyncError(statusQuery.data?.lastError ?? null);
@@ -122,7 +127,6 @@ export function useGraphSync({
     if (didInit.current) return;
     if (!hasData) {
       didInit.current = true;
-      setShowSkeleton(true);
       void trigger();
       return;
     }
@@ -151,10 +155,6 @@ export function useGraphSync({
       notified.current = true;
       void queryClient.invalidateQueries({ queryKey: ["graph", owner, name] });
       router.refresh();
-      setShowSkeleton(false);
-    } else if (status === "failed") {
-      // A failed sync must drop the building skeleton so the error surface shows.
-      setShowSkeleton(false);
     }
   }, [status, owner, name, queryClient, router]);
 
