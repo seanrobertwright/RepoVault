@@ -1,5 +1,6 @@
 fn main() {
-    // Tauri checks the capability file only for the commands listed here.
+    // Listing any command makes Tauri check all of them against the capability file. One
+    // that isn't listed is refused.
     let commands = tauri_build::AppManifest::new().commands(&["save_response"]);
     let attributes = tauri_build::Attributes::new().app_manifest(commands);
     tauri_build::try_build(attributes).expect("the Tauri files are valid");

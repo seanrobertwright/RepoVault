@@ -63,7 +63,7 @@ fn headers(build: Build) -> HeaderMap {
         .collect()
 }
 
-/// The host in the address of every request that the desktop app's window sends.
+/// The only host that the desktop app answers for.
 pub const DESKTOP_HOST: &str = "localhost";
 
 /// Answers only requests for the desktop app. The window sends every address under the
