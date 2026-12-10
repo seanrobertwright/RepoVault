@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createServer as createHttpServer, type Server } from "node:http";
+import { createServer as createHttpServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 // @ts-expect-error jsdom has no type declarations here
@@ -11,9 +11,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 let next: Server;
 let vite: ViteDevServer;
 let origin: string;
+/** The reply that "/api/stream" is sending. */
+let streaming: ServerResponse;
 
 beforeAll(async () => {
   next = createHttpServer((request, response) => {
+    if (request.url === "/api/stream") {
+      streaming = response;
+      response.writeHead(200, { "content-type": "text/event-stream" }).write("first");
+      return;
+    }
     response.setHeader("set-cookie", "authjs.session-token=abc; Path=/; HttpOnly");
     response.end(JSON.stringify({ url: request.url, host: request.headers.host }));
   });
@@ -69,6 +76,21 @@ describe("development server", () => {
       host: new URL(origin).host,
     });
     expect(response.headers.get("set-cookie")).toContain("authjs.session-token=abc");
+  });
+
+  it("passes a streamed reply on as it arrives, and tells Next.js when the user cancels", async () => {
+    const cancel = new AbortController();
+    const response = await fetch(`${origin}/api/stream`, { method: "POST", signal: cancel.signal });
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+
+    expect((await reader.read()).value).toBe("first");
+    streaming.write("second");
+    expect((await reader.read()).value).toBe("second");
+
+    const closed = new Promise((resolve) => streaming.once("close", resolve));
+    cancel.abort();
+    await closed;
+    expect(streaming.writableFinished).toBe(false);
   });
 
   it("serves the app at any other address", async () => {

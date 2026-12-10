@@ -79,6 +79,7 @@ export function createClaudeCLIProvider(model: string): AIProvider {
             timeout: 120000, // 2 min timeout for AI responses
             encoding: "utf-8",
             maxBuffer: 10 * 1024 * 1024, // 10MB for large responses
+            signal: options?.signal, // ends the program when the caller cancels
           });
 
           const result = JSON.parse(stdout);

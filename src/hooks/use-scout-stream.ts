@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RepoSuggestion } from "@/lib/scout-ai/types";
 
 interface StreamState {
+  /** The chat the reply belongs to, which may not be the one on screen. */
+  sessionId: string | null;
   isStreaming: boolean;
   streamedText: string;
   toolStatus: string | null;
@@ -17,15 +19,28 @@ const TOOL_LABELS: Record<string, string> = {
   github_repo_info: "Fetching repo details",
 };
 
+/**
+ * Streams one reply at a time. Asking again while a reply is streaming, or leaving
+ * the page, stops listening to it without cancelling it, so the API still saves it.
+ */
 export function useScoutStream() {
   const [state, setState] = useState<StreamState>({
+    sessionId: null,
     isStreaming: false,
     streamedText: "",
     toolStatus: null,
     repos: [],
     error: null,
   });
-  const abortRef = useRef<AbortController | null>(null);
+  // The request being listened to. Anything that arrives for another one is ignored.
+  const currentRef = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      currentRef.current = null;
+    },
+    []
+  );
 
   const sendMessage = useCallback(
     async (
@@ -33,16 +48,21 @@ export function useScoutStream() {
       content: string,
       onDone?: (messageId: string) => void
     ) => {
+      const controller = new AbortController();
+      currentRef.current = controller;
+      const isCurrent = () => currentRef.current === controller;
+      const update: typeof setState = (next) => {
+        if (isCurrent()) setState(next);
+      };
+
       setState({
+        sessionId,
         isStreaming: true,
         streamedText: "",
         toolStatus: null,
         repos: [],
         error: null,
       });
-
-      const controller = new AbortController();
-      abortRef.current = controller;
 
       try {
         const res = await fetch(
@@ -57,7 +77,7 @@ export function useScoutStream() {
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({ error: "Stream failed" }));
-          setState((s) => ({
+          update((s) => ({
             ...s,
             isStreaming: false,
             error: err.error || `HTTP ${res.status}`,
@@ -67,12 +87,14 @@ export function useScoutStream() {
 
         const reader = res.body?.getReader();
         if (!reader) {
-          setState((s) => ({ ...s, isStreaming: false, error: "No stream body" }));
+          update((s) => ({ ...s, isStreaming: false, error: "No stream body" }));
           return;
         }
 
         const decoder = new TextDecoder();
+        // Both carry over, because a chunk can end anywhere inside an event.
         let buffer = "";
+        let eventType = "";
 
         while (true) {
           const { done, value } = await reader.read();
@@ -83,14 +105,13 @@ export function useScoutStream() {
           const lines = buffer.split("\n");
           buffer = lines.pop() || "";
 
-          let eventType = "";
           for (const line of lines) {
             if (line.startsWith("event: ")) {
               eventType = line.slice(7).trim();
             } else if (line.startsWith("data: ") && eventType) {
               try {
                 const data = JSON.parse(line.slice(6));
-                handleEvent(eventType, data, setState, onDone);
+                if (isCurrent()) handleEvent(eventType, data, setState, onDone);
               } catch {
                 // Ignore malformed JSON
               }
@@ -102,21 +123,21 @@ export function useScoutStream() {
         if (err instanceof Error && err.name === "AbortError") {
           // User cancelled
         } else {
-          setState((s) => ({
+          update((s) => ({
             ...s,
             error: err instanceof Error ? err.message : "Stream failed",
           }));
         }
       } finally {
-        setState((s) => ({ ...s, isStreaming: false, toolStatus: null }));
-        abortRef.current = null;
+        update((s) => ({ ...s, isStreaming: false, toolStatus: null }));
+        if (isCurrent()) currentRef.current = null;
       }
     },
     []
   );
 
   const cancel = useCallback(() => {
-    abortRef.current?.abort();
+    currentRef.current?.abort();
   }, []);
 
   return { ...state, sendMessage, cancel };

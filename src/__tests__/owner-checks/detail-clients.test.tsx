@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { CollectionDetailClient } from "@/app/(dashboard)/collections/[id]/collection-detail-client";
-import { ProjectDetailClient } from "@/app/(dashboard)/projects/[id]/project-detail-client";
+import { CollectionDetailClient } from "@/components/collections/collection-detail-client";
+import { ProjectDetailClient } from "@/components/projects/project-detail-client";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/github-viewer/GitHubViewerPane", () => ({

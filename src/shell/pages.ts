@@ -6,7 +6,14 @@ import {
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
 import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
+import type { CollectionDetailPageData } from "@/components/collections/collection-detail-client";
+import type { CollectionsPageData } from "@/components/collections/collections-client";
+import type { ComparePageData } from "@/components/compare/types";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
+import type { ProjectDetailPageData } from "@/components/projects/project-detail-client";
+import type { ProjectsPageData } from "@/components/projects/projects-client";
+import type { AllReposPageData } from "@/components/repos/all-repos-client";
+import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
 import type { RepoBranchesPageData } from "@/components/viewer/repo-branches";
 import type { RepoCommitsPageData } from "@/components/viewer/repo-commits";
 import type { RepoFilePageData } from "@/components/viewer/repo-file";
@@ -34,10 +41,24 @@ function pageQuery<T>(page: string, params: Record<string, string> = {}) {
     queryKey: ["page", page, params],
     queryFn: () => fetchPage<T>(page, params),
     retry: false,
+    // Every refresh gives the page a new object, as in Next.js, even when the data is
+    // the same. That is what resets the state that useLoadedState() holds.
+    structuralSharing: false,
   });
 }
 
+/** The page of one item, from `GET /api/pages/<page>/<id>`. */
+const itemQuery = <T>(page: string, id: string) => pageQuery<T>(`${page}/${encodeURIComponent(id)}`);
+
 export const dashboardPage = pageQuery<DashboardPageData>("dashboard");
+export const reposPage = pageQuery<AllReposPageData>("repos");
+export const repoDetailPage = (id: string) => itemQuery<RepoDetailPageData>("repos", id);
+export const collectionsPage = pageQuery<CollectionsPageData>("collections");
+export const collectionDetailPage = (id: string) =>
+  itemQuery<CollectionDetailPageData>("collections", id);
+export const projectsPage = pageQuery<ProjectsPageData>("projects");
+export const projectDetailPage = (id: string) => itemQuery<ProjectDetailPageData>("projects", id);
+export const comparePage = pageQuery<ComparePageData>("compare");
 
 export const repoOverviewPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<RepoOverviewPageData>("viewer/overview", { owner, repo });
@@ -87,8 +108,8 @@ export async function loadPage<T, K extends QueryKey>(
 
 /**
  * For `router.refresh()`: asks again for the data of the page on screen. If the
- * session has ended, the route guard runs again and sends the user to the login
- * page. After any other failure the page keeps the data it has.
+ * session has ended or the item is gone, the route runs again, which opens the login
+ * page or the not-found page. After any other failure the page keeps the data it has.
  */
 export async function refreshPage(
   queryClient: QueryClient,
@@ -97,8 +118,8 @@ export async function refreshPage(
   try {
     await queryClient.invalidateQueries({ queryKey: ["page"] }, { throwOnError: true });
   } catch (error) {
-    if (statusOf(error) !== 401) return;
-    queryClient.setQueryData(sessionQuery.queryKey, null);
+    if (statusOf(error) === 401) queryClient.setQueryData(sessionQuery.queryKey, null);
+    else if (statusOf(error) !== 404) return;
     await router.invalidate();
   }
 }

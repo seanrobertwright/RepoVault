@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import {
   Star,
   GitFork,
@@ -14,6 +15,7 @@ import {
 import { TagManager } from "@/components/tags/tag-manager";
 import { CollectionManager } from "@/components/collections/collection-manager";
 import { SyncForkButton } from "@/components/github-viewer/sync-fork-button";
+import { useLoadedState } from "@/hooks/use-loaded-state";
 import { errorMessage } from "@/lib/errors";
 
 interface RepoTag {
@@ -53,16 +55,17 @@ interface RepoDetailData {
   collections: RepoCollection[];
 }
 
-interface RepoDetailPanelProps {
+export interface RepoDetailPanelProps {
   repo: RepoDetailData;
   availableTags: RepoTag[];
   availableCollections: RepoCollection[];
 }
 
 export function RepoDetailPanel({ repo, availableTags, availableCollections }: RepoDetailPanelProps) {
+  const router = useRouter();
   const [notes, setNotes] = useState(repo.notes ?? "");
-  const [tags, setTags] = useState<RepoTag[]>(repo.tags);
-  const [collections, setCollections] = useState<RepoCollection[]>(repo.collections);
+  const [tags, setTags] = useLoadedState<RepoTag[]>(repo.tags);
+  const [collections, setCollections] = useLoadedState<RepoCollection[]>(repo.collections);
   const [saving, setSaving] = useState(false);
 
   const handleSaveNotes = useCallback(async () => {
@@ -104,7 +107,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       setTags((prev) => prev.filter((t) => t.id !== tagId));
       alert("Failed to add tag.");
     }
-  }, [availableTags, repo.id]);
+  }, [availableTags, repo.id, setTags]);
 
   const handleRemoveTag = useCallback(async (tagId: string) => {
     // Find the tag we are removing so we can restore it on error
@@ -127,7 +130,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
        setTags((prev) => [...prev, tagToRemove]);
        alert("Failed to remove tag.");
     }
-  }, [repo.id, tags]);
+  }, [repo.id, setTags, tags]);
 
   const handleCreateTag = useCallback(async (name: string, color: string) => {
     try {
@@ -157,13 +160,13 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
          throw new Error("Failed to link tag to repo");
       }
 
-      window.location.reload();
+      router.refresh();
 
     } catch (e) {
        console.error(e);
        alert(errorMessage(e, "Failed to create tag."));
     }
-  }, [repo.id]);
+  }, [repo.id, router, setTags]);
 
   const handleAddCollection = useCallback(async (collectionId: string) => {
     const col = availableCollections.find((c) => c.id === collectionId);
@@ -187,7 +190,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       setCollections((prev) => prev.filter((c) => c.id !== collectionId));
       alert("Failed to add collection.");
     }
-  }, [availableCollections, repo.id]);
+  }, [availableCollections, repo.id, setCollections]);
 
   const handleRemoveCollection = useCallback(async (collectionId: string) => {
     // Find the collection we are removing so we can restore it on error
@@ -211,7 +214,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
        setCollections((prev) => [...prev, colToRemove]);
        alert("Failed to remove collection.");
     }
-  }, [repo.id, collections]);
+  }, [repo.id, collections, setCollections]);
 
   const handleCreateCollection = useCallback(async (name: string, color: string) => {
     try {
@@ -241,13 +244,14 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
          throw new Error("Failed to link collection to repo");
       }
 
-      window.location.reload();
+      window.dispatchEvent(new Event("collections-changed"));
+      router.refresh();
 
     } catch (e) {
        console.error(e);
        alert(errorMessage(e, "Failed to create collection."));
     }
-  }, [repo.id]);
+  }, [repo.id, router, setCollections]);
 
   return (
     <div className="flex flex-col gap-6">

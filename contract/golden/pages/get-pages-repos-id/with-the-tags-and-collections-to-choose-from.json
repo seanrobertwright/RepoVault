@@ -1,0 +1,82 @@
+{
+  "handler": "GET /api/pages/repos/[id]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/pages/repos/repo-alpha",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "repo": {
+      "id": "<id:repo-alpha>",
+      "name": "alpha",
+      "owner": "acme",
+      "fullName": "acme/alpha",
+      "description": "About alpha",
+      "url": "https://github.com/acme/alpha",
+      "homepage": null,
+      "language": "Rust",
+      "stargazersCount": 12,
+      "forksCount": 0,
+      "openIssuesCount": 0,
+      "isArchived": false,
+      "isFork": false,
+      "parentFullName": null,
+      "behindBy": null,
+      "source": "star",
+      "lastActivityAt": "<time:earlier>",
+      "latestRelease": null,
+      "latestReleaseAt": null,
+      "notes": null,
+      "tags": [
+        {
+          "id": "<id:tag-rust>",
+          "name": "rust",
+          "color": "#ff8800"
+        }
+      ],
+      "collections": [
+        {
+          "id": "<id:collection-work>",
+          "name": "Work",
+          "color": "#123456"
+        }
+      ]
+    },
+    "availableTags": [
+      {
+        "id": "<id:tag-archive>",
+        "name": "archive",
+        "color": "#ff00ff"
+      },
+      {
+        "id": "<id:tag-rust>",
+        "name": "rust",
+        "color": "#ff8800"
+      }
+    ],
+    "availableCollections": [
+      {
+        "id": "<id:collection-later>",
+        "name": "Later",
+        "color": "#00ffff"
+      },
+      {
+        "id": "<id:collection-older>",
+        "name": "Older",
+        "color": "#00ffff"
+      },
+      {
+        "id": "<id:collection-work>",
+        "name": "Work",
+        "color": "#123456"
+      }
+    ]
+  },
+  "database": {}
+}
