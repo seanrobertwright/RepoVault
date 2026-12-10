@@ -7,8 +7,6 @@
       "collections/delete-collections-id/another-users",
       "collections/delete-collections/another-users",
       "collections/delete-repos-id-collections/another-users-repo",
-      "collections/get-collections-id/another-users",
-      "collections/get-repos-id-collections/another-users-repo",
       "collections/patch-collections-id/another-users",
       "collections/post-collections-id-repos/another-users-collection",
       "collections/post-collections-id-repos/another-users-repo",

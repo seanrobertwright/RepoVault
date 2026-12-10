@@ -56,8 +56,8 @@ export async function GET(request: NextRequest) {
       prisma.repo.findMany({
         where,
         include: {
-          repoTags: { include: { tag: true } },
-          repoCollections: { include: { collection: true } },
+          repoTags: { where: { tag: { userId } }, include: { tag: true } },
+          repoCollections: { where: { collection: { userId } }, include: { collection: true } },
         },
         orderBy: { stargazersCount: "desc" },
         skip,

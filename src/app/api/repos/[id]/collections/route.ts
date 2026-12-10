@@ -16,9 +16,10 @@ export async function GET(
     }
 
     const { id: repoId } = await params;
+    const userId = session.user.id;
 
     const links = await prisma.repoCollection.findMany({
-      where: { repoId },
+      where: { repoId, repo: { userId }, collection: { userId } },
       include: { collection: { select: { id: true, name: true, color: true } } },
     });
 

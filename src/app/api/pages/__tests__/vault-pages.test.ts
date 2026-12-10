@@ -103,6 +103,8 @@ beforeAll(async () => {
     data: [
       { repoId: "ada-busy", tagId: "tag-rust" },
       { repoId: "bob-private", tagId: "tag-bob" },
+      // The tags API checks both owners, but nothing in the database rules this out.
+      { repoId: "ada-busy", tagId: "tag-bob" },
     ],
   });
   await prisma.repoCollection.createMany({

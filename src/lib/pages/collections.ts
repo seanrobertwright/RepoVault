@@ -36,7 +36,11 @@ export async function loadCollectionDetailPage(
     include: {
       repoCollections: {
         where: { repo: { userId } },
-        include: { repo: { include: { repoTags: { include: { tag: true } } } } },
+        include: {
+          repo: {
+            include: { repoTags: { where: { tag: { userId } }, include: { tag: true } } },
+          },
+        },
       },
     },
   });

@@ -30,6 +30,7 @@ export async function GET(
       where: { id },
       include: {
         projectRepos: {
+          where: { repo: { userId: session.user.id } },
           orderBy: { sortOrder: "asc" },
           include: {
             repo: {

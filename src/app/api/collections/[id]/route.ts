@@ -13,21 +13,23 @@ export async function GET(
   }
   try {
     const { id } = await params;
+    const userId = session.user.id;
 
     const collection = await prisma.collection.findUnique({
-      where: { id },
+      where: { id, userId },
       include: {
         repoCollections: {
+          where: { repo: { userId } },
           include: {
             repo: {
               include: {
-                repoTags: { include: { tag: true } },
+                repoTags: { where: { tag: { userId } }, include: { tag: true } },
               },
             },
           },
         },
         _count: {
-          select: { repoCollections: true },
+          select: { repoCollections: { where: { repo: { userId } } } },
         },
       },
     });

@@ -7,6 +7,7 @@ export async function loadRepoCards(userId: string): Promise<RepoCardData[]> {
     where: { userId },
     include: {
       repoTags: {
+        where: { tag: { userId } },
         include: { tag: true },
       },
     },
