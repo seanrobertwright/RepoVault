@@ -48,14 +48,14 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // Build projectCounts: for each repo, how many OTHER projects it belongs to
+    // Build projectCounts: for each repo, how many OTHER projects of this user it belongs to
     const repoIds = project.projectRepos.map((pr) => pr.repoId);
     const projectCounts: Record<string, number> = {};
 
     if (repoIds.length > 0) {
       const counts = await prisma.projectRepo.groupBy({
         by: ["repoId"],
-        where: { repoId: { in: repoIds } },
+        where: { repoId: { in: repoIds }, project: { userId: session.user.id } },
         _count: true,
       });
 
