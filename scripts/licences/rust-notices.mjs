@@ -57,7 +57,10 @@ function cargoAbout() {
   }
 }
 
-/** One entry per crate and licence that applies to it. */
+/**
+ * One entry per crate, licence and text. A crate can have several texts for one licence.
+ * All of it decides the order, so that --check doesn't depend on cargo-about's order.
+ */
 const notices = cargoAbout()
   .licenses.flatMap(({ id, text, source_path: source, used_by: usedBy }) =>
     usedBy.map(({ crate }) => ({
@@ -70,8 +73,8 @@ const notices = cargoAbout()
         : licenceText(crate.name, dirname(crate.manifest_path), new RegExp(id.split("-")[0], "i")),
     })),
   )
-  .map((notice) => [`${notice.name}\0${notice.version}\0${notice.licence}`, notice])
-  .sort(([a], [b]) => (a < b ? -1 : 1))
+  .map((notice) => [`${notice.name}\0${notice.version}\0${notice.licence}\0${notice.text}`, notice])
+  .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   .map(([, notice]) => notice);
 
 // Many crates share a text, so each text is stored once.

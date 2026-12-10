@@ -94,7 +94,7 @@ function section(title: string, notices: Notice[]) {
   const byText = new Map<string, Set<string>>();
   const sorted = notices
     .map((notice) => ({ label: `${notice.name} ${notice.version} (${notice.licence})`, text: notice.text }))
-    .sort((a, b) => (a.label < b.label ? -1 : 1));
+    .sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
   for (const { label, text } of sorted) {
     byText.set(text, (byText.get(text) ?? new Set()).add(label));
   }
