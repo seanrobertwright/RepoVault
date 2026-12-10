@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-import { ReportDetailClient } from "../report-detail-client";
+import { ReportDetailClient } from "./report-detail-client";
 
 const TIME = "2026-06-01T12:00:00.000Z";
 const URL = "/api/security/reports/report-1";

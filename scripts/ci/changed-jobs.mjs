@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 
 // The build, the tests or the app can read text files in these folders.
-const CODE_FOLDER = /^(\.github|e2e|prisma|public|python-agent|scripts|src)\//;
+const CODE_FOLDER = /^(\.github|crates|e2e|prisma|public|python-agent|scripts|src)\//;
 const DOCUMENT = /\.(md|txt)$/i;
 const DOCS_ASSET = /^docs\/.*\.(gif|jpe?g|pdf|png|svg|webp)$/i;
 
@@ -20,4 +20,4 @@ const isDocumentation = (file) =>
 const files = readFileSync(0, "utf8").split("\0").filter(Boolean);
 const docsOnly = files.length > 0 && files.every(isDocumentation);
 
-for (const job of ["frontend", "contract", "docker"]) console.log(`${job}=${!docsOnly}`);
+for (const job of ["frontend", "contract", "docker", "rust"]) console.log(`${job}=${!docsOnly}`);

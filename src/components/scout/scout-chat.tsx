@@ -18,6 +18,7 @@ import {
   Check,
   ChevronDown,
   Sparkles,
+  Square,
   Pencil,
 } from "lucide-react";
 import { useScoutStream } from "@/hooks/use-scout-stream";
@@ -32,6 +33,9 @@ import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import type { SortOption } from "@/lib/sort-repos";
 import { focusOnMount } from "@/lib/a11y";
+
+const COMPOSER_BUTTON =
+  "px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end";
 
 interface ChatSession {
   id: string;
@@ -89,15 +93,28 @@ export function ScoutChat() {
   const { sortPreference, setSortPreference } = useDashboardStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // The same as activeSessionId, for answers that arrive after the user has moved on.
+  const activeSessionRef = useRef<string | null>(null);
 
   const {
-    isStreaming,
+    sessionId: streamSessionId,
+    isStreaming: isAnyStreaming,
     streamedText,
     toolStatus,
     repos: streamedRepos,
-    error: streamError,
+    error: anyStreamError,
     sendMessage: streamSend,
+    cancel: cancelStream,
   } = useScoutStream();
+  const isStreamShown = streamSessionId === activeSessionId;
+  const isStreaming = isStreamShown && isAnyStreaming;
+  const streamError = isStreamShown ? anyStreamError : null;
+
+  const activateSession = useCallback((sessionId: string | null) => {
+    activeSessionRef.current = sessionId;
+    setActiveSessionId(sessionId);
+    setIsLoading(false);
+  }, []);
 
   const handleViewerClose = useCallback(() => setSelectedRepo(null), []);
 
@@ -153,7 +170,7 @@ export function ScoutChat() {
       if (res.ok) {
         const newSession = await res.json();
         setSessions((prev) => [newSession, ...prev]);
-        setActiveSessionId(newSession.id);
+        activateSession(newSession.id);
         setMessages([]);
         setError(null);
         inputRef.current?.focus();
@@ -168,8 +185,8 @@ export function ScoutChat() {
       const res = await fetch(`/api/chat/${sessionId}`, { method: "DELETE" });
       if (res.ok) {
         setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-        if (activeSessionId === sessionId) {
-          setActiveSessionId(null);
+        if (activeSessionRef.current === sessionId) {
+          activateSession(null);
           setMessages([]);
         }
       }
@@ -204,9 +221,10 @@ export function ScoutChat() {
   }
 
   async function loadSession(sessionId: string) {
+    activateSession(sessionId);
     setIsLoading(true);
     setError(null);
-    setActiveSessionId(sessionId);
+    const isActive = () => activeSessionRef.current === sessionId;
     try {
       const res = await fetch(`/api/chat/${sessionId}`);
       if (res.ok) {
@@ -218,13 +236,13 @@ export function ScoutChat() {
               ? JSON.parse(m.repoResults)
               : m.repoResults,
         }));
-        setMessages(parsedMessages);
+        if (isActive()) setMessages(parsedMessages);
       }
     } catch (err) {
       console.error("Failed to load session:", err);
-      setError("Failed to load chat history.");
+      if (isActive()) setError("Failed to load chat history.");
     } finally {
-      setIsLoading(false);
+      if (isActive()) setIsLoading(false);
     }
   }
 
@@ -247,7 +265,7 @@ export function ScoutChat() {
         }
         const data = await res.json();
         sid = data.id;
-        setActiveSessionId(sid);
+        activateSession(sid);
         setSessions((prev) => [data, ...prev]);
       } catch {
         setError("Failed to create chat session.");
@@ -277,14 +295,16 @@ export function ScoutChat() {
         const res = await fetch(`/api/chat/${sid}`);
         if (res.ok) {
           const data = await res.json();
-          setMessages(
-            data.messages.map((m: Record<string, unknown>) => ({
-              ...m,
-              repoResults: m.repoResults
-                ? JSON.parse(m.repoResults as string)
-                : null,
-            }))
-          );
+          if (activeSessionRef.current === sid) {
+            setMessages(
+              data.messages.map((m: Record<string, unknown>) => ({
+                ...m,
+                repoResults: m.repoResults
+                  ? JSON.parse(m.repoResults as string)
+                  : null,
+              }))
+            );
+          }
         }
       } catch {
         // Message was persisted server-side; reload will pick it up next session load
@@ -292,7 +312,7 @@ export function ScoutChat() {
       // Refresh sessions sidebar for title update
       fetchSessions();
     });
-  }, [inputValue, isStreaming, activeSessionId, streamSend]);
+  }, [inputValue, isStreaming, activeSessionId, activateSession, streamSend]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -345,6 +365,7 @@ export function ScoutChat() {
                 {editingSessionId === s.id ? (
                   <input
                     ref={focusOnMount}
+                    aria-label="Chat title"
                     value={editingTitle}
                     onChange={(e) => setEditingTitle(e.target.value)}
                     onBlur={() => submitRename(s.id)}
@@ -374,6 +395,7 @@ export function ScoutChat() {
                   }}
                   className="opacity-0 group-hover:opacity-100 p-1 hover:text-primary transition-all"
                   title="Rename chat"
+                  aria-label="Rename chat"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -384,6 +406,7 @@ export function ScoutChat() {
                   }}
                   className="opacity-0 group-hover:opacity-100 p-1 hover:text-destructive transition-all"
                   title="Delete chat"
+                  aria-label="Delete chat"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -401,6 +424,7 @@ export function ScoutChat() {
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-md transition-colors"
             title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
           >
             {sidebarOpen ? (
               <ChevronLeft className="w-5 h-5" />
@@ -521,6 +545,7 @@ export function ScoutChat() {
             <div className="flex-1 relative">
               <textarea
                 ref={inputRef}
+                aria-label="Message to Scout"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -539,23 +564,34 @@ export function ScoutChat() {
                 }}
               />
             </div>
-            <button
-              onClick={sendMessage}
-              disabled={!inputValue.trim() || isStreaming}
-              className="px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end"
-              style={{
-                boxShadow: inputValue.trim()
-                  ? "0 0 15px rgba(0,240,255,0.15)"
-                  : "none",
-              }}
-              title="Send message"
-            >
-              {isStreaming ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
+            {isStreaming ? (
+              <button
+                onClick={cancelStream}
+                className={COMPOSER_BUTTON}
+                title="Stop reply"
+                aria-label="Stop reply"
+              >
+                <span className="relative block">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Square className="absolute inset-0 m-auto w-2 h-2" fill="currentColor" />
+                </span>
+              </button>
+            ) : (
+              <button
+                onClick={sendMessage}
+                disabled={!inputValue.trim()}
+                className={COMPOSER_BUTTON}
+                style={{
+                  boxShadow: inputValue.trim()
+                    ? "0 0 15px rgba(0,240,255,0.15)"
+                    : "none",
+                }}
+                title="Send message"
+                aria-label="Send message"
+              >
                 <Send className="w-5 h-5" />
-              )}
-            </button>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -761,6 +797,8 @@ function ScoutSuggestionWrapper({
                   setShowCollections(!showCollections);
                   fetchCollections();
                 }}
+                aria-label="Save to a collection"
+                aria-expanded={showCollections}
                 className="px-1.5 py-1.5 rounded-r-lg bg-ring/10 hover:bg-ring/20 border border-l-0 border-ring/30 text-ring transition-all"
               >
                 <ChevronDown className="w-3.5 h-3.5" />

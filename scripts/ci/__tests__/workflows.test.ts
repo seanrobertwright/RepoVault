@@ -40,6 +40,16 @@ describe("CI workflow", () => {
     expect(steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["fetch-depth"]).toBe(2);
   });
 
+  it("formats, lints and tests the Rust code", () => {
+    expect(ci.jobs.rust?.steps?.map((step) => step.run)).toEqual(
+      expect.arrayContaining([
+        "cargo fmt --all --check",
+        "cargo clippy --workspace --all-targets --locked -- -D warnings",
+        "cargo test --workspace --locked",
+      ]),
+    );
+  });
+
   it("cancels older runs", () => {
     expect(ci.concurrency?.["cancel-in-progress"]).toBe(true);
   });

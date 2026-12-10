@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
-import { AIFeaturesCard } from "../ai-features-card";
+import { AIFeaturesCard } from "./ai-features-card";
 
 beforeEach(() => {
   // Default: /api/ai/spend returns idle usage
