@@ -11,7 +11,7 @@ import {
   Clipboard,
   Trash2,
 } from "lucide-react";
-import type { CompareRepoData, SavedComparison } from "./page";
+import type { CompareRepoData, SavedComparison } from "./types";
 import { RepoSelector } from "@/components/compare/repo-selector";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ComparisonTable } from "@/components/compare/comparison-table";

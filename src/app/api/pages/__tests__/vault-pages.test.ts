@@ -5,6 +5,7 @@ import { signIn } from "@/__tests__/helpers/session";
 import { prisma } from "@/lib/prisma";
 import * as collectionRoute from "../collections/[id]/route";
 import * as collectionsRoute from "../collections/route";
+import * as compareRoute from "../compare/route";
 import * as projectRoute from "../projects/[id]/route";
 import * as projectsRoute from "../projects/route";
 import * as repoRoute from "../repos/[id]/route";
@@ -35,6 +36,7 @@ const repo = (userId: string, githubId: number, owner: string, name: string) => 
   fullName: `${owner}/${name}`,
   url: `https://github.com/${owner}/${name}`,
   lastActivityAt: LAST_WEEK,
+  updatedAt: LAST_WEEK,
 });
 
 beforeAll(async () => {
@@ -64,6 +66,8 @@ beforeAll(async () => {
         behindBy: 4,
         aheadBy: 1,
         forkCheckedAt: LAST_WEEK,
+        createdAt: LAST_WEEK,
+        updatedAt: YESTERDAY,
         source: "fork",
         topics: "cli,terminal",
         notes: "Read the docs first",
@@ -148,6 +152,30 @@ beforeAll(async () => {
       // The projects API does not check whose repo it adds either.
       { id: "site-bob", projectId: "project-site", repoId: "bob-private", status: "using", sortOrder: 2 },
       { id: "bob-busy", projectId: "project-bob", repoId: "ada-busy", status: "using" },
+    ],
+  });
+  await prisma.comparison.createMany({
+    data: [
+      {
+        id: "comparison-older",
+        userId: ada.userId,
+        title: "busy vs quiet",
+        // The API saves any IDs. This one names a repo of Bob's, and one that was never saved.
+        repoIds: JSON.stringify(["ada-busy", "bob-private", "github:octo/new"]),
+        createdAt: LAST_WEEK,
+      },
+      {
+        id: "comparison-newer",
+        userId: ada.userId,
+        title: "quiet vs busy",
+        repoIds: JSON.stringify(["ada-quiet", "ada-busy"]),
+        createdAt: YESTERDAY,
+      },
+      {
+        id: "comparison-bob",
+        userId: bob.userId,
+        repoIds: JSON.stringify(["bob-private", "ada-busy"]),
+      },
     ],
   });
 });
@@ -435,5 +463,61 @@ describe("GET /api/pages/projects/[id]", () => {
   it("answers for another user's project as for a missing one", async () => {
     expect(await load(getProject("project-bob"))).toEqual(NOT_FOUND);
     expect(await load(getProject("missing"))).toEqual(NOT_FOUND);
+  });
+});
+
+describe("GET /api/pages/compare", () => {
+  it("returns the user's repos, most stars first, and their saved comparisons", async () => {
+    const { status, body } = await load(compareRoute.GET);
+
+    expect(status).toBe(200);
+    expect(body.allRepos.map(({ fullName }: { fullName: string }) => fullName)).toEqual([
+      "ada/busy",
+      "ada/quiet",
+    ]);
+    expect(body.allRepos[0]).toEqual({
+      id: "ada-busy",
+      name: "busy",
+      owner: "ada",
+      fullName: "ada/busy",
+      description: "A busy fork",
+      language: "Rust",
+      stargazersCount: 7,
+      forksCount: 3,
+      openIssuesCount: 2,
+      isArchived: false,
+      isFork: true,
+      source: "fork",
+      url: "https://github.com/ada/busy",
+      homepage: "https://busy.example",
+      lastActivityAt: "2026-12-07T09:30:00.000Z",
+      latestRelease: "v1.2.0",
+      latestReleaseAt: "2026-11-30T08:00:00.000Z",
+      createdAt: "2026-11-30T08:00:00.000Z",
+    });
+    expect(body.dataAsOf).toBe("2026-12-07T09:30:00.000Z");
+    expect(body.savedComparisons).toEqual([
+      {
+        id: "comparison-newer",
+        title: "quiet vs busy",
+        repoIds: ["ada-quiet", "ada-busy"],
+        repos: expect.arrayContaining([
+          { id: "ada-quiet", name: "quiet", owner: "ada", fullName: "ada/quiet" },
+          { id: "ada-busy", name: "busy", owner: "ada", fullName: "ada/busy" },
+        ]),
+        createdAt: "2026-12-07T09:30:00.000Z",
+      },
+      {
+        id: "comparison-older",
+        title: "busy vs quiet",
+        repoIds: ["ada-busy", "bob-private", "github:octo/new"],
+        repos: [{ id: "ada-busy", name: "busy", owner: "ada", fullName: "ada/busy" }],
+        createdAt: "2026-11-30T08:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("refuses a signed-out request", async () => {
+    expect(await load(compareRoute.GET, SIGNED_OUT)).toEqual(UNAUTHORIZED);
   });
 });

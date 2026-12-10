@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Search, X, Star, GitFork, Check } from "lucide-react";
-import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
+import type { CompareRepoData } from "./types";
 import { languageColors } from "@/lib/language-colors";
 
 interface RepoSelectorProps {
