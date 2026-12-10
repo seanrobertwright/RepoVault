@@ -59,7 +59,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { formatCount } from "@/lib/format";
-import { useRemainingSeconds } from "@/components/rate-limit-notice";
+import { useRemainingSeconds } from "@/hooks/use-remaining-seconds";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { errorMessage } from "@/lib/errors";
