@@ -19,8 +19,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dropdown } from "@/components/ui/dropdown";
 import { FindingItem } from "@/components/security/finding-item";
+import { useSignOffReport } from "@/hooks/use-security-reports";
 import type { Finding, SeverityCounts } from "@/lib/security/types";
-import { SCAN_TESTS } from "@/lib/security/types";
+import { MAX_REVIEW_NOTE_LENGTH, SCAN_TESTS } from "@/lib/security/types";
 
 // --- Types ---
 
@@ -116,54 +117,33 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
     new Set(severityOrder)
   );
   const [expandedTests, setExpandedTests] = useState<Set<string>>(new Set());
-  const [reviewedScore, setReviewedScore] = useState<number | null>(report.reviewedScore);
-  const [reviewedGrade, setReviewedGrade] = useState<string | null>(report.reviewedGrade);
-  const [signedOff, setSignedOff] = useState<string | null>(report.reviewedAt);
   const [signOffNotes, setSignOffNotes] = useState(report.reviewNotes || "");
   const [showSignOff, setShowSignOff] = useState(false);
-  const [signingOff, setSigningOff] = useState(false);
+  const signOff = useSignOffReport(report.id);
+  const { reviewedScore, reviewedGrade } = report;
 
-  const [findings, setFindings] = useState<Finding[]>(() => {
+  const findings = useMemo<Finding[]>(() => {
     if (!report.findings) return [];
     try {
       return JSON.parse(report.findings);
     } catch {
       return [];
     }
-  });
+  }, [report.findings]);
 
   const dismissedCount = useMemo(
     () => findings.filter((f) => f.status === "dismissed").length,
     [findings]
   );
 
-  function handleReviewUpdate(index: number, updatedFinding: Finding, newScore: number | null, newGrade: string | null) {
-    setFindings((prev) => {
-      const next = [...prev];
-      next[index] = updatedFinding;
-      return next;
-    });
-    setReviewedScore(newScore);
-    setReviewedGrade(newGrade);
+  // If it fails, the form stays open with what the user typed.
+  function handleSignOff() {
+    signOff.mutate(signOffNotes.trim(), { onSuccess: () => setShowSignOff(false) });
   }
 
-  async function handleSignOff() {
-    setSigningOff(true);
-    try {
-      const res = await fetch(`/api/security/reports/${report.id}/sign-off`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes: signOffNotes.trim() || undefined }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setSignedOff(data.reviewedAt);
-        setShowSignOff(false);
-      }
-    } catch {
-      // Silently fail
-    }
-    setSigningOff(false);
+  function cancelSignOff() {
+    setShowSignOff(false);
+    signOff.reset();
   }
 
   const severityCounts: SeverityCounts = useMemo(() => {
@@ -349,11 +329,11 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
           {/* Sign-off section */}
           {report.status === "completed" && (
             <div className="border-t pt-4 mt-2">
-              {signedOff ? (
+              {report.reviewedAt ? (
                 <div className="flex items-center gap-2 text-sm">
                   <ClipboardCheck className="h-4 w-4 text-green-500" />
                   <span className="text-muted-foreground">
-                    Reviewed on {new Date(signedOff).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    Reviewed on {new Date(report.reviewedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                   </span>
                   {report.reviewNotes && (
                     <span className="text-muted-foreground italic ml-2">— {report.reviewNotes}</span>
@@ -362,17 +342,25 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
               ) : showSignOff ? (
                 <div className="space-y-2">
                   <textarea
+                    aria-label="Sign-off notes"
                     value={signOffNotes}
                     onChange={(e) => setSignOffNotes(e.target.value)}
+                    maxLength={MAX_REVIEW_NOTE_LENGTH}
+                    readOnly={signOff.isPending}
                     placeholder="Optional: add report-level notes before signing off..."
                     className="w-full rounded-md border bg-background px-3 py-2 text-sm min-h-[60px] resize-y focus:outline-none focus:ring-1 focus:ring-ring"
                   />
+                  {signOff.isError && (
+                    <p role="alert" className="text-sm text-destructive">
+                      Your sign-off was not saved: {signOff.error.message}
+                    </p>
+                  )}
                   <div className="flex items-center gap-2">
-                    <Button size="sm" onClick={handleSignOff} disabled={signingOff}>
+                    <Button size="sm" onClick={handleSignOff} disabled={signOff.isPending}>
                       <ClipboardCheck className="h-3.5 w-3.5 mr-1.5" />
-                      {signingOff ? "Signing off..." : "Confirm Sign-Off"}
+                      {signOff.isPending ? "Signing off..." : "Confirm Sign-Off"}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setShowSignOff(false)}>
+                    <Button variant="ghost" size="sm" onClick={cancelSignOff} disabled={signOff.isPending}>
                       Cancel
                     </Button>
                   </div>
@@ -477,7 +465,6 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
                           finding={finding}
                           findingIndex={globalIndex}
                           reportId={report.id}
-                          onReviewUpdate={handleReviewUpdate}
                         />
                       );
                     })

@@ -1,5 +1,6 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Finding, FindingStatus, ReportGrade } from "@/lib/security/types";
 
 interface ReportFilters {
   search?: string;
@@ -96,5 +97,74 @@ export function useDeleteReport() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["security-reports"] });
     },
+  });
+}
+
+/** Sends a review change, and throws what the server says is wrong with it. */
+async function sendReview<T>(url: string, method: string, body: object): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const answer = await res.json().catch(() => null);
+    throw new Error(answer?.error || `The server answered ${res.status}`);
+  }
+  return res.json();
+}
+
+interface ReviewedReport {
+  findings: string | null;
+  reviewedScore: number | null;
+  reviewedGrade: string | null;
+  reviewedAt: string | null;
+  reviewNotes: string | null;
+}
+
+/**
+ * Puts a saved change into the report that the page shows. Then it loads the report again,
+ * because the answers to two changes can arrive in the wrong order.
+ */
+function useShowReviewChange(reportId: string) {
+  const queryClient = useQueryClient();
+  return (change: (report: ReviewedReport) => Partial<ReviewedReport>) => {
+    const queryKey = ["security-report", reportId];
+    queryClient.setQueryData<ReviewedReport>(queryKey, (report) => report && { ...report, ...change(report) });
+    queryClient.invalidateQueries({ queryKey });
+    queryClient.invalidateQueries({ queryKey: ["security-reports"] });
+  };
+}
+
+export function useReviewFinding(reportId: string) {
+  const showChange = useShowReviewChange(reportId);
+  return useMutation({
+    mutationFn: ({ index, ...review }: { index: number; status: FindingStatus; reviewNote: string }) =>
+      sendReview<{ finding: Finding; reviewedScore: number | null; reviewedGrade: ReportGrade | null }>(
+        `/api/security/reports/${reportId}/findings/${index}`,
+        "PATCH",
+        review,
+      ),
+    onSuccess: ({ finding, reviewedScore, reviewedGrade }, { index }) =>
+      showChange((report) => ({
+        findings: JSON.stringify(
+          (JSON.parse(report.findings ?? "[]") as Finding[]).map((old, at) => (at === index ? finding : old)),
+        ),
+        reviewedScore,
+        reviewedGrade,
+      })),
+  });
+}
+
+export function useSignOffReport(reportId: string) {
+  const showChange = useShowReviewChange(reportId);
+  return useMutation({
+    mutationFn: (notes: string) =>
+      sendReview<{ reviewedAt: string; reviewNotes: string | null }>(
+        `/api/security/reports/${reportId}/sign-off`,
+        "POST",
+        { notes },
+      ),
+    onSuccess: (signOff) => showChange(() => signOff),
   });
 }
