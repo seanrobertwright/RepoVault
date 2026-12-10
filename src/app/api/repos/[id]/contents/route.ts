@@ -3,6 +3,7 @@ import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchGitHub } from "@/lib/github";
 import { logger } from "@/lib/logger";
+import { parseGithubRepoId } from "@/lib/saved-repos";
 
 // GET /api/repos/[id]/contents?path= — proxy GitHub API to get file/directory contents
 export async function GET(
@@ -23,13 +24,16 @@ export async function GET(
     let owner: string;
     let name: string;
     if (id.startsWith("github:")) {
-      const parts = id.slice("github:".length).split("/");
-      if (parts.length !== 2 || !parts[0] || !parts[1]) {
+      const repo = parseGithubRepoId(id);
+      if (!repo) {
         return NextResponse.json({ error: "Invalid repository identifier" }, { status: 400 });
       }
-      [owner, name] = parts;
+      ({ owner, name } = repo);
     } else {
-      const repo = await prisma.repo.findUnique({ where: { id }, select: { owner: true, name: true } });
+      const repo = await prisma.repo.findUnique({
+        where: { id, userId: session.user.id },
+        select: { owner: true, name: true },
+      });
       if (!repo) {
         return NextResponse.json({ error: "Repo not found" }, { status: 404 });
       }

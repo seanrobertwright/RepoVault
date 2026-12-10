@@ -18,7 +18,7 @@ const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
  * for it with `request: { redirect: "manual" }`. That caller gets GitHub's
  * answer and must use its `location` header without the token.
  */
-async function fetchFromGitHub(url: string, init: RequestInit = {}): Promise<Response> {
+export async function fetchFromGitHub(url: string, init: RequestInit = {}): Promise<Response> {
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_SECONDS * 1000);
   const send = async (target: string) => {
     const response = await fetch(target, { ...init, redirect: "manual", signal });

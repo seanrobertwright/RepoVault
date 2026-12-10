@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { viewerRepoId } from "@/lib/saved-repos";
 import { ProjectDetailClient } from "./project-detail-client";
 
 export default async function ProjectDetailPage({
@@ -14,9 +15,10 @@ export default async function ProjectDetailPage({
   }
 
   const { id } = await params;
+  const userId = session.user.id;
 
   const project = await prisma.project.findUnique({
-    where: { id },
+    where: { id, userId },
     include: {
       projectRepos: {
         orderBy: { sortOrder: "asc" },
@@ -32,6 +34,7 @@ export default async function ProjectDetailPage({
               stargazersCount: true,
               url: true,
               topics: true,
+              userId: true,
             },
           },
         },
@@ -39,18 +42,18 @@ export default async function ProjectDetailPage({
     },
   });
 
-  if (!project || project.userId !== session.user.id) {
+  if (!project) {
     return notFound();
   }
 
-  // Build project counts: how many OTHER projects each repo belongs to
+  // Build project counts: how many OTHER projects of this user each repo belongs to
   const repoIds = project.projectRepos.map((pr) => pr.repoId);
   const projectCounts: Record<string, number> = {};
 
   if (repoIds.length > 0) {
     const counts = await prisma.projectRepo.groupBy({
       by: ["repoId"],
-      where: { repoId: { in: repoIds } },
+      where: { repoId: { in: repoIds }, project: { userId } },
       _count: true,
     });
 
@@ -77,6 +80,7 @@ export default async function ProjectDetailPage({
         sortOrder: pr.sortOrder,
         repo: {
           id: pr.repo.id,
+          viewerId: viewerRepoId(pr.repo, userId),
           fullName: pr.repo.fullName,
           name: pr.repo.name,
           owner: pr.repo.owner,

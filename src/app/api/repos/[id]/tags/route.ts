@@ -104,9 +104,11 @@ export async function DELETE(
        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    // Earlier imports could put another user's tag on this repo, and theirs stays.
     await prisma.repoTag.delete({
       where: {
         repoId_tagId: { repoId, tagId },
+        tag: { userId: session.user.id },
       },
     });
 
