@@ -14,7 +14,7 @@
 
 RepoVault is a self-hosted web app that pulls in your GitHub repositories and gives you the tools to actually make sense of them. If you've ever starred hundreds of repos and then completely forgotten why, this is for you.
 
-It's built with **Next.js 15** on the frontend and a **Python AI agent** on the backend for smart repo recommendations. You can group repos into collections, tag them, compare them side-by-side, track trending projects, and let the AI Scout suggest new repos based on your interests — all from a single dashboard with a slick cyberpunk-inspired UI.
+It's built with **React and Vite** on the frontend, with a **Next.js** API and a **Python AI agent** on the backend for smart repo recommendations. You can group repos into collections, tag them, compare them side-by-side, track trending projects, and let the AI Scout suggest new repos based on your interests — all from a single dashboard with a slick cyberpunk-inspired UI.
 
 ![Dashboard](public/screenshots/dashboard.png)
 
@@ -70,7 +70,7 @@ It's built with **Next.js 15** on the frontend and a **Python AI agent** on the 
    npm run dev:all
    ```
 
-   This starts both the Next.js dev server (port 6809) and the Python AI agent concurrently.
+   This starts the UI's dev server (port 6809), the Next.js API behind it (port 6810) and the Python AI agent.
 
 7. **Open the app**
 
@@ -105,7 +105,7 @@ It's built with **Next.js 15** on the frontend and a **Python AI agent** on the 
 
    | Service | Container | Port | Description |
    |---------|-----------|------|-------------|
-   | **app** | `Repo-Vault` | `6809` | Next.js production server |
+   | **app** | `Repo-Vault` | `6809` | Next.js server for the UI and the API |
    | **agent** | `Repo-Vault-Agent` | `8008` | Python AI Scout API |
 
    The database is persisted in a Docker volume (`db_data`), so your data survives container restarts and [upgrades](#upgrading).
@@ -255,7 +255,8 @@ The Settings page is where you configure your RepoVault experience. Adjust sync 
 
 | Technology | Purpose |
 |------------|---------|
-| [Next.js 15](https://nextjs.org/) (App Router) | Full-stack React framework |
+| [Vite](https://vite.dev/) + [TanStack Router](https://tanstack.com/router) | Builds the static UI and routes its pages |
+| [Next.js](https://nextjs.org/) | API routes, and serving the built UI |
 | [React 19](https://react.dev/) | UI library |
 | [TypeScript](https://www.typescriptlang.org/) | Type safety |
 | [Prisma ORM](https://www.prisma.io/) | Database access (SQLite / libsql) |
@@ -337,24 +338,32 @@ Contributions are welcome! Here's how to get started:
 
 4. **Submit a pull request** with a clear description of what you changed and why
 
-### The new UI
+### The UI
 
-A static UI built with Vite and TanStack Router is replacing the Next.js one. It lives in `src/shell`, and so far it has the login page, the dashboard, every page in the sidebar, and the pages of a GitHub repo: code, commit graph, issues, pull requests and Actions. Once you are signed in, every other address shows "Page not found".
+The UI is static files, built with Vite and TanStack Router. Its pages and routes are in `src/shell`, and its components in `src/components`.
 
 ```bash
-npm run dev:shell    # the new UI on http://localhost:6809, with the API behind it on port 6810
-npm run build:shell  # the static files, in dist/
+npm run dev          # the UI on http://localhost:6809, with the API behind it on port 6810
+npm run build        # the UI in dist/, then the Next.js server that serves it
+npm run build:shell  # only the UI
+npm run start        # the built app on http://localhost:6809
 ```
 
-Stop anything else on port 6809 first, including `npm run dev` and the Docker container. GitHub sign-in comes back to that port, so the new UI uses it and passes `/api` on to Next.js.
+Stop anything else on port 6809 first, including the Docker container. GitHub sign-in comes back to that port.
 
-The new UI loads no scripts, styles or fonts from other sites, and its Content Security Policy blocks any that slip in. Only images may come from other hosts. `src/shell/security-headers.json` holds that policy and the other security headers. The Rust server, `vite preview` and Next.js all send them from that file. Next.js also has to allow inline scripts until its pages are gone. The licences of Orbitron, Rajdhani and Fira Code are in `public/licenses/fonts`.
+Next.js has no pages of its own. `src/app/[[...path]]/route.ts` answers every address that no API route has:
 
-Both UIs share their components. `src/shell/next-stand-in` is temporary: it takes the place of the Next.js imports those components still have.
+- Files with a hash in their name can be cached for a year.
+- `index.html` is never cached. Every other address outside `/api` gets it too, and the UI's router takes over from there.
+- Unknown addresses below `/api` get a `404`.
+
+Lint fails when UI code imports Next.js. Links, navigation and the session come from `link.tsx`, `navigation.ts` and `session.ts` in `src/shell`.
+
+The UI loads no scripts, styles or fonts from other sites, and its Content Security Policy blocks any that slip in. Only images may come from other hosts. `src/shell/security-headers.json` holds that policy and the other security headers. Next.js, the Rust server and `vite preview` all send them from that file. The licences of Orbitron, Rajdhani and Fira Code are in `public/licenses/fonts`.
 
 ### The Rust server
 
-One Rust program is replacing the Next.js server and the Python agent. So far it creates or adopts a database and serves the new UI, but it has no API yet, so the pages only show an error. It needs [Rust](https://rustup.rs). From the root of the repo:
+One Rust program is replacing the Next.js server and the Python agent. So far it creates or adopts a database and serves the UI, but it has no API yet, so the pages only show an error. It needs [Rust](https://rustup.rs). From the root of the repo:
 
 ```bash
 npm run build:shell
@@ -396,11 +405,6 @@ npm run type-check
 npm run lint
 npm test
 npm run build
-npm run build:shell
-
-# The new UI in a browser, with its security policy on (not in CI yet)
-npx playwright install chromium  # once
-npm run test:e2e:shell
 
 # API contract (builds the app and tests it over HTTP)
 npm run contract
@@ -419,6 +423,14 @@ npm run check:text               # text that must never be committed
 npm run lint:md                  # Markdown
 npm run check:advisories         # new high or critical npm advisories
 npm run check:advisories:python  # any advisory for the Python agent (needs pipx)
+```
+
+The browser tests run each night instead, when `master` has changed. A failed run opens an issue.
+
+```bash
+npx playwright install chromium  # once
+npm run test:e2e                 # builds the app and tests it as it ships
+npm run test:e2e:shell           # the UI with its security policy on, and a made-up API
 ```
 
 To run the first hygiene check before each commit, turn on the hook once per clone: `git config core.hooksPath .githooks`.

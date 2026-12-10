@@ -19,11 +19,11 @@ This document outlines the recent implementations added to support Tags and Coll
 - `src/app/api/repos/[id]/collections/route.ts` - POST/DELETE collection to a repo
 - `src/app/api/repos/[id]/notes/route.ts` - PATCH repository personal notes
 
-### Server Components
+### Pages
 
-- `src/app/(dashboard)/repos/[id]/page.tsx` - Server component for a repository's details. `loadRepoDetailPage` in `src/lib/pages/repos.ts` fetches its tags and collections for the interactive panel.
-- `src/app/(dashboard)/tags/page.tsx` - Redirects to `/settings`, where tags are managed.
-- `src/app/(dashboard)/collections/page.tsx` - Server component for the collection list, which `loadCollectionsPage` in `src/lib/pages/collections.ts` fetches. Added `src/components/collections/collections-client.tsx` to handle the interactive modal state creation.
+- `src/shell/routes/_dashboard/repos/$id.tsx` - A repository's details. `loadRepoDetailPage` in `src/lib/pages/repos.ts` fetches its tags and collections for the interactive panel.
+- `src/shell/routes/_dashboard/tags.tsx` - Redirects to `/settings`, where tags are managed.
+- `src/shell/routes/_dashboard/collections/index.tsx` - The collection list, which `loadCollectionsPage` in `src/lib/pages/collections.ts` fetches. Added `src/components/collections/collections-client.tsx` to handle the interactive modal state creation.
 
 ### Interactive Client Components
 

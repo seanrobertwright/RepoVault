@@ -36,7 +36,7 @@ COPY prisma ./prisma
 COPY prisma.config.runtime.ts ./prisma.config.ts
 COPY docker/database.mjs ./
 
-# Production image, copy all the files and run next
+# Production image: one server for the API and the built UI
 FROM base AS runner
 WORKDIR /app
 
@@ -46,9 +46,8 @@ ENV NODE_ENV production
 RUN apt-get update -y && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/* \
     && npm install -g @anthropic-ai/claude-code
 
-COPY --from=builder /app/public ./public
+# The server, the built UI and public/ (see next.config.ts)
 COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
 
 COPY --from=database /opt/database /opt/database
 
