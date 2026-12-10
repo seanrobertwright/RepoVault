@@ -1,5 +1,5 @@
 //! The values the program needs to start. Each comes from a flag, an environment
-//! variable or a default, in that order.
+//! variable or a default, in that order. The keys have no flag.
 
 use std::{
     env::{self, VarError},
@@ -8,6 +8,7 @@ use std::{
 };
 
 use clap::Args;
+use repovault_core::{MasterKey, OldFieldKey};
 use tracing::level_filters::LevelFilter;
 use url::Url;
 
@@ -59,6 +60,10 @@ const LOG_LEVEL: Setting = Setting {
     expected: "error, warn, info or debug",
 };
 
+// These two have no flag, because other users can see a program's flags.
+const MASTER_KEY: &str = "REPOVAULT_MASTER_KEY";
+const OLD_FIELD_KEY: &str = "AI_ENCRYPTION_KEY";
+
 // Read as text, so that a bad flag and a bad variable get the same message.
 #[derive(Args)]
 pub struct Flags {
@@ -95,6 +100,10 @@ pub struct Settings {
     /// The scheme, host and port, without a path.
     pub public_url: String,
     pub log_level: LevelFilter,
+    /// Without one, the key file in the data folder applies.
+    pub master_key: Option<MasterKey>,
+    /// The key of fields that the TypeScript code saved.
+    pub old_field_key: Option<OldFieldKey>,
 }
 
 /// A value, and the setting to name when it turns out not to work.
@@ -116,6 +125,9 @@ pub enum InvalidSetting {
         value: String,
         expected: &'static str,
     },
+    /// Must not show the value.
+    #[error("{MASTER_KEY}: {0}.")]
+    MasterKey(repovault_core::Error),
 }
 
 impl Settings {
@@ -137,6 +149,11 @@ impl Settings {
             port,
             public_url: public_url.read(flags.public_url, parse_origin)?.value,
             log_level: LOG_LEVEL.read(flags.log_level, parse_log_level)?.value,
+            master_key: read_master_key()?,
+            // `.env.example` sets an empty one, and the TypeScript code ignores that.
+            old_field_key: variable(OLD_FIELD_KEY)?
+                .filter(|text| !text.is_empty())
+                .map(|text| OldFieldKey::new(&text)),
         })
     }
 
@@ -177,17 +194,33 @@ impl Setting<'_> {
             return Ok(Sourced { value, source });
         }
         for name in self.variables {
-            let source = (*name).to_owned();
-            match env::var(name) {
-                Ok(value) => return Ok(Sourced { value, source }),
-                Err(VarError::NotPresent) => {}
-                Err(VarError::NotUnicode(_)) => return Err(InvalidSetting::NotText(source)),
+            if let Some(value) = variable(name)? {
+                let source = (*name).to_owned();
+                return Ok(Sourced { value, source });
             }
         }
         Ok(Sourced {
             value: self.default.to_owned(),
             source: self.variables[0].to_owned(),
         })
+    }
+}
+
+fn variable(name: &str) -> Result<Option<String>, InvalidSetting> {
+    match env::var(name) {
+        Ok(value) => Ok(Some(value)),
+        Err(VarError::NotPresent) => Ok(None),
+        Err(VarError::NotUnicode(_)) => Err(InvalidSetting::NotText(name.to_owned())),
+    }
+}
+
+fn read_master_key() -> Result<Option<MasterKey>, InvalidSetting> {
+    match variable(MASTER_KEY)? {
+        None => Ok(None),
+        Some(text) if text.trim().is_empty() => Err(InvalidSetting::Empty(MASTER_KEY.to_owned())),
+        Some(text) => MasterKey::parse(&text)
+            .map(Some)
+            .map_err(InvalidSetting::MasterKey),
     }
 }
 

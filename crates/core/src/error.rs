@@ -40,6 +40,20 @@ pub enum Error {
     )]
     Backup { folder: PathBuf, source: io::Error },
 
+    #[error("a master key must be 64 hexadecimal digits")]
+    InvalidMasterKey,
+
+    #[error("the master key file {} can't be read or made: {source}", path.display())]
+    MasterKeyFile { path: PathBuf, source: io::Error },
+
+    #[error(
+        "the master key file {} is damaged, because it doesn't hold 64 hexadecimal digits. \
+         Restore it from a backup. If you delete it, a new key is made, and every stored \
+         credential has to be entered again",
+        .0.display()
+    )]
+    DamagedMasterKeyFile(PathBuf),
+
     #[error("the database failed: {0}")]
     Database(#[from] sqlx::Error),
 

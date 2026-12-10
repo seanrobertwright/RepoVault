@@ -2,18 +2,21 @@
 
 use std::{
     fs,
+    io::Read,
     net::TcpListener,
     path::Path,
     process::{Child, Command, Output, Stdio},
     time::{Duration, Instant},
 };
 
-use repovault_core::{DataDir, Database};
+use repovault_core::{DataDir, Database, FieldKey, MasterKey};
 use repovault_server::{Build, Ui};
+use secrecy::ExposeSecret;
+use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 use tempfile::TempDir;
 
 /// Every variable the program reads, so that a developer's own don't reach it.
-const VARIABLES: [&str; 7] = [
+const VARIABLES: [&str; 9] = [
     "REPOVAULT_DATA_DIR",
     "REPOVAULT_UI_DIR",
     "REPOVAULT_BIND_ADDRESS",
@@ -21,7 +24,11 @@ const VARIABLES: [&str; 7] = [
     "REPOVAULT_PUBLIC_URL",
     "NEXTAUTH_URL",
     "LOG_LEVEL",
+    "REPOVAULT_MASTER_KEY",
+    "AI_ENCRYPTION_KEY",
 ];
+
+const MASTER_KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"; // gitleaks:allow
 
 /// A temporary folder with a built UI in it.
 fn folder() -> TempDir {
@@ -76,6 +83,19 @@ fn finish(command: &mut Command) -> Output {
 /// Stops the server when the test ends, however it ends.
 struct Server(Child);
 
+impl Server {
+    /// Starts the program and waits until its healthcheck passes.
+    fn start(command: &mut Command, folder: &Path, port: &str) -> Self {
+        let mut server = Self(command.spawn().unwrap());
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !healthy(folder, port) {
+            assert!(server.0.try_wait().unwrap().is_none(), "it stopped");
+            assert!(Instant::now() < deadline, "it didn't become healthy");
+        }
+        server
+    }
+}
+
 impl Drop for Server {
     fn drop(&mut self) {
         let _ = self.0.kill();
@@ -83,22 +103,17 @@ impl Drop for Server {
     }
 }
 
+fn healthy(folder: &Path, port: &str) -> bool {
+    let output = finish(repovault(folder, port).arg("healthcheck"));
+    output.status.success()
+}
+
 #[tokio::test]
 async fn starts_with_a_new_database_and_serves_the_ui() {
     let folder = folder();
     let port = free_port();
-    let healthy = || {
-        let output = finish(repovault(folder.path(), &port).arg("healthcheck"));
-        output.status.success()
-    };
-    assert!(!healthy(), "nothing is running yet");
-
-    let mut server = Server(repovault(folder.path(), &port).spawn().unwrap());
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while !healthy() {
-        assert!(server.0.try_wait().unwrap().is_none(), "it stopped");
-        assert!(Instant::now() < deadline, "it didn't become healthy");
-    }
+    assert!(!healthy(folder.path(), &port), "nothing is running yet");
+    let _server = Server::start(&mut repovault(folder.path(), &port), folder.path(), &port);
 
     let address = format!("http://127.0.0.1:{port}");
     let page = reqwest::get(format!("{address}/login")).await.unwrap();
@@ -106,6 +121,91 @@ async fn starts_with_a_new_database_and_serves_the_ui() {
     let health = reqwest::get(format!("{address}/healthz")).await.unwrap();
     assert_eq!(health.text().await.unwrap(), r#"{"status":"ok"}"#);
     assert!(folder.path().join("data/dev.db").is_file());
+    assert!(folder.path().join("data/master-key").is_file());
+}
+
+/// Saves AI settings with this `apiKey` in a new database.
+async fn save_api_key(folder: &Path, stored: &str) {
+    let database = Database::open(DataDir::open(&folder.join("data")).unwrap())
+        .await
+        .unwrap();
+    database.close().await;
+    sqlx::query("INSERT INTO AISettings (id, apiKey, updatedAt) VALUES (1, ?, '2026-03-01')")
+        .bind(stored)
+        .execute(&mut connect(folder).await)
+        .await
+        .unwrap();
+}
+
+async fn saved_api_key(folder: &Path) -> String {
+    sqlx::query_scalar("SELECT apiKey FROM AISettings")
+        .fetch_one(&mut connect(folder).await)
+        .await
+        .unwrap()
+}
+
+async fn connect(folder: &Path) -> SqliteConnection {
+    let options = SqliteConnectOptions::new().filename(folder.join("data/dev.db"));
+    SqliteConnection::connect_with(&options).await.unwrap()
+}
+
+#[tokio::test]
+async fn an_old_ai_key_is_stored_again_under_the_master_key_and_never_printed() {
+    let old_key = "an old key of another length";
+    // Made by `encrypt` in `src/lib/ai/encryption.ts`.
+    let stored = "9AxZa4h3BQpL20Qaqj/lYA==:RXfjVk4sm8cE1JzeFc43hg==:PuHHK5sHh2sdcD+ouPz+bog=";
+    let folder = folder();
+    save_api_key(folder.path(), stored).await;
+
+    let port = free_port();
+    let mut command = repovault(folder.path(), &port);
+    command
+        .envs([
+            ("REPOVAULT_MASTER_KEY", MASTER_KEY),
+            ("AI_ENCRYPTION_KEY", old_key),
+            ("LOG_LEVEL", "debug"),
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut server = Server::start(&mut command, folder.path(), &port);
+    let mut printed = String::new();
+    server.0.kill().unwrap();
+    let (mut stdout, mut stderr) = (server.0.stdout.take(), server.0.stderr.take());
+    stdout
+        .as_mut()
+        .unwrap()
+        .read_to_string(&mut printed)
+        .unwrap();
+    stderr
+        .as_mut()
+        .unwrap()
+        .read_to_string(&mut printed)
+        .unwrap();
+
+    let stored_again = saved_api_key(folder.path()).await;
+    let key = FieldKey::new(&MasterKey::parse(MASTER_KEY).unwrap());
+    let value = key.decrypt(&stored_again).unwrap();
+    assert_eq!(value.expose_secret(), "a plain API value");
+
+    assert!(printed.contains("RepoVault is ready"), "{printed}");
+    for secret in [MASTER_KEY, old_key, "a plain API value"] {
+        assert!(!printed.contains(secret), "{printed}");
+    }
+    assert!(!folder.path().join("data/master-key").exists());
+}
+
+#[tokio::test]
+async fn a_saved_ai_key_it_cannot_decrypt_does_not_stop_it() {
+    // `.env.example` sets an empty `AI_ENCRYPTION_KEY`, which means there is none.
+    for old_key in ["", "a wrong key"] {
+        let folder = folder();
+        save_api_key(folder.path(), "not encrypted").await;
+        let port = free_port();
+        let mut command = repovault(folder.path(), &port);
+        command.env("AI_ENCRYPTION_KEY", old_key);
+        let _server = Server::start(&mut command, folder.path(), &port);
+        assert_eq!(saved_api_key(folder.path()).await, "not encrypted");
+    }
 }
 
 /// Runs the program with one bad setting, and returns what it printed when it stopped.
@@ -146,6 +246,36 @@ fn a_bad_value_stops_it_with_the_name_of_the_setting() {
         assert!(message.contains(name), "{name}={value:?}: {message}");
         assert!(message.contains(value), "{name}={value:?}: {message}");
     }
+}
+
+#[test]
+fn a_bad_master_key_stops_it_without_being_printed() {
+    let message = refusal(|command, _| {
+        command.env("REPOVAULT_MASTER_KEY", "");
+    });
+    assert!(
+        message.contains("REPOVAULT_MASTER_KEY is empty"),
+        "{message}"
+    );
+
+    for value in [&MASTER_KEY[..62], "a 32-byte text, but not in hex.."] {
+        let message = refusal(|command, _| {
+            command.env("REPOVAULT_MASTER_KEY", value);
+        });
+        assert!(message.contains("REPOVAULT_MASTER_KEY"), "{message}");
+        assert!(message.contains("64 hexadecimal digits"), "{message}");
+        assert!(!message.contains(value), "{message}");
+    }
+}
+
+#[test]
+fn a_damaged_master_key_file_stops_it() {
+    let message = refusal(|_, folder| {
+        fs::create_dir(folder.join("data")).unwrap();
+        fs::write(folder.join("data/master-key"), &MASTER_KEY[..62]).unwrap();
+    });
+    assert!(message.contains("master-key is damaged"), "{message}");
+    assert!(!message.contains(&MASTER_KEY[..62]), "{message}");
 }
 
 #[test]
