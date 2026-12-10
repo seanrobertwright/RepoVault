@@ -16,6 +16,7 @@ import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
 import { Route as OwnerRepoIndexRouteImport } from "./routes/$owner.$repo/index";
 import { Route as OwnerRepoBranchesRouteImport } from "./routes/$owner.$repo/branches";
 import { Route as OwnerRepoCommitsRouteImport } from "./routes/$owner.$repo/commits";
+import { Route as OwnerRepoGraphRouteImport } from "./routes/$owner.$repo/graph";
 import { Route as OwnerRepoBlobSplatRouteImport } from "./routes/$owner.$repo/blob.$";
 import { Route as OwnerRepoTreeSplatRouteImport } from "./routes/$owner.$repo/tree.$";
 
@@ -53,6 +54,11 @@ const OwnerRepoCommitsRoute = OwnerRepoCommitsRouteImport.update({
   path: "/commits",
   getParentRoute: () => OwnerRepoRoute,
 } as any);
+const OwnerRepoGraphRoute = OwnerRepoGraphRouteImport.update({
+  id: "/graph",
+  path: "/graph",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
 const OwnerRepoBlobSplatRoute = OwnerRepoBlobSplatRouteImport.update({
   id: "/blob/$",
   path: "/blob/$",
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
   "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
   "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
   "/$owner/$repo/": typeof OwnerRepoIndexRoute;
   "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
   "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   "/": typeof DashboardIndexRoute;
   "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
   "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
   "/$owner/$repo": typeof OwnerRepoIndexRoute;
   "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
   "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   "/_dashboard/": typeof DashboardIndexRoute;
   "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
   "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
   "/$owner/$repo/": typeof OwnerRepoIndexRoute;
   "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
   "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
     | "/$owner/$repo"
     | "/$owner/$repo/branches"
     | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
     | "/$owner/$repo/"
     | "/$owner/$repo/blob/$"
     | "/$owner/$repo/tree/$";
@@ -112,6 +122,7 @@ export interface FileRouteTypes {
     | "/"
     | "/$owner/$repo/branches"
     | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
     | "/$owner/$repo"
     | "/$owner/$repo/blob/$"
     | "/$owner/$repo/tree/$";
@@ -123,6 +134,7 @@ export interface FileRouteTypes {
     | "/_dashboard/"
     | "/$owner/$repo/branches"
     | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
     | "/$owner/$repo/"
     | "/$owner/$repo/blob/$"
     | "/$owner/$repo/tree/$";
@@ -185,6 +197,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof OwnerRepoCommitsRouteImport;
       parentRoute: typeof OwnerRepoRoute;
     };
+    "/$owner/$repo/graph": {
+      id: "/$owner/$repo/graph";
+      path: "/graph";
+      fullPath: "/$owner/$repo/graph";
+      preLoaderRoute: typeof OwnerRepoGraphRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
     "/$owner/$repo/blob/$": {
       id: "/$owner/$repo/blob/$";
       path: "/blob/$";
@@ -217,6 +236,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 interface OwnerRepoRouteChildren {
   OwnerRepoBranchesRoute: typeof OwnerRepoBranchesRoute;
   OwnerRepoCommitsRoute: typeof OwnerRepoCommitsRoute;
+  OwnerRepoGraphRoute: typeof OwnerRepoGraphRoute;
   OwnerRepoIndexRoute: typeof OwnerRepoIndexRoute;
   OwnerRepoBlobSplatRoute: typeof OwnerRepoBlobSplatRoute;
   OwnerRepoTreeSplatRoute: typeof OwnerRepoTreeSplatRoute;
@@ -225,6 +245,7 @@ interface OwnerRepoRouteChildren {
 const OwnerRepoRouteChildren: OwnerRepoRouteChildren = {
   OwnerRepoBranchesRoute: OwnerRepoBranchesRoute,
   OwnerRepoCommitsRoute: OwnerRepoCommitsRoute,
+  OwnerRepoGraphRoute: OwnerRepoGraphRoute,
   OwnerRepoIndexRoute: OwnerRepoIndexRoute,
   OwnerRepoBlobSplatRoute: OwnerRepoBlobSplatRoute,
   OwnerRepoTreeSplatRoute: OwnerRepoTreeSplatRoute,

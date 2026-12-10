@@ -391,3 +391,108 @@ describe("file tree page", () => {
     },
   );
 });
+
+describe("graph page", () => {
+  const sha = (n: number) => String(n).padStart(40, "0");
+
+  /** A straight line of commits, the newest first. */
+  const graph = (count: number) => {
+    const numbers = Array.from({ length: count }, (_, row) => count - row);
+    return {
+      positions: numbers.map((n, row) => ({ sha: sha(n), laneIdx: 0, row, unreachable: false })),
+      edges: numbers.slice(0, -1).map((n) => ({
+        childSha: sha(n),
+        parentSha: sha(n - 1),
+        parentIndex: 0,
+        fromLane: 0,
+        toLane: 0,
+      })),
+      laneCount: 1,
+      defaultBranchHeadSha: sha(count),
+      branches: [{ name: "main", headSha: sha(count), isDefault: true }],
+      tags: [],
+      commitMeta: numbers.map((n) => ({
+        sha: sha(n),
+        authorLogin: null,
+        authorName: "Octo Owner",
+        types: null,
+        domains: null,
+        explanation: null,
+        subject: `Change ${n}`,
+        description: "",
+        committedAt: Date.UTC(2026, 11, 7) + n,
+      })),
+      lastSyncedAt: null,
+      aiExplanationsEnabled: false,
+    };
+  };
+
+  const status = (value: string) => () =>
+    Response.json({ status: value, progress: 0, total: null, lastError: null });
+
+  const graphApi = (answers: Parameters<typeof fakeApi>[0]) =>
+    viewerApi({
+      "/api/settings/sync": () => Response.json({ graphStalenessMs: 0 }),
+      "/api/sync/repo/octo/busy/status": status("idle"),
+      ...answers,
+    });
+
+  it("draws only the part of a large graph that is in view", async () => {
+    graphApi({ "/api/pages/viewer/graph": only(BUSY, graph(5000)) });
+    openShell("/octo/busy/graph");
+
+    expect(await screen.findByText("Change 5000")).toBeVisible();
+    expect(screen.getByText("5000 commits")).toBeVisible();
+    expect(screen.getAllByText(/^Change \d+$/).length).toBeLessThan(100);
+    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent("Graph");
+  });
+
+  it("puts the selected commit in the address, without asking for the graph again", async () => {
+    const api = graphApi({
+      "/api/pages/viewer/graph": only(BUSY, graph(3)),
+      [`/api/github/commits/${sha(2)}`]: () =>
+        Response.json({
+          sha: sha(2),
+          message: "Change 2",
+          author: { name: "Octo Owner", email: null, date: null, avatar_url: null, login: null },
+          committer: { name: "Octo Owner", date: null, login: null },
+          stats: null,
+          files: [{ filename: "docs/a #1.md", status: "modified", additions: 1, deletions: 0, patch: null }],
+          html_url: "https://github.com/octo/busy/commit/2",
+        }),
+    });
+    openShell("/octo/busy/graph");
+
+    fireEvent.click(await screen.findByText("Change 2"));
+
+    expect(await screen.findByRole("link", { name: "docs/a #1.md" })).toHaveAttribute(
+      "href",
+      `/octo/busy/blob/${sha(2)}/docs/a%20%231.md`,
+    );
+    expect(address()).toBe(`/octo/busy/graph?c=${sha(2)}`);
+    expect(api.count("GET /api/pages/viewer/graph")).toBe(1);
+  });
+
+  it("adds new commits when a sync ends", async () => {
+    const api = graphApi({
+      "/api/pages/viewer/graph": only(BUSY, graph(1)),
+      "/api/sync/repo/octo/busy": () => Response.json({}),
+    });
+    openShell("/octo/busy/graph");
+    await screen.findByText("Change 1");
+
+    api.answers["/api/sync/repo/octo/busy/status"] = status("completed");
+    api.answers["/api/pages/viewer/graph"] = only(BUSY, graph(2));
+    fireEvent.click(screen.getByRole("button", { name: /refresh/i }));
+
+    expect(await screen.findByText("Change 2")).toBeVisible();
+    expect(screen.getByText("2 commits")).toBeVisible();
+  });
+
+  it("shows the not-found page for a repo that is not saved", async () => {
+    graphApi({});
+    openShell("/octo/gone/graph");
+
+    expect(await notFoundPage()).toBeVisible();
+  });
+});

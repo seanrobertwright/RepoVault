@@ -5,6 +5,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
+import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
 import type { RepoBranchesPageData } from "@/components/viewer/repo-branches";
 import type { RepoCommitsPageData } from "@/components/viewer/repo-commits";
@@ -52,6 +53,9 @@ export const repoBranchesPage = ({ owner, repo }: RepoAddress) =>
 
 export const repoCommitsPage = ({ owner, repo }: RepoAddress, path?: string) =>
   pageQuery<RepoCommitsPageData>("viewer/commits", { owner, repo, ...(path && { path }) });
+
+export const repoGraphPage = ({ owner, repo }: RepoAddress) =>
+  pageQuery<GraphDataDTO>("viewer/graph", { owner, repo });
 
 /** A file, with its text colored in the browser. */
 export const repoFilePage = ({ owner, repo }: RepoAddress, branch: string, path: string) =>
