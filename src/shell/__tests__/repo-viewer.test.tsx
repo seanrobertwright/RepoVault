@@ -3,9 +3,9 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { installVirtualizerJsdom } from "@/__tests__/helpers/virtualizer-jsdom";
 import { address, closeShell, fakeApi, installBrowser, openShell } from "./open-shell";
 
-// The real editor downloads itself from another site.
-vi.mock("@monaco-editor/react", () => ({
-  default: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+// The real editor needs a browser. e2e/shell opens it in one.
+vi.mock("@/components/editor/monaco", () => ({
+  Editor: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
     <textarea aria-label="Editor" value={value} onChange={(event) => onChange(event.target.value)} />
   ),
 }));

@@ -8,7 +8,7 @@ use axum::{
     http::{Method, Request, StatusCode, header::HeaderMap},
 };
 use repovault_core::{DataDir, Database};
-use repovault_server::Ui;
+use repovault_server::{Build, Ui};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -20,8 +20,12 @@ struct App {
     _folder: TempDir,
 }
 
-/// A server with its own database and a small built UI.
+/// A web server with its own database and a small built UI.
 async fn app() -> App {
+    app_for(Build::Web).await
+}
+
+async fn app_for(build: Build) -> App {
     let folder = tempfile::tempdir().unwrap();
     let ui = folder.path().join("ui");
     fs::create_dir_all(ui.join("assets")).unwrap();
@@ -34,7 +38,7 @@ async fn app() -> App {
         .await
         .unwrap();
     App {
-        router: repovault_server::router(database.clone(), Ui::open(&ui).unwrap()),
+        router: repovault_server::router(database.clone(), Ui::open(&ui).unwrap(), build),
         database,
         _folder: folder,
     }
@@ -180,4 +184,25 @@ async fn every_response_has_the_security_headers() {
         assert!(scripts.contains("'self'") && scripts.contains("'sha256-"));
         assert!(!scripts.contains("unsafe-inline") && !scripts.contains("http"));
     }
+}
+
+#[tokio::test]
+async fn the_desktop_policy_only_adds_the_addresses_of_tauris_ipc() {
+    let mut policies = Vec::new();
+    for build in [Build::Web, Build::Desktop] {
+        let (_, headers, _) = app_for(build).await.get("/").await;
+        assert_eq!(headers["x-content-type-options"], "nosniff");
+        policies.push(
+            headers["content-security-policy"]
+                .to_str()
+                .unwrap()
+                .to_owned(),
+        );
+    }
+    let with_ipc = "connect-src 'self' ipc: http://ipc.localhost";
+    assert!(!policies[0].contains("ipc"), "{}", policies[0]);
+    assert_eq!(
+        policies[0].replace("connect-src 'self'", with_ipc),
+        policies[1]
+    );
 }

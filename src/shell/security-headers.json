@@ -1,5 +1,5 @@
 {
-  "content-security-policy": {
+  "policy": {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='"],
     "style-src": ["'self'", "'unsafe-inline'"],
@@ -10,7 +10,12 @@
     "object-src": ["'none'"],
     "base-uri": ["'self'"]
   },
-  "x-content-type-options": "nosniff",
-  "referrer-policy": "strict-origin-when-cross-origin",
-  "x-frame-options": "DENY"
+  "desktopPolicy": {
+    "connect-src": ["ipc:", "http://ipc.localhost"]
+  },
+  "headers": {
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-frame-options": "DENY"
+  }
 }

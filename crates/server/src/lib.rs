@@ -14,10 +14,11 @@ use axum::{
 };
 use repovault_core::Database;
 
+pub use security::Build;
 pub use ui::{MissingPage, Ui};
 
 /// Serves the API and the UI.
-pub fn router(database: Database, ui: Ui) -> Router {
+pub fn router(database: Database, ui: Ui, build: Build) -> Router {
     Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
@@ -25,7 +26,7 @@ pub fn router(database: Database, ui: Ui) -> Router {
         .route("/api/{*path}", any(unknown_api))
         .with_state(database)
         .merge(ui.routes())
-        .layer(map_response(security::add_headers()))
+        .layer(map_response(security::add_headers(build)))
 }
 
 async fn unknown_api() -> (StatusCode, Json<api::ErrorBody>) {
