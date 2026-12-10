@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { E2E_DATABASE_URL } from "./database";
 
 /**
  * DRAWER-04/05/06 round-trip: the validated `?c={sha}` deep-link opens the drawer
@@ -16,7 +17,7 @@ import { PrismaLibSql } from "@prisma/adapter-libsql";
 test.describe.configure({ mode: "serial" });
 
 const adapter = new PrismaLibSql({
-  url: process.env.DATABASE_URL || "file:./dev.db",
+  url: E2E_DATABASE_URL,
 });
 const prisma = new PrismaClient({ adapter });
 

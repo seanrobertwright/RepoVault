@@ -1,8 +1,9 @@
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { E2E_DATABASE_URL } from "./database";
 
 const adapter = new PrismaLibSql({
-  url: process.env.DATABASE_URL || "file:./dev.db",
+  url: E2E_DATABASE_URL,
 });
 const prisma = new PrismaClient({ adapter });
 

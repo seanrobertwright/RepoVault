@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures";
 import { navigateToRepo } from "./helpers";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { E2E_DATABASE_URL } from "./database";
 
 /**
  * 24-07 pre-UAT smoke gate — a THIN, environment-tolerant security/route sanity
@@ -26,7 +27,7 @@ import { PrismaLibSql } from "@prisma/adapter-libsql";
 test.describe.configure({ mode: "serial" });
 
 const adapter = new PrismaLibSql({
-  url: process.env.DATABASE_URL || "file:./dev.db",
+  url: E2E_DATABASE_URL,
 });
 const prisma = new PrismaClient({ adapter });
 
