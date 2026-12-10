@@ -1,0 +1,182 @@
+//! The HTTP API and the UI, as a browser or the desktop window sees them.
+
+use std::fs;
+
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Method, Request, StatusCode, header::HeaderMap},
+};
+use repovault_core::{DataDir, Database};
+use tempfile::TempDir;
+use tower::ServiceExt;
+
+const PAGE: &str = "<!doctype html><title>RepoVault</title>";
+
+struct App {
+    router: Router,
+    database: Database,
+    _folder: TempDir,
+}
+
+/// A server with its own database and a small built UI.
+async fn app() -> App {
+    let folder = tempfile::tempdir().unwrap();
+    let ui = folder.path().join("ui");
+    fs::create_dir_all(ui.join("assets")).unwrap();
+    fs::write(ui.join("index.html"), PAGE).unwrap();
+    fs::write(ui.join("assets/index-D5sbSF7L.js"), "start()").unwrap();
+    fs::write(ui.join("logo.svg"), "<svg/>").unwrap();
+    fs::write(folder.path().join("secret.txt"), "secret").unwrap();
+
+    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
+        .await
+        .unwrap();
+    App {
+        router: repovault_server::router(database.clone(), &ui),
+        database,
+        _folder: folder,
+    }
+}
+
+impl App {
+    async fn send(&self, method: Method, path: &str) -> (StatusCode, HeaderMap, String) {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .body(Body::empty())
+            .unwrap();
+        let response = self.router.clone().oneshot(request).await.unwrap();
+        let (parts, body) = response.into_parts();
+        let body = to_bytes(body, usize::MAX).await.unwrap();
+        (
+            parts.status,
+            parts.headers,
+            String::from_utf8(body.to_vec()).unwrap(),
+        )
+    }
+
+    async fn get(&self, path: &str) -> (StatusCode, HeaderMap, String) {
+        self.send(Method::GET, path).await
+    }
+}
+
+#[tokio::test]
+async fn healthz_returns_only_a_status() {
+    let (status, _, body) = app().await.get("/healthz").await;
+    assert_eq!(
+        (status, body.as_str()),
+        (StatusCode::OK, r#"{"status":"ok"}"#)
+    );
+}
+
+#[tokio::test]
+async fn healthz_fails_when_the_database_does_not_answer() {
+    let app = app().await;
+    app.database.close().await;
+    let (status, _, body) = app.get("/healthz").await;
+    assert_eq!(
+        (status, body.as_str()),
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            r#"{"status":"unavailable"}"#
+        )
+    );
+}
+
+#[tokio::test]
+async fn addresses_the_server_does_not_know_get_the_page() {
+    let app = app().await;
+    for path in [
+        "/",
+        "/index.html",
+        "/repos?sort=stars",
+        "/rust-lang/rust/blob/main/README.md",
+        "/assets",
+        "/assets/",
+        "/assets/gone-Bmlpm47e.js",
+        "/apis",
+        "/healthz/more",
+        "/../secret.txt",
+        "/%2e%2e/secret.txt",
+        "/..%5csecret.txt",
+    ] {
+        let (status, headers, body) = app.get(path).await;
+        assert_eq!((status, body.as_str()), (StatusCode::OK, PAGE), "{path}");
+        assert_eq!(
+            headers["content-type"], "text/html; charset=utf-8",
+            "{path}"
+        );
+        assert_eq!(headers["cache-control"], "no-store", "{path}");
+    }
+}
+
+#[tokio::test]
+async fn files_with_a_hash_in_their_name_are_cached_for_a_year() {
+    let (status, headers, body) = app().await.get("/assets/index-D5sbSF7L.js").await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, "start()"));
+    assert_eq!(headers["content-type"], "text/javascript");
+    assert_eq!(
+        headers["cache-control"],
+        "public, max-age=31536000, immutable"
+    );
+}
+
+#[tokio::test]
+async fn other_files_are_checked_before_they_are_reused() {
+    let (status, headers, body) = app().await.get("/logo.svg").await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, "<svg/>"));
+    assert_eq!(headers["content-type"], "image/svg+xml");
+    assert_eq!(headers["cache-control"], "no-cache");
+}
+
+#[tokio::test]
+async fn unknown_api_addresses_are_not_found() {
+    let app = app().await;
+    for (method, path) in [
+        (Method::GET, "/api"),
+        (Method::GET, "/api/"),
+        (Method::GET, "/api/unknown"),
+        (Method::POST, "/api/unknown/deeper"),
+    ] {
+        let (status, headers, body) = app.send(method, path).await;
+        assert_eq!(
+            (status, body.as_str()),
+            (StatusCode::NOT_FOUND, r#"{"error":"Not found"}"#),
+            "{path}"
+        );
+        assert_eq!(headers["content-type"], "application/json", "{path}");
+    }
+}
+
+#[tokio::test]
+async fn every_response_has_the_security_headers() {
+    let app = app().await;
+    for path in ["/", "/assets/index-D5sbSF7L.js", "/api/unknown", "/healthz"] {
+        let (_, headers, _) = app.get(path).await;
+        assert_eq!(headers["x-content-type-options"], "nosniff", "{path}");
+        assert_eq!(
+            headers["referrer-policy"], "strict-origin-when-cross-origin",
+            "{path}"
+        );
+        assert_eq!(headers["x-frame-options"], "DENY", "{path}");
+
+        let policy = headers["content-security-policy"].to_str().unwrap();
+        let rules: Vec<_> = policy.split("; ").collect();
+        for rule in [
+            "default-src 'self'",
+            "connect-src 'self'",
+            "img-src 'self' data: https:",
+            "object-src 'none'",
+            "frame-ancestors 'none'",
+        ] {
+            assert!(rules.contains(&rule), "{path}: {policy}");
+        }
+        let scripts = rules
+            .iter()
+            .find(|rule| rule.starts_with("script-src "))
+            .unwrap();
+        assert!(scripts.contains("'self'") && scripts.contains("'sha256-"));
+        assert!(!scripts.contains("unsafe-inline") && !scripts.contains("http"));
+    }
+}

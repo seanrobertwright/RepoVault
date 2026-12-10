@@ -348,6 +348,34 @@ Stop anything else on port 6809 first, including `npm run dev` and the Docker co
 
 Both UIs share their components. `src/shell/next-stand-in` is temporary: it takes the place of the Next.js imports those components still have.
 
+### The Rust server
+
+One Rust program is replacing the Next.js server and the Python agent. So far it creates its own database and serves the new UI, but it has no API yet, so the pages only show an error. It needs [Rust](https://rustup.rs). From the root of the repo:
+
+```bash
+npm run build:shell
+cargo run -- --data-dir ./target/data               # http://localhost:6809
+cargo run -- --data-dir ./target/data healthcheck   # fails unless that server is ready
+```
+
+Each setting is a flag or an environment variable, and the flag wins. The server doesn't read `.env`. An empty or invalid value stops it.
+
+| Variable | Flag | Default | Description |
+|----------|------|---------|-------------|
+| `REPOVAULT_DATA_DIR` | `--data-dir` | `/app/data` | Folder for the database, which is `dev.db`. It's created if it's missing. Only one server can use it at a time. |
+| `REPOVAULT_UI_DIR` | `--ui-dir` | `dist` | Folder with the built UI |
+| `REPOVAULT_BIND_ADDRESS` | `--bind-address` | `127.0.0.1` | IP address to listen on |
+| `REPOVAULT_PORT` | `--port` | `6809` | Port to listen on, from 1 to 65535 |
+| `REPOVAULT_PUBLIC_URL` | `--public-url` | `http://localhost:<port>` | Address people open in their browser, without a path. `NEXTAUTH_URL` works too. |
+| `LOG_LEVEL` | `--log-level` | `info` | `error`, `warn`, `info` or `debug` |
+
+It can't open a database from the Next.js app yet. It refuses one and leaves it unchanged. `GET /healthz` returns `{"status":"ok"}`, or a `503` with `{"status":"unavailable"}` when the database doesn't answer.
+
+- `crates/core` holds the domain logic and the database, and knows nothing about HTTP. `crates/server` holds the API and the program.
+- Migrations are in `crates/core/migrations`. Never edit one that has been released.
+- `src/generated/api-types.ts` is generated from `crates/server/src/api.rs` with `npm run generate:types`.
+- `src/shell/security-headers.json` holds the security headers it sends, including the Content Security Policy.
+
 ### Checks
 
 Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group.
@@ -363,6 +391,11 @@ npm run build:shell
 # API contract (builds the app and tests it over HTTP)
 npm run contract
 npm run contract:coverage        # lists the handlers that have no cases yet
+
+# Rust
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked  # also fails when the generated types are out of date
 
 # Docker image (needs Docker)
 npm run test:docker              # builds the app image and starts it on older databases

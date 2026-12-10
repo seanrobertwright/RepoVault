@@ -59,6 +59,6 @@ The server for `https://api.github.com/user` is at `http://127.0.0.1:<port>/api.
 | File | Holds | Rule |
 |---|---|---|
 | `not-covered.json` | Handlers without cases | Only shrinks. CI compares it with the commit before the change. |
-| `rust-handlers.json` | Handlers live in Rust, as `GET /api/tags/{id}` | Must match the Rust router. Generate it from there once there is one. |
+| `rust-handlers.json` | Handlers live in Rust, as `GET /api/tags/{id}` | Must match the Rust router. Generate it from there once Rust has an API handler. |
 | `intended-differences.json` | Where Rust behaves differently, and why | Each case it names also gets a `<case>.rust.json`, recorded with `-u` on Rust. Rust can't record any other case. |
 | `get-may-change.json` | Cache, derived-data and usage tables | The only tables a `GET` may change. |

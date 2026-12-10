@@ -20,3 +20,9 @@ daily
 docker/*.ts
 # The contract suite is not part of the app
 contract
+
+# The Rust server is not in this image yet
+target
+crates
+Cargo.*
+rust-toolchain.toml

@@ -41,6 +41,14 @@ impl Database {
         })
     }
 
+    /// Reads from the database file, and fails if that doesn't work.
+    pub async fn check(&self) -> Result<(), Error> {
+        sqlx::query("SELECT count(*) FROM _sqlx_migrations")
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
     /// Finishes running queries and closes the file.
     pub async fn close(&self) {
         self.pool.close().await;

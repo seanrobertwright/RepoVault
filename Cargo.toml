@@ -1,6 +1,6 @@
 # `desktop`, the Tauri app, joins these two later (#76).
 [workspace]
-members = ["crates/core"]
+members = ["crates/core", "crates/server"]
 resolver = "3"
 
 [workspace.package]
@@ -10,11 +10,25 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+clap = { version = "4.6.10", features = ["derive"] }
 repovault-core = { path = "crates/core" }
+reqwest = { version = "0.13.5", default-features = false, features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Not stable yet, so each update is a choice.
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-serde = "=0.0.16"
+specta-typescript = "=0.0.16"
 sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite"] }
 tempfile = "3.27.0"
 thiserror = "2.0.21"
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time"] }
+tokio = { version = "1", features = ["fs", "macros", "net", "rt-multi-thread", "time"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7.1", features = ["fs"] }
+tracing = "0.1"
+tracing-subscriber = "0.3.23"
+url = "2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
