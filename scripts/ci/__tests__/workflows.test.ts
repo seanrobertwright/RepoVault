@@ -76,6 +76,12 @@ describe("nightly workflow", () => {
     );
   });
 
+  it("finds its open issue after a maintainer has changed the labels", () => {
+    const search = /gh issue list[^|]*/.exec(commands("report").join("\n"))?.[0];
+    expect(search).toContain("--state open");
+    expect(search).not.toContain("--label");
+  });
+
   it("opens an issue when any other job fails, with no more access than that needs", () => {
     const { report, ...others } = nightly.jobs;
     expect([...(report?.needs ?? [])].sort()).toEqual(Object.keys(others).sort());

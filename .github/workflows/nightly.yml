@@ -88,7 +88,8 @@ jobs:
             The nightly tests failed on ${{ github.sha }}:
             ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          open=$(gh issue list --state open --label needs-triage --limit 200 --json number,title \
+          # By title, because triage changes the labels.
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
             --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "$BODY"
