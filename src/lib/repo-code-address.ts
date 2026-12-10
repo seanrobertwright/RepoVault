@@ -17,6 +17,15 @@ export function codeHref(view: "blob" | "tree", { owner, repo, branch, path = ""
 }
 
 /**
+ * The address of a file on GitHub. Unlike ours, it keeps the slashes in a branch name,
+ * as the addresses that GitHub itself gives out do.
+ */
+export function gitHubFileUrl({ owner, repo, branch, path = "" }: CodeAddress) {
+  const names = `${branch}/${path}`.split("/").map(encodeURIComponent).join("/");
+  return `https://github.com/${owner}/${repo}/blob/${names}`;
+}
+
+/**
  * The branch and path in what follows "blob" or "tree" in an address, still escaped.
  * The branch is empty when the address has none. Null when a name is not escaped
  * correctly, so nothing can be there.
