@@ -148,13 +148,14 @@ export async function DELETE(
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }
   
-      // Unlink tag from repo
+      // Another user can have this repo in their collections too, and theirs stays.
       await prisma.repoCollection.delete({
         where: {
             repoId_collectionId: {
                 repoId,
                 collectionId
-            }
+            },
+            collection: { userId: session.user.id },
         },
       });
   

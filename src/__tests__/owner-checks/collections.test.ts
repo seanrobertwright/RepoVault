@@ -20,11 +20,7 @@ import {
 
 // The handlers run against the real Auth.js and database. Only what Next.js gives
 // a running handler is replaced: the request's headers.
-const incoming = vi.hoisted(() => {
-  // Auth.js reads its secret when it is imported.
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
-  return { headers: new Headers() };
-});
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
 const at = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -104,6 +100,24 @@ describe("collections of two users", () => {
     const { body } = await answer(await repoCollectionsRoute.GET(request("GET"), at(repo.id)));
 
     expect(body).toEqual([{ id: collection.id, name: collection.name, color: collection.color }]);
+  });
+
+  it("doesn't let a repo's owner take it out of another user's collection", async () => {
+    const { repo } = await saveRepoWithPrivateData(bob, "gamma");
+    const adas = await createCollection(ada, [repo.id]);
+    const before = [await savedData(ada), await savedData(bob)];
+    incoming.headers = bob.headers;
+
+    const remove = async (collectionId: string) =>
+      answer(
+        await repoCollectionsRoute.DELETE(
+          request("DELETE", undefined, `?collectionId=${collectionId}`),
+          at(repo.id),
+        ),
+      );
+
+    expect(await remove(adas.id)).toEqual(await remove("missing"));
+    expect([await savedData(ada), await savedData(bob)]).toEqual(before);
   });
 
   it("shows only the public GitHub details of another user's repo that is already in a collection", async () => {

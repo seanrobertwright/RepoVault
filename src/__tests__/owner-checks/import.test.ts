@@ -14,11 +14,7 @@ import {
   type TestUser,
 } from "../helpers/two-users";
 
-const incoming = vi.hoisted(() => {
-  // Auth.js reads its secret when it is imported.
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
-  return { headers: new Headers() };
-});
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
 /** A starred repo as GitHub lists it. */
