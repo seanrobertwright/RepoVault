@@ -1,26 +1,17 @@
 "use client";
-import dynamic from "next/dynamic";
+import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 
-const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-[400px] bg-background">
-      <Loader2 className="w-5 h-5 text-primary animate-spin" />
-    </div>
-  ),
-});
+// The editor is large, so it loads only when someone edits a file.
+const MonacoEditor = lazy(() => import("@monaco-editor/react"));
+const MonacoDiffEditor = lazy(() =>
+  import("@monaco-editor/react").then((mod) => ({ default: mod.DiffEditor })),
+);
 
-const MonacoDiffEditor = dynamic(
-  () => import("@monaco-editor/react").then((mod) => mod.DiffEditor),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex items-center justify-center h-[400px] bg-background">
-        <Loader2 className="w-5 h-5 text-primary animate-spin" />
-      </div>
-    ),
-  }
+const loadingEditor = (
+  <div className="flex items-center justify-center h-[400px] bg-background">
+    <Loader2 className="w-5 h-5 text-primary animate-spin" />
+  </div>
 );
 
 const EXTENSION_TO_LANGUAGE: Record<string, string> = {
@@ -53,6 +44,7 @@ export function CodeEditor({ value, fileName, onChange, readOnly = false }: Code
 
   return (
     <div className="border border-border rounded-b-lg overflow-hidden">
+      <Suspense fallback={loadingEditor}>
       <MonacoEditor
         height="500px"
         language={language}
@@ -113,6 +105,7 @@ export function CodeEditor({ value, fileName, onChange, readOnly = false }: Code
           monaco.editor.setTheme("cyberpunk");
         }}
       />
+      </Suspense>
     </div>
   );
 }
@@ -128,6 +121,7 @@ export function CodeDiffEditor({ original, modified, fileName }: CodeDiffEditorP
 
   return (
     <div className="border border-border rounded-b-lg overflow-hidden">
+      <Suspense fallback={loadingEditor}>
       <MonacoDiffEditor
         height="500px"
         language={language}
@@ -181,6 +175,7 @@ export function CodeDiffEditor({ original, modified, fileName }: CodeDiffEditorP
           monaco.editor.setTheme("cyberpunk");
         }}
       />
+      </Suspense>
     </div>
   );
 }

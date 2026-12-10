@@ -35,11 +35,11 @@ export const REPO = {
   tags: [],
 };
 
-type Answer = (init?: RequestInit) => Response | Promise<Response>;
+type Answer = (init: RequestInit | undefined, query: URLSearchParams) => Response | Promise<Response>;
 
 /**
  * The API as the shell sees it, replaced at the network edge. `answers` is keyed
- * by path, can be changed while a test runs, and is looked up without the query.
+ * by path and can be changed while a test runs. An answer gets the query separately.
  * Anything else the surrounding layout asks for is missing, which it tolerates.
  */
 export function fakeApi(overrides: Record<string, Answer> = {}) {
@@ -52,10 +52,10 @@ export function fakeApi(overrides: Record<string, Answer> = {}) {
   };
   const requests: string[] = [];
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
-    const path = String(input).split("?")[0];
+    const [path, query] = String(input).split("?");
     requests.push(`${init?.method?.toUpperCase() ?? "GET"} ${path}`);
     const answer = Object.hasOwn(answers, path) ? answers[path] : undefined;
-    return answer ? answer(init) : Response.json({ error: "Not found" }, { status: 404 });
+    return answer ? answer(init, new URLSearchParams(query)) : Response.json({ error: "Not found" }, { status: 404 });
   });
   return { answers, count: (request: string) => requests.filter((r) => r === request).length };
 }
