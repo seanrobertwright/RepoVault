@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { codeHref } from "@/lib/repo-code-address";
 import { Folder, File, FileCode, FileText, Image as ImageIcon, FileJson } from "lucide-react";
 
 interface FileTreeItemProps {
@@ -22,8 +23,7 @@ function getFileIcon(name: string, type: "blob" | "tree") {
 }
 
 export function FileTreeItem({ name, path, type, owner, repo, branch, depth }: FileTreeItemProps) {
-  const linkType = type === "tree" ? "tree" : "blob";
-  const href = `/${owner}/${repo}/${linkType}/${branch}/${path}`;
+  const href = codeHref(type, { owner, repo, branch, path });
   return (
     <Link href={href} className="flex items-center gap-2 px-3 py-1.5 hover:bg-card transition-colors text-sm"
       style={{ paddingLeft: `${12 + depth * 16}px` }}>

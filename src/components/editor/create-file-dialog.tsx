@@ -3,6 +3,7 @@ import { useState, useId } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2, FilePlus } from "lucide-react";
 import { useCommitFile, useCreateBranch } from "@/hooks/use-file-editor";
+import { codeHref } from "@/lib/repo-code-address";
 import { focusOnMount } from "@/lib/a11y";
 
 interface CreateFileDialogProps {
@@ -55,7 +56,7 @@ export function CreateFileDialog({
 
         const branchRes = await fetch(`/api/github/branches?owner=${owner}&repo=${repo}`);
         const branchData = await branchRes.json();
-        const currentBranchData = branchData.branches?.find(
+        const currentBranchData = branchData.items?.find(
           (b: { name: string }) => b.name === branch
         );
 
@@ -83,7 +84,7 @@ export function CreateFileDialog({
       });
 
       onClose();
-      router.push(`/${owner}/${repo}/blob/${targetBranch}/${filePath.trim()}`);
+      router.push(codeHref("blob", { owner, repo, branch: targetBranch, path: filePath.trim() }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create file");
     } finally {

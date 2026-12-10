@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Copy } from "lucide-react";
 import { useCommitDetail } from "@/hooks/use-commit-detail";
 import { useTimer } from "@/hooks/use-timer";
+import { codeHref } from "@/lib/repo-code-address";
 import { badgeColorForType } from "./commit-drawer-data";
 
 /** Parsed classification for the active commit (DRAWER-03/07). */
@@ -220,7 +221,7 @@ export function CommitDetailContent({
               {detail.data?.files.map((file) => (
                 <li key={file.filename}>
                   <Link
-                    href={`/${owner}/${name}/blob/${sha}/${file.filename}`}
+                    href={codeHref("blob", { owner, repo: name, branch: sha, path: file.filename })}
                     className="block truncate font-mono text-[13px] text-foreground hover:text-primary"
                   >
                     {file.filename}

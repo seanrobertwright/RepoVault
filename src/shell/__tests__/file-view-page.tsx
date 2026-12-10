@@ -1,4 +1,4 @@
-// The file view on a page of its own, for e2e/shell. #41 gives it a real page.
+// The file view on a page of its own, so that e2e/shell can open it without GitHub.
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";

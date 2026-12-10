@@ -30,4 +30,22 @@ describe("FileTreeBrowser", () => {
     fireEvent.click(screen.getByRole("button", { name: "hello-world" }));
     expect(await screen.findByText("README.md")).toBeInTheDocument();
   });
+
+  it("opens a file with special characters on GitHub", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        type: "directory",
+        items: [{ name: "a #1?.md", path: "my docs/a #1?.md", type: "file", size: 1 }],
+      }),
+    );
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    render(<FileTreeBrowser repoId="r1" owner="octo" name="hello-world" defaultBranch="main" />);
+
+    fireEvent.click(await screen.findByText("a #1?.md"));
+    expect(open).toHaveBeenCalledWith(
+      "https://github.com/octo/hello-world/blob/HEAD/my%20docs/a%20%231%3F.md",
+      "_blank",
+    );
+  });
 });

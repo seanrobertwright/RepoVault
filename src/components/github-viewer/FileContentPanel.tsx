@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { useFileContent } from "@/hooks/use-file-content";
 import { CodeView } from "@/components/viewer/code-view";
 import { getFileIcon, formatFileSize } from "@/lib/file-utils";
+import { gitHubFileUrl } from "@/lib/repo-code-address";
 import { getLanguageFromPath } from "@/lib/shiki";
 import { ArrowLeft, Copy, Check, ExternalLink, Download, FileQuestion } from "lucide-react";
 
@@ -37,7 +38,7 @@ export function FileContentPanel({
   }, [content]);
 
   const segments = filePath.split("/");
-  const githubUrl = `https://github.com/${owner}/${name}/blob/${branch}/${filePath}`;
+  const githubUrl = gitHubFileUrl({ owner, repo: name, branch, path: filePath });
 
   // -- Breadcrumb bar --
   const breadcrumbBar = (

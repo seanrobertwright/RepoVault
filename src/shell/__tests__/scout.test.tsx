@@ -174,9 +174,9 @@ describe("Scout", () => {
     const scout = scoutApi();
     const olderChat = scout.api.answers["/api/chat/c2"];
     let finishLoading!: () => void;
-    scout.api.answers["/api/chat/c2"] = async () => {
+    scout.api.answers["/api/chat/c2"] = async (init, query) => {
       await new Promise<void>((resolve) => (finishLoading = resolve));
-      return olderChat();
+      return olderChat(init, query);
     };
     scout.api.answers["/api/chat"] = () =>
       Response.json([

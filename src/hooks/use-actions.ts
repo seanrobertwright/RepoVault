@@ -1,5 +1,5 @@
 "use client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./use-api";
 
 function actionsUrl(path: string, params: Record<string, string>) {
@@ -17,11 +17,15 @@ export function useWorkflows(owner: string, repo: string) {
   });
 }
 
-export function useWorkflowRuns(
-  owner: string,
-  repo: string,
-  opts?: { branch?: string; event?: string; status?: string; workflowId?: string; page?: number }
-) {
+interface RunFilters {
+  branch?: string;
+  event?: string;
+  status?: string;
+  workflowId?: string;
+  page?: number;
+}
+
+export function workflowRunsQuery(owner: string, repo: string, opts?: RunFilters) {
   const params: Record<string, string> = { owner, repo };
   if (opts?.branch) params.branch = opts.branch;
   if (opts?.event) params.event = opts.event;
@@ -29,17 +33,27 @@ export function useWorkflowRuns(
   if (opts?.workflowId) params.workflow_id = opts.workflowId;
   if (opts?.page) params.page = opts.page.toString();
 
-  return useQuery({
+  return queryOptions({
     queryKey: ["workflow-runs", owner, repo, opts],
     queryFn: () => apiFetch(actionsUrl("runs", params)),
     staleTime: 30 * 1000,
   });
 }
 
-export function useRun(owner: string, repo: string, runId: string) {
-  return useQuery({
+export function useWorkflowRuns(owner: string, repo: string, opts?: RunFilters) {
+  return useQuery(workflowRunsQuery(owner, repo, opts));
+}
+
+export function runQuery(owner: string, repo: string, runId: string) {
+  return queryOptions({
     queryKey: ["run", owner, repo, runId],
     queryFn: () => apiFetch(actionsUrl(`runs/${runId}`, { owner, repo })),
+  });
+}
+
+export function useRun(owner: string, repo: string, runId: string) {
+  return useQuery({
+    ...runQuery(owner, repo, runId),
     refetchInterval: (query) => {
       const data = query.state.data;
       if (!data) return false;
@@ -52,7 +66,7 @@ export function useRun(owner: string, repo: string, runId: string) {
   });
 }
 
-function runJobsQuery(owner: string, repo: string, runId: string) {
+export function runJobsQuery(owner: string, repo: string, runId: string) {
   return {
     queryKey: ["run-jobs", owner, repo, runId],
     queryFn: () => apiFetch(actionsUrl(`runs/${runId}/jobs`, { owner, repo })),

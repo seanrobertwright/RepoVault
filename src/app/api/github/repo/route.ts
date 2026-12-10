@@ -23,12 +23,11 @@ export const GET = withGitHubSession(async (req, octokit) => {
 
     // If it's a fork, fetch how far behind upstream it is
     let parentFullName: string | null = null;
-    let defaultBranch: string | null = null;
+    const defaultBranch = data.default_branch || "main";
     let behindBy: number | null = null;
 
     if (data.fork && data.parent) {
       parentFullName = data.parent.full_name;
-      defaultBranch = data.default_branch || "main";
       const parentDefaultBranch = data.parent.default_branch || "main";
       const forkOwner = data.full_name.split("/")[0];
 
