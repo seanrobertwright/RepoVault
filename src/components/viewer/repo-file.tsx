@@ -3,6 +3,7 @@ import { BlobContent } from "@/components/viewer/blob-content";
 import { Breadcrumbs } from "@/components/viewer/breadcrumbs";
 import { FileHeader } from "@/components/viewer/file-header";
 import { isImageFile } from "@/lib/file-utils";
+import type { CodeAddress } from "@/lib/repo-code-address";
 import { getLanguageFromPath } from "@/lib/shiki";
 
 /** The props of a file's page, which `GET /api/pages/viewer/file` returns. */
@@ -19,11 +20,7 @@ export type RepoFilePageData =
       htmlUrl: string | null;
     };
 
-interface RepoFileProps {
-  owner: string;
-  repo: string;
-  branch: string;
-  path: string;
+interface RepoFileProps extends Required<CodeAddress> {
   file: Extract<RepoFilePageData, { type: "file" }>;
   /** `file.content` as colored HTML, from `highlightCode`. */
   highlightedHtml: string;

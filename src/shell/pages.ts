@@ -11,22 +11,21 @@ import type { RepoBranchesPageData } from "@/components/viewer/repo-branches";
 import type { RepoCommitsPageData } from "@/components/viewer/repo-commits";
 import type { RepoFilePageData } from "@/components/viewer/repo-file";
 import type { RepoOverviewPageData } from "@/components/viewer/repo-overview";
+import type { RepoAddress } from "@/lib/repo-code-address";
+import { RequestError } from "@/lib/request-error";
 import { sessionQuery } from "./session";
 
-class PageError extends Error {
-  constructor(readonly status: number) {
-    super(`The page could not be loaded (${status})`);
-  }
-}
-
 /** The status the server answered with, when that is why loading failed. */
-const statusOf = (error: unknown) => (error as { status?: number }).status;
+const statusOf = (error: unknown) =>
+  error instanceof RequestError ? error.status : undefined;
 
 /** What a page shows, from its own endpoint: `GET /api/pages/<page>?<params>`. */
 async function fetchPage<T>(page: string, params: Record<string, string>): Promise<T> {
   const query = new URLSearchParams(params).toString();
   const response = await fetch(`/api/pages/${page}${query && `?${query}`}`);
-  if (!response.ok) throw new PageError(response.status);
+  if (!response.ok) {
+    throw new RequestError(`The page could not be loaded (${response.status})`, response.status);
+  }
   return response.json();
 }
 
@@ -39,11 +38,6 @@ function pageQuery<T>(page: string, params: Record<string, string> = {}) {
 }
 
 export const dashboardPage = pageQuery<DashboardPageData>("dashboard");
-
-interface RepoAddress {
-  owner: string;
-  repo: string;
-}
 
 export const repoOverviewPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<RepoOverviewPageData>("viewer/overview", { owner, repo });

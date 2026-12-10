@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { AlertTriangle } from "lucide-react";
 import type { RepoTreeData } from "@/hooks/use-repo-tree";
 import { Breadcrumbs } from "@/components/viewer/breadcrumbs";
 import { FileTree } from "@/components/viewer/file-tree";
+import { ReadmeCard } from "@/components/viewer/readme-card";
+import type { CodeAddress } from "@/lib/repo-code-address";
 
 function useReadme(owner: string, repo: string) {
   return useQuery({
@@ -27,13 +27,8 @@ function useReadme(owner: string, repo: string) {
   });
 }
 
-interface RepoTreeProps extends Pick<RepoTreeData, "tree" | "truncated"> {
-  owner: string;
-  repo: string;
-  branch: string;
-  /** The folder to show. Empty for the top one. */
-  path: string;
-}
+/** `path` is the folder to show. Empty for the top one. */
+type RepoTreeProps = Required<CodeAddress> & Pick<RepoTreeData, "tree" | "truncated">;
 
 /** The files and folders in one folder of a repo. */
 export function RepoTree({ owner, repo, branch, path, tree, truncated }: RepoTreeProps) {
@@ -65,22 +60,10 @@ export function RepoTree({ owner, repo, branch, path, tree, truncated }: RepoTre
 
       {/* README below file tree (like GitHub) */}
       {showReadme && (
-        <div className="border border-border rounded-xl bg-secondary overflow-hidden">
-          <div className="px-4 py-3 border-b border-border bg-card">
-            <h2 className="text-sm font-semibold text-foreground">README.md</h2>
-          </div>
-          <div className="p-6 prose prose-invert prose-sm max-w-none overflow-x-auto break-words
-            prose-headings:text-foreground prose-headings:border-b prose-headings:border-border prose-headings:pb-2
-            prose-p:text-muted-foreground prose-a:text-primary prose-strong:text-foreground
-            prose-code:text-destructive prose-code:bg-accent prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:break-all
-            prose-pre:bg-background prose-pre:border prose-pre:border-border prose-pre:overflow-x-auto
-            prose-li:text-muted-foreground prose-blockquote:border-border prose-blockquote:text-muted-foreground
-            prose-hr:border-border prose-img:rounded-lg prose-img:max-w-full">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {readmeContent}
-            </ReactMarkdown>
-          </div>
-        </div>
+        <ReadmeCard
+          readme={readmeContent}
+          className="overflow-x-auto break-words prose-code:break-all prose-pre:overflow-x-auto prose-img:max-w-full"
+        />
       )}
     </div>
   );

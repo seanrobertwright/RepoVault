@@ -6,12 +6,11 @@ import type { RepoOverviewPageData } from "@/components/viewer/repo-overview";
 import { isImageFile } from "@/lib/file-utils";
 import type { Octokit } from "@/lib/github-client";
 import { refuseMissing } from "@/lib/pages/page-route";
+import type { RepoAddress } from "@/lib/repo-code-address";
 import { withGitHubSession } from "@/lib/with-github-session";
 
 // What the pages of one GitHub repo show. Each loader returns null when GitHub does
 // not have the repo, branch or file, or does not let the user see it.
-
-type RepoAddress = { owner: string; repo: string };
 
 const isMissing = (error: unknown) => (error as { status?: number }).status === 404;
 

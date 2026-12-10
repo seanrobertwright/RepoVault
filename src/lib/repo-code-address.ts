@@ -2,10 +2,11 @@
 // Branch and file names can have any character, and a branch can have slashes, so
 // each name is escaped on its own. Only the slashes between folders stay as they are.
 
+/** Which repo. A type alias, because Octokit does not take an interface as parameters. */
+export type RepoAddress = { owner: string; repo: string };
+
 /** Where in a repo's code a page is. An empty path is the top folder. */
-interface CodeAddress {
-  owner: string;
-  repo: string;
+export interface CodeAddress extends RepoAddress {
   branch: string;
   path?: string;
 }
