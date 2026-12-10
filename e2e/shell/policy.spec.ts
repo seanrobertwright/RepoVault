@@ -171,3 +171,20 @@ test("the editor and its diff view", async ({ page, blocked, elsewhere }) => {
   expect(workers.length).toBeGreaterThan(0);
   expect({ blocked, elsewhere }).toEqual({ blocked: [], elsewhere: [] });
 });
+
+test("the About page with the notices of this build", async ({ page, blocked, elsewhere }) => {
+  await page.goto("/about");
+  const notices = page.getByRole("region", { name: "Third-party notices" });
+  await expect(notices.getByText("npm packages in the user interface")).toBeVisible();
+
+  // Thousands of lines, of which the page only draws those in view.
+  const size = () => notices.evaluate((region) => region.querySelectorAll("*").length);
+  expect(await notices.evaluate((region) => region.scrollHeight)).toBeGreaterThan(50_000);
+  expect(await size()).toBeLessThan(200);
+
+  await notices.press("End");
+  await expect.poll(() => notices.evaluate((region) => region.scrollTop)).toBeGreaterThan(50_000);
+  expect(await size()).toBeLessThan(200);
+
+  expect({ blocked, elsewhere }).toEqual({ blocked: [], elsewhere: [] });
+});

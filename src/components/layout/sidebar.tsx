@@ -21,6 +21,7 @@ import {
   GripVertical,
   ChevronsUpDown,
   Users,
+  Info,
 } from "lucide-react";
 import {
   DndContext,
@@ -77,6 +78,7 @@ const navItemsAfter = [
   { href: "/compare", label: "Compare", icon: GitCompareArrows },
   { href: "/repos", label: "All Repos", icon: BookMarked },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/about", label: "About", icon: Info },
 ];
 
 interface SidebarProject {

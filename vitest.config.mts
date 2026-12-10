@@ -1,6 +1,7 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { aboutRepoVault } from "./src/shell/about-repovault";
 import { noServerCode } from "./src/shell/no-server-code";
 
 export default defineConfig({
@@ -34,7 +35,7 @@ export default defineConfig({
       // The shell, with the same import rules as its build.
       {
         extends: true,
-        plugins: [noServerCode()],
+        plugins: [noServerCode(), aboutRepoVault().plugin],
         test: {
           name: "shell",
           include: ["src/shell/**/*.test.{ts,tsx}"],

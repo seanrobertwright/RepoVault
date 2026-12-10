@@ -4,3 +4,9 @@ declare module "virtual:about-repovault" {
   /** The text of RepoVault's own licence. */
   export const licence: string;
 }
+
+/** Vite gives the text of the file. */
+declare module "*.md?raw" {
+  const text: string;
+  export default text;
+}
