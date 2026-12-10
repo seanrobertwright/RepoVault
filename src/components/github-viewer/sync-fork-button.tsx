@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Check, AlertTriangle } from "lucide-react";
+import { repoDetailsQuery } from "@/hooks/use-repo-details";
 
 interface SyncForkButtonProps {
   owner: string;
@@ -22,6 +24,15 @@ export function SyncForkButton({
     "idle" | "syncing" | "success" | "error" | "up-to-date"
   >("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const queryClient = useQueryClient();
+
+  // The repo's header asks for its details again on the next visit. Asking now would
+  // remove this button before the user sees the result.
+  const expireDetails = () =>
+    queryClient.invalidateQueries({
+      queryKey: repoDetailsQuery(owner, repo).queryKey,
+      refetchType: "none",
+    });
 
   async function handleSync() {
     setStatus("syncing");
@@ -37,6 +48,7 @@ export function SyncForkButton({
 
       if (res.status === 422) {
         setStatus("up-to-date");
+        void expireDetails();
         return;
       }
 
@@ -48,6 +60,7 @@ export function SyncForkButton({
       }
 
       setStatus("success");
+      void expireDetails();
     } catch {
       setErrorMsg("Network error");
       setStatus("error");

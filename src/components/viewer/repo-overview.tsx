@@ -21,6 +21,13 @@ export interface RepoOverviewPageData {
   readme: string | null;
 }
 
+/**
+ * A link for a homepage. The repo's owner can write anything there, so whatever is not
+ * a web address already, such as "example.com", is read as one.
+ */
+const webAddress = (homepage: string) =>
+  /^https?:\/\//i.test(homepage) ? homepage : `https://${homepage}`;
+
 export function RepoOverview({
   owner,
   name,
@@ -115,10 +122,9 @@ export function RepoOverview({
 
         {/* Links */}
         <div className="border border-border rounded-xl bg-secondary p-4 space-y-2">
-          {/* The repo's owner can write anything here, so link only to web addresses. */}
-          {repo.homepage && /^https?:\/\//i.test(repo.homepage) && (
+          {repo.homepage && (
             <a
-              href={repo.homepage}
+              href={webAddress(repo.homepage)}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 text-sm text-primary hover:underline"

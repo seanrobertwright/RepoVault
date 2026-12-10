@@ -94,6 +94,43 @@ describe("repo home page", () => {
     );
   });
 
+  it.each(["busy.example/docs", "javascript:alert(1)"])(
+    "links to a web address for the homepage %s, which does not say it is one",
+    async (homepage) => {
+      const page = { ...OVERVIEW, repo: { ...OVERVIEW.repo, homepage } };
+      viewerApi({ "/api/pages/viewer/overview": only(BUSY, page) });
+      openShell("/octo/busy");
+
+      expect(await screen.findByRole("link", { name: homepage })).toHaveAttribute(
+        "href",
+        `https://${homepage}`,
+      );
+    },
+  );
+
+  it("counts the commits a fork is behind again after a sync", async () => {
+    const fork = { ...REPO_DETAILS, isFork: true, parentFullName: "up/busy", behindBy: 3 };
+    const api = viewerApi({
+      "/api/pages/viewer/overview": only(BUSY, OVERVIEW),
+      "/api/github/repo": only({ fullName: "octo/busy" }, fork),
+      "/api/github/sync-fork": () => {
+        api.answers["/api/github/repo"] = only({ fullName: "octo/busy" }, { ...fork, behindBy: 0 });
+        return Response.json({});
+      },
+    });
+    const { router } = openShell("/octo/busy");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sync Fork" }));
+    expect(await screen.findByRole("button", { name: "Synced!" })).toBeVisible();
+
+    await act(() => router.navigate({ href: "/" }));
+    await waitFor(() => expect(screen.queryByText(/3 commits behind/)).toBeNull());
+    await act(() => router.navigate({ href: "/octo/busy" }));
+
+    expect(await screen.findByRole("heading", { name: "Busy" })).toBeVisible();
+    await waitFor(() => expect(screen.queryByText(/3 commits behind/)).toBeNull());
+  });
+
   it("shows the not-found page for a repo that is missing", async () => {
     viewerApi({});
     openShell("/octo/gone");
@@ -379,6 +416,21 @@ describe("file tree page", () => {
 
     expect(await screen.findByRole("link", { name: "app.ts" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "How to use it" })).toBeNull();
+  });
+
+  it("finds a folder that was made after the files were listed", async () => {
+    const api = viewerApi({ "/api/github/tree": only({ ...BUSY, sha: "main" }, TREE) });
+    const { router } = openShell("/octo/busy/tree/main");
+    await screen.findByRole("link", { name: "src" });
+
+    const tree = [...TREE.tree, entry("tree", "new"), entry("blob", "new/a.md")];
+    api.answers["/api/github/tree"] = only({ ...BUSY, sha: "main" }, { ...TREE, tree });
+    await act(() => router.navigate({ href: "/octo/busy/tree/main/src" }));
+    expect(api.count("GET /api/github/tree")).toBe(1);
+    await act(() => router.navigate({ href: "/octo/busy/tree/main/new" }));
+
+    expect(await screen.findByRole("link", { name: "a.md" })).toBeVisible();
+    expect(api.count("GET /api/github/tree")).toBe(2);
   });
 
   it.each(["/octo/gone/tree", "/octo/busy/tree/gone", "/octo/busy/tree/main/gone"])(
