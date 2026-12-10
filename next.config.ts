@@ -17,6 +17,10 @@ const csp = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // By default `next dev` adds its own instructions for coding agents to AGENTS.md.
+  // That file is tracked and ours to write.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Next.js dev-tools overlay ("N Issues" pill). This is a FRAMEWORK affordance
   // rendered only by `next dev` — it is NOT an application error surface and never
   // appears in the production/standalone build. Repositioned to bottom-right so it

@@ -19,6 +19,11 @@ describe("next.config devIndicators (D-07)", () => {
     expect(nextConfig.output).toBe("standalone");
   });
 
+  it("keeps `next dev` from writing into the tracked AGENTS.md", () => {
+    expect(nextConfig.agentRules).toBe(false);
+    expect(nextConfig.experimental?.agentUpgrade).toBe(false);
+  });
+
   it("still emits the Content-Security-Policy header", async () => {
     expect(typeof nextConfig.headers).toBe("function");
     const headerRules = await nextConfig.headers!();
