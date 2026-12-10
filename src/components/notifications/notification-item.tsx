@@ -10,7 +10,7 @@ import {
 import type { NotificationPriority } from "@/lib/notification-priority";
 import { timeAgo } from "@/lib/format";
 
-interface NotificationItemProps {
+export interface NotificationItemProps {
   id: string;
   reason: string;
   subject: {

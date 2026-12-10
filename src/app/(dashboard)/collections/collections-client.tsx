@@ -8,6 +8,7 @@ import {
 } from "@/components/collections/collection-card";
 import { CreateCollectionModal } from "@/components/collections/create-collection-modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { errorMessage } from "@/lib/errors";
 
 export function CollectionsClient({ initialCollections }: { initialCollections: CollectionCardData[] }) {
   const [modalOpen, setModalOpen] = useState(false);
@@ -44,9 +45,9 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
       ]);
       window.dispatchEvent(new Event("collections-changed"));
       setModalOpen(false);
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      alert(error.message || "Failed to create collection.");
+      alert(errorMessage(error, "Failed to create collection."));
     }
   };
 

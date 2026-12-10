@@ -15,6 +15,7 @@ import {
 import { BranchSelector } from "@/components/editor/branch-selector";
 import { CreateFileDialog } from "@/components/editor/create-file-dialog";
 import { getFileIcon, formatFileSize } from "@/lib/file-utils";
+import { errorMessage } from "@/lib/errors";
 
 interface FileItem {
   name: string;
@@ -72,8 +73,8 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
         if (data.type === "directory") {
           setItems(data.items);
         }
-      } catch (err: any) {
-        setError(err.message || "Failed to load file tree");
+      } catch (err) {
+        setError(errorMessage(err, "Failed to load file tree"));
       } finally {
         setLoading(false);
       }

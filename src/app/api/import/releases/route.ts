@@ -3,6 +3,7 @@ import { auth, getGitHubAccessToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchRepoReleases } from "@/lib/github";
 import { SessionWithToken } from "@/lib/auth";
+import { errorMessage } from "@/lib/errors";
 
 export const maxDuration = 60; // Allow more time for API requests
 
@@ -91,10 +92,10 @@ export async function POST(request: Request) {
       stats: { processed: reposToSync.length, updated: updatedCount, errors: errorCount }
     });
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error syncing releases:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to sync releases" },
+      { error: errorMessage(error, "Failed to sync releases") },
       { status: 500 }
     );
   }

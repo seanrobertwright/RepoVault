@@ -31,11 +31,11 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
       ]);
       if (colRes.ok) {
         const data = await colRes.json();
-        setCollections(data.map((c: any) => ({ id: c.id, name: c.name, color: c.color })));
+        setCollections(data.map((c: Collection) => ({ id: c.id, name: c.name, color: c.color })));
       }
       if (repoColRes.ok) {
         const data = await repoColRes.json();
-        setRepoCollections(new Set(data.map((c: any) => c.id)));
+        setRepoCollections(new Set(data.map((c: Collection) => c.id)));
       }
     } finally {
       setLoading(false);

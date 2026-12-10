@@ -124,7 +124,7 @@ export function ScoutChat() {
       .then((res) => res.json())
       .then((data) => {
         if (data.repos && Array.isArray(data.repos)) {
-          setUserRepoFullNames(new Set(data.repos.map((r: any) => r.fullName)));
+          setUserRepoFullNames(new Set(data.repos.map((r: { fullName: string }) => r.fullName)));
         }
       })
       .catch(() => {}); // Silent fail -- badges just won't show
@@ -210,7 +210,7 @@ export function ScoutChat() {
       const res = await fetch(`/api/chat/${sessionId}`);
       if (res.ok) {
         const data = await res.json();
-        const parsedMessages = data.messages.map((m: any) => ({
+        const parsedMessages = data.messages.map((m: ChatMessage) => ({
           ...m,
           repoResults:
             typeof m.repoResults === "string"

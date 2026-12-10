@@ -56,7 +56,7 @@ export function AddToProjectButton({
       if (res.ok) {
         const data = await res.json();
         setProjects(
-          data.map((p: any) => ({
+          data.map((p: Project & { _count?: { projectRepos?: number } }) => ({
             id: p.id,
             name: p.name,
             repoCount: p.repoCount ?? p._count?.projectRepos ?? 0,

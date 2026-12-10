@@ -9,11 +9,22 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/errors";
+
+/** The project as `POST /api/projects` returns it. */
+export interface CreatedProject {
+  id: string;
+  name: string;
+  description: string | null;
+  isPinned?: boolean;
+  isArchived?: boolean;
+  updatedAt?: string;
+}
 
 interface CreateProjectModalProps {
   open: boolean;
   onClose: () => void;
-  onCreated: (project: any) => void;
+  onCreated: (project: CreatedProject) => void;
   quickCreate?: boolean;
 }
 
@@ -62,8 +73,8 @@ export function CreateProjectModal({
         const project = await res.json();
         onCreated(project);
         onClose();
-      } catch (err: any) {
-        setError(err.message || "Something went wrong");
+      } catch (err) {
+        setError(errorMessage(err, "Something went wrong"));
       } finally {
         setSubmitting(false);
       }

@@ -61,6 +61,7 @@ import {
 import { formatCount } from "@/lib/format";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { errorMessage } from "@/lib/errors";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "graph" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
 
@@ -161,17 +162,18 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         }
         const data = await res.json();
         setGithubInfo(data);
-      } catch (err: any) {
+      } catch (err) {
+        const message = errorMessage(err, "");
         console.error("[GitHubViewerPane] Failed to fetch default branch:", err);
         if (!defaultBranchError) {
           // Classify network/fetch errors
-          if (err instanceof TypeError || err.message?.includes("fetch")) {
+          if (err instanceof TypeError || message.includes("fetch")) {
             setDefaultBranchError("Network error");
-          } else if (!err.message?.startsWith("Error ")) {
-            setDefaultBranchError(err.message || "Unknown error");
+          } else if (!message.startsWith("Error ")) {
+            setDefaultBranchError(message || "Unknown error");
           }
         }
-        setError(err.message || "Failed to load repository info");
+        setError(message || "Failed to load repository info");
       } finally {
         setLoading(false);
       }

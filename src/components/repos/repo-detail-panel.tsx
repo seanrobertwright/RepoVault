@@ -14,6 +14,7 @@ import {
 import { TagManager } from "@/components/tags/tag-manager";
 import { CollectionManager } from "@/components/collections/collection-manager";
 import { SyncForkButton } from "@/components/github-viewer/sync-fork-button";
+import { errorMessage } from "@/lib/errors";
 
 interface RepoTag {
   id: string;
@@ -158,9 +159,9 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
 
       window.location.reload();
 
-    } catch (e: any) {
+    } catch (e) {
        console.error(e);
-       alert(e.message || "Failed to create tag.");
+       alert(errorMessage(e, "Failed to create tag."));
     }
   }, [repo.id]);
 
@@ -242,9 +243,9 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
 
       window.location.reload();
 
-    } catch (e: any) {
+    } catch (e) {
        console.error(e);
-       alert(e.message || "Failed to create collection.");
+       alert(errorMessage(e, "Failed to create collection."));
     }
   }, [repo.id]);
 

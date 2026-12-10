@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DownloadCloud, Loader2 } from "lucide-react";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { errorMessage } from "@/lib/errors";
 
 export function ImportButton() {
   const router = useRouter();
@@ -60,9 +61,9 @@ export function ImportButton() {
         router.refresh();
       }, 3000);
 
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      setStatus(error.message || "Import failed");
+      setStatus(errorMessage(error, "Import failed"));
       setTimeout(() => setStatus(null), 3000);
     } finally {
       setIsSyncing(false);

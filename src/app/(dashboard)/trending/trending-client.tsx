@@ -17,6 +17,7 @@ import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { RateLimitNotice } from "@/components/rate-limit-notice";
+import { errorMessage } from "@/lib/errors";
 
 interface ForYouRepo {
   githubId: number;
@@ -209,8 +210,8 @@ function TrendingClientInner() {
       if (lang) urlParams.set('language', lang);
       const qs = urlParams.toString();
       router.push(`/trending${qs ? '?' + qs : ''}`, { scroll: false });
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err, "Failed to fetch"));
     } finally {
       setLoading(false);
     }

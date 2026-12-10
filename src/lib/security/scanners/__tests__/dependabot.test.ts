@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
+import type { Octokit } from "octokit";
 import { scanDependabot } from "../dependabot";
 
 function mockOctokit(alerts: unknown[], error?: { status: number }) {
@@ -11,7 +12,7 @@ function mockOctokit(alerts: unknown[], error?: { status: number }) {
           : () => Promise.resolve({ data: alerts }),
       },
     },
-  } as any;
+  } as unknown as Octokit;
 }
 
 describe("scanDependabot", () => {

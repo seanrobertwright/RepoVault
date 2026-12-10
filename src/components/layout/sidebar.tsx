@@ -226,7 +226,7 @@ export function Sidebar() {
       if (res.ok) {
         const data = await res.json();
         setProjects(
-          data.map((p: any, i: number) => ({
+          data.map((p: SidebarProject & { _count?: { projectRepos?: number } }, i: number) => ({
             id: p.id,
             name: p.name,
             repoCount: p.repoCount ?? p._count?.projectRepos ?? 0,
@@ -245,7 +245,7 @@ export function Sidebar() {
       if (res.ok) {
         const data = await res.json();
         setCollections(
-          data.map((c: any, i: number) => ({
+          data.map((c: SidebarCollection & { _count?: { repoCollections?: number } }, i: number) => ({
             id: c.id,
             name: c.name,
             repoCount: c.repoCount ?? c._count?.repoCollections ?? 0,

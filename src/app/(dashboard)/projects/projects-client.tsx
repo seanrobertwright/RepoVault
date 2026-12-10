@@ -6,7 +6,10 @@ import {
   ProjectCard,
   type ProjectCardData,
 } from "@/components/projects/project-card";
-import { CreateProjectModal } from "@/components/projects/create-project-modal";
+import {
+  CreateProjectModal,
+  type CreatedProject,
+} from "@/components/projects/create-project-modal";
 
 interface ProjectsClientProps {
   initialProjects: ProjectCardData[];
@@ -28,7 +31,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
       if (res.ok) {
         const data = await res.json();
         setProjects(
-          data.map((p: any) => ({
+          data.map((p: ProjectCardData) => ({
             id: p.id,
             name: p.name,
             description: p.description,
@@ -53,7 +56,7 @@ export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
     fetchProjects(next);
   };
 
-  const handleCreated = (project: any) => {
+  const handleCreated = (project: CreatedProject) => {
     setProjects((prev) => [
       {
         id: project.id,

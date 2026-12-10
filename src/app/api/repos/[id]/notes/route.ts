@@ -44,7 +44,7 @@ export async function PATCH(
     });
 
     return NextResponse.json({ success: true, repo: updatedRepo });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error updating notes:", error);
     return NextResponse.json(
       { error: "Failed to update notes" },

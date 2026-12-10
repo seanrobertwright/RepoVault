@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Bell, RefreshCw, Loader2 } from "lucide-react";
-import { NotificationItem } from "./notification-item";
+import { NotificationItem, type NotificationItemProps } from "./notification-item";
 import { useNotifications, useMarkAsRead, useMarkAllRead } from "@/hooks/use-notifications";
 
 interface NotificationDropdownProps {
@@ -17,12 +17,11 @@ export function NotificationDropdown({
   const markAsRead = useMarkAsRead();
   const markAllRead = useMarkAllRead();
 
-  const items = data?.items ?? [];
+  const items: NotificationItemProps[] = data?.items ?? [];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const grouped: Record<string, any[]> = {};
+  const grouped: Record<string, NotificationItemProps[]> = {};
   for (const item of items) {
-    const repo = (item as any).repository.full_name;
+    const repo = item.repository.full_name;
     if (!grouped[repo]) grouped[repo] = [];
     grouped[repo].push(item);
   }
@@ -71,7 +70,7 @@ export function NotificationDropdown({
               <div className="px-4 py-1.5 text-[11px] text-muted-foreground uppercase tracking-wider bg-card/50">
                 {repo}
               </div>
-              {repoItems.map((item: any) => (
+              {repoItems.map((item) => (
                 <NotificationItem
                   key={item.id}
                   {...item}

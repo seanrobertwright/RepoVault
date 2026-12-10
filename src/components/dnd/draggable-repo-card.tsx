@@ -28,7 +28,7 @@ export function DraggableRepoCard({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     didDragRef.current = false;
-    listeners?.onPointerDown?.(e as any);
+    listeners?.onPointerDown?.(e);
   };
 
   const handleViewerOpen = (r: RepoCardData) => {

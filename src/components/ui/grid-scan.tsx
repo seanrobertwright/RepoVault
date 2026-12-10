@@ -393,11 +393,13 @@ export const GridScan: React.FC<GridScanProps> = ({
       if (
         enableGyro &&
         typeof window !== 'undefined' &&
-        (window as any).DeviceOrientationEvent &&
-        (DeviceOrientationEvent as any).requestPermission
+        'DeviceOrientationEvent' in window
       ) {
         try {
-          await (DeviceOrientationEvent as any).requestPermission();
+          // Only Safari on iOS asks for permission, and TypeScript's DOM types omit it.
+          await (
+            DeviceOrientationEvent as { requestPermission?: () => Promise<PermissionState> }
+          ).requestPermission?.();
         } catch {}
       }
     };
@@ -617,8 +619,8 @@ export const GridScan: React.FC<GridScanProps> = ({
     }
     if (bloomRef.current) {
       bloomRef.current.blendMode.opacity.value = Math.max(0, bloomIntensity);
-      (bloomRef.current as any).luminanceMaterial.threshold = bloomThreshold;
-      (bloomRef.current as any).luminanceMaterial.smoothing = bloomSmoothing;
+      bloomRef.current.luminanceMaterial.threshold = bloomThreshold;
+      bloomRef.current.luminanceMaterial.smoothing = bloomSmoothing;
     }
     if (chromaRef.current) {
       chromaRef.current.offset.set(chromaticAberration, chromaticAberration);

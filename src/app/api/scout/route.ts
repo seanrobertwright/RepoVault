@@ -5,6 +5,7 @@ import {
   buildUserContext,
   generateScoutResponse,
 } from "@/lib/scout-ai";
+import { errorMessage } from "@/lib/errors";
 
 export interface Refinement {
   type: "more" | "less";
@@ -142,10 +143,10 @@ export async function POST(request: NextRequest) {
       followUpQuestion: scoutResponse.followUpQuestion,
       refinementsApplied: refinements,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("POST /api/scout error:", error);
     return NextResponse.json(
-      { error: "Internal server error", details: error.message },
+      { error: "Internal server error", details: errorMessage(error, String(error)) },
       { status: 500 }
     );
   }

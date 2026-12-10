@@ -201,7 +201,7 @@ function ProjectDetailClientInner({
       if (res.ok) {
         const data = await res.json();
         setVaultRepos(
-          (data.repos || []).map((r: any) => ({
+          (data.repos || []).map((r: { id: string; name: string; fullName: string; language: string | null }) => ({
             id: r.id,
             name: r.name,
             fullName: r.fullName,
