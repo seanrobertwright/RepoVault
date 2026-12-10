@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from "./routes/__root";
 import { Route as DashboardRouteImport } from "./routes/_dashboard";
 import { Route as LoginRouteImport } from "./routes/login";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as DashboardReposIndexRouteImport } from "./routes/_dashboard/repos/index";
+import { Route as DashboardReposIdRouteImport } from "./routes/_dashboard/repos/$id";
 
 const DashboardRoute = DashboardRouteImport.update({
   id: "/_dashboard",
@@ -27,27 +29,49 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: "/",
   getParentRoute: () => DashboardRoute,
 } as any);
+const DashboardReposIndexRoute = DashboardReposIndexRouteImport.update({
+  id: "/repos/",
+  path: "/repos/",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardReposIdRoute = DashboardReposIdRouteImport.update({
+  id: "/repos/$id",
+  path: "/repos/$id",
+  getParentRoute: () => DashboardRoute,
+} as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof DashboardIndexRoute;
   "/login": typeof LoginRoute;
+  "/repos/$id": typeof DashboardReposIdRoute;
+  "/repos/": typeof DashboardReposIndexRoute;
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
   "/": typeof DashboardIndexRoute;
+  "/repos/$id": typeof DashboardReposIdRoute;
+  "/repos": typeof DashboardReposIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_dashboard": typeof DashboardRouteWithChildren;
   "/login": typeof LoginRoute;
   "/_dashboard/": typeof DashboardIndexRoute;
+  "/_dashboard/repos/$id": typeof DashboardReposIdRoute;
+  "/_dashboard/repos/": typeof DashboardReposIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: "/" | "/login";
+  fullPaths: "/" | "/login" | "/repos/$id" | "/repos/";
   fileRoutesByTo: FileRoutesByTo;
-  to: "/login" | "/";
-  id: "__root__" | "/_dashboard" | "/login" | "/_dashboard/";
+  to: "/login" | "/" | "/repos/$id" | "/repos";
+  id:
+    | "__root__"
+    | "/_dashboard"
+    | "/login"
+    | "/_dashboard/"
+    | "/_dashboard/repos/$id"
+    | "/_dashboard/repos/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -78,15 +102,33 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardIndexRouteImport;
       parentRoute: typeof DashboardRoute;
     };
+    "/_dashboard/repos/": {
+      id: "/_dashboard/repos/";
+      path: "/repos";
+      fullPath: "/repos/";
+      preLoaderRoute: typeof DashboardReposIndexRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/repos/$id": {
+      id: "/_dashboard/repos/$id";
+      path: "/repos/$id";
+      fullPath: "/repos/$id";
+      preLoaderRoute: typeof DashboardReposIdRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
   }
 }
 
 interface DashboardRouteChildren {
   DashboardIndexRoute: typeof DashboardIndexRoute;
+  DashboardReposIdRoute: typeof DashboardReposIdRoute;
+  DashboardReposIndexRoute: typeof DashboardReposIndexRoute;
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardReposIdRoute: DashboardReposIdRoute,
+  DashboardReposIndexRoute: DashboardReposIndexRoute,
 };
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
