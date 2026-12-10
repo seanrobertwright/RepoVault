@@ -13,6 +13,7 @@ import { Route as DashboardRouteImport } from "./routes/_dashboard";
 import { Route as LoginRouteImport } from "./routes/login";
 import { Route as OwnerRepoRouteImport } from "./routes/$owner.$repo";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as OwnerRepoIndexRouteImport } from "./routes/$owner.$repo/index";
 import { Route as OwnerRepoActionsIndexRouteImport } from "./routes/$owner.$repo/actions/index";
 import { Route as OwnerRepoActionsSettingsRouteImport } from "./routes/$owner.$repo/actions/settings";
 import { Route as OwnerRepoIssuesIndexRouteImport } from "./routes/$owner.$repo/issues/index";
@@ -43,6 +44,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: "/",
   path: "/",
   getParentRoute: () => DashboardRoute,
+} as any);
+const OwnerRepoIndexRoute = OwnerRepoIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => OwnerRepoRoute,
 } as any);
 const OwnerRepoActionsIndexRoute = OwnerRepoActionsIndexRouteImport.update({
   id: "/actions/",
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   "/": typeof DashboardIndexRoute;
   "/login": typeof LoginRoute;
   "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
+  "/$owner/$repo/": typeof OwnerRepoIndexRoute;
   "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
@@ -122,8 +129,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
-  "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
   "/": typeof DashboardIndexRoute;
+  "/$owner/$repo": typeof OwnerRepoIndexRoute;
   "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
@@ -142,6 +149,7 @@ export interface FileRoutesById {
   "/login": typeof LoginRoute;
   "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
   "/_dashboard/": typeof DashboardIndexRoute;
+  "/$owner/$repo/": typeof OwnerRepoIndexRoute;
   "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
@@ -160,6 +168,7 @@ export interface FileRouteTypes {
     | "/"
     | "/login"
     | "/$owner/$repo"
+    | "/$owner/$repo/"
     | "/$owner/$repo/actions/settings"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
@@ -174,8 +183,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/login"
-    | "/$owner/$repo"
     | "/"
+    | "/$owner/$repo"
     | "/$owner/$repo/actions/settings"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | "/login"
     | "/$owner/$repo"
     | "/_dashboard/"
+    | "/$owner/$repo/"
     | "/$owner/$repo/actions/settings"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
@@ -241,6 +251,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/";
       preLoaderRoute: typeof DashboardIndexRouteImport;
       parentRoute: typeof DashboardRoute;
+    };
+    "/$owner/$repo/": {
+      id: "/$owner/$repo/";
+      path: "/";
+      fullPath: "/$owner/$repo/";
+      preLoaderRoute: typeof OwnerRepoIndexRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
     };
     "/$owner/$repo/actions/": {
       id: "/$owner/$repo/actions/";
@@ -335,6 +352,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 );
 
 interface OwnerRepoRouteChildren {
+  OwnerRepoIndexRoute: typeof OwnerRepoIndexRoute;
   OwnerRepoActionsSettingsRoute: typeof OwnerRepoActionsSettingsRoute;
   OwnerRepoIssuesNumberRoute: typeof OwnerRepoIssuesNumberRoute;
   OwnerRepoIssuesNewRoute: typeof OwnerRepoIssuesNewRoute;
@@ -349,6 +367,7 @@ interface OwnerRepoRouteChildren {
 }
 
 const OwnerRepoRouteChildren: OwnerRepoRouteChildren = {
+  OwnerRepoIndexRoute: OwnerRepoIndexRoute,
   OwnerRepoActionsSettingsRoute: OwnerRepoActionsSettingsRoute,
   OwnerRepoIssuesNumberRoute: OwnerRepoIssuesNumberRoute,
   OwnerRepoIssuesNewRoute: OwnerRepoIssuesNewRoute,
