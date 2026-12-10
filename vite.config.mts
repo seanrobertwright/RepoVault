@@ -2,7 +2,7 @@ import path from "node:path";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { THEME_SCRIPT } from "./src/lib/theme-script";
+import { THEME_SCRIPT } from "./src/lib/appearance";
 import { nextStandIn } from "./src/shell/next-stand-in/vite-plugin";
 import { noServerCode } from "./src/shell/no-server-code";
 

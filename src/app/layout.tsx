@@ -6,7 +6,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { GlowProvider } from "@/components/providers/glow-provider";
 import { PaletteProvider } from "@/components/command-palette/palette-provider";
 import { KeyboardShortcutsModal } from "@/components/layout/keyboard-shortcuts-modal";
-import { THEME_SCRIPT } from "@/lib/theme-script";
+import { THEME_SCRIPT } from "@/lib/appearance";
 import "./globals.css";
 
 const orbitron = Orbitron({

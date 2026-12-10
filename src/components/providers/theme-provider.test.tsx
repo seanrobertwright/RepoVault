@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { THEME_STORAGE_KEY, ThemeProvider, useTheme } from "./theme-provider";
+import { THEME_STORAGE_KEY } from "@/lib/appearance";
+import { ThemeProvider, useTheme } from "./theme-provider";
 
 function Probe() {
   const { theme, setTheme } = useTheme();
