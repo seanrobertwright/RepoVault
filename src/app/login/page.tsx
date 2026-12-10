@@ -5,7 +5,7 @@ import { LoginPage } from "@/components/login/login-page";
 export default async function LoginRoute() {
   const session = await auth();
 
-  if (session) {
+  if (session?.user?.id) {
     redirect("/");
   }
 

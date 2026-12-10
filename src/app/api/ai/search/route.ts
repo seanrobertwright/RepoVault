@@ -5,7 +5,7 @@ import { startActiveObservation, propagateAttributes } from "@langfuse/tracing";
 
 export async function POST(request: NextRequest) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session) {
+  if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
 
     return propagateAttributes(
       {
-        userId: session.user?.id,
+        userId: session.user.id,
         tags: ["search"],
         metadata: { repoFullName, contentType },
       },

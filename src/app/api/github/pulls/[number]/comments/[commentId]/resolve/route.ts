@@ -3,7 +3,7 @@ import { auth, type SessionWithToken } from "@/lib/auth";
 
 export async function PUT(request: NextRequest) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session?.accessToken) {
+  if (!session?.user?.id || !session.accessToken) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

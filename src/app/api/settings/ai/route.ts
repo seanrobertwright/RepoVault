@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, requireAuth, type SessionWithToken } from "@/lib/auth";
 import { getAISettings, updateAISettings } from "@/lib/ai/ai-settings";
 import { isEncryptionConfigured } from "@/lib/ai/encryption";
 import { filterProvidersForMode } from "@/lib/ai/provider-registry";
@@ -57,7 +57,7 @@ function isValidEndpointUrl(value: string, mode: "local" | "remote"): boolean {
 
 export async function GET() {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session) {
+  if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -81,12 +81,9 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  const session = (await auth()) as SessionWithToken | null;
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   try {
+    await requireAuth();
+
     const body = await request.json();
 
     // D-04: resolve the deployment mode server-side. The raw mode string never
@@ -125,6 +122,7 @@ export async function PUT(request: NextRequest) {
     await updateAISettings(body);
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof Response) return error;
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to update" },
       { status: 400 }
