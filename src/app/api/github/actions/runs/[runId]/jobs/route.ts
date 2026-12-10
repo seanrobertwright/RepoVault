@@ -11,8 +11,8 @@ export const GET = withGitHubSession(async (req, octokit) => {
     return NextResponse.json({ error: "owner, repo required" }, { status: 400 });
   }
 
-  const { data } = await octokit.rest.actions.listJobsForWorkflowRun({
-    owner, repo, run_id: parseInt(runId),
+  const jobs = await octokit.paginate(octokit.rest.actions.listJobsForWorkflowRun, {
+    owner, repo, run_id: parseInt(runId), per_page: 100,
   });
-  return NextResponse.json(data);
+  return NextResponse.json({ total_count: jobs.length, jobs });
 });
