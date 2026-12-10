@@ -11,6 +11,3 @@ docker-entrypoint.sh text eol=lf
 
 # `npm run contract -- -u` always writes these with LF.
 contract/golden/** text eol=lf
-
-# The router plugin always writes this with LF, in every test run and build.
-src/shell/routeTree.gen.ts text eol=lf
