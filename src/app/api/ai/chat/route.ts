@@ -8,7 +8,7 @@ import type { Message } from "@/lib/ai/types";
 
 export async function POST(request: NextRequest) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session) {
+  if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     return propagateAttributes(
       {
-        userId: session.user?.id,
+        userId: session.user.id,
         tags: [feature, settings.provider],
         metadata: { provider: settings.provider, model: settings.model },
       },

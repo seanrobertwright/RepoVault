@@ -4,7 +4,7 @@ import { getUsageStats } from "@/lib/ai/usage-tracker";
 
 export async function GET(request: NextRequest) {
   const session = (await auth()) as SessionWithToken | null;
-  if (!session) {
+  if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

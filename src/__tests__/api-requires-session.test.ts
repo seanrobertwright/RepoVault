@@ -96,6 +96,31 @@ describe("API routes without a valid session", () => {
     expect(await notRefused()).toEqual([]);
   }, 120_000);
 
+  // Auth.js once answered a misconfigured server with an error object instead of
+  // null, and the session had no user. Auth.js is replaced here because the
+  // installed version no longer does that.
+  it.each([
+    ["an error in place of the session", { message: "There was a problem" }],
+    ["a session with no user", { expires: "2999-01-01T00:00:00.000Z" }],
+    [
+      "a session whose user has no ID",
+      {
+        expires: "2999-01-01T00:00:00.000Z",
+        accessToken: "gho_token",
+        user: { name: "No ID", email: "no-id@test.local", image: null },
+      },
+    ],
+  ])("refuses %s", async (_case, session) => {
+    vi.doMock("next-auth", () => ({
+      default: () => ({ handlers: {}, auth: async () => session }),
+    }));
+    try {
+      expect(await notRefused()).toEqual([]);
+    } finally {
+      vi.doUnmock("next-auth");
+    }
+  }, 120_000);
+
   it("refuses an expired session and accepts a current one", async () => {
     const file = "settings/ai/usage/route.ts";
     const { GET } = (await import(resolve(API_DIR, file))) as { GET: Handler };
