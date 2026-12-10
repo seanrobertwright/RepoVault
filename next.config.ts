@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { securityHeaders } from "./src/shell/security-headers";
+import { securityHeaders } from "./src/shell/headers";
 
 // TEMPORARY, until the Next.js pages are gone (#44). Next.js starts every page from
 // inline scripts that differ each time, so the hash in the shared policy can't cover them.

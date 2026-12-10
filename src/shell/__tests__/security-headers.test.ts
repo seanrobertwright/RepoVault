@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import { THEME_SCRIPT } from "@/lib/appearance";
-import { securityHeaders } from "../security-headers";
+import { securityHeaders } from "../headers";
 
 it("allows the theme script, the only inline one, by its hash", () => {
   const hash = createHash("sha256").update(THEME_SCRIPT).digest("base64");

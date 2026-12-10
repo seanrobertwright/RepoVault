@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import nextConfig from "../../next.config";
-import { securityHeaders } from "@/shell/security-headers";
+import { securityHeaders } from "@/shell/headers";
 
 describe("next.config devIndicators (D-07)", () => {
   it("repositions the Next.js dev-tools overlay to bottom-right (or disables it)", () => {
