@@ -204,6 +204,7 @@ Each sub-project gets its own spec, plan, and implementation cycle.
 ## Priority Order
 
 **Phase 1 (Foundation + High-Impact Features)**:
+
 1. Sub-project 0: Core Platform
 2. Sub-project 1: Code Browser
 3. Sub-project 6: Search and Navigation

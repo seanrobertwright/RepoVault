@@ -8,8 +8,6 @@ The goal of this implementation is to add drag and drop functionality so the use
 
 - Security
 
-
-
 ## From Dashboard
 
 Dashboard -> Collections ->
@@ -20,32 +18,18 @@ Dashboard -> Collections ->
 
     If no collections exist -> create new Collection (use existing functionality to create collection
 
-
-
 Dashboard -> Projects -> same idea as dragging into collections
 
-
-
 Dashboard -> Security -> Automatically create a new report -> navigate to Security -> create new report -> run report.
-
-
 
 ## From All Repos
 
 Exact same methodology as From Dashboard
 
-
-
 ## From Trending Repos
 
 Dragging and dropping into Collections, Projects, Securty - same principles as above BUT now these repos are AUTOMATICALLY starred.
 
-
-
 ## From AI Scout
 
 Exact same as Trending Repos.
-
-
-
-

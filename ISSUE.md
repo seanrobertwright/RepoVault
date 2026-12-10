@@ -36,6 +36,7 @@ When clicking "View" on an archon-architect run, the Graph tab should immediatel
 ## Actual Behavior
 
 The output panel is blank on initial load. The user must:
+
 1. Switch to the Logs tab
 2. Manually click a node (e.g., scan-metrics)
 3. Switch back to the Graph tab
@@ -47,6 +48,7 @@ Only then does the output render correctly.
 The workflow run viewer has a lazy-loading or conditional rendering issue where the output/content panel depends on a selected-node state that is `null` on initial load. The Graph tab only renders the output section when a step has been selected at least once. Switching to Logs and clicking a step populates this state, which then persists when returning to Graph.
 
 Possible areas to investigate:
+
 - Initial state of the selected node in the workflow viewer component
 - Whether `useEffect` or equivalent lifecycle hook loads default node output on mount
 - Whether the Graph tab conditionally renders output based on a selected-node state that isn't initialized

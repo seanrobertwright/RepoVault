@@ -1,0 +1,33 @@
+{
+  // Documentation people maintain. Generated planning and session records, agent
+  // tooling, vendored files and verbatim third-party text are left as they are.
+  "globs": ["**/*.md"],
+  "ignores": [
+    "**/node_modules/**",
+    ".next/**",
+    ".planning/**",
+    ".claude/**",
+    ".agents/**",
+    ".worktrees/**",
+    "daily/**",
+    "knowledge/**",
+    "docs/superpowers/**",
+    "docs/Repository design improvements/**",
+    "playwright-report/**",
+    "test-results/**",
+    "src/CHALLENGE_REPORT_*.md",
+    "Claude Code ToS.md"
+  ],
+  "config": {
+    // Prose is not hard-wrapped.
+    "MD013": false,
+    // The same subheading may repeat under different sections.
+    "MD024": { "siblings_only": true },
+    // GitHub-only markup, such as centred images and <details>.
+    "MD033": false,
+    // The README opens with a logo, and some files are fragments without a title.
+    "MD041": false,
+    // Table pipe spacing does not change how a table renders.
+    "MD060": false
+  }
+}

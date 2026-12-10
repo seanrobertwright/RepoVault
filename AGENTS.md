@@ -5,7 +5,7 @@
 
 ## The Compiler Analogy
 
-```
+```text
 daily/          = source code    (your conversations - the raw material)
 LLM             = compiler       (extracts and organizes knowledge)
 knowledge/      = executable     (structured, queryable knowledge base)
@@ -23,7 +23,7 @@ You don't manually organize your knowledge. You have conversations, and the LLM 
 
 Daily logs capture what happened in your AI coding sessions. These are the "raw sources" - append-only, never edited after the fact.
 
-```
+```text
 daily/
 ├── 2026-04-01.md
 ├── 2026-04-02.md
@@ -63,7 +63,7 @@ Each file follows this format:
 
 The LLM owns this directory entirely. Humans read it but rarely edit it directly.
 
-```
+```text
 knowledge/
 ├── index.md              # Master catalog - every article with one-line summary
 ├── log.md                # Append-only chronological build log
@@ -242,6 +242,7 @@ When processing a daily log:
 7. APPEND to `knowledge/log.md`
 
 **Important guidelines:**
+
 - A single daily log may touch 3-10 knowledge articles
 - Prefer updating existing articles over creating near-duplicates
 - Use Obsidian-style `[[wikilinks]]` with full relative paths from knowledge/
@@ -288,7 +289,7 @@ Output: a markdown report with severity levels (error, warning, suggestion).
 
 ## Full Project Structure
 
-```
+```text
 llm-personal-kb/
 |-- .claude/
 |   |-- settings.json                # Hook configuration (auto-activates in Claude Code)
@@ -340,6 +341,7 @@ Commands use simple relative paths from the project root. Empty `matcher` catche
 ### Hook Details
 
 **`session-start.py`** (SessionStart)
+
 - Pure local I/O, no API calls, runs in under 1 second
 - Reads `knowledge/index.md` and the most recent daily log
 - Outputs JSON to stdout: `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "..."}}`
@@ -347,12 +349,14 @@ Commands use simple relative paths from the project root. Empty `matcher` catche
 - Max context: 20,000 characters
 
 **`session-end.py`** (SessionEnd)
+
 - Reads hook input from stdin (JSON with `session_id`, `transcript_path`, `cwd`)
 - Copies the raw JSONL transcript to a temp file (no parsing in the hook - keeps it fast)
 - Spawns `flush.py` as a fully detached background process
 - Recursion guard: exits immediately if `CLAUDE_INVOKED_BY` env var is set
 
 **`pre-compact.py`** (PreCompact)
+
 - Same architecture as session-end.py
 - Fires before Claude Code auto-compacts the context window
 - Guards against empty `transcript_path` (known Claude Code bug #13668)
@@ -363,12 +367,14 @@ Commands use simple relative paths from the project root. Empty `matcher` catche
 ### Background Flush Process (`flush.py`)
 
 Spawned by both hooks as a fully detached background process:
+
 - **Windows:** `CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS` flags
 - **Mac/Linux:** `start_new_session=True`
 
 This ensures flush.py survives after Claude Code's hook process exits.
 
 **What flush.py does:**
+
 1. Sets `CLAUDE_INVOKED_BY=memory_flush` env var (prevents recursive hook firing)
 2. Reads the pre-extracted conversation context from the temp `.md` file
 3. Skips if context is empty or if same session was flushed within 60 seconds (deduplication)
@@ -419,6 +425,7 @@ async for message in query(
 - Cost: ~$0.45-0.65 per daily log (increases as KB grows)
 
 **CLI:**
+
 ```bash
 uv run python scripts/compile.py              # compile new/changed only
 uv run python scripts/compile.py --all        # force recompile everything
@@ -433,6 +440,7 @@ Loads the entire knowledge base into context (index + all articles). No RAG.
 At personal KB scale (50-500 articles), the LLM reading a structured index outperforms vector similarity. The LLM understands what you're really asking; cosine similarity just finds similar words.
 
 **CLI:**
+
 ```bash
 uv run python scripts/query.py "What auth patterns do I use?"
 uv run python scripts/query.py "What's my error handling strategy?" --file-back
@@ -455,6 +463,7 @@ Seven checks:
 | Contradictions | LLM | Conflicting claims across articles |
 
 **CLI:**
+
 ```bash
 uv run python scripts/lint.py                    # all checks
 uv run python scripts/lint.py --structural-only  # skip LLM check (free)
@@ -467,6 +476,7 @@ Reports saved to `reports/lint-YYYY-MM-DD.md`.
 ## State Tracking
 
 `scripts/state.json` tracks:
+
 - `ingested` - map of daily log filenames to SHA-256 hashes, compilation timestamps, and costs
 - `query_count` - total queries run
 - `last_lint` - timestamp of most recent lint
@@ -481,6 +491,7 @@ Both are gitignored and regenerated automatically.
 ## Dependencies
 
 `pyproject.toml` (at project root):
+
 - `claude-agent-sdk>=0.1.29` - Claude Agent SDK for LLM calls with tool use
 - `python-dotenv>=1.0.0` - Environment variable management
 - `tzdata>=2024.1` - Timezone data
