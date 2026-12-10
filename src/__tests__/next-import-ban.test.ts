@@ -24,10 +24,38 @@ describe("importing Next.js", () => {
     expect(await broken(file, line)).toContain("no-restricted-imports");
   });
 
+  // The layout engine has its own import rule, which must not replace this one.
+  it.each(["engine.ts", "persist.ts", "new.ts"])(
+    "fails lint in src/lib/graph/layout/%s",
+    async (file) => {
+      expect(await broken(`src/lib/graph/layout/${file}`, `import "next/server";`)).toContain(
+        "no-restricted-imports",
+      );
+    },
+  );
+
+  it.each([
+    ["src/components/new/card.tsx", `void import("next/link");`],
+    ["src/components/new/card.tsx", "void import(`next/link`);"],
+    ["src/lib/graph/layout/new.ts", `void import("next");`],
+    ["src/shell/new.tsx", `void import("next-auth/react");`],
+    ["src/shell/routes/new.tsx", `void import("nuqs");`],
+    ["src/hooks/use-new.ts", `export type Link = typeof import("next/link");`],
+  ])("fails lint in %s: %s", async (file, line) => {
+    expect(await broken(file, line)).toContain("no-restricted-syntax");
+  });
+
+  it("leaves other dynamic imports alone", async () => {
+    const line = `void import("next-themes"); void import("./next/card");`;
+    expect(await broken("src/components/new/card.tsx", line)).not.toContain("no-restricted-syntax");
+  });
+
   it.each(["src/app/api/new/route.ts", "src/lib/auth.ts", "src/lib/pages/new.ts"])(
     "is fine in the server's %s",
     async (file) => {
-      expect(await broken(file, `import "next/server";`)).not.toContain("no-restricted-imports");
+      const rules = await broken(file, `import "next/server"; void import("next/server");`);
+      expect(rules).not.toContain("no-restricted-imports");
+      expect(rules).not.toContain("no-restricted-syntax");
     },
   );
 });
