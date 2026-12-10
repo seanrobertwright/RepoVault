@@ -25,7 +25,7 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
 
   // Parse workflow YAML for dispatch inputs when workflow changes
   useEffect(() => {
-    if (!selectedWorkflow) { setWorkflowInputs([]); return; }
+    if (!selectedWorkflow) return;
     const wf = workflows.find((w: { id: number }) => w.id === parseInt(selectedWorkflow));
     if (!wf) return;
 
@@ -54,6 +54,13 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
       .catch(() => setWorkflowInputs([]));
   }, [selectedWorkflow, owner, repo, workflows]);
 
+  const selectWorkflow = (id: string) => {
+    setSelectedWorkflow(id);
+    // The inputs belong to the workflow that was selected before.
+    setWorkflowInputs([]);
+    setInputs({});
+  };
+
   const handleSubmit = () => {
     dispatch.mutate(
       { workflow_id: selectedWorkflow, ref, inputs },
@@ -71,7 +78,7 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
             <label htmlFor={`${formId}-workflow`} className="block text-sm text-gray-300 mb-1">Workflow</label>
             <select id={`${formId}-workflow`}
               value={selectedWorkflow}
-              onChange={(e) => setSelectedWorkflow(e.target.value)}
+              onChange={(e) => selectWorkflow(e.target.value)}
               className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-white"
             >
               <option value="">Select workflow...</option>

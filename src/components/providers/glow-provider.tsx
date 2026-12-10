@@ -5,9 +5,9 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useState,
   type ReactNode,
 } from "react";
+import { useAppearance } from "@/hooks/use-appearance";
 
 export const GLOW_STORAGE_KEY = "thegridcn-glow";
 
@@ -34,6 +34,14 @@ function isValidGlowLevel(value: string): value is GlowLevel {
   return validLevelIds.includes(value);
 }
 
+function isNewDevice(): boolean {
+  try {
+    return localStorage.getItem(GLOW_STORAGE_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
 export function GlowProvider({
   children,
   defaultLevel = "light",
@@ -41,52 +49,34 @@ export function GlowProvider({
   children: ReactNode;
   defaultLevel?: GlowLevel;
 }) {
-  const [glowLevel, setGlowLevelState] = useState<GlowLevel>(defaultLevel);
+  const [glowLevel, storeLevel] = useAppearance({
+    attribute: "glow",
+    storageKey: GLOW_STORAGE_KEY,
+    options: GLOW_LEVELS,
+    fallback: defaultLevel,
+  });
 
-  // Sync from localStorage on mount, seed from DB if no localStorage value
+  // A device with nothing stored yet takes the level saved in the database.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(GLOW_STORAGE_KEY);
-      if (stored && isValidGlowLevel(stored)) {
-        setGlowLevelState(stored);
-        document.documentElement.dataset.glow = stored;
-      } else if (stored === null) {
-        // No localStorage value — new device, seed from DB
-        document.documentElement.dataset.glow = defaultLevel;
-        fetch("/api/settings/sync")
-          .then((r) => r.json())
-          .then((data) => {
-            const dbLevel = data?.glowLevel;
-            if (typeof dbLevel === "string" && isValidGlowLevel(dbLevel)) {
-              localStorage.setItem(GLOW_STORAGE_KEY, dbLevel);
-              setGlowLevelState(dbLevel);
-              document.documentElement.dataset.glow = dbLevel;
-            }
-          })
-          .catch(() => {});
-      } else {
-        document.documentElement.dataset.glow = defaultLevel;
-      }
-    } catch {
-      document.documentElement.dataset.glow = defaultLevel;
-    }
-  }, [defaultLevel]);
+    if (!isNewDevice()) return;
+    fetch("/api/settings/sync")
+      .then((r) => r.json())
+      .then((data) => {
+        const dbLevel = data?.glowLevel;
+        if (typeof dbLevel === "string" && isValidGlowLevel(dbLevel)) storeLevel(dbLevel);
+      })
+      .catch(() => {});
+  }, [storeLevel]);
 
   const setGlowLevel = useCallback((level: GlowLevel) => {
-    setGlowLevelState(level);
-    document.documentElement.dataset.glow = level;
-    try {
-      localStorage.setItem(GLOW_STORAGE_KEY, level);
-    } catch {
-      // localStorage unavailable -- ignore
-    }
+    storeLevel(level);
     // Fire-and-forget sync to DB
     fetch("/api/settings/sync", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ glowLevel: level }),
     }).catch(() => {});
-  }, []);
+  }, [storeLevel]);
 
   return (
     <GlowContext.Provider

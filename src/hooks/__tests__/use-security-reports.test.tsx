@@ -21,4 +21,28 @@ describe("useSecurityReports", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
   });
+
+  it.each([
+    ["running", 2],
+    ["completed", 1],
+  ])("with a %s scan, fetches %i time(s) in six seconds", async (status, times) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [{ id: "1", status }],
+      });
+      global.fetch = fetchMock;
+      const { result, unmount } = renderHook(() => useSecurityReports(), {
+        wrapper: createWrapper(),
+      });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(fetchMock).toHaveBeenCalledTimes(times);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

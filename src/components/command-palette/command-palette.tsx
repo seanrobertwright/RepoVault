@@ -3,26 +3,33 @@ import { Command } from "cmdk";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Search, ChevronRight, Folder, FileCode } from "lucide-react";
 import { useDashboardStore } from "@/stores/dashboard-store";
 
 interface CommandPaletteProps { open: boolean; onOpenChange: (open: boolean) => void; }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+  return (
+    <Command.Dialog open={open} onOpenChange={onOpenChange} label="Command Palette" className="fixed inset-0 z-50">
+      <PaletteContent onClose={() => onOpenChange(false)} />
+    </Command.Dialog>
+  );
+}
+
+/** Mounted only while the palette is open, so every opening starts with an empty query. */
+function PaletteContent({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const recentItems = useDashboardStore((s) => s.recentItems);
 
-  useEffect(() => { if (!open) setQuery(""); }, [open]);
-
-  function navigate(href: string) { router.push(href); onOpenChange(false); }
+  function navigate(href: string) { router.push(href); onClose(); }
 
   return (
-    <Command.Dialog open={open} onOpenChange={onOpenChange} label="Command Palette" className="fixed inset-0 z-50">
+    <>
       <VisuallyHidden><Dialog.Title>Command Palette</Dialog.Title></VisuallyHidden>
       <VisuallyHidden><Dialog.Description>Search, navigate, or run commands</Dialog.Description></VisuallyHidden>
-      <div role="presentation" className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
+      <div role="presentation" className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="fixed top-[15%] left-1/2 -translate-x-1/2 w-full max-w-xl z-50">
         <div className="bg-card border border-border rounded-xl shadow-2xl shadow-primary/5 overflow-hidden">
           <div className="flex items-center gap-3 px-4 border-b border-border">
@@ -75,6 +82,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </div>
         </div>
       </div>
-    </Command.Dialog>
+    </>
   );
 }

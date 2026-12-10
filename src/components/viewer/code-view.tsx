@@ -1,46 +1,45 @@
 "use client";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 interface CodeViewProps { html: string; lineCount: number; }
 
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+const currentHash = () => window.location.hash;
+
+/** The lines a hash such as `#L3` or `#L3-L7` points at, or null for any other. */
+function parseHash(hash: string): { start: number; end: number } | null {
+  const match = hash.match(/^#L(\d+)(?:-L(\d+))?$/);
+  if (!match) return null;
+  const start = parseInt(match[1], 10);
+  return { start, end: match[2] ? parseInt(match[2], 10) : start };
+}
+
 export function CodeView({ html, lineCount }: CodeViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [highlightedLines, setHighlightedLines] = useState<{ start: number; end: number } | null>(null);
+  const highlightedLines = parseHash(
+    useSyncExternalStore(subscribeToHash, currentHash, () => ""),
+  );
 
-  const parseHash = useCallback(() => {
-    const hash = window.location.hash;
-    if (!hash) return null;
-    const match = hash.match(/^#L(\d+)(?:-L(\d+))?$/);
-    if (!match) return null;
-    const start = parseInt(match[1], 10);
-    const end = match[2] ? parseInt(match[2], 10) : start;
-    return { start, end };
-  }, []);
-
+  // Scroll to the linked line once the file is shown.
   useEffect(() => {
-    const range = parseHash();
-    if (range) {
-      setHighlightedLines(range);
-      // Scroll to highlighted line
-      setTimeout(() => {
-        const el = containerRef.current?.querySelector(`[data-line-num="${range.start}"]`);
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 100);
-    }
-
-    const onHashChange = () => {
-      const r = parseHash();
-      setHighlightedLines(r);
-    };
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, [html, parseHash]);
+    const range = parseHash(currentHash());
+    if (!range) return;
+    const timer = setTimeout(() => {
+      const el = containerRef.current?.querySelector(`[data-line-num="${range.start}"]`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [html]);
 
   function handleLineClick(lineNum: number, e: React.MouseEvent) {
     e.preventDefault();
-    const hash = `#L${lineNum}`;
-    window.history.replaceState(null, "", hash);
-    setHighlightedLines({ start: lineNum, end: lineNum });
+    window.history.replaceState(null, "", `#L${lineNum}`);
+    // replaceState does not announce the new hash.
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
 
   // Extract lines from shiki HTML

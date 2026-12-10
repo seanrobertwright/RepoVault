@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ChevronDown, ChevronRight, Users } from "lucide-react";
 import { useFollowedUsers, useUnfollowUser } from "@/hooks/use-user-vault";
 import { UserProfilePanel } from "./user-profile-panel";
@@ -17,12 +17,9 @@ export function FollowedUsersSection({
   const unfollowUser = useUnfollowUser();
   const users = data?.users ?? [];
 
-  // Expand by default if there are followed users
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  useEffect(() => {
-    if (users.length > 0) setIsExpanded(true);
-  }, [users.length]);
+  // Until the user chooses, expanded if there are followed users
+  const [expandedChoice, setExpandedChoice] = useState<boolean | null>(null);
+  const isExpanded = expandedChoice ?? users.length > 0;
 
   const handleUnfollow = (login: string) => {
     unfollowUser.mutate(login);
@@ -32,7 +29,7 @@ export function FollowedUsersSection({
     <div className="space-y-3">
       {/* Section Header */}
       <button
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={() => setExpandedChoice(!isExpanded)}
         className="flex items-center gap-2 w-full text-left group"
       >
         {isExpanded ? (

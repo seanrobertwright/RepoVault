@@ -77,4 +77,22 @@ describe("GlowProvider default level (D-01)", () => {
     });
     expect(screen.getByTestId("glow-level").textContent).toBe("medium");
   });
+
+  it("seeds a new device with the level saved in the database", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      json: async () => ({ glowLevel: "heavy" }),
+    }) as unknown as typeof fetch;
+
+    render(
+      <GlowProvider>
+        <GlowProbe />
+      </GlowProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("glow-level").textContent).toBe("heavy");
+    });
+    expect(document.documentElement.dataset.glow).toBe("heavy");
+    expect(localStorage.getItem(GLOW_STORAGE_KEY)).toBe("heavy");
+  });
 });

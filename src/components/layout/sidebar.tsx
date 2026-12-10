@@ -201,6 +201,42 @@ function SortableProjectItem({
   );
 }
 
+/** The sidebar's projects, or null when they cannot be loaded. */
+async function loadProjects(): Promise<SidebarProject[] | null> {
+  try {
+    const res = await fetch("/api/projects");
+    if (!res.ok) return null;
+    const data: Array<SidebarProject & { _count?: { projectRepos?: number } }> =
+      await res.json();
+    return data.map((p, i) => ({
+      id: p.id,
+      name: p.name,
+      repoCount: p.repoCount ?? p._count?.projectRepos ?? 0,
+      sortOrder: p.sortOrder ?? i,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/** The sidebar's collections, or null when they cannot be loaded. */
+async function loadCollections(): Promise<SidebarCollection[] | null> {
+  try {
+    const res = await fetch("/api/collections");
+    if (!res.ok) return null;
+    const data: Array<SidebarCollection & { _count?: { repoCollections?: number } }> =
+      await res.json();
+    return data.map((c, i) => ({
+      id: c.id,
+      name: c.name,
+      repoCount: c.repoCount ?? c._count?.repoCollections ?? 0,
+      sortOrder: c.sortOrder ?? i,
+    }));
+  } catch {
+    return null;
+  }
+}
+
 export function Sidebar() {
   const [projectsExpanded, setProjectsExpanded] = useState(false);
   const [projects, setProjects] = useState<SidebarProject[]>([]);
@@ -220,42 +256,12 @@ export function Sidebar() {
     })
   );
 
-  const fetchProjects = useCallback(async () => {
-    try {
-      const res = await fetch("/api/projects");
-      if (res.ok) {
-        const data = await res.json();
-        setProjects(
-          data.map((p: SidebarProject & { _count?: { projectRepos?: number } }, i: number) => ({
-            id: p.id,
-            name: p.name,
-            repoCount: p.repoCount ?? p._count?.projectRepos ?? 0,
-            sortOrder: p.sortOrder ?? i,
-          }))
-        );
-      }
-    } catch {
-      // Silently fail for sidebar
-    }
+  const fetchProjects = useCallback(() => {
+    void loadProjects().then((loaded) => loaded && setProjects(loaded));
   }, []);
 
-  const fetchCollections = useCallback(async () => {
-    try {
-      const res = await fetch("/api/collections");
-      if (res.ok) {
-        const data = await res.json();
-        setCollections(
-          data.map((c: SidebarCollection & { _count?: { repoCollections?: number } }, i: number) => ({
-            id: c.id,
-            name: c.name,
-            repoCount: c.repoCount ?? c._count?.repoCollections ?? 0,
-            sortOrder: c.sortOrder ?? i,
-          }))
-        );
-      }
-    } catch {
-      // Silently fail for sidebar
-    }
+  const fetchCollections = useCallback(() => {
+    void loadCollections().then((loaded) => loaded && setCollections(loaded));
   }, []);
 
   useEffect(() => {

@@ -9,11 +9,12 @@ interface RepoThumbnailProps {
 
 export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [hasFetched, setHasFetched] = useState(false);
+  // Load on the first hover, and keep going if the pointer leaves meanwhile.
+  const [wanted, setWanted] = useState(isHovered);
+  if (isHovered && !wanted) setWanted(true);
 
   useEffect(() => {
-    if (!isHovered || hasFetched) return;
-    setHasFetched(true);
+    if (!wanted) return;
     // Skip fetch for non-database IDs (e.g. "github:owner/repo" from trending/scout)
     if (repoId.includes(":") || repoId.includes("/")) return;
 
@@ -31,7 +32,7 @@ export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
       });
 
     return () => controller.abort();
-  }, [isHovered, hasFetched, repoId]);
+  }, [wanted, repoId]);
 
   if (!imageUrl) return null;
 

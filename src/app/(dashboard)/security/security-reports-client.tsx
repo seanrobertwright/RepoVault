@@ -14,6 +14,7 @@ import type { ReportSummary } from "@/components/security/report-card";
 export function SecurityReportsClient() {
   const [filters, setFilters] = useState({ search: "", status: "", age: "", sort: "worst" });
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogRepoName, setDialogRepoName] = useState<string>();
   const [deleteTarget, setDeleteTarget] = useState<ReportSummary | null>(null);
   const [stalenessDays, setStalenessDays] = useState(30);
   const [defaultPreset, setDefaultPreset] = useState("full");
@@ -21,20 +22,25 @@ export function SecurityReportsClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const [hasInProgress, setHasInProgress] = useState(false);
-  const { data: rawReports, isLoading } = useSecurityReports(filters, hasInProgress);
+  const { data: rawReports, isLoading } = useSecurityReports(filters);
   const createReport = useCreateReport();
   const deleteReport = useDeleteReport();
   const { showToast } = useToast();
 
-  // Auto-open dialog when navigated with ?newReport=repoName
-  useEffect(() => {
-    const newReport = searchParams.get("newReport");
+  // Open the dialog for the repo in ?newReport=repoName, then drop it from the URL.
+  // The name is kept in state because the dialog still needs it after that.
+  const newReport = searchParams.get("newReport");
+  const [seenNewReport, setSeenNewReport] = useState<string | null>(null);
+  if (newReport !== seenNewReport) {
+    setSeenNewReport(newReport);
     if (newReport) {
+      setDialogRepoName(newReport);
       setDialogOpen(true);
-      router.replace("/security");
     }
-  }, [searchParams, router]);
+  }
+  useEffect(() => {
+    if (newReport) router.replace("/security");
+  }, [newReport, router]);
 
   // Parse severityCounts from JSON strings for each report
   const reports = (rawReports || []).map((r: Record<string, unknown>) => ({
@@ -57,11 +63,6 @@ export function SecurityReportsClient() {
   const inProgressIds = reports
     .filter((r: { status: string }) => r.status === "pending" || r.status === "running")
     .map((r: { id: string }) => r.id);
-
-  // Enable fast polling while scans are in progress
-  useEffect(() => {
-    setHasInProgress(inProgressIds.length > 0);
-  }, [inProgressIds.length]);
 
   const handleReportComplete = useCallback((id: string, repoName: string, success: boolean) => {
     if (success) {
@@ -125,7 +126,10 @@ export function SecurityReportsClient() {
         reports={reports}
         filters={filters}
         onFiltersChange={setFilters}
-        onNewReport={() => setDialogOpen(true)}
+        onNewReport={() => {
+          setDialogRepoName(undefined);
+          setDialogOpen(true);
+        }}
         onScanLocalSkills={handleScanLocalSkills}
         onRedo={handleRedo}
         onDelete={handleDelete}
@@ -137,7 +141,7 @@ export function SecurityReportsClient() {
         onClose={() => setDialogOpen(false)}
         onSubmit={handleSubmit}
         defaultPreset={defaultPreset}
-        defaultRepoName={searchParams.get("newReport") ?? undefined}
+        defaultRepoName={dialogRepoName}
       />
       <ConfirmDialog
         open={!!deleteTarget}

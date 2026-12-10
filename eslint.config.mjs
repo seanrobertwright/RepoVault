@@ -13,8 +13,8 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   // Accessibility, unused code and dead code are errors. Correctness rules keep
-  // their upstream severity: to accept an exception, suppress it in the one file
-  // that needs it (see eslint-suppressions.json), never here.
+  // their upstream severity: to accept an exception, suppress it on the line or in the
+  // file that needs it, never here.
   {
     files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
     rules: {
