@@ -447,7 +447,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
           </div>
           {lastSyncedAt && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span>Last synced: {timeAgo(new Date(lastSyncedAt))}</span>
+              <span suppressHydrationWarning>Last synced: {timeAgo(new Date(lastSyncedAt))}</span>
               <button
                 onClick={handleResync}
                 disabled={isSyncing}
@@ -456,7 +456,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
               >
                 <RefreshCw className={`w-3 h-3 ${isSyncing ? "animate-spin" : ""}`} />
               </button>
-              <span className="text-muted-foreground/60">{formatAbsoluteDate(lastSyncedAt)}</span>
+              <span suppressHydrationWarning className="text-muted-foreground/60">{formatAbsoluteDate(lastSyncedAt)}</span>
             </div>
           )}
         </div>

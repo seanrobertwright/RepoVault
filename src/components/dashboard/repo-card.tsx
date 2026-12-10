@@ -186,7 +186,7 @@ export function RepoCard({ repo, onViewerOpen, className }: RepoCardProps) {
           {timeAgoLabel && !repo.latestRelease && (
             <div className="flex items-center gap-1 ml-auto">
               <Clock className="w-3.5 h-3.5" />
-              <span>{timeAgoLabel}</span>
+              <span suppressHydrationWarning>{timeAgoLabel}</span>
             </div>
           )}
 

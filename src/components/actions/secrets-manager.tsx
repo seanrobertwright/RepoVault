@@ -12,6 +12,7 @@ export function SecretsManager({ owner, repo }: { owner: string; repo: string })
   const [value, setValue] = useState("");
 
   const secrets = data?.secrets || [];
+  const restricted = Boolean(data?.restricted);
 
   const handleCreate = () => {
     createSecret.mutate({ name, value }, {
@@ -23,9 +24,11 @@ export function SecretsManager({ owner, repo }: { owner: string; repo: string })
     <div>
       <div className="flex items-center justify-between p-4 border-b border-gray-800">
         <h3 className="text-sm font-medium text-gray-400">Repository Secrets</h3>
-        <button onClick={() => setShowForm(!showForm)} className="text-sm text-blue-400 hover:text-blue-300">
-          <Plus className="w-4 h-4 inline mr-1" />New secret
-        </button>
+        {!restricted && (
+          <button onClick={() => setShowForm(!showForm)} className="text-sm text-blue-400 hover:text-blue-300">
+            <Plus className="w-4 h-4 inline mr-1" />New secret
+          </button>
+        )}
       </div>
       {showForm && (
         <div className="p-4 bg-gray-800/30 border-b border-gray-800 space-y-3">
@@ -51,7 +54,13 @@ export function SecretsManager({ owner, repo }: { owner: string; repo: string })
                 className="text-gray-500 hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
-          {secrets.length === 0 && <div className="p-4 text-gray-500 text-sm">No secrets configured</div>}
+          {secrets.length === 0 && (
+            <div className="p-4 text-gray-500 text-sm">
+              {restricted
+                ? "Admin access required to view or manage repository secrets"
+                : "No secrets configured"}
+            </div>
+          )}
         </div>
       )}
     </div>
