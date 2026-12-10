@@ -85,6 +85,13 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
   // Auto-expand timers
   const collectionsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const projectsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearAutoExpandTimers = useCallback(() => {
+    for (const timer of [collectionsTimerRef, projectsTimerRef]) {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    }
+  }, []);
+  useEffect(() => clearAutoExpandTimers, [clearAutoExpandTimers]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -248,10 +255,7 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
     setHoveredDropId(null);
     setAutoExpandCollections(false);
     setAutoExpandProjects(false);
-    for (const timer of [collectionsTimerRef, projectsTimerRef]) {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-    }
+    clearAutoExpandTimers();
 
     if (data?.type !== "repo-card") return;
 
@@ -279,7 +283,7 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
     } else {
       setPendingDrop({ repo: data, target });
     }
-  }, [executeDrop]);
+  }, [executeDrop, clearAutoExpandTimers]);
 
   const clearPendingDrop = useCallback(() => {
     setPendingDrop(null);

@@ -18,6 +18,7 @@ const dialog = (type: "collection" | "project" | null) => {
 describe("DropPickerDialog", () => {
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -44,5 +45,13 @@ describe("DropPickerDialog", () => {
     rerender(dialog("project"));
     await screen.findByRole("button", { name: "Rewrite" });
     expect(screen.getByPlaceholderText("Search projects...")).toHaveValue("");
+  });
+
+  it("leaves no timer behind when it closes at once", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    const { rerender } = render(dialog("collection"));
+    rerender(dialog(null));
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

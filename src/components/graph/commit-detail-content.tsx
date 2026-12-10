@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Check, Copy } from "lucide-react";
 import { useCommitDetail } from "@/hooks/use-commit-detail";
+import { useTimer } from "@/hooks/use-timer";
 import { badgeColorForType } from "./commit-drawer-data";
 
 /** Parsed classification for the active commit (DRAWER-03/07). */
@@ -87,12 +88,13 @@ export function CommitDetailContent({
   // Keeps which commit was copied, so opening another one resets the button.
   const [copiedSha, setCopiedSha] = React.useState<string | null>(null);
   const copied = copiedSha === sha;
+  const startCopiedTimer = useTimer();
 
   const copySha = React.useCallback(() => {
     void navigator.clipboard?.writeText(sha);
     setCopiedSha(sha);
-    window.setTimeout(() => setCopiedSha(null), 1500);
-  }, [sha]);
+    startCopiedTimer(() => setCopiedSha(null), 1500);
+  }, [sha, startCopiedTimer]);
 
   const message = detail.data?.message ?? "";
   const subject = message.split("\n")[0] || "Commit";
