@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CompareClient } from "./compare-client";
 import type { CompareRepoData } from "./page";
 
@@ -53,5 +53,33 @@ describe("CompareClient", () => {
   it("fetches a repo that is not saved, then selects it", async () => {
     render(page({ addRepo: "octo/new" }));
     expect(await screen.findByText("github:octo/new")).toBeInTheDocument();
+  });
+
+  it("saves the repos it shows, not one that an older comparison holds and the user can't have", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      Response.json({ comparison: { id: "saved" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <CompareClient
+        allRepos={["a", "b"].map(repo)}
+        savedComparisons={[
+          {
+            id: "older",
+            title: "Older comparison",
+            repoIds: ["a", "b", "not-ours"],
+            repos: [],
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        ]}
+        dataAsOf={null}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /History/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Older comparison/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).repoIds).toEqual(["a", "b"]);
   });
 });

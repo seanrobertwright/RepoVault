@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 
+const GITHUB_REPO_ID = /^github:[^/\s]+\/[^/\s]+$/;
+
 // GET /api/compare — list saved comparisons for the current user
 export async function GET() {
   try {
@@ -60,6 +62,19 @@ export async function POST(request: NextRequest) {
         { error: "Must provide 2-4 repo IDs" },
         { status: 400 }
       );
+    }
+
+    if (!repoIds.every((id) => typeof id === "string")) {
+      return NextResponse.json({ error: "Repo IDs must be text" }, { status: 400 });
+    }
+
+    // `github:owner/name` stands for a repo nobody saved, as on the trending page.
+    const savedIds = [...new Set(repoIds.filter((id) => !GITHUB_REPO_ID.test(id)))];
+    const owned = await prisma.repo.count({
+      where: { id: { in: savedIds }, userId: session.user.id },
+    });
+    if (owned !== savedIds.length) {
+      return NextResponse.json({ error: "Repo not found" }, { status: 404 });
     }
 
     const comparison = await prisma.comparison.create({
