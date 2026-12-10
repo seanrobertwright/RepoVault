@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { carryForwardDismissals } from "@/lib/security/carry-forward";
 import { scanSkillAudit } from "@/lib/security/scanners/skill-audit";
 import { calculateScore, deriveGrade, deriveRecommendation, calculateReviewedScore } from "@/lib/security/scoring";
 import type { Finding, SeverityCounts } from "@/lib/security/types";
@@ -111,42 +112,11 @@ export async function POST() {
       }
 
       // Carry forward dismissals from previous local skill scans
-      const previousReport = await prisma.securityReport.findFirst({
-        where: {
-          repoName: "Local Skills",
-          userId: userId,
-          status: "completed",
-          id: { not: report.id },
-        },
-        orderBy: { createdAt: "desc" },
-        select: { id: true, findings: true },
+      const finalFindings = await carryForwardDismissals(allFindings, {
+        id: report.id,
+        repoName: "Local Skills",
+        userId,
       });
-
-      let finalFindings = allFindings;
-      if (previousReport?.findings) {
-        const previousFindings: Finding[] = JSON.parse(previousReport.findings);
-        const dismissed = previousFindings.filter((f) => f.status === "dismissed");
-        if (dismissed.length > 0) {
-          const dismissedKeys = new Map<string, Finding>();
-          for (const f of dismissed) {
-            dismissedKeys.set(`${f.testId}|${f.file ?? ""}|${f.message}`, f);
-          }
-          finalFindings = allFindings.map((f) => {
-            const prev = dismissedKeys.get(`${f.testId}|${f.file ?? ""}|${f.message}`);
-            if (prev) {
-              return {
-                ...f,
-                status: "dismissed" as const,
-                reviewNote: prev.reviewNote,
-                reviewedAt: prev.reviewedAt,
-                dismissedFrom: "auto" as const,
-                previousReportId: previousReport.id,
-              };
-            }
-            return f;
-          });
-        }
-      }
 
       // Calculate scores
       const counts: SeverityCounts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };

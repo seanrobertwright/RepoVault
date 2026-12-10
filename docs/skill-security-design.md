@@ -199,6 +199,7 @@ When a new scan is created for a repo that has previous reports:
 1. Query the most recent completed report for the same `repoName`
 2. Parse its findings for any with `status: "dismissed"`
 3. For each dismissed finding, check if the new scan has a matching finding (`testId` + `file` + `message` — strict match)
+   - If the previous report has several such findings and not all are dismissed, for example because the user reopened one, they are matched by `line` too. If their lines changed, none is dismissed
 4. If matched, auto-apply the dismissal:
    - `status: "dismissed"`
    - `reviewNote`: original note
