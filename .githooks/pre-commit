@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refuses a commit that adds text that must never be committed. CI runs the same
+# check on every tracked file. Turn it on once per clone:
+#   git config core.hooksPath .githooks
+exec node scripts/ci/check-banned-text.mjs --staged

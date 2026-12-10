@@ -97,6 +97,11 @@ jobs:
       - name: Dependency advisories
         if: ${{ !cancelled() }}
         run: npm run check:advisories
+      # The requirements have no pinned versions, so this checks the ones that
+      # building the agent image today would install.
+      - name: Dependency advisories (Python agent)
+        if: ${{ !cancelled() }}
+        run: npm run check:advisories:python
 
   # The one check `master` requires.
   ci-ok:

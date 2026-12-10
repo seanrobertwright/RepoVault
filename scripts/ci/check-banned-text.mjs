@@ -4,7 +4,9 @@
 // username or email. The username covers home-folder paths on every platform.
 // The public GitHub account name is allowed, because repository URLs need it.
 //
-// Usage: node scripts/ci/check-banned-text.mjs
+// Usage: node scripts/ci/check-banned-text.mjs [--staged]
+// With --staged it checks only the staged files, as they will be committed. The
+// pre-commit hook uses that.
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 
@@ -23,6 +25,18 @@ const BANNED = [
   },
 ];
 
+const STAGED = process.argv.includes("--staged");
+
+const git = (...args) =>
+  execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
+
+/** A file's bytes, or null when there is nothing to check. */
+function read(file) {
+  if (STAGED) return git("cat-file", "blob", `:${file}`);
+  // Skips files deleted from the working tree, symlinks and submodules.
+  return lstatSync(file, { throwIfNoEntry: false })?.isFile() ? readFileSync(file) : null;
+}
+
 const problems = [];
 
 function check(text, location) {
@@ -31,19 +45,20 @@ function check(text, location) {
   }
 }
 
-const files = execFileSync("git", ["ls-files", "-z"], {
-  encoding: "utf8",
-  maxBuffer: 64 * 1024 * 1024,
-})
+// ACMRT leaves out deleted files, and --ignore-submodules the entries with no blob.
+const files = git(
+  ...(STAGED
+    ? ["diff", "--cached", "--name-only", "--diff-filter=ACMRT", "--ignore-submodules", "-z"]
+    : ["ls-files", "-z"]),
+)
+  .toString("utf8")
   .split("\0")
   .filter(Boolean);
 
 for (const file of files) {
   check(file, file);
-  // Skips files deleted from the working tree, symlinks and submodules.
-  if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
-  const content = readFileSync(file);
-  if (content.includes(0)) continue; // binary
+  const content = read(file);
+  if (!content || content.includes(0)) continue; // nothing to read, or binary
   content
     .toString("utf8")
     .split("\n")
@@ -54,4 +69,4 @@ if (problems.length > 0) {
   console.error(`Banned text found:\n${problems.map((p) => `  ${p}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`No banned text in ${files.length} tracked files.`);
+console.log(`No banned text in ${files.length} ${STAGED ? "staged" : "tracked"} files.`);

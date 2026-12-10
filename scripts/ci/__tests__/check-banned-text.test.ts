@@ -50,6 +50,20 @@ describe("banned-text check", () => {
     expect(check(text)).toEqual({ status: 0, stderr: "" });
   });
 
+  it("with --staged, checks what will be committed, not the working tree", () => {
+    const staged = () =>
+      spawnSync(process.execPath, [SCRIPT, "--staged"], { cwd: repo, encoding: "utf8" });
+
+    check(`by ${USERNAME}\n`);
+    writeFileSync(join(repo, "file.txt"), "cleaned up, but not staged");
+    expect(staged().status).toBe(1);
+    expect(staged().stderr).toContain("file.txt:1");
+
+    check("clean");
+    writeFileSync(join(repo, "file.txt"), `by ${USERNAME}, not staged`);
+    expect(staged()).toMatchObject({ status: 0, stderr: "" });
+  });
+
   it("ignores untracked and binary files", () => {
     expect(check(USERNAME, "untracked.txt", false).status).toBe(0);
     expect(check(Buffer.from(`\0${USERNAME}`), "image.bin").status).toBe(0);

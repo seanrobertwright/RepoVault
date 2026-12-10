@@ -318,10 +318,13 @@ npm test
 npm run build
 
 # Hygiene
-npm run check:text        # text that must never be committed
-npm run lint:md           # Markdown
-npm run check:advisories  # new high or critical dependency advisories
+npm run check:text               # text that must never be committed
+npm run lint:md                  # Markdown
+npm run check:advisories         # new high or critical npm advisories
+npm run check:advisories:python  # any advisory for the Python agent (needs pipx)
 ```
+
+To run the first hygiene check before each commit, turn on the hook once per clone: `git config core.hooksPath .githooks`.
 
 CI also scans the Git history for secrets with [gitleaks](https://github.com/gitleaks/gitleaks).
 
