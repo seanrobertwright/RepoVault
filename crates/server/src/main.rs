@@ -10,7 +10,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use repovault_core::{DataDir, Database};
+use repovault_core::{DataDir, Database, FieldKey, MasterKey};
 use repovault_server::{Build, Ui};
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
@@ -59,12 +59,21 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         ui_dir,
         bind_address,
         port,
+        master_key,
+        old_field_key,
         ..
     } = &settings;
     let ui = Ui::open(&ui_dir.value).map_err(|error| format!("{}: {error}.", ui_dir.source))?;
-    let folder =
-        DataDir::open(&data_dir.value).map_err(|error| format!("{}: {error}.", data_dir.source))?;
+    let in_data_dir = |error| format!("{}: {error}.", data_dir.source);
+    let folder = DataDir::open(&data_dir.value).map_err(in_data_dir)?;
+    let field_key = match master_key {
+        Some(key) => FieldKey::new(key),
+        None => FieldKey::new(&MasterKey::from_data_dir(&folder).map_err(in_data_dir)?),
+    };
     let database = Database::open(folder).await?;
+    if let Some(old_key) = old_field_key {
+        database.re_encrypt_fields(old_key, &field_key).await?;
+    }
 
     let address = settings.address();
     let listener = TcpListener::bind(address).await.map_err(|error| {
