@@ -139,6 +139,12 @@ export const collectionCases: ContractCase[] = [
   },
   {
     handler: "GET /api/collections/[id]",
+    kind: "other-user",
+    name: "only public details of another user's repo in it",
+    path: "/api/collections/collection-older",
+  },
+  {
+    handler: "GET /api/collections/[id]",
     kind: "bad-input",
     name: "unknown ID",
     path: "/api/collections/missing",
@@ -317,6 +323,18 @@ export const collectionCases: ContractCase[] = [
   },
   {
     handler: "DELETE /api/collections/[id]/repos",
+    kind: "other-user",
+    name: "another user's repo that is in it",
+    path: "/api/collections/collection-older/repos?repoId=repo-bob",
+  },
+  {
+    handler: "DELETE /api/collections/[id]/repos",
+    kind: "bad-input",
+    name: "unknown collection",
+    path: "/api/collections/missing/repos?repoId=repo-alpha",
+  },
+  {
+    handler: "DELETE /api/collections/[id]/repos",
     kind: "bad-input",
     name: "no repo",
     path: "/api/collections/collection-work/repos",
@@ -344,6 +362,13 @@ export const collectionCases: ContractCase[] = [
     handler: "GET /api/repos/[id]/collections",
     kind: "other-user",
     name: "another user's repo",
+    path: "/api/repos/repo-bob/collections",
+  },
+  {
+    handler: "GET /api/repos/[id]/collections",
+    kind: "other-user",
+    name: "only their own collections of a repo in another user's",
+    as: "user-bob",
     path: "/api/repos/repo-bob/collections",
   },
   {

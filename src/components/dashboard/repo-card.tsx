@@ -27,6 +27,8 @@ const sourceConfig = {
 
 export interface RepoCardData {
   id: string;
+  /** The ID to open it in the viewer with, when that isn't `id`. Another user's entry opens by its GitHub name. */
+  viewerId?: string;
   name: string;
   owner: string;
   fullName: string;

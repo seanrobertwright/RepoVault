@@ -42,13 +42,13 @@ export async function GET(request: NextRequest) {
 
     if (tagId) {
       where.repoTags = {
-        some: { tagId },
+        some: { tagId, tag: { userId } },
       };
     }
 
     if (collectionId) {
       where.repoCollections = {
-        some: { collectionId },
+        some: { collectionId, collection: { userId } },
       };
     }
 
@@ -56,8 +56,12 @@ export async function GET(request: NextRequest) {
       prisma.repo.findMany({
         where,
         include: {
-          repoTags: { include: { tag: true } },
-          repoCollections: { include: { collection: true } },
+          // Other users can have these repos in their collections too.
+          repoTags: { where: { tag: { userId } }, include: { tag: true } },
+          repoCollections: {
+            where: { collection: { userId } },
+            include: { collection: true },
+          },
         },
         orderBy: { stargazersCount: "desc" },
         skip,

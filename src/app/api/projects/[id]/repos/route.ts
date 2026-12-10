@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth, getGitHubAccessToken } from "@/lib/auth";
 import { SessionWithToken } from "@/lib/auth";
+import { fetchVisibleRepo } from "@/lib/saved-repos";
 
 const VALID_STATUSES = ["using", "evaluating", "planned", "deprecated"];
 
@@ -14,7 +15,8 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const accessToken = await getGitHubAccessToken(session.user.id);
+  const userId = session.user.id;
+  const accessToken = await getGitHubAccessToken(userId);
 
   try {
     const { id } = await params;
@@ -43,7 +45,7 @@ export async function POST(
 
       // Look up by fullName
       const existing = await prisma.repo.findFirst({
-        where: { fullName: entry.repoFullName },
+        where: { fullName: entry.repoFullName, userId },
         select: { id: true },
       });
       if (existing) return existing.id;
@@ -53,16 +55,19 @@ export async function POST(
       if (!owner || !name) return null;
 
       try {
-        const ghRes = await fetch(
+        const ghRepo = await fetchVisibleRepo(
           `https://api.github.com/repos/${entry.repoFullName}`,
-          {
-            headers: accessToken
-              ? { Authorization: `token ${accessToken}` }
-              : {},
-          }
+          accessToken
         );
-        if (!ghRes.ok) return null;
-        const ghRepo = await ghRes.json();
+        if (!ghRepo) return null;
+
+        // Each GitHub repo has one entry. When another user saved it first, theirs
+        // is used and stays as it is.
+        const saved = await prisma.repo.findUnique({
+          where: { githubId: ghRepo.id },
+          select: { id: true },
+        });
+        if (saved) return saved.id;
 
         const created = await prisma.repo.create({
           data: {
@@ -76,7 +81,7 @@ export async function POST(
             stargazersCount: ghRepo.stargazers_count || 0,
             forksCount: ghRepo.forks_count || 0,
             source: "manual",
-            userId: session.user!.id!,
+            userId,
           },
         });
         return created.id;
@@ -89,6 +94,16 @@ export async function POST(
     const rawEntries = body.repos
       ? body.repos
       : [{ repoId: body.repoId, repoFullName: body.repoFullName, status: body.status }];
+
+    // Check these before resolving names, which can save new repos.
+    const givenIds = new Set<string>();
+    for (const { repoId } of rawEntries) if (repoId) givenIds.add(repoId);
+    const owned = await prisma.repo.count({
+      where: { id: { in: [...givenIds] }, userId },
+    });
+    if (owned !== givenIds.size) {
+      return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+    }
 
     // Resolve all entries (handle repoFullName -> repoId)
     const repoEntries: { repoId: string; status: string }[] = [];

@@ -24,10 +24,13 @@ export default async function RepoDetailPage({
       userId: session.user.id
     },
     include: {
+      // Other users can have this repo in their collections too.
       repoTags: {
+        where: { tag: { userId: session.user.id } },
         include: { tag: true },
       },
       repoCollections: {
+        where: { collection: { userId: session.user.id } },
         include: { collection: true },
       }
     },

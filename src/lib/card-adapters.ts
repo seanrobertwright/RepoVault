@@ -9,6 +9,8 @@ export interface ProjectRepoData {
   sortOrder: number;
   repo: {
     id: string;
+    /** See `RepoCardData.viewerId`. */
+    viewerId?: string;
     fullName: string;
     name: string;
     owner: string;
@@ -24,6 +26,8 @@ export interface ProjectRepoData {
 interface ProjectRepoShape {
   repo: {
     id: string;
+    /** See `RepoCardData.viewerId`. */
+    viewerId?: string;
     fullName: string;
     name: string;
     owner: string;
@@ -53,6 +57,7 @@ interface RepoSuggestionShape {
 export function projectRepoToCardData(pr: ProjectRepoShape): RepoCardData {
   return {
     id: pr.repo.id,
+    viewerId: pr.repo.viewerId,
     name: pr.repo.name,
     owner: pr.repo.owner,
     fullName: pr.repo.fullName,

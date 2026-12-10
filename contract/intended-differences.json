@@ -1,17 +1,10 @@
 [
   {
     "title": "Another user's item gets the same response as a missing one",
-    "reason": "Next.js answers 403 for some items, which confirms that they exist. For others it checks no owner at all, and returns or changes the other user's data. Spec #34, \"Separate data for each user\".",
+    "reason": "Next.js answers 403 for some items, which confirms that they exist. Spec #34, \"Separate data for each user\".",
     "cases": [
-      "collections/delete-collections-id-repos/another-users-collection",
-      "collections/delete-collections-id/another-users",
       "collections/delete-collections/another-users",
       "collections/delete-repos-id-collections/another-users-repo",
-      "collections/get-collections-id/another-users",
-      "collections/get-repos-id-collections/another-users-repo",
-      "collections/patch-collections-id/another-users",
-      "collections/post-collections-id-repos/another-users-collection",
-      "collections/post-collections-id-repos/another-users-repo",
       "collections/post-repos-id-collections/another-users-collection",
       "collections/post-repos-id-collections/another-users-repo",
       "tags/delete-repos-id-tags/another-users-repo",
@@ -24,12 +17,9 @@
     "title": "Bad input gets a 4xx",
     "reason": "Next.js answers 500 when it can't read or use the input. The bar for replacing a handler is a 4xx, set in #23.",
     "cases": [
-      "collections/delete-collections-id-repos/repo-that-is-not-in-it",
-      "collections/delete-collections-id/unknown-id",
       "collections/patch-collections-id/malformed-json",
       "collections/patch-collections-id/name-already-used",
       "collections/patch-collections-id/order-that-is-not-a-number",
-      "collections/patch-collections-id/unknown-id",
       "collections/post-collections-id-repos/malformed-json",
       "collections/post-collections/malformed-json",
       "collections/post-collections/name-that-is-not-text",
