@@ -1,0 +1,46 @@
+{
+  "handler": "POST /api/collections",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "POST /api/collections",
+  "requestBody": {
+    "name": "Plain",
+    "userId": "user-bob"
+  },
+  "status": 201,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>",
+    "name": "Plain",
+    "description": null,
+    "icon": null,
+    "color": "#00ffff",
+    "sortOrder": 0,
+    "userId": "<id:user-ada>",
+    "createdAt": "<time:now>",
+    "updatedAt": "<time:now>"
+  },
+  "database": {
+    "Collection": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "name": "Plain",
+          "description": null,
+          "icon": null,
+          "color": "#00ffff",
+          "sortOrder": 0,
+          "userId": "<id:user-ada>",
+          "createdAt": "<time:now>",
+          "updatedAt": "<time:now>"
+        }
+      ]
+    }
+  }
+}

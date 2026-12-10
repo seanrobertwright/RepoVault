@@ -1,0 +1,73 @@
+/**
+ * Makes recorded responses and database changes the same on every run, and safe
+ * to commit. `createMask` hides IDs and timestamps. `scrub` removes tokens and
+ * personal data.
+ */
+
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+
+/** The exact form of a timestamp in each place. A port that writes another form fails. */
+const TIMESTAMP = {
+  response: /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/,
+  database: /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00$/,
+};
+
+const ID_FIELD = /^id$|Id$/;
+const SECRET_FIELD = /^(access_token|refresh_token|id_token|sessionToken|apiKey)$/;
+
+const TOKENS = [
+  /\bgh[a-z]_[A-Za-z0-9]{20,}/g,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}/g,
+  /\bsk-[A-Za-z0-9_-]{20,}/g,
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/g,
+];
+/** The value of each cookie in a `set-cookie` header. A cookie being cleared has none. */
+const COOKIE_VALUE = /(^|,\s*)([^=;,\s]+)=[^;,]+/g;
+/** Addresses at example.com are reserved for documentation, so they belong to nobody. */
+const EMAIL = /[\w.+-]+@(?!example\.com\b)[\w-]+(\.[\w-]+)+/g;
+
+/** Applies `replace` to every string in a JSON value. `field` is the nearest object key. */
+function mapStrings(value: Json, replace: (text: string, field: string) => string, field = ""): Json {
+  if (typeof value === "string") return replace(value, field);
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, replace, field));
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, mapStrings(item, replace, key)]),
+  );
+}
+
+export function scrub(value: Json): Json {
+  return mapStrings(value, (text, field) => {
+    if (text !== "" && SECRET_FIELD.test(field)) return "<token>";
+    if (/^set-cookie$/i.test(field)) return text.replace(COOKIE_VALUE, "$1$2=<token>");
+    const withoutTokens = TOKENS.reduce((result, token) => result.replace(token, "<token>"), text);
+    return withoutTokens.replace(EMAIL, "<email>");
+  });
+}
+
+/**
+ * Returns a function that masks the values of one case. Use the same function for
+ * its response and its database changes, so a new ID gets one number in both.
+ */
+export function createMask(options: {
+  seededIds: ReadonlySet<string>;
+  startedAt: number;
+  finishedAt: number;
+}) {
+  const newIds = new Map<string, string>();
+
+  return (value: Json, place: keyof typeof TIMESTAMP): Json =>
+    mapStrings(value, (text, field) => {
+      if (options.seededIds.has(text)) return `<id:${text}>`;
+      if (text !== "" && ID_FIELD.test(field)) {
+        if (!newIds.has(text)) newIds.set(text, `<id:new-${newIds.size + 1}>`);
+        return newIds.get(text)!;
+      }
+      if (TIMESTAMP[place].test(text)) {
+        const time = Date.parse(text);
+        if (time < options.startedAt) return "<time:earlier>";
+        return time <= options.finishedAt ? "<time:now>" : "<time:later>";
+      }
+      return text;
+    });
+}

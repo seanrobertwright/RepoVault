@@ -350,7 +350,7 @@ Both UIs share their components. `src/shell/next-stand-in` is temporary: it take
 
 ### Checks
 
-Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation skips the first two groups.
+Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group.
 
 ```bash
 # Frontend (after npm ci and npx prisma generate)
@@ -359,6 +359,10 @@ npm run lint
 npm test
 npm run build
 npm run build:shell
+
+# API contract (builds the app and tests it over HTTP)
+npm run contract
+npm run contract:coverage        # lists the handlers that have no cases yet
 
 # Docker image (needs Docker)
 npm run test:docker              # builds the app image and starts it on older databases
@@ -375,6 +379,7 @@ To run the first hygiene check before each commit, turn on the hook once per clo
 CI also scans the Git history for secrets with [gitleaks](https://github.com/gitleaks/gitleaks).
 
 - **Tests never touch your database.** `npm test` migrates a throwaway one for each run. `npm run test:e2e` uses `e2e/test.db` and starts its own server, so stop `npm run dev` first.
+- **The contract suite** checks that the API behaves the same on any backend. See [contract/README.md](contract/README.md) before you add or change an API handler.
 - **Known advisories** are listed in `scripts/ci/known-advisories.json`. Remove entries as dependencies are upgraded.
 
 ## License

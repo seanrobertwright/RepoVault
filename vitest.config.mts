@@ -28,7 +28,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "app",
-          include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+          include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "contract/harness/**/*.test.ts"],
           exclude: ["node_modules", "e2e", "src/shell/**"],
         },
       },

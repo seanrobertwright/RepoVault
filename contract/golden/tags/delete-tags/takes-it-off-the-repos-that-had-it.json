@@ -1,0 +1,39 @@
+{
+  "handler": "DELETE /api/tags",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "DELETE /api/tags?id=tag-rust",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "RepoTag": {
+      "deleted": [
+        {
+          "id": "<id:label-alpha-rust>",
+          "repoId": "<id:repo-alpha>",
+          "tagId": "<id:tag-rust>"
+        }
+      ]
+    },
+    "Tag": {
+      "deleted": [
+        {
+          "id": "<id:tag-rust>",
+          "name": "rust",
+          "color": "#ff8800",
+          "userId": "<id:user-ada>",
+          "createdAt": "<time:earlier>"
+        }
+      ]
+    }
+  }
+}

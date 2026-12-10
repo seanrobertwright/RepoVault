@@ -85,6 +85,24 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // The contract suite must pass against any backend, so it knows only HTTP and the
+  // database file.
+  {
+    files: ["contract/**/*.{ts,mjs}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/*", "**/src/**"],
+              message: "The contract suite must not import app code.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

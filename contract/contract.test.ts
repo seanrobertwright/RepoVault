@@ -1,0 +1,166 @@
+import { resolve } from "node:path";
+import { createClient } from "@libsql/client";
+import { afterAll, describe, expect, inject, it } from "vitest";
+import { collectionCases } from "./cases/collections";
+import { tagCases } from "./cases/tags";
+import getMayChange from "./get-may-change.json";
+import { type ContractCase, goldenName, servesPath } from "./harness/case";
+import { connect, diff } from "./harness/database";
+import { createGolden } from "./harness/golden";
+import { createMask, type Json, scrub } from "./harness/mask";
+import { SEED, SEEDED_IDS } from "./harness/seed";
+import { signIn } from "./harness/sign-in";
+import { upstreamClient } from "./harness/upstream";
+import intendedDifferences from "./intended-differences.json";
+
+const AREAS: Record<string, ContractCase[]> = {
+  collections: collectionCases,
+  tags: tagCases,
+};
+const CASES = Object.entries(AREAS).flatMap(([area, cases]) =>
+  cases.map((contractCase) => ({ ...contractCase, golden: goldenName(area, contractCase) })),
+);
+
+/** The headers that callers and browsers act on. Every other header is the server's business. */
+const HEADERS = [
+  "cache-control",
+  "content-disposition",
+  "content-security-policy",
+  "content-type",
+  "location",
+  "referrer-policy",
+  "retry-after",
+  "set-cookie",
+  "x-content-type-options",
+  "x-frame-options",
+];
+
+const { backend, baseUrl, databaseUrl, upstreamUrl, update } = inject("contract");
+const client = createClient({ url: databaseUrl });
+const database = connect(client);
+const upstream = upstreamClient(upstreamUrl);
+const golden = createGolden({
+  dir: resolve("contract/golden"),
+  backend,
+  update,
+  differences: intendedDifferences,
+});
+
+afterAll(() => client.close());
+
+async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }: ContractCase) {
+  await database.reset(SEED);
+  await upstream.stub(rest.upstream ?? []);
+  const session = kind === "signed-out" ? {} : await signIn(client, as);
+  const before = await database.snapshot();
+  const [method] = handler.split(" ");
+
+  const startedAt = Date.now();
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    redirect: "manual",
+    headers: {
+      ...session,
+      // Browsers send it with every request that changes something.
+      ...(method !== "GET" && { origin: baseUrl }),
+      ...((json !== undefined || text !== undefined) && { "content-type": "application/json" }),
+    },
+    body: json === undefined ? text : JSON.stringify(json),
+  });
+  const content = await response.text();
+  const finishedAt = Date.now();
+  const changes = diff(before, await database.snapshot());
+
+  const mask = createMask({ seededIds: SEEDED_IDS, startedAt, finishedAt });
+  const isJson = response.headers.get("content-type")?.includes("json");
+  const result = {
+    handler,
+    kind,
+    as: kind === "signed-out" ? null : as,
+    request: `${method} ${path}`,
+    ...((json ?? text) !== undefined && { requestBody: json ?? text }),
+    status: response.status,
+    headers: Object.fromEntries(
+      HEADERS.flatMap((name) => (response.headers.has(name) ? [[name, response.headers.get(name)]] : [])),
+    ),
+    body: mask(isJson ? JSON.parse(content) : content, "response"),
+    database: mask(changes as unknown as Json, "database"),
+  };
+  return {
+    method,
+    changedTables: Object.keys(changes),
+    unexpected: (await upstream.takeRequests()).filter(({ expected }) => !expected),
+    result: scrub(result as unknown as Json),
+  };
+}
+
+describe.each(Object.keys(AREAS))("%s", (area) => {
+  it.each(CASES.filter(({ golden: name }) => name.startsWith(`${area}/`)))(
+    "$handler: $name",
+    async ({ golden: name, ...contractCase }) => {
+      const { method, changedTables, unexpected, result } = await run(contractCase);
+
+      expect(unexpected, "requests to other services that the case doesn't expect").toEqual([]);
+      if (method === "GET") {
+        const forbidden = changedTables.filter((table) => !Object.hasOwn(getMayChange, table));
+        expect(forbidden, "tables a GET must not change").toEqual([]);
+      }
+      expect(result).toEqual(golden.expected(name, result));
+    },
+  );
+});
+
+describe("the suite itself", () => {
+  const names = CASES.map((contractCase) => contractCase.golden);
+
+  it("gives every case its own golden file", () => {
+    expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
+  });
+
+  it("has no golden file without a case", () => {
+    expect(golden.leftOver(names)).toEqual([]);
+  });
+
+  it("requests the route that each case names", () => {
+    expect(CASES.filter(({ handler, path }) => !servesPath(handler, path))).toEqual([]);
+  });
+
+  it("names real tables and cases in its checked-in lists", async () => {
+    expect(await database.tables()).toEqual(expect.arrayContaining(Object.keys(getMayChange)));
+    const listed = intendedDifferences.flatMap(({ cases }): string[] => cases);
+    expect(listed.filter((name) => !names.includes(name))).toEqual([]);
+  });
+
+  // These prove that the backend under test really uses the fake upstream server.
+  describe("on a handler that calls GitHub", () => {
+    const labels: ContractCase = {
+      handler: "GET /api/github/labels",
+      kind: "success",
+      name: "probe",
+      path: "/api/github/labels?owner=acme&repo=alpha",
+    };
+
+    it("answers the backend from the fake upstream server", async () => {
+      const { unexpected, result } = await run({
+        ...labels,
+        upstream: [
+          {
+            method: "GET",
+            url: "https://api.github.com/repos/acme/alpha/labels?per_page=100",
+            reply: { json: [{ id: 1, name: "bug", color: "ff0000", description: "Broken" }] },
+          },
+        ],
+      });
+      expect(unexpected).toEqual([]);
+      expect(result).toMatchObject({ status: 200 });
+      expect(JSON.stringify(result)).toContain("bug");
+    });
+
+    it("notices a request that the case doesn't expect", async () => {
+      const { unexpected } = await run(labels);
+      expect(unexpected).toContainEqual(
+        expect.objectContaining({ method: "GET", url: expect.stringContaining("https://api.github.com/") }),
+      );
+    });
+  });
+});

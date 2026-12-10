@@ -112,3 +112,6 @@ scripts/utils.py
 
 # Vite shell build
 dist
+
+# What the server printed in the last contract run
+contract/server.log
