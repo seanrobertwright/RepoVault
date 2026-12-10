@@ -9,9 +9,10 @@ import { ReportDetailClient } from "../report-detail-client";
 const TIME = "2026-06-01T12:00:00.000Z";
 const URL = "/api/security/reports/report-1";
 
-/** What the fake server has saved, and how it answers the next change. */
+/** What the fake server has saved, and how it answers the next requests. */
 let report: Record<string, unknown>;
 let sent: Array<{ url: string; body: unknown }>;
+let answerReport: () => Response | Promise<Response>;
 let answerChange: (url: string, body: Record<string, string>) => Response | Promise<Response>;
 let client: QueryClient;
 
@@ -40,6 +41,7 @@ beforeEach(() => {
     ]),
   };
   sent = [];
+  answerReport = () => Response.json(report);
   // Saves the change as the API does, and answers with a score that only the server could know.
   answerChange = (url, body) => {
     if (url.endsWith("/sign-off")) {
@@ -54,7 +56,7 @@ beforeEach(() => {
     return Response.json({ finding: findings()[index], reviewedScore: 91, reviewedGrade: "healthy" });
   };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    if (!init?.method) return Response.json(report);
+    if (!init?.method) return answerReport();
     const body = JSON.parse(String(init.body));
     sent.push({ url, body });
     return answerChange(url, body);
@@ -182,6 +184,19 @@ describe("reviewing a finding", () => {
     expect(await screen.findByText(/Reviewed: 97/)).toBeInTheDocument();
   });
 
+  it("keeps the change and other unsaved notes when the report can't be loaded again", async () => {
+    await openPage();
+    fireEvent.click(noteButton(1));
+    type(noteBox(), "Not saved yet");
+    answerReport = refuse;
+    await choose(0, "Acknowledged");
+
+    await waitFor(() => expect(client.getQueryState(["security-report", "report-1"])?.status).toBe("error"));
+    expect(statusMenu(0)).toHaveTextContent("Acknowledged");
+    expect(screen.getByText(/Reviewed: 91/)).toBeInTheDocument();
+    expect(noteBox()).toHaveValue("Not saved yet");
+  });
+
   it.each([
     ["the server refuses", refuse, "The server said no"],
     ["the connection fails", loseConnection, "Failed to fetch"],
@@ -228,6 +243,16 @@ describe("reviewing a finding", () => {
     fireEvent.click(noteButton(0));
     expect(noteButton(0)).toHaveAttribute("aria-expanded", "true");
   });
+});
+
+it("says so when the report can't be loaded", async () => {
+  answerReport = refuse;
+  render(
+    <QueryClientProvider client={client}>
+      <ReportDetailClient reportId="report-1" />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText("Report not found or failed to load.")).toBeInTheDocument();
 });
 
 describe("signing off", () => {
