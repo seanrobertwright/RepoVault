@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Octokit } from "@/lib/github-client";
+import type { RepoAddress } from "@/lib/repo-code-address";
 import { withGitHubSession } from "@/lib/with-github-session";
-
-export type RepoAddress = { owner: string; repo: string };
 
 const isMissing = (error: unknown) => (error as { status?: number }).status === 404;
 

@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
 import { createGitHubClient } from "@/lib/github-client";
+import type { RepoAddress } from "@/lib/repo-code-address";
 
 /** What the pages of one repo get as `params`. */
-export type RepoParams = Promise<{ owner: string; repo: string }>;
+export type RepoParams = Promise<RepoAddress>;
 
 /** A GitHub client with the user's token. A user without one goes to the login page. */
 export async function requireGitHubClient() {

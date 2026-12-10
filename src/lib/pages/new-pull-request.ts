@@ -1,6 +1,7 @@
 import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
 import type { Octokit } from "@/lib/github-client";
-import { unlessMissing, type RepoAddress } from "@/lib/pages/viewer";
+import { unlessMissing } from "@/lib/pages/viewer";
+import type { RepoAddress } from "@/lib/repo-code-address";
 
 /** What the new-pull-request page shows, or null when GitHub does not have the repo. */
 export async function loadNewPullRequestPage(
