@@ -1,5 +1,6 @@
 "use client";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { RequestError } from "@/lib/request-error";
 
 export interface RepoDetails {
   fullName: string;
@@ -14,9 +15,12 @@ export interface RepoDetails {
   behindBy?: number | null;
 }
 
-/** What GitHub says about a repo. A refused request carries the answer's `status`. */
-export const repoDetailsQuery = (owner: string, repo: string) =>
-  queryOptions({
+/**
+ * What GitHub says about a repo. It is asked again on every visit to the repo, because
+ * syncing a fork or closing an issue changes the answer.
+ */
+export const useRepoDetails = (owner: string, repo: string) =>
+  useQuery({
     queryKey: ["repo-details", owner, repo],
     queryFn: async (): Promise<RepoDetails> => {
       const res = await fetch(
@@ -24,13 +28,10 @@ export const repoDetailsQuery = (owner: string, repo: string) =>
         { credentials: "include" },
       );
       if (!res.ok) {
-        throw Object.assign(new Error("Failed to fetch the repo's details"), { status: res.status });
+        throw new RequestError("Failed to fetch the repo's details", res.status);
       }
       return res.json();
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
     retry: false,
   });
-
-export const useRepoDetails = (owner: string, repo: string) =>
-  useQuery(repoDetailsQuery(owner, repo));
