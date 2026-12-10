@@ -390,7 +390,7 @@ export function CommitDetail({
       </div>
 
       {/* Cyberpunk diff theme overrides (matches PR diff viewer) */}
-      <style jsx global>{`
+      <style>{`
         .commit-diff .diff-line {
           font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
           font-size: 12px;

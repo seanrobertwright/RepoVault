@@ -295,7 +295,7 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
       ))}
 
       {/* Cyberpunk theme overrides */}
-      <style jsx global>{`
+      <style>{`
         .cyberpunk-diff .diff-line {
           font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
           font-size: 12px;
