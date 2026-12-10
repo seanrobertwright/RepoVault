@@ -2,8 +2,10 @@
 //!
 //! The expected values come from Node's own `crypto` module, not from this code.
 
+use std::{collections::HashSet, fs, sync::Barrier, thread};
+
 use base64::{Engine, prelude::BASE64_STANDARD};
-use repovault_core::{FieldKey, MasterKey};
+use repovault_core::{DataDir, FieldKey, MasterKey};
 use secrecy::ExposeSecret;
 
 /// The bytes 0 to 31.
@@ -120,4 +122,79 @@ fn a_new_master_key_is_random_and_can_be_kept_as_text() {
     let same_key = MasterKey::parse(kept.expose_secret()).unwrap();
     let value = FieldKey::new(&same_key).decrypt(&stored).unwrap();
     assert_eq!(value.expose_secret(), "a plain API value");
+}
+
+#[test]
+fn a_data_folder_gets_one_key_file() {
+    let folder = tempfile::tempdir().unwrap();
+    let open = || DataDir::open(folder.path()).unwrap();
+    let key = MasterKey::from_data_dir(&open()).unwrap().to_text();
+
+    let kept = fs::read_to_string(folder.path().join("master-key")).unwrap();
+    assert_eq!(kept.trim_end(), key.expose_secret());
+    let again = MasterKey::from_data_dir(&open()).unwrap().to_text();
+    assert_eq!(again.expose_secret(), key.expose_secret());
+}
+
+/// The lock on the folder already keeps a second program out. This holds without it.
+#[test]
+fn simultaneous_starts_get_the_same_key() {
+    for _ in 0..20 {
+        let folder = tempfile::tempdir().unwrap();
+        let data_dir = DataDir::open(folder.path()).unwrap();
+        let start = Barrier::new(8);
+        let keys: HashSet<String> = thread::scope(|scope| {
+            let starts: Vec<_> = (0..8)
+                .map(|_| {
+                    scope.spawn(|| {
+                        start.wait();
+                        let key = MasterKey::from_data_dir(&data_dir).unwrap();
+                        key.to_text().expose_secret().to_owned()
+                    })
+                })
+                .collect();
+            starts.into_iter().map(|key| key.join().unwrap()).collect()
+        });
+        assert_eq!(keys.len(), 1);
+        let mut files: Vec<_> = fs::read_dir(folder.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        files.sort();
+        assert_eq!(files, ["master-key", "repovault.lock"]);
+    }
+}
+
+#[test]
+fn a_damaged_key_file_is_refused_and_left_as_it_is() {
+    for text in ["", &MASTER_KEY[..62]] {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("master-key");
+        fs::write(&file, text).unwrap();
+
+        let error = MasterKey::from_data_dir(&DataDir::open(folder.path()).unwrap()).unwrap_err();
+        let message = error.to_string();
+        assert!(message.contains(&file.display().to_string()), "{message}");
+        assert!(text.is_empty() || !message.contains(text), "{message}");
+        assert_eq!(fs::read_to_string(&file).unwrap(), text);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn only_the_server_user_can_read_the_key_file() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("master-key");
+    let data_dir = DataDir::open(folder.path()).unwrap();
+    let mode = || fs::metadata(&file).unwrap().permissions().mode() & 0o777;
+    let key = MasterKey::from_data_dir(&data_dir).unwrap().to_text();
+    assert_eq!(mode(), 0o600);
+
+    // As when the file was copied from a backup.
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).unwrap();
+    let again = MasterKey::from_data_dir(&data_dir).unwrap().to_text();
+    assert_eq!(again.expose_secret(), key.expose_secret());
+    assert_eq!(mode(), 0o600);
 }

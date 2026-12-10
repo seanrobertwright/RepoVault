@@ -1,9 +1,16 @@
+use std::{
+    fs::File,
+    io::{self, ErrorKind, Read, Write},
+    path::Path,
+};
+
 use aes_gcm::aead::Generate;
 use hkdf::Hkdf;
 use secrecy::{ExposeSecret, SecretBox, SecretString};
 use sha2::Sha256;
+use tempfile::NamedTempFile;
 
-use crate::Error;
+use crate::{DataDir, Error};
 
 /// The 32 random bytes that every other key of an installation is derived from.
 ///
@@ -25,6 +32,34 @@ impl MasterKey {
         .map(Self)
         // The cause would show part of the key.
         .map_err(|_| Error::InvalidMasterKey)
+    }
+
+    /// Reads the key file in the data folder, and makes one first if there is none.
+    pub fn from_data_dir(data_dir: &DataDir) -> Result<Self, Error> {
+        let path = data_dir.master_key();
+        let failed = |source| Error::MasterKeyFile {
+            path: path.clone(),
+            source,
+        };
+        if !path.exists() {
+            Self::generate().save(&path).map_err(failed)?;
+        }
+        let text = read_private(&path).map_err(failed)?;
+        Self::parse(text.expose_secret().trim_end())
+            .map_err(|_| Error::DamagedMasterKeyFile(path.clone()))
+    }
+
+    /// Writes a new file, or leaves the one that another start made in the meantime.
+    fn save(&self, path: &Path) -> io::Result<()> {
+        let folder = path.parent().expect("a file is in a folder");
+        // On Unix, only the owner can read a temporary file.
+        let mut file = NamedTempFile::new_in(folder)?;
+        writeln!(file, "{}", self.to_text().expose_secret())?;
+        file.as_file().sync_all()?;
+        match file.persist_noclobber(path) {
+            Err(error) if error.error.kind() != ErrorKind::AlreadyExists => Err(error.error),
+            _ => Ok(()),
+        }
     }
 
     /// The text that [`MasterKey::parse`] reads.
@@ -50,4 +85,21 @@ impl MasterKey {
                 .expect("HKDF can give 32 bytes");
         })
     }
+}
+
+/// Reads a file, after taking away everyone else's access to it on Unix. On Windows, the
+/// folder decides who has access.
+fn read_private(path: &Path) -> io::Result<SecretString> {
+    let mut file = File::open(path)?;
+    #[cfg(unix)]
+    {
+        use std::{fs::Permissions, os::unix::fs::PermissionsExt};
+
+        if file.metadata()?.permissions().mode() & 0o077 != 0 {
+            file.set_permissions(Permissions::from_mode(0o600))?;
+        }
+    }
+    let mut text = String::new();
+    file.read_to_string(&mut text)?;
+    Ok(text.into())
 }
