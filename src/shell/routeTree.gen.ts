@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from "./routes/login";
 import { Route as TerminalRouteImport } from "./routes/terminal";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
 import { Route as DashboardNotificationsRouteImport } from "./routes/_dashboard/notifications";
+import { Route as DashboardScoutRouteImport } from "./routes/_dashboard/scout";
 import { Route as DashboardSearchRouteImport } from "./routes/_dashboard/search";
 import { Route as DashboardTrendingRouteImport } from "./routes/_dashboard/trending";
 import { Route as DashboardUserVaultRouteImport } from "./routes/_dashboard/user-vault";
@@ -44,6 +45,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardNotificationsRoute = DashboardNotificationsRouteImport.update({
   id: "/notifications",
   path: "/notifications",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardScoutRoute = DashboardScoutRouteImport.update({
+  id: "/scout",
+  path: "/scout",
   getParentRoute: () => DashboardRoute,
 } as any);
 const DashboardSearchRoute = DashboardSearchRouteImport.update({
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
   "/notifications": typeof DashboardNotificationsRoute;
+  "/scout": typeof DashboardScoutRoute;
   "/search": typeof DashboardSearchRoute;
   "/trending": typeof DashboardTrendingRoute;
   "/user-vault": typeof DashboardUserVaultRoute;
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
   "/notifications": typeof DashboardNotificationsRoute;
+  "/scout": typeof DashboardScoutRoute;
   "/search": typeof DashboardSearchRoute;
   "/trending": typeof DashboardTrendingRoute;
   "/user-vault": typeof DashboardUserVaultRoute;
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
   "/_dashboard/notifications": typeof DashboardNotificationsRoute;
+  "/_dashboard/scout": typeof DashboardScoutRoute;
   "/_dashboard/search": typeof DashboardSearchRoute;
   "/_dashboard/trending": typeof DashboardTrendingRoute;
   "/_dashboard/user-vault": typeof DashboardUserVaultRoute;
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | "/login"
     | "/terminal"
     | "/notifications"
+    | "/scout"
     | "/search"
     | "/trending"
     | "/user-vault"
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | "/login"
     | "/terminal"
     | "/notifications"
+    | "/scout"
     | "/search"
     | "/trending"
     | "/user-vault"
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | "/login"
     | "/terminal"
     | "/_dashboard/notifications"
+    | "/_dashboard/scout"
     | "/_dashboard/search"
     | "/_dashboard/trending"
     | "/_dashboard/user-vault"
@@ -208,6 +220,13 @@ declare module "@tanstack/react-router" {
       path: "/notifications";
       fullPath: "/notifications";
       preLoaderRoute: typeof DashboardNotificationsRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/scout": {
+      id: "/_dashboard/scout";
+      path: "/scout";
+      fullPath: "/scout";
+      preLoaderRoute: typeof DashboardScoutRouteImport;
       parentRoute: typeof DashboardRoute;
     };
     "/_dashboard/search": {
@@ -264,6 +283,7 @@ declare module "@tanstack/react-router" {
 
 interface DashboardRouteChildren {
   DashboardNotificationsRoute: typeof DashboardNotificationsRoute;
+  DashboardScoutRoute: typeof DashboardScoutRoute;
   DashboardSearchRoute: typeof DashboardSearchRoute;
   DashboardTrendingRoute: typeof DashboardTrendingRoute;
   DashboardUserVaultRoute: typeof DashboardUserVaultRoute;
@@ -276,6 +296,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardNotificationsRoute: DashboardNotificationsRoute,
+  DashboardScoutRoute: DashboardScoutRoute,
   DashboardSearchRoute: DashboardSearchRoute,
   DashboardTrendingRoute: DashboardTrendingRoute,
   DashboardUserVaultRoute: DashboardUserVaultRoute,
