@@ -1,10 +1,13 @@
+use repovault_server::DESKTOP_HOST;
 use tauri::Url;
 
-/// The app's own address. On Windows, a page under `app://localhost` has this one instead.
-const APP: &str = "http://app.localhost/";
+use crate::SCHEME;
 
+/// The app's own address. On Windows, a page under `app://localhost` has
+/// `http://app.localhost` instead.
 pub fn app_url() -> Url {
-    APP.parse().expect("an address")
+    let address = format!("http://{SCHEME}.{DESKTOP_HOST}/");
+    address.parse().expect("an address")
 }
 
 /// Where a link opens.
