@@ -1,4 +1,4 @@
-//! The HTTP API and the UI, as a browser or the desktop window sees them.
+//! The HTTP API and the UI, as a browser sees them.
 
 use std::fs;
 

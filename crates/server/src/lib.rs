@@ -1,4 +1,4 @@
-//! The HTTP API and the UI. The web server and the desktop app use the same [`router`].
+//! The HTTP API and the UI. The web server uses this [`router`], and the desktop app (#76) will too.
 
 pub mod api;
 mod health;
