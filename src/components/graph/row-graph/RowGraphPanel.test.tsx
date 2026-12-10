@@ -189,6 +189,27 @@ describe("RowGraphPanel", () => {
     });
   }
 
+  it("does not go through the commits again when only the selection changes", () => {
+    const data = withShas();
+    let reads = 0;
+    const [first] = data.commitMeta;
+    const { subject } = first;
+    Object.defineProperty(first, "subject", {
+      get: () => {
+        reads += 1;
+        return subject;
+      },
+    });
+    const { rerender } = render(panel(data));
+    expect(reads).toBeGreaterThan(0);
+    reads = 0;
+
+    rerender(panel(data, { activeSha: SHA_B }));
+
+    expect(screen.getByTestId("commit-drawer")).toHaveTextContent(SHA_B);
+    expect(reads).toBe(0);
+  });
+
   it("clicking a commit row calls onSelectCommit(sha) (row select)", () => {
     const onSelectCommit = vi.fn();
     const { container } = render(panel(withShas(), { onSelectCommit }));

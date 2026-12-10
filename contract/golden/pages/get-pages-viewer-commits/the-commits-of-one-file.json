@@ -1,0 +1,27 @@
+{
+  "handler": "GET /api/pages/viewer/commits",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/pages/viewer/commits?owner=acme&repo=gadget&path=docs%2Fa%20%231.md",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "commits": [
+      {
+        "sha": "c0ffee",
+        "subject": "Fix the parser",
+        "authorName": "Ada",
+        "authorAvatarUrl": "https://avatars.githubusercontent.com/u/101",
+        "date": "2026-01-02T09:00:00Z",
+        "url": "https://github.com/acme/gadget/commit/c0ffee"
+      }
+    ]
+  },
+  "database": {}
+}
