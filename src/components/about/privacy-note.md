@@ -24,11 +24,11 @@ A security scan downloads the repo to your machine, checks it there and deletes 
 
 Apart from the commit graph, described below, AI is off until you choose a provider in Settings. RepoVault then sends that provider what it needs for each answer, and **that can include private code**:
 
-- **Scout** sends your messages in that chat, your most used languages and tags, and which suggestions you liked or disliked.
+- **Scout** sends the messages in that chat, how many repos you saved, their most common languages and tags, and which suggestions you liked or disliked. It also sends what it finds while it answers: web search results, and details of repos on GitHub. It looks those up with your GitHub token, so they can include the name, description and topics of a private repo.
 - **Trending** sends the names, descriptions, languages and tags of all your saved repos, private ones included. This happens when you open the page.
-- **Pull requests** send the title, description and list of changed files for a summary, and the changed code for a review.
+- **Pull requests** send the title, description and list of changed files for a summary, the changed code and its file name for a review, and the number and latest commit ID for a suggested commit message.
 - **Issues** send the title, text and labels when you ask for a triage.
-- **Failed Actions runs** send the end of the log when you ask for an analysis.
+- **Failed Actions runs** send the workflow's name and the end of the log when you ask for an analysis.
 
 The providers are Anthropic, OpenAI, OpenRouter, Google (Gemini) and GitHub Models, which Microsoft hosts. You can also give the address of another service. With **Local AI**, everything goes to the address you set, which is your own machine unless you change it.
 
