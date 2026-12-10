@@ -2,6 +2,7 @@
 
 mod commands;
 mod downloads;
+mod key;
 mod links;
 mod transport;
 
@@ -9,6 +10,7 @@ use axum::Router;
 use tauri::{Builder, Context, Manager, Runtime};
 
 pub use downloads::Downloads;
+pub use key::{KeyError, master_key};
 pub use transport::answer;
 
 /// The scheme that the window loads the UI and the API through.
