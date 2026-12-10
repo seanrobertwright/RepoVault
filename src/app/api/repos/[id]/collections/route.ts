@@ -17,12 +17,22 @@ export async function GET(
 
     const { id: repoId } = await params;
 
-    const links = await prisma.repoCollection.findMany({
-      where: { repoId },
-      include: { collection: { select: { id: true, name: true, color: true } } },
+    // Another user can have this repo in their collections too.
+    const repo = await prisma.repo.findUnique({
+      where: { id: repoId, userId: session.user.id },
+      select: {
+        repoCollections: {
+          where: { collection: { userId: session.user.id } },
+          select: { collection: { select: { id: true, name: true, color: true } } },
+        },
+      },
     });
 
-    return NextResponse.json(links.map((l) => l.collection));
+    if (!repo) {
+      return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+    }
+
+    return NextResponse.json(repo.repoCollections.map((l) => l.collection));
   } catch (error) {
     console.error("GET /api/repos/[id]/collections error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
