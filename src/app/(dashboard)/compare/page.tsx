@@ -1,14 +1,14 @@
-import { CompareClient } from "@/components/compare/compare-client";
+import { ComparePage } from "@/components/compare/compare-page";
 import { auth } from "@/lib/auth";
+import { parseCompareSearch } from "@/lib/compare-search";
 import { loadComparePage } from "@/lib/pages/compare";
 
-export default async function ComparePage({
+export default async function CompareReposPage({
   searchParams,
 }: {
-  searchParams: Promise<{ repos?: string; add?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
-  const addRepo = params.add || null;
+  const search = parseCompareSearch(await searchParams);
   const session = await auth();
 
   if (!session?.user?.id) {
@@ -26,29 +26,5 @@ export default async function ComparePage({
 
   const page = await loadComparePage(session.user.id);
 
-  // Check if addRepo matches an existing Prisma repo by fullName
-  const existingMatch = addRepo
-    ? page.allRepos.find((r) => r.fullName === addRepo)
-    : null;
-
-  if (page.allRepos.length === 0 && !addRepo) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-4 text-center mt-20">
-        <h1 className="text-2xl font-semibold text-foreground tracking-tight">
-          No Repositories Found
-        </h1>
-        <p className="text-muted-foreground max-w-md">
-          Import some repositories first before comparing them.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <CompareClient
-      {...page}
-      addRepo={addRepo}
-      addRepoExistingId={existingMatch?.id || null}
-    />
-  );
+  return <ComparePage {...page} search={search} />;
 }

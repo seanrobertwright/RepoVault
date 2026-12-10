@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
 import {
   GitCompareArrows,
   Share2,
@@ -11,7 +10,7 @@ import {
   Clipboard,
   Trash2,
 } from "lucide-react";
-import type { CompareRepoData, SavedComparison } from "./types";
+import type { ComparePageData, CompareRepoData, SavedComparison } from "./types";
 import { RepoSelector } from "@/components/compare/repo-selector";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ComparisonTable } from "@/components/compare/comparison-table";
@@ -25,31 +24,21 @@ export function CompareClient({
   allRepos: initialRepos,
   savedComparisons: initialSaved,
   dataAsOf,
+  repoIds,
   addRepo,
   addRepoExistingId,
-}: {
-  allRepos: CompareRepoData[];
-  savedComparisons: SavedComparison[];
-  dataAsOf: string | null;
+}: ComparePageData & {
+  /** The repos the address asks to select. Unknown ones are ignored. */
+  repoIds: string[];
   addRepo?: string | null;
   addRepoExistingId?: string | null;
 }) {
-  const searchParams = useSearchParams();
   const [allRepos, setAllRepos] = useState<CompareRepoData[]>(initialRepos);
   const repoSelectorRef = useRef<HTMLDivElement>(null);
 
-  // Initialize selected repos from URL params if present
-  const initialRepoIds = useMemo(() => {
-    const ids = searchParams.get("repos");
-    if (ids) {
-      return ids.split(",").filter((id) => allRepos.some((r) => r.id === id));
-    }
-    return [];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
-
-  const [selectedRepoIds, setSelectedRepoIds] =
-    useState<string[]>(initialRepoIds);
+  const [selectedRepoIds, setSelectedRepoIds] = useState<string[]>(() =>
+    repoIds.filter((id) => initialRepos.some((r) => r.id === id)).slice(0, 4)
+  );
   const [savedComparisons, setSavedComparisons] =
     useState<SavedComparison[]>(initialSaved);
   const [showHistory, setShowHistory] = useState(false);
