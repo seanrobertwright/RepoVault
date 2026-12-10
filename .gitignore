@@ -110,5 +110,8 @@ scripts/utils.py
 .codex/
 .planning/research/.cache/
 
+# Vite shell build
+dist
+
 # What the server printed in the last contract run
 contract/server.log

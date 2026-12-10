@@ -1,0 +1,6 @@
+/* The variables that src/app/globals.css reads. Next.js sets them itself. */
+:root {
+  --font-orbitron: "Orbitron Variable";
+  --font-rajdhani: "Rajdhani";
+  --font-fira-code: "Fira Code Variable";
+}

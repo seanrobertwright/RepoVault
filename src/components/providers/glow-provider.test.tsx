@@ -15,9 +15,9 @@ vi.mock("next-auth/react", () => ({
 import {
   GlowProvider,
   useGlow,
-  GLOW_STORAGE_KEY,
   type GlowLevel,
 } from "./glow-provider";
+import { GLOW_STORAGE_KEY } from "@/lib/appearance";
 
 // Probe component that surfaces the effective glow level for assertion.
 function GlowProbe() {

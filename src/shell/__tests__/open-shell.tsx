@@ -1,0 +1,99 @@
+import { cleanup, configure, render } from "@testing-library/react";
+import { vi } from "vitest";
+import { createShell, Shell } from "../shell";
+
+// These tests render the whole app, which takes a while on a slow machine.
+configure({ asyncUtilTimeout: 5_000 });
+
+// The login page's background draws with WebGL, which jsdom does not have.
+vi.mock("@/components/ui/grid-scan", () => ({ default: () => null, GridScan: () => null }));
+
+/** What the session endpoint sends for a signed-in user. */
+export const SESSION = {
+  expires: "2999-01-01T00:00:00.000Z",
+  user: { id: "u1", name: "Octo Owner", email: "octo@test.local", image: null },
+};
+
+export const REPO = {
+  id: "r1",
+  name: "busy",
+  owner: "octo",
+  fullName: "octo/busy",
+  description: "A busy repo",
+  language: "Rust",
+  stargazersCount: 7,
+  forksCount: 3,
+  source: "own",
+  isFork: false,
+  parentFullName: null,
+  behindBy: null,
+  aheadBy: null,
+  forkCheckedAt: null,
+  lastActivityAt: "2026-12-07T09:30:00.000Z",
+  latestRelease: null,
+  url: "https://github.com/octo/busy",
+  tags: [],
+};
+
+type Answer = (init?: RequestInit) => Response | Promise<Response>;
+
+/**
+ * The API as the shell sees it, replaced at the network edge. `answers` is keyed
+ * by path, can be changed while a test runs, and is looked up without the query.
+ * Anything else the surrounding layout asks for is missing, which it tolerates.
+ */
+export function fakeApi(overrides: Record<string, Answer> = {}) {
+  const answers: Record<string, Answer> = {
+    "/api/auth/session": () => Response.json(SESSION),
+    "/api/pages/dashboard": () => Response.json({ initialRepos: [REPO] }),
+    "/api/projects": () => Response.json([]),
+    "/api/collections": () => Response.json([]),
+    ...overrides,
+  };
+  const requests: string[] = [];
+  vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+    const path = String(input).split("?")[0];
+    requests.push(`${init?.method?.toUpperCase() ?? "GET"} ${path}`);
+    const answer = Object.hasOwn(answers, path) ? answers[path] : undefined;
+    return answer ? answer(init) : Response.json({ error: "Not found" }, { status: 404 });
+  });
+  return { answers, count: (request: string) => requests.filter((r) => r === request).length };
+}
+
+export const signedOut = { "/api/auth/session": () => Response.json(null) };
+
+/** Opens the shell at a URL, as a browser tab would. */
+export function openShell(url: string) {
+  window.history.replaceState(null, "", url);
+  const shell = createShell();
+  render(<Shell {...shell} />);
+  return shell;
+}
+
+/** The address bar, without the origin. */
+export const address = () =>
+  window.location.pathname + window.location.search + window.location.hash;
+
+export function installBrowser() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("prefers-reduced-motion"),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  vi.stubGlobal("scrollTo", () => {});
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+}
+
+export function closeShell() {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+}

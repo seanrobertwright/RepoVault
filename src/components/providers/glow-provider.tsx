@@ -9,8 +9,7 @@ import {
 } from "react";
 import { useSession } from "next-auth/react";
 import { useAppearance } from "@/hooks/use-appearance";
-
-export const GLOW_STORAGE_KEY = "thegridcn-glow";
+import { DEFAULT_GLOW, GLOW_STORAGE_KEY } from "@/lib/appearance";
 
 export const GLOW_LEVELS = [
   { id: "off", label: "Off" },
@@ -45,7 +44,7 @@ function isNewDevice(): boolean {
 
 export function GlowProvider({
   children,
-  defaultLevel = "light",
+  defaultLevel = DEFAULT_GLOW,
 }: {
   children: ReactNode;
   defaultLevel?: GlowLevel;

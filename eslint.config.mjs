@@ -67,6 +67,24 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // The Vite shell replaces the Next.js UI, so its own code never imports Next.js.
+  // Components shared by both still do, through src/shell/next-stand-in.
+  {
+    files: ["src/shell/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["next", "next/*", "next-auth", "next-auth/*", "nuqs", "nuqs/*"],
+              message: "Use TanStack Router and src/shell/session.ts in the Vite shell.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // The contract suite must pass against any backend, so it knows only HTTP and the
   // database file.
   {
@@ -91,9 +109,11 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "dist/**",
     "next-env.d.ts",
     // Generated files should not be linted
     "src/generated/**",
+    "src/shell/routeTree.gen.ts",
     // Agent worktrees are separate checkouts of this repo
     ".claude/worktrees/**",
     ".worktrees/**",

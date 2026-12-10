@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { GlowProvider } from "@/components/providers/glow-provider";
 import { PaletteProvider } from "@/components/command-palette/palette-provider";
 import { KeyboardShortcutsModal } from "@/components/layout/keyboard-shortcuts-modal";
+import { THEME_SCRIPT } from "@/lib/appearance";
 import "./globals.css";
 
 const orbitron = Orbitron({
@@ -41,11 +42,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`${orbitron.variable} ${rajdhani.variable} ${firaCode.variable}`}>
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var d=document.documentElement.dataset;d.theme=localStorage.getItem('thegridcn-theme')||'tron';d.glow=localStorage.getItem('thegridcn-glow')||'light'}catch(e){}`,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body
         className="antialiased min-h-screen bg-background text-foreground"

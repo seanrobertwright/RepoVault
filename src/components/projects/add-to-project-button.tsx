@@ -374,7 +374,7 @@ export function AddToProjectButton({
       )}
 
       {/* Flash animation keyframes */}
-      <style jsx>{`
+      <style>{`
         @keyframes addFlash {
           0% {
             box-shadow: 0 0 12px oklch(from var(--chart-5) l c h / 0.3);

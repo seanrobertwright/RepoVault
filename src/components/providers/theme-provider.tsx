@@ -6,8 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAppearance } from "@/hooks/use-appearance";
-
-export const THEME_STORAGE_KEY = "thegridcn-theme";
+import { DEFAULT_THEME, THEME_STORAGE_KEY } from "@/lib/appearance";
 
 export const THEMES = [
   { id: "tron", label: "Tron", color: "oklch(0.75 0.18 195)" },
@@ -30,7 +29,7 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({
   children,
-  defaultTheme = "tron",
+  defaultTheme = DEFAULT_THEME,
 }: {
   children: ReactNode;
   defaultTheme?: ThemeId;
