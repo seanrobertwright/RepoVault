@@ -13,7 +13,10 @@ import { Route as DashboardRouteImport } from "./routes/_dashboard";
 import { Route as LoginRouteImport } from "./routes/login";
 import { Route as TerminalRouteImport } from "./routes/terminal";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as DashboardNotificationsRouteImport } from "./routes/_dashboard/notifications";
 import { Route as DashboardSearchRouteImport } from "./routes/_dashboard/search";
+import { Route as DashboardTrendingRouteImport } from "./routes/_dashboard/trending";
+import { Route as DashboardUserVaultRouteImport } from "./routes/_dashboard/user-vault";
 
 const DashboardRoute = DashboardRouteImport.update({
   id: "/_dashboard",
@@ -34,9 +37,24 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: "/",
   getParentRoute: () => DashboardRoute,
 } as any);
+const DashboardNotificationsRoute = DashboardNotificationsRouteImport.update({
+  id: "/notifications",
+  path: "/notifications",
+  getParentRoute: () => DashboardRoute,
+} as any);
 const DashboardSearchRoute = DashboardSearchRouteImport.update({
   id: "/search",
   path: "/search",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardTrendingRoute = DashboardTrendingRouteImport.update({
+  id: "/trending",
+  path: "/trending",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardUserVaultRoute = DashboardUserVaultRouteImport.update({
+  id: "/user-vault",
+  path: "/user-vault",
   getParentRoute: () => DashboardRoute,
 } as any);
 
@@ -44,12 +62,18 @@ export interface FileRoutesByFullPath {
   "/": typeof DashboardIndexRoute;
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
+  "/notifications": typeof DashboardNotificationsRoute;
   "/search": typeof DashboardSearchRoute;
+  "/trending": typeof DashboardTrendingRoute;
+  "/user-vault": typeof DashboardUserVaultRoute;
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
+  "/notifications": typeof DashboardNotificationsRoute;
   "/search": typeof DashboardSearchRoute;
+  "/trending": typeof DashboardTrendingRoute;
+  "/user-vault": typeof DashboardUserVaultRoute;
   "/": typeof DashboardIndexRoute;
 }
 export interface FileRoutesById {
@@ -57,20 +81,40 @@ export interface FileRoutesById {
   "/_dashboard": typeof DashboardRouteWithChildren;
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
+  "/_dashboard/notifications": typeof DashboardNotificationsRoute;
   "/_dashboard/search": typeof DashboardSearchRoute;
+  "/_dashboard/trending": typeof DashboardTrendingRoute;
+  "/_dashboard/user-vault": typeof DashboardUserVaultRoute;
   "/_dashboard/": typeof DashboardIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: "/" | "/login" | "/terminal" | "/search";
+  fullPaths:
+    | "/"
+    | "/login"
+    | "/terminal"
+    | "/notifications"
+    | "/search"
+    | "/trending"
+    | "/user-vault";
   fileRoutesByTo: FileRoutesByTo;
-  to: "/login" | "/terminal" | "/search" | "/";
+  to:
+    | "/login"
+    | "/terminal"
+    | "/notifications"
+    | "/search"
+    | "/trending"
+    | "/user-vault"
+    | "/";
   id:
     | "__root__"
     | "/_dashboard"
     | "/login"
     | "/terminal"
+    | "/_dashboard/notifications"
     | "/_dashboard/search"
+    | "/_dashboard/trending"
+    | "/_dashboard/user-vault"
     | "/_dashboard/";
   fileRoutesById: FileRoutesById;
 }
@@ -110,6 +154,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardIndexRouteImport;
       parentRoute: typeof DashboardRoute;
     };
+    "/_dashboard/notifications": {
+      id: "/_dashboard/notifications";
+      path: "/notifications";
+      fullPath: "/notifications";
+      preLoaderRoute: typeof DashboardNotificationsRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
     "/_dashboard/search": {
       id: "/_dashboard/search";
       path: "/search";
@@ -117,16 +168,36 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardSearchRouteImport;
       parentRoute: typeof DashboardRoute;
     };
+    "/_dashboard/trending": {
+      id: "/_dashboard/trending";
+      path: "/trending";
+      fullPath: "/trending";
+      preLoaderRoute: typeof DashboardTrendingRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/user-vault": {
+      id: "/_dashboard/user-vault";
+      path: "/user-vault";
+      fullPath: "/user-vault";
+      preLoaderRoute: typeof DashboardUserVaultRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
   }
 }
 
 interface DashboardRouteChildren {
+  DashboardNotificationsRoute: typeof DashboardNotificationsRoute;
   DashboardSearchRoute: typeof DashboardSearchRoute;
+  DashboardTrendingRoute: typeof DashboardTrendingRoute;
+  DashboardUserVaultRoute: typeof DashboardUserVaultRoute;
   DashboardIndexRoute: typeof DashboardIndexRoute;
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardNotificationsRoute: DashboardNotificationsRoute,
   DashboardSearchRoute: DashboardSearchRoute,
+  DashboardTrendingRoute: DashboardTrendingRoute,
+  DashboardUserVaultRoute: DashboardUserVaultRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 };
 
