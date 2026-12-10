@@ -1,26 +1,27 @@
 "use client";
-import dynamic from "next/dynamic";
+import { lazy, Suspense } from "react";
+import type { DiffEditorProps, EditorProps } from "@monaco-editor/react";
 import { Loader2 } from "lucide-react";
 
-const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-[400px] bg-background">
-      <Loader2 className="w-5 h-5 text-primary animate-spin" />
-    </div>
-  ),
-});
+const LazyEditor = lazy(() => import("./monaco").then((mod) => ({ default: mod.Editor })));
+const LazyDiffEditor = lazy(() => import("./monaco").then((mod) => ({ default: mod.DiffEditor })));
 
-const MonacoDiffEditor = dynamic(
-  () => import("@monaco-editor/react").then((mod) => mod.DiffEditor),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex items-center justify-center h-[400px] bg-background">
-        <Loader2 className="w-5 h-5 text-primary animate-spin" />
-      </div>
-    ),
-  }
+const loading = (
+  <div className="flex items-center justify-center h-[400px] bg-background">
+    <Loader2 className="w-5 h-5 text-primary animate-spin" />
+  </div>
+);
+
+const MonacoEditor = (props: EditorProps) => (
+  <Suspense fallback={loading}>
+    <LazyEditor {...props} />
+  </Suspense>
+);
+
+const MonacoDiffEditor = (props: DiffEditorProps) => (
+  <Suspense fallback={loading}>
+    <LazyDiffEditor {...props} />
+  </Suspense>
 );
 
 const EXTENSION_TO_LANGUAGE: Record<string, string> = {
