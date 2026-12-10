@@ -41,12 +41,12 @@ const pad = (n) => String(n).padStart(4);
 
 async function main() {
   // --- 0. services -------------------------------------------------------
-  const [next, agent] = await Promise.all([
+  const [app, agent] = await Promise.all([
     tcpCheck("127.0.0.1", 6809),
     tcpCheck("127.0.0.1", 8010),
   ]);
-  say(`app :6809 ${next ? "✓" : "✗"}   python-agent :8010 ${agent ? "✓" : "✗"}`);
-  if (!next || !agent) {
+  say(`app :6809 ${app ? "✓" : "✗"}   python-agent :8010 ${agent ? "✓" : "✗"}`);
+  if (!app || !agent) {
     console.error("Start missing services, then re-run. (T1: npm run dev:agent, T2: npm run dev)");
     process.exit(1);
   }

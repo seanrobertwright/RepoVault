@@ -351,10 +351,10 @@ npm run start        # the built app on http://localhost:6809
 
 Stop anything else on port 6809 first, including the Docker container. GitHub sign-in comes back to that port.
 
-Next.js has no pages of its own. `src/app/[[...path]]/route.ts` answers every address that no API route has:
+Next.js has no pages of its own. `src/app/[[...path]]/route.ts` answers every address that no API route and no file in `public/` has:
 
 - Files with a hash in their name can be cached for a year.
-- `index.html` is never cached. Every other address outside `/api` gets it too, and the UI's router takes over from there.
+- `index.html` is never cached. Every other address that reaches this route from outside `/api` gets it, and the UI's router takes over from there.
 - Unknown addresses below `/api` get a `404`.
 
 Lint fails when UI code imports Next.js. Links, navigation and the session come from `link.tsx`, `navigation.ts` and `session.ts` in `src/shell`.

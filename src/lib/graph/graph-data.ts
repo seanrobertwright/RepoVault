@@ -1,6 +1,6 @@
-// Server-only data seam: the `@/lib/prisma` import below cannot be bundled into a
-// client component (Prisma has no browser build), which is what keeps this module
-// server-only — matching the repo convention (no `server-only` npm package).
+// Server-only data seam. Nothing marks it as such: `noServerCode`
+// (src/shell/no-server-code.ts) fails the UI's build when it reaches `@/lib/prisma`,
+// which this module imports.
 import { prisma } from "@/lib/prisma";
 import { computeAndPersistLayout, LAYOUT_VERSION } from "@/lib/graph/layout";
 import type { Position, Edge } from "@/lib/graph/layout";
@@ -95,12 +95,12 @@ export interface GraphDataDTO {
  *
  * `owner`/`name` are UNTRUSTED path params. The repo is resolved with the
  * session `userId` on the WHERE clause, so a crafted or non-existent owner/name
- * yields `null` — the route then renders not-found/redirect and NEVER falls
+ * yields `null` — the routes then answer 404 and NEVER fall
  * through to another user's commits. Every subsequent read is scoped by the
  * resolved `repoId`, which itself only exists when ownership matched.
  *
- * This module is framework-free of Pixi/React (server data seam only) and is
- * marked "server-only" so it can never be bundled into a client component.
+ * This module is framework-free of Pixi/React (server data seam only). Its
+ * `@/lib/prisma` import keeps it out of the UI: `noServerCode` fails the build.
  */
 export async function loadGraphData(
   owner: string,
