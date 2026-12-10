@@ -38,7 +38,8 @@ function useShownAddress(
       // Only the root route matches an unknown address, and it does not know the path.
       const known = page && page.routeId !== rootRouteId;
       return select({
-        pathname: known ? page.pathname : location.pathname,
+        // An index route's path ends in a slash, which the address bar does not show.
+        pathname: known ? page.pathname.replace(/(.)\/$/, "$1") : location.pathname,
         search: known ? matches[0].search : location.search,
       });
     },

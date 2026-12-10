@@ -11,7 +11,11 @@
 import { Route as rootRouteImport } from "./routes/__root";
 import { Route as DashboardRouteImport } from "./routes/_dashboard";
 import { Route as LoginRouteImport } from "./routes/login";
+import { Route as OwnerRepoRouteImport } from "./routes/$owner.$repo";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as OwnerRepoIssuesIndexRouteImport } from "./routes/$owner.$repo/issues/index";
+import { Route as OwnerRepoIssuesNumberRouteImport } from "./routes/$owner.$repo/issues/$number";
+import { Route as OwnerRepoIssuesNewRouteImport } from "./routes/$owner.$repo/issues/new";
 
 const DashboardRoute = DashboardRouteImport.update({
   id: "/_dashboard",
@@ -22,37 +26,90 @@ const LoginRoute = LoginRouteImport.update({
   path: "/login",
   getParentRoute: () => rootRouteImport,
 } as any);
+const OwnerRepoRoute = OwnerRepoRouteImport.update({
+  id: "/$owner/$repo",
+  path: "/$owner/$repo",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: "/",
   path: "/",
   getParentRoute: () => DashboardRoute,
 } as any);
+const OwnerRepoIssuesIndexRoute = OwnerRepoIssuesIndexRouteImport.update({
+  id: "/issues/",
+  path: "/issues/",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoIssuesNumberRoute = OwnerRepoIssuesNumberRouteImport.update({
+  id: "/issues/$number",
+  path: "/issues/$number",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoIssuesNewRoute = OwnerRepoIssuesNewRouteImport.update({
+  id: "/issues/new",
+  path: "/issues/new",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof DashboardIndexRoute;
   "/login": typeof LoginRoute;
+  "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
+  "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
+  "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
+  "/$owner/$repo/issues/": typeof OwnerRepoIssuesIndexRoute;
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
+  "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
   "/": typeof DashboardIndexRoute;
+  "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
+  "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
+  "/$owner/$repo/issues": typeof OwnerRepoIssuesIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_dashboard": typeof DashboardRouteWithChildren;
   "/login": typeof LoginRoute;
+  "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
   "/_dashboard/": typeof DashboardIndexRoute;
+  "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
+  "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
+  "/$owner/$repo/issues/": typeof OwnerRepoIssuesIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: "/" | "/login";
+  fullPaths:
+    | "/"
+    | "/login"
+    | "/$owner/$repo"
+    | "/$owner/$repo/issues/$number"
+    | "/$owner/$repo/issues/new"
+    | "/$owner/$repo/issues/";
   fileRoutesByTo: FileRoutesByTo;
-  to: "/login" | "/";
-  id: "__root__" | "/_dashboard" | "/login" | "/_dashboard/";
+  to:
+    | "/login"
+    | "/$owner/$repo"
+    | "/"
+    | "/$owner/$repo/issues/$number"
+    | "/$owner/$repo/issues/new"
+    | "/$owner/$repo/issues";
+  id:
+    | "__root__"
+    | "/_dashboard"
+    | "/login"
+    | "/$owner/$repo"
+    | "/_dashboard/"
+    | "/$owner/$repo/issues/$number"
+    | "/$owner/$repo/issues/new"
+    | "/$owner/$repo/issues/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren;
   LoginRoute: typeof LoginRoute;
+  OwnerRepoRoute: typeof OwnerRepoRouteWithChildren;
 }
 
 declare module "@tanstack/react-router" {
@@ -71,12 +128,40 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LoginRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/$owner/$repo": {
+      id: "/$owner/$repo";
+      path: "/$owner/$repo";
+      fullPath: "/$owner/$repo";
+      preLoaderRoute: typeof OwnerRepoRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/_dashboard/": {
       id: "/_dashboard/";
       path: "/";
       fullPath: "/";
       preLoaderRoute: typeof DashboardIndexRouteImport;
       parentRoute: typeof DashboardRoute;
+    };
+    "/$owner/$repo/issues/": {
+      id: "/$owner/$repo/issues/";
+      path: "/issues";
+      fullPath: "/$owner/$repo/issues/";
+      preLoaderRoute: typeof OwnerRepoIssuesIndexRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/issues/$number": {
+      id: "/$owner/$repo/issues/$number";
+      path: "/issues/$number";
+      fullPath: "/$owner/$repo/issues/$number";
+      preLoaderRoute: typeof OwnerRepoIssuesNumberRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/issues/new": {
+      id: "/$owner/$repo/issues/new";
+      path: "/issues/new";
+      fullPath: "/$owner/$repo/issues/new";
+      preLoaderRoute: typeof OwnerRepoIssuesNewRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
     };
   }
 }
@@ -93,9 +178,26 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
   DashboardRouteChildren,
 );
 
+interface OwnerRepoRouteChildren {
+  OwnerRepoIssuesNumberRoute: typeof OwnerRepoIssuesNumberRoute;
+  OwnerRepoIssuesNewRoute: typeof OwnerRepoIssuesNewRoute;
+  OwnerRepoIssuesIndexRoute: typeof OwnerRepoIssuesIndexRoute;
+}
+
+const OwnerRepoRouteChildren: OwnerRepoRouteChildren = {
+  OwnerRepoIssuesNumberRoute: OwnerRepoIssuesNumberRoute,
+  OwnerRepoIssuesNewRoute: OwnerRepoIssuesNewRoute,
+  OwnerRepoIssuesIndexRoute: OwnerRepoIssuesIndexRoute,
+};
+
+const OwnerRepoRouteWithChildren = OwnerRepoRoute._addFileChildren(
+  OwnerRepoRouteChildren,
+);
+
 const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   LoginRoute: LoginRoute,
+  OwnerRepoRoute: OwnerRepoRouteWithChildren,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
