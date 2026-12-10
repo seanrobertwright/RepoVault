@@ -18,7 +18,7 @@ export default async function ProjectDetailPage({
   const userId = session.user.id;
 
   const project = await prisma.project.findUnique({
-    where: { id },
+    where: { id, userId },
     include: {
       projectRepos: {
         orderBy: { sortOrder: "asc" },
@@ -42,7 +42,7 @@ export default async function ProjectDetailPage({
     },
   });
 
-  if (!project || project.userId !== userId) {
+  if (!project) {
     return notFound();
   }
 

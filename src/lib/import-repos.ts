@@ -28,7 +28,7 @@ export async function importRepos(
 
     if (existing) {
       await prisma.repo.update({
-        where: { id: existing.id },
+        where: { id: existing.id, userId: session.user.id },
         data: {
           name: repo.name,
           fullName: repo.fullName,
@@ -82,7 +82,7 @@ export async function importRepos(
       try {
         const freshness = await fetchForkFreshness(session.accessToken!, repo.fullName);
         await prisma.repo.update({
-          where: { id: repoId },
+          where: { id: repoId, userId: session.user.id },
           data: {
             parentFullName: freshness?.parentFullName ?? null,
             behindBy: freshness?.behindBy ?? null,
@@ -93,7 +93,7 @@ export async function importRepos(
       } catch {
         // Non-fatal: update timestamp so we don't retry immediately
         await prisma.repo.update({
-          where: { id: repoId },
+          where: { id: repoId, userId: session.user.id },
           data: { forkCheckedAt: new Date() },
         });
       }
