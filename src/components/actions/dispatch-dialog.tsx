@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useId } from "react";
 import { useWorkflows, useDispatchWorkflow } from "@/hooks/use-actions";
 import YAML from "yaml";
 
@@ -15,12 +15,13 @@ interface WorkflowInput {
 export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: string; onClose: () => void }) {
   const { data: workflowsData } = useWorkflows(owner, repo);
   const dispatch = useDispatchWorkflow(owner, repo);
+  const formId = useId();
   const [selectedWorkflow, setSelectedWorkflow] = useState("");
   const [ref, setRef] = useState("main");
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [workflowInputs, setWorkflowInputs] = useState<WorkflowInput[]>([]);
 
-  const workflows = workflowsData?.workflows || [];
+  const workflows = useMemo(() => workflowsData?.workflows || [], [workflowsData]);
 
   // Parse workflow YAML for dispatch inputs when workflow changes
   useEffect(() => {
@@ -67,8 +68,8 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm text-gray-300 mb-1">Workflow</label>
-            <select
+            <label htmlFor={`${formId}-workflow`} className="block text-sm text-gray-300 mb-1">Workflow</label>
+            <select id={`${formId}-workflow`}
               value={selectedWorkflow}
               onChange={(e) => setSelectedWorkflow(e.target.value)}
               className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-white"
@@ -81,8 +82,8 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
           </div>
 
           <div>
-            <label className="block text-sm text-gray-300 mb-1">Branch</label>
-            <input
+            <label htmlFor={`${formId}-branch`} className="block text-sm text-gray-300 mb-1">Branch</label>
+            <input id={`${formId}-branch`}
               value={ref}
               onChange={(e) => setRef(e.target.value)}
               className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-white"
@@ -91,7 +92,7 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
 
           {workflowInputs.map(input => (
             <div key={input.name}>
-              <label className="block text-sm text-gray-300 mb-1">
+              <label htmlFor={`${formId}-input-${input.name}`} className="block text-sm text-gray-300 mb-1">
                 {input.name} {input.required && <span className="text-red-400">*</span>}
               </label>
               {input.description && (
@@ -99,6 +100,7 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
               )}
               {input.type === "choice" && input.options ? (
                 <select
+                  id={`${formId}-input-${input.name}`}
                   value={inputs[input.name] || ""}
                   onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.value })}
                   className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-white"
@@ -107,6 +109,7 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
                 </select>
               ) : input.type === "boolean" ? (
                 <input
+                  id={`${formId}-input-${input.name}`}
                   type="checkbox"
                   checked={inputs[input.name] === "true"}
                   onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.checked.toString() })}
@@ -114,6 +117,7 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
                 />
               ) : (
                 <input
+                  id={`${formId}-input-${input.name}`}
                   value={inputs[input.name] || ""}
                   onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.value })}
                   className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-white"

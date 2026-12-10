@@ -27,7 +27,7 @@ export function ImportButton() {
       // Import stars
       res = await fetch("/api/import/stars", { method: "POST" });
       if (!res.ok) throw new Error("Failed to import stars");
-      let data = await res.json();
+      const data = await res.json();
 
       setStatus(`Importing forks...`);
 

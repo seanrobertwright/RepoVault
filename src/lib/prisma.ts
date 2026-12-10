@@ -84,7 +84,7 @@ function getPrismaClient(): PrismaClient {
  * libsql connection. Call sites use `prisma.model.method(...)` exactly as before.
  */
 export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
-  get(_target, prop, receiver) {
+  get(_target, prop) {
     const client = getPrismaClient();
     const value = Reflect.get(client, prop, client);
     return typeof value === "function" ? value.bind(client) : value;

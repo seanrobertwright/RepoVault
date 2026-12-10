@@ -4,9 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Folder,
   FolderOpen,
-  File,
   ChevronRight,
-  ChevronDown,
   ArrowLeft,
   Loader2,
   ExternalLink,

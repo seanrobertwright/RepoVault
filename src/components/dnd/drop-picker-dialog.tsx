@@ -124,7 +124,6 @@ export function DropPickerDialog() {
         } catch {
           showToast({ type: "error", message: `Failed to add ${repo.name}` });
         }
-        return;
       }
     },
     [showToast]
@@ -192,6 +191,7 @@ export function DropPickerDialog() {
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
       <div
+        role="presentation"
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={clearPendingDrop}
       />

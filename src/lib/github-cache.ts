@@ -83,7 +83,7 @@ export async function cachedGitHubFetch(
   token: string,
   userId?: string
 ): Promise<CachedFetchResult> {
-  let entry = cache.get(url);
+  const entry = cache.get(url);
 
   // Fresh cache hit — return immediately without network request
   if (entry && Date.now() - entry.fetchedAt < STALE_MS) {
@@ -98,7 +98,7 @@ export async function cachedGitHubFetch(
 
   // SQLite fallback (if no in-memory hit and userId provided)
   if (!entry && userId) {
-    const sqliteEntry = await checkSqliteCache(url, userId);
+    const sqliteEntry = await checkSqliteCache(url);
     if (sqliteEntry && Date.now() - sqliteEntry.fetchedAt < STALE_MS) {
       return {
         data: sqliteEntry.data,
@@ -219,7 +219,7 @@ export async function cachedGitHubFetch(
 // SQLite persistent cache helpers
 // ---------------------------------------------------------------------------
 
-async function checkSqliteCache(url: string, userId: string): Promise<CacheEntry | null> {
+async function checkSqliteCache(url: string): Promise<CacheEntry | null> {
   try {
     const row = await prisma.githubCache.findUnique({ where: { url } });
     if (!row || row.expiresAt < new Date()) return null;

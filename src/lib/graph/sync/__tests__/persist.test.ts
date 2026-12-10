@@ -26,10 +26,8 @@ const txMock = vi
           return Promise.resolve(0);
         },
       });
-      return;
     }
     // Array form — just resolve.
-    return;
   });
 
 const syncJobUpdate = vi.fn().mockResolvedValue(undefined);

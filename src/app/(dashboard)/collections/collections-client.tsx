@@ -12,7 +12,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 export function CollectionsClient({ initialCollections }: { initialCollections: CollectionCardData[] }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [collections, setCollections] = useState<CollectionCardData[]>(initialCollections);
-  const [creating, setCreating] = useState(false);
 
   const handleCreate = async (data: {
     name: string;
@@ -20,7 +19,6 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
     color: string;
     icon: string;
   }) => {
-    setCreating(true);
     try {
       const res = await fetch("/api/collections", {
         method: "POST",
@@ -49,8 +47,6 @@ export function CollectionsClient({ initialCollections }: { initialCollections: 
     } catch (error: any) {
       console.error(error);
       alert(error.message || "Failed to create collection.");
-    } finally {
-      setCreating(false);
     }
   };
 

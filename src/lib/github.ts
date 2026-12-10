@@ -327,8 +327,7 @@ export async function fetchRepoReleases(
 export async function fetchRepoReadmeImage(
   token: string,
   owner: string,
-  repo: string,
-  defaultBranch: string = "main" // GitHub API generally defaults to repo's default branch, but we'll use 'main/master' fallback in URLs
+  repo: string
 ): Promise<string | null> {
   try {
     const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/readme`;

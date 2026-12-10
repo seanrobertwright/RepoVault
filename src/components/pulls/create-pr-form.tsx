@@ -15,7 +15,7 @@ interface CreatePRFormProps {
 
 export function CreatePRForm({ owner, repo, defaultBranch }: CreatePRFormProps) {
   const router = useRouter();
-  const { data: branchData, isLoading: branchesLoading } = useBranches(owner, repo);
+  const { data: branchData } = useBranches(owner, repo);
   const createPR = useCreatePR();
 
   const [title, setTitle] = useState("");

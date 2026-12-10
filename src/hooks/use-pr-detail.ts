@@ -6,8 +6,6 @@ import {
   usePRReviews,
   usePRComments,
   usePRChecks,
-  useMergePR,
-  useSubmitReview,
 } from "@/hooks/use-pr";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -20,9 +18,6 @@ export function usePRDetailView(
   owner: string,
   repo: string,
   number: number,
-  options?: {
-    onRateLimitUpdate?: (remaining: number, reset: number) => void;
-  }
 ) {
   const prQuery = usePRDetail(owner, repo, number);
   const filesQuery = usePRFiles(owner, repo, number);

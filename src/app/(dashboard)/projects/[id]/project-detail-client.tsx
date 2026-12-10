@@ -172,7 +172,6 @@ function ProjectDetailClientInner({
   const [vaultSearch, setVaultSearch] = useState("");
   const [vaultLoading, setVaultLoading] = useState(false);
   const [addingRepoId, setAddingRepoId] = useState<string | null>(null);
-  const [addingStatus, setAddingStatus] = useState<string | null>(null);
   const addReposRef = useRef<HTMLDivElement>(null);
 
   const existingRepoIds = new Set(repos.map((pr) => pr.repo.id));
@@ -236,7 +235,6 @@ function ProjectDetailClientInner({
       if (addReposRef.current && !addReposRef.current.contains(e.target as Node)) {
         setShowAddRepos(false);
         setAddingRepoId(null);
-        setAddingStatus(null);
       }
     };
     document.addEventListener("mousedown", handler);
@@ -268,7 +266,6 @@ function ProjectDetailClientInner({
         showToast({ type: "warning", message: "Failed to add repo" });
       }
       setAddingRepoId(null);
-      setAddingStatus(null);
     },
     [project.id, showToast]
   );

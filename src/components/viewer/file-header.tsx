@@ -5,10 +5,10 @@ import { formatFileSize } from "@/lib/file-utils";
 interface FileHeaderProps {
   path: string; size: number; lineCount: number; language: string;
   downloadUrl: string | null; htmlUrl: string | null;
-  owner: string; repo: string; branch: string;
+  owner: string; repo: string;
 }
 
-export function FileHeader({ path, size, lineCount, language, downloadUrl, htmlUrl, owner, repo, branch }: FileHeaderProps) {
+export function FileHeader({ path, size, lineCount, language, downloadUrl, htmlUrl, owner, repo }: FileHeaderProps) {
   return (
     <div className="flex items-center justify-between px-4 py-2 bg-card border border-border rounded-t-lg">
       <div className="flex items-center gap-3 text-sm">

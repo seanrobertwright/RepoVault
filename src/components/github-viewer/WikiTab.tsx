@@ -36,10 +36,9 @@ interface WikiPage {
 interface WikiTabProps {
   owner: string;
   name: string;
-  onRateLimitUpdate?: (remaining: number, reset: number) => void;
 }
 
-export function WikiTab({ owner, name, onRateLimitUpdate }: WikiTabProps) {
+export function WikiTab({ owner, name }: WikiTabProps) {
   const [pages, setPages] = useState<WikiPage[]>([]);
   const [hasWiki, setHasWiki] = useState(true);
   const [loadingPages, setLoadingPages] = useState(true);

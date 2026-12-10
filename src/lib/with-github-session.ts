@@ -10,7 +10,7 @@ type GitHubRouteHandler = (
 ) => Promise<NextResponse>;
 
 export function withGitHubSession(handler: GitHubRouteHandler) {
-  return async (req: NextRequest, context?: unknown) => {
+  return async (req: NextRequest, _context?: unknown) => {
     const start = Date.now();
     const route = `${req.method} ${req.nextUrl.pathname}`;
 

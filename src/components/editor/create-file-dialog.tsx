@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2, FilePlus } from "lucide-react";
 import { useCommitFile, useCreateBranch } from "@/hooks/use-file-editor";
@@ -19,6 +19,7 @@ export function CreateFileDialog({
   const commitFile = useCommitFile();
   const createBranch = useCreateBranch();
 
+  const formId = useId();
   const [filePath, setFilePath] = useState(currentPath ? `${currentPath}/` : "");
   const [message, setMessage] = useState("");
   const [branchMode, setBranchMode] = useState<"current" | "new">("current");
@@ -91,7 +92,7 @@ export function CreateFileDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div role="presentation" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-[480px] bg-secondary border border-border rounded-xl overflow-hidden shadow-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h3 className="text-sm font-semibold text-foreground">Create new file</h3>
@@ -101,20 +102,20 @@ export function CreateFileDialog({
         </div>
         <div className="px-5 py-4 space-y-4">
           <div>
-            <label className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">File path</label>
-            <input type="text" value={filePath} onChange={(e) => setFilePath(e.target.value)}
+            <label htmlFor={`${formId}-path`} className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">File path</label>
+            <input id={`${formId}-path`} type="text" value={filePath} onChange={(e) => setFilePath(e.target.value)}
               placeholder="src/lib/new-file.ts"
               className="w-full px-3 py-2 bg-card border border-border rounded-md text-foreground text-sm font-mono focus:border-primary/50 focus:outline-none"
               autoFocus />
           </div>
           <div>
-            <label className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Commit message (optional)</label>
-            <input type="text" value={message} onChange={(e) => setMessage(e.target.value)}
+            <label htmlFor={`${formId}-message`} className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Commit message (optional)</label>
+            <input id={`${formId}-message`} type="text" value={message} onChange={(e) => setMessage(e.target.value)}
               placeholder={defaultMessage}
               className="w-full px-3 py-2 bg-card border border-border rounded-md text-foreground text-sm focus:border-primary/50 focus:outline-none" />
           </div>
           <div className="space-y-2">
-            <label onClick={() => setBranchMode("current")}
+            <label
               className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer border ${
                 branchMode === "current" ? "border-primary/30 bg-primary/5" : "border-border bg-card"
               }`}>
@@ -124,7 +125,7 @@ export function CreateFileDialog({
                 Create on <code className="px-1.5 py-0.5 bg-primary/10 text-primary rounded text-xs font-mono">{branch}</code>
               </span>
             </label>
-            <label onClick={() => setBranchMode("new")}
+            <label
               className={`flex items-start gap-3 p-3 rounded-lg cursor-pointer border ${
                 branchMode === "new" ? "border-primary/30 bg-primary/5" : "border-border bg-card"
               }`}>

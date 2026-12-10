@@ -17,14 +17,15 @@ export function LogViewer({ owner, repo, jobId }: { owner: string; repo: string;
     owner, repo, jobId, showFull ? undefined : 500
   );
 
+  const content = data?.content;
   const filteredContent = useMemo(() => {
-    if (!data?.content) return "";
-    if (!logSearchTerm) return data.content;
-    return data.content
+    if (!content) return "";
+    if (!logSearchTerm) return content;
+    return content
       .split("\n")
       .filter((line: string) => line.toLowerCase().includes(logSearchTerm.toLowerCase()))
       .join("\n");
-  }, [data?.content, logSearchTerm]);
+  }, [content, logSearchTerm]);
 
   const htmlContent = useMemo(() => {
     try {

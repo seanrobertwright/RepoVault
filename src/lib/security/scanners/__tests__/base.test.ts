@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import { createFinding, walkFiles, matchPattern } from "../base";
+import { createFinding, matchPattern } from "../base";
 
 describe("createFinding", () => {
   it("creates a finding with all required fields", () => {

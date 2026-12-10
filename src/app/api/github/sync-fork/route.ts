@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { withGitHubSession } from "@/lib/with-github-session";
 
 // POST /api/github/sync-fork — sync a fork with its upstream parent

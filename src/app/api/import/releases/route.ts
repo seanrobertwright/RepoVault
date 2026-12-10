@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       if (body.limit && typeof body.limit === 'number') {
         limit = body.limit;
       }
-    } catch (e) {
+    } catch {
       // Ignore JSON parse errors if body is empty
     }
 

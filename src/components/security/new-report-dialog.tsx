@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, Globe, Loader2, Info } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { SCAN_TESTS, SCAN_PRESETS } from "@/lib/security/types";
 import type { ScanTestId } from "@/lib/security/types";
 
@@ -44,6 +43,7 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset, defaul
   const [step, setStep] = useState<1 | 2>(1);
 
   // Step 1 state
+  const formId = useId();
   const [repoSearch, setRepoSearch] = useState(defaultRepoName ?? "");
   const [vaultRepos, setVaultRepos] = useState<VaultRepo[]>([]);
   const [loadingRepos, setLoadingRepos] = useState(false);
@@ -144,7 +144,6 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset, defaul
         handleSelectVaultRepo(match);
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaultRepoName, vaultRepos]);
 
   const handleExternalUrlChange = (url: string) => {
@@ -193,12 +192,12 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset, defaul
           <div className="flex flex-col gap-4">
             {/* Vault repo search */}
             <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">
+              <label htmlFor={`${formId}-vault`} className="text-sm font-medium text-foreground mb-1.5 block">
                 Search your vault repos
               </label>
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input
+                <Input id={`${formId}-vault`}
                   value={repoSearch}
                   onChange={(e) => {
                     setRepoSearch(e.target.value);
@@ -247,11 +246,11 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset, defaul
 
             {/* External URL */}
             <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 flex items-center gap-1.5">
+              <label htmlFor={`${formId}-url`} className="text-sm font-medium text-foreground mb-1.5 flex items-center gap-1.5">
                 <Globe className="size-3.5" />
                 External repository URL
               </label>
-              <Input
+              <Input id={`${formId}-url`}
                 value={externalUrl}
                 onChange={(e) => handleExternalUrlChange(e.target.value)}
                 placeholder="https://github.com/owner/repo"
@@ -288,10 +287,10 @@ export function NewReportDialog({ open, onClose, onSubmit, defaultPreset, defaul
           <div className="flex flex-col gap-4">
             {/* Preset buttons */}
             <div>
-              <label className="text-sm font-medium text-foreground mb-2 block">
+              <div id={`${formId}-preset`} className="text-sm font-medium text-foreground mb-2 block">
                 Preset
-              </label>
-              <div className="flex gap-2">
+              </div>
+              <div className="flex gap-2" role="group" aria-labelledby={`${formId}-preset`}>
                 {Object.entries(SCAN_PRESETS).map(([key, preset]) => (
                   <Button
                     key={key}

@@ -3,13 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { SessionWithToken } from "@/lib/auth";
 
-const STATUS_EMOJI: Record<string, string> = {
-  using: "&#x2705;",       // check mark
-  evaluating: "&#x1F50D;", // magnifying glass
-  planned: "&#x1F4CB;",    // clipboard
-  deprecated: "&#x26A0;",  // warning
-};
-
 // Plain text emoji for markdown (no HTML entities)
 const STATUS_EMOJI_MD: Record<string, string> = {
   using: "[USING]",

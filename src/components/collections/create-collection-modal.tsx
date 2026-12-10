@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -47,6 +47,7 @@ export function CreateCollectionModal({
   onSubmit,
   initialData,
 }: CreateCollectionModalProps) {
+  const formId = useId();
   const [name, setName] = useState(initialData?.name ?? "");
   const [description, setDescription] = useState(
     initialData?.description ?? ""
@@ -90,8 +91,8 @@ export function CreateCollectionModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Name */}
           <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">Name</label>
-            <input
+            <label htmlFor={`${formId}-name`} className="block text-xs text-muted-foreground mb-1.5">Name</label>
+            <input id={`${formId}-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -103,10 +104,10 @@ export function CreateCollectionModal({
 
           {/* Description */}
           <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">
+            <label htmlFor={`${formId}-description`} className="block text-xs text-muted-foreground mb-1.5">
               Description
             </label>
-            <textarea
+            <textarea id={`${formId}-description`}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What is this collection for?"
@@ -117,10 +118,10 @@ export function CreateCollectionModal({
 
           {/* Color picker */}
           <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">
+            <div id={`${formId}-color`} className="block text-xs text-muted-foreground mb-1.5">
               Accent Color
-            </label>
-            <div className="flex gap-2 flex-wrap">
+            </div>
+            <div className="flex gap-2 flex-wrap" role="group" aria-labelledby={`${formId}-color`}>
               {PRESET_COLORS.map((c) => (
                 <button
                   key={c}
@@ -140,10 +141,10 @@ export function CreateCollectionModal({
 
           {/* Icon picker */}
           <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">
+            <div id={`${formId}-icon`} className="block text-xs text-muted-foreground mb-1.5">
               Icon (optional)
-            </label>
-            <div className="flex gap-2 flex-wrap">
+            </div>
+            <div className="flex gap-2 flex-wrap" role="group" aria-labelledby={`${formId}-icon`}>
               {PRESET_ICONS.map((i) => (
                 <button
                   key={i || "none"}

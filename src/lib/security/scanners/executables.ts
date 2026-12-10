@@ -1,6 +1,6 @@
 import { readFile } from "fs/promises";
-import { join, relative, basename } from "path";
-import { createFinding, walkFiles, readTextFile } from "./base";
+import { relative, basename } from "path";
+import { createFinding, walkFiles } from "./base";
 import type { Finding } from "../types";
 
 const TEST_ID = "executables";

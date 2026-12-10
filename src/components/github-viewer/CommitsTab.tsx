@@ -28,8 +28,6 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
-  const [rateLimitRemaining, setRateLimitRemaining] = useState(5000);
-  const [rateLimitReset, setRateLimitReset] = useState(0);
   const [selectedCommit, setSelectedCommit] = useState<string | null>(null);
 
   const fetchCommits = useCallback(
@@ -60,8 +58,6 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
           setCommits(data.items);
         }
         setHasMore(data.hasMore);
-        setRateLimitRemaining(data.rateLimitRemaining);
-        setRateLimitReset(data.rateLimitReset);
         if (onRateLimitUpdate) {
           onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
         }
@@ -95,7 +91,6 @@ export function CommitsTab({ owner, name, onRateLimitUpdate }: CommitsTabProps) 
         name={name}
         sha={selectedCommit}
         onBack={() => setSelectedCommit(null)}
-        onRateLimitUpdate={onRateLimitUpdate}
       />
     );
   }

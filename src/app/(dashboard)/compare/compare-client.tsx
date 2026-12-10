@@ -7,7 +7,6 @@ import {
   Share2,
   Save,
   History,
-  X,
   Check,
   Clipboard,
   Trash2,

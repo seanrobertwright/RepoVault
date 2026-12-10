@@ -8,7 +8,6 @@ import {
   FileCode,
   CheckCircle,
   Shield,
-  GitMerge,
   Send,
   Loader2,
   ExternalLink,
@@ -31,7 +30,6 @@ interface PRDetailProps {
   name: string;
   number: number;
   onBack: () => void;
-  onRateLimitUpdate?: (remaining: number, reset: number) => void;
 }
 
 type Tab = "conversation" | "files" | "checks" | "review";
@@ -41,13 +39,12 @@ export function PRDetail({
   name,
   number,
   onBack,
-  onRateLimitUpdate,
 }: PRDetailProps) {
   const [activeTab, setActiveTab] = useState<Tab>("conversation");
   const [commentText, setCommentText] = useState("");
 
-  const { pr, files, reviews, comments, checks, isLoading, error, refetch } =
-    usePRDetailView(owner, name, number, { onRateLimitUpdate });
+  const { pr, files, reviews, comments, isLoading, error, refetch } =
+    usePRDetailView(owner, name, number);
 
   const addComment = useAddPRComment(owner, name, number);
 

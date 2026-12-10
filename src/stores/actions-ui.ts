@@ -24,7 +24,7 @@ export const useActionsUI = create<ActionsUIState>((set) => ({
   toggleStep: (stepId) =>
     set((s) => {
       const next = new Set(s.expandedSteps);
-      next.has(stepId) ? next.delete(stepId) : next.add(stepId);
+      if (!next.delete(stepId)) next.add(stepId);
       return { expandedSteps: next };
     }),
   expandAllSteps: (stepIds) => set({ expandedSteps: new Set(stepIds) }),

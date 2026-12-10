@@ -58,7 +58,7 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
       });
       testResults[testId] = false;
       completedTests++;
-      await updateProgress(input.reportId, completedTests, totalTests);
+      await updateProgress(input.reportId, completedTests);
     }
 
     // Clone repo for local scans
@@ -83,7 +83,7 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
           });
           testResults[testId] = false;
           completedTests++;
-          await updateProgress(input.reportId, completedTests, totalTests);
+          await updateProgress(input.reportId, completedTests);
         }
       }
     }
@@ -127,7 +127,7 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
           testResults[testId] = false;
         }
         completedTests++;
-        await updateProgress(input.reportId, completedTests, totalTests);
+        await updateProgress(input.reportId, completedTests);
       }
     };
 
@@ -145,7 +145,7 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
           });
           testResults[testId] = false;
           completedTests++;
-          await updateProgress(input.reportId, completedTests, totalTests);
+          await updateProgress(input.reportId, completedTests);
         }
         return;
       }
@@ -165,7 +165,7 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
           });
           testResults[testId] = false;
           completedTests++;
-          await updateProgress(input.reportId, completedTests, totalTests);
+          await updateProgress(input.reportId, completedTests);
           continue;
         }
         const testStart = Date.now();
@@ -190,7 +190,7 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
           testResults[testId] = false;
         }
         completedTests++;
-        await updateProgress(input.reportId, completedTests, totalTests);
+        await updateProgress(input.reportId, completedTests);
       }
     };
 
@@ -257,7 +257,7 @@ export async function runScanOrchestrator(input: OrchestratorInput): Promise<voi
   }
 }
 
-async function updateProgress(reportId: string, completed: number, total: number) {
+async function updateProgress(reportId: string, completed: number) {
   await prisma.securityReport.update({
     where: { id: reportId },
     data: { completedTests: completed },

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2, Trash2, AlertTriangle } from "lucide-react";
 import { useDeleteFile } from "@/hooks/use-file-editor";
@@ -20,6 +20,7 @@ export function DeleteFileDialog({
   const router = useRouter();
   const deleteFile = useDeleteFile();
 
+  const formId = useId();
   const [message, setMessage] = useState(`Delete ${fileName}`);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -53,7 +54,7 @@ export function DeleteFileDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div role="presentation" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-[440px] bg-secondary border border-border rounded-xl overflow-hidden shadow-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-2">
@@ -71,8 +72,8 @@ export function DeleteFileDialog({
             ? This action cannot be undone.
           </p>
           <div>
-            <label className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Commit message</label>
-            <input type="text" value={message} onChange={(e) => setMessage(e.target.value)}
+            <label htmlFor={`${formId}-message`} className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Commit message</label>
+            <input id={`${formId}-message`} type="text" value={message} onChange={(e) => setMessage(e.target.value)}
               className="w-full px-3 py-2 bg-card border border-border rounded-md text-foreground text-sm focus:border-primary/50 focus:outline-none" required />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}

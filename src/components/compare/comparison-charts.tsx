@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { activateOnKey } from "@/lib/a11y";
 import type { CompareRepoData } from "@/app/(dashboard)/compare/page";
 import { formatCount } from "@/lib/format";
 import {
@@ -368,7 +369,11 @@ function RadarChart({
         <div
           className="w-full max-w-[320px] cursor-pointer transition-opacity hover:opacity-90"
           title="Click to enlarge"
+          role="button"
+          tabIndex={0}
+          aria-label="Enlarge radar chart"
           onClick={() => setModalOpen(true)}
+          onKeyDown={activateOnKey(() => setModalOpen(true))}
         >
           <RadarChartSvg
             repos={repos}

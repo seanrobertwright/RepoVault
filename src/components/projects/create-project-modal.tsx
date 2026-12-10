@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +23,7 @@ export function CreateProjectModal({
   onCreated,
   quickCreate = false,
 }: CreateProjectModalProps) {
+  const formId = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -80,10 +81,10 @@ export function CreateProjectModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Name */}
           <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">
+            <label htmlFor={`${formId}-name`} className="block text-xs text-muted-foreground mb-1.5">
               Name <span className="text-destructive">*</span>
             </label>
-            <input
+            <input id={`${formId}-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -97,10 +98,10 @@ export function CreateProjectModal({
           {/* Description (hidden in quickCreate mode) */}
           {!quickCreate && (
             <div>
-              <label className="block text-xs text-muted-foreground mb-1.5">
+              <label htmlFor={`${formId}-description`} className="block text-xs text-muted-foreground mb-1.5">
                 Description <span className="text-destructive">*</span>
               </label>
-              <textarea
+              <textarea id={`${formId}-description`}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="What is this project about?"

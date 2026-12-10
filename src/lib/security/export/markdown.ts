@@ -1,4 +1,4 @@
-import type { Finding, SeverityCounts, ReportGrade, ReportRecommendation } from "../types";
+import type { Finding, SeverityCounts } from "../types";
 
 interface ReportData {
   repoName: string;

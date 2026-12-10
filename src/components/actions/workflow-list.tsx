@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useWorkflows } from "@/hooks/use-actions";
-import { RunStatusBadge } from "./run-status-badge";
 
 export function WorkflowList({ owner, repo }: { owner: string; repo: string }) {
   const { data, isLoading, error } = useWorkflows(owner, repo);

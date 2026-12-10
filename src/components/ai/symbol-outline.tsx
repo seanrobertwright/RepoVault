@@ -36,7 +36,7 @@ export function SymbolOutline({ symbols, onSymbolClick }: SymbolOutlineProps) {
       onSymbolClick(line);
     } else {
       // Update URL hash to scroll to line
-      window.location.hash = `#L${line}`;
+      window.location.assign(`#L${line}`);
     }
   };
 

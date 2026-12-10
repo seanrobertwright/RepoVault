@@ -16,10 +16,9 @@ interface IssueDetailProps {
   name: string;
   number: number;
   onBack: () => void;
-  onRateLimitUpdate?: (remaining: number, reset: number) => void;
 }
 
-export function IssueDetail({ owner, name, number, onBack, onRateLimitUpdate }: IssueDetailProps) {
+export function IssueDetail({ owner, name, number, onBack }: IssueDetailProps) {
   const { data: issue, isLoading: issueLoading, error: issueError, refetch: refetchIssue } = useIssueDetail(owner, name, number);
   const { data: commentsData, isLoading: commentsLoading, refetch: refetchComments } = useIssueComments(owner, name, number);
   const updateIssue = useUpdateIssue(owner, name, number);

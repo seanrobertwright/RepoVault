@@ -132,9 +132,7 @@ export async function exportDocx(report: ReportData): Promise<Buffer> {
     heading: HeadingLevel.HEADING_1,
   }));
 
-  // Severity table - build rows with sections array
-  const sections: { children: (Paragraph | Table)[] }[] = [];
-
+  // Severity table
   const severityTableRows = [
     createTableRow("Severity", "Count", true),
     ...["critical", "high", "medium", "low", "info"].map((sev) =>

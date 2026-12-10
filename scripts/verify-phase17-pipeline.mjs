@@ -93,7 +93,6 @@ async function main() {
   };
 
   say("polling every 5s...");
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const snap = await snapshot();
     const statusStr = Object.entries(snap.byStatus)
@@ -149,7 +148,7 @@ async function main() {
         if (!ALLOWED_TYPES.has(t)) badRows.push([r.commitSha, `bad type: ${t}`]);
         seenTypes.add(t);
       }
-    } catch (e) {
+    } catch {
       badRows.push([r.commitSha, `bad JSON: ${r.types}`]);
     }
   }

@@ -2,10 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   SCAN_TESTS,
   SCAN_PRESETS,
-  type Finding,
-  type SeverityCounts,
-  type ReportGrade,
-  type ScanTestId,
 } from "../types";
 
 describe("security types", () => {

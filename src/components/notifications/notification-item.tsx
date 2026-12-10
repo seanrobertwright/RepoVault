@@ -125,7 +125,6 @@ export function NotificationItem({
       className={`flex items-start gap-2.5 px-4 py-2.5 cursor-pointer transition-colors hover:bg-primary/5 ${
         unread ? "" : "opacity-60"
       }`}
-      onClick={handleClick}
     >
       <span
         className={`w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5 ${PRIORITY_COLORS[priority]}`}
@@ -157,14 +156,14 @@ export function NotificationItem({
 
   if (isInternalLink) {
     return (
-      <Link href={`${internalUrl}?reason=${reason}`}>
+      <Link href={`${internalUrl}?reason=${reason}`} onClick={handleClick}>
         {content}
       </Link>
     );
   }
 
   return (
-    <a href={internalUrl} target="_blank" rel="noopener noreferrer">
+    <a href={internalUrl} target="_blank" rel="noopener noreferrer" onClick={handleClick}>
       {content}
     </a>
   );

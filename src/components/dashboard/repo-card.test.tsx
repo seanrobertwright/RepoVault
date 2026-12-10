@@ -52,7 +52,7 @@ describe("RepoCard D-06 — equal-height layout", () => {
   });
 
   it("caps tags at three chips plus a '+N' chip in a single non-wrapping row", () => {
-    const { container } = renderCard({
+    renderCard({
       tags: [
         { id: "a", name: "alpha", color: "#ff0000" },
         { id: "b", name: "bravo", color: "#00ff00" },

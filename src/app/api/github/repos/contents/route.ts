@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { withGitHubSession } from "@/lib/with-github-session";
 
 export const PUT = withGitHubSession(async (req, octokit) => {

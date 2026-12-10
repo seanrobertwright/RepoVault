@@ -25,7 +25,6 @@ import { timeAgo } from "@/lib/format";
 interface ActionsTabProps {
   owner: string;
   name: string;
-  onRateLimitUpdate?: (remaining: number, reset: number) => void;
 }
 
 function formatDuration(start: string, end: string | null): string {
@@ -36,7 +35,7 @@ function formatDuration(start: string, end: string | null): string {
   return `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
-export function ActionsTab({ owner, name, onRateLimitUpdate }: ActionsTabProps) {
+export function ActionsTab({ owner, name }: ActionsTabProps) {
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string | undefined>(undefined);
@@ -427,16 +426,17 @@ function JobDetailView({
   );
   const steps = job?.steps || [];
 
+  const logContent = logsData?.content;
   const filteredLogs = useMemo(() => {
-    if (!logsData?.content) return "";
-    if (!logSearch) return logsData.content;
-    return logsData.content
+    if (!logContent) return "";
+    if (!logSearch) return logContent;
+    return logContent
       .split("\n")
       .filter((line: string) =>
         line.toLowerCase().includes(logSearch.toLowerCase())
       )
       .join("\n");
-  }, [logsData?.content, logSearch]);
+  }, [logContent, logSearch]);
 
   if (jobsLoading) {
     return (

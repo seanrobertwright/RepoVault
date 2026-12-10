@@ -332,6 +332,7 @@ export function ScoutChat() {
             sessions.map((s) => (
               <div
                 key={s.id}
+                role="presentation"
                 className={`group flex items-center gap-2 mx-2 mb-1 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-200 ${
                   activeSessionId === s.id
                     ? "bg-primary/10 border border-primary/30 text-primary"
@@ -354,7 +355,16 @@ export function ScoutChat() {
                     className="text-sm flex-1 min-w-0 bg-transparent border-b border-primary/50 outline-none text-foreground"
                   />
                 ) : (
-                  <span className="text-sm truncate flex-1">{s.title}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      loadSession(s.id);
+                    }}
+                    className="text-sm truncate flex-1 text-left cursor-pointer"
+                  >
+                    {s.title}
+                  </button>
                 )}
                 <button
                   onClick={(e) => {
@@ -472,7 +482,7 @@ export function ScoutChat() {
                     </div>
                   )}
                   {streamedRepos.length > 0 &&
-                    streamedRepos.map((suggestion, i) => (
+                    streamedRepos.map((suggestion) => (
                       <ScoutSuggestionWrapper
                         key={suggestion.repo.fullName}
                         suggestion={suggestion}
@@ -696,7 +706,7 @@ function ScoutSuggestionWrapper({
       <DraggableRepoCard repo={cardData} source="scout" onViewerOpen={onViewerOpen} className="block group relative overflow-hidden cursor-pointer" />
 
       {/* Action Buttons */}
-      <div onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-primary/10 rounded-b-xl bg-card flex items-center gap-2">
+      <div role="presentation" onClick={(e) => e.stopPropagation()} className="px-4 py-2.5 border-t border-primary/10 rounded-b-xl bg-card flex items-center gap-2">
         {/* Star Button */}
         <button
           onClick={(e) => { e.stopPropagation(); handleStar(); }}

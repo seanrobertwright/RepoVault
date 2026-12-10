@@ -19,7 +19,7 @@ export function BranchSelector({
   const [search, setSearch] = useState("");
   const router = useRouter();
   const { data: branchData } = useBranches(owner, repo);
-  const branches = branchData?.branches ?? [];
+  const branches = useMemo(() => branchData?.branches ?? [], [branchData]);
 
   const filtered = useMemo(
     () => branches.filter((b: { name: string }) =>
