@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createGitHubClient } from "@/lib/github-client";
 import { runScanOrchestrator } from "@/lib/security/orchestrator";
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const session = (await auth()) as SessionWithToken | null;
+  const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -97,6 +97,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
+  // Read the token before the report exists, so an error here can't leave a
+  // pending report that counts towards the limit. Without a token the scan still
+  // runs, and the orchestrator marks the GitHub checks as failed.
+  const githubToken = await getGitHubAccessToken(session.user.id);
+  const octokit = githubToken ? createGitHubClient(githubToken) : undefined;
+
   const report = await prisma.securityReport.create({
     data: {
       userId: session.user.id,
@@ -110,9 +116,6 @@ export async function POST(request: NextRequest) {
   });
 
   // Fire-and-forget: start scan asynchronously
-  const octokit = session.accessToken
-    ? createGitHubClient(session.accessToken)
-    : undefined;
   runScanOrchestrator({
     reportId: report.id,
     repoUrl,
