@@ -21,9 +21,9 @@ This document outlines the recent implementations added to support Tags and Coll
 
 ### Server Components
 
-- `src/app/(dashboard)/repos/[id]/page.tsx` - Extended server query to fetch tags, collections, and pass them to the interactive panel.
-- `src/app/(dashboard)/tags/page.tsx` - Replaced mock data with a server-side Prisma query fetching global tags and their repository count.
-- `src/app/(dashboard)/collections/page.tsx` - Server component fetching collections. Added `src/components/collections/collections-client.tsx` to handle the interactive modal state creation.
+- `src/app/(dashboard)/repos/[id]/page.tsx` - Server component for a repository's details. `loadRepoDetailPage` in `src/lib/pages/repos.ts` fetches its tags and collections for the interactive panel.
+- `src/app/(dashboard)/tags/page.tsx` - Redirects to `/settings`, where tags are managed.
+- `src/app/(dashboard)/collections/page.tsx` - Server component for the collection list, which `loadCollectionsPage` in `src/lib/pages/collections.ts` fetches. Added `src/components/collections/collections-client.tsx` to handle the interactive modal state creation.
 
 ### Interactive Client Components
 
