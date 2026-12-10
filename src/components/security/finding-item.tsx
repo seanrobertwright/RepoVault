@@ -1,10 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Lightbulb, MessageSquare, ChevronDown } from "lucide-react";
+import { useReviewFinding } from "@/hooks/use-security-reports";
+import { formatDate } from "@/lib/format";
+import { FINDING_STATUSES, MAX_REVIEW_NOTE_LENGTH } from "@/lib/security/types";
 import type { Finding, FindingStatus } from "@/lib/security/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const severityColors: Record<Finding["severity"], string> = {
   critical: "bg-red-600 text-white border-red-600",
@@ -55,75 +65,60 @@ interface FindingItemProps {
   finding: Finding;
   findingIndex: number;
   reportId: string;
-  onReviewUpdate?: (index: number, finding: Finding, reviewedScore: number | null, reviewedGrade: string | null) => void;
 }
 
-export function FindingItem({ finding, findingIndex, reportId, onReviewUpdate }: FindingItemProps) {
-  const [statusOpen, setStatusOpen] = useState(false);
+export function FindingItem({ finding, findingIndex, reportId }: FindingItemProps) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState(finding.reviewNote || "");
-  const [saving, setSaving] = useState(false);
+  /** The status to save together with the note in the editor. */
   const [pendingStatus, setPendingStatus] = useState<FindingStatus | null>(null);
+  const noteEditorId = useId();
+  const review = useReviewFinding(reportId);
+  const saving = review.isPending;
 
   const isDismissed = finding.status === "dismissed";
   const currentStatus = finding.status || "open";
 
-  async function updateStatus(newStatus: FindingStatus) {
+  function closeNote(savedNote = "") {
+    setNoteOpen(false);
+    setNoteText(savedNote);
+    setPendingStatus(null);
+  }
+
+  // If saving fails, the editor stays open with what the user typed.
+  function save(status: FindingStatus, reviewNote: string) {
+    review.mutate(
+      { index: findingIndex, status, reviewNote: reviewNote.trim() },
+      { onSuccess: ({ finding: saved }) => closeNote(saved.reviewNote) },
+    );
+  }
+
+  function updateStatus(newStatus: FindingStatus) {
+    const note = noteOpen ? noteText : finding.reviewNote || "";
+
     // If dismissing, require a note — open note field and remember the intended status
-    if (newStatus === "dismissed" && !noteText.trim()) {
+    if (newStatus === "dismissed" && !note.trim()) {
       setPendingStatus("dismissed");
       setNoteOpen(true);
-      setStatusOpen(false);
       return;
     }
 
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/security/reports/${reportId}/findings/${findingIndex}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: newStatus,
-          reviewNote: noteText.trim() || undefined,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        onReviewUpdate?.(findingIndex, data.finding, data.reviewedScore, data.reviewedGrade);
-      }
-    } catch {
-      // Silently fail
-    }
-    setSaving(false);
-    setStatusOpen(false);
+    setPendingStatus(noteOpen ? newStatus : null);
+    save(newStatus, note);
   }
 
-  async function saveNote() {
+  function saveNote() {
     // Determine the correct status: use pendingStatus if set (from dismiss flow),
     // otherwise auto-upgrade "open" to "acknowledged" when adding a note
-    const resolvedStatus = pendingStatus ?? (currentStatus === "open" && noteText.trim() ? "acknowledged" : currentStatus);
-
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/security/reports/${reportId}/findings/${findingIndex}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: resolvedStatus,
-          reviewNote: noteText.trim() || undefined,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        onReviewUpdate?.(findingIndex, data.finding, data.reviewedScore, data.reviewedGrade);
-      }
-    } catch {
-      // Silently fail
-    }
-    setSaving(false);
-    setNoteOpen(false);
-    setPendingStatus(null);
+    save(pendingStatus ?? (currentStatus === "open" && noteText.trim() ? "acknowledged" : currentStatus), noteText);
   }
+
+  function cancelNote() {
+    closeNote(finding.reviewNote);
+    review.reset();
+  }
+
+  const noteButtonLabel = finding.reviewNote ? "Edit note" : "Add note";
 
   return (
     <div className={`border rounded-lg p-4 space-y-3 bg-card transition-opacity min-w-0 overflow-hidden ${isDismissed ? "opacity-50" : ""}`}>
@@ -143,46 +138,59 @@ export function FindingItem({ finding, findingIndex, reportId, onReviewUpdate }:
             variant="ghost"
             size="sm"
             className="h-7 w-7 p-0"
-            title="Add note"
+            title={noteButtonLabel}
+            aria-label={noteButtonLabel}
+            aria-expanded={noteOpen}
+            aria-controls={noteOpen ? noteEditorId : undefined}
             onClick={() => setNoteOpen(!noteOpen)}
           >
             <MessageSquare className={`h-3.5 w-3.5 ${finding.reviewNote ? "text-primary" : "text-muted-foreground"}`} />
           </Button>
 
           {/* Status dropdown */}
-          <div className="relative">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 text-xs gap-1 px-2"
-              onClick={() => setStatusOpen(!statusOpen)}
-              disabled={saving}
-            >
-              {statusLabels[currentStatus]}
-              <ChevronDown className="h-3 w-3" />
-            </Button>
-            {statusOpen && (
-              <div className="absolute right-0 top-8 z-30 bg-popover border rounded-md shadow-lg py-1 min-w-[140px]">
-                {(["open", "acknowledged", "dismissed"] as FindingStatus[]).map((s) => (
-                  <button
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs gap-1 px-2"
+                aria-label={`Review status: ${statusLabels[currentStatus]}`}
+                disabled={saving}
+              >
+                {statusLabels[currentStatus]}
+                <ChevronDown className="h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[140px] px-0 py-1 shadow-lg">
+              <DropdownMenuRadioGroup value={currentStatus}>
+                {FINDING_STATUSES.map((s) => (
+                  <DropdownMenuRadioItem
                     key={s}
-                    onClick={() => updateStatus(s)}
-                    className={`w-full text-left px-3 py-1.5 text-xs hover:bg-accent transition-colors ${s === currentStatus ? "font-semibold text-primary" : ""}`}
+                    value={s}
+                    onSelect={() => updateStatus(s)}
+                    // The current status is bold instead of marked with a dot.
+                    className={`rounded-none px-3 text-xs [&>span]:hidden ${s === currentStatus ? "font-semibold text-primary" : ""}`}
                   >
                     {statusLabels[s]}
-                  </button>
+                  </DropdownMenuRadioItem>
                 ))}
-              </div>
-            )}
-          </div>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+
+      {review.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          Your review was not saved: {review.error.message}
+        </p>
+      )}
 
       {/* Auto-dismiss notice */}
       {finding.dismissedFrom === "auto" && (
         <div className="text-xs text-muted-foreground bg-muted/50 rounded-md px-3 py-2">
           Auto-dismissed — previously reviewed
-          {finding.reviewedAt && ` on ${new Date(finding.reviewedAt).toLocaleDateString()}`}
+          {finding.reviewedAt && ` on ${formatDate(finding.reviewedAt)}`}
           {finding.reviewNote && `: ${finding.reviewNote}`}
         </div>
       )}
@@ -212,15 +220,18 @@ export function FindingItem({ finding, findingIndex, reportId, onReviewUpdate }:
 
       {/* Note editor */}
       {noteOpen && (
-        <div className="space-y-2 border-t pt-3">
+        <div id={noteEditorId} className="space-y-2 border-t pt-3">
           <textarea
+            aria-label="Note on this finding"
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
-            placeholder={currentStatus === "dismissed" || statusOpen ? "Required: explain why this is not a real issue..." : "Add a note about this finding..."}
+            maxLength={MAX_REVIEW_NOTE_LENGTH}
+            readOnly={saving}
+            placeholder={(pendingStatus ?? currentStatus) === "dismissed" ? "Required: explain why this is not a real issue..." : "Add a note about this finding..."}
             className="w-full rounded-md border bg-background px-3 py-2 text-sm min-h-[60px] resize-y focus:outline-none focus:ring-1 focus:ring-ring"
           />
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setNoteOpen(false)}>
+            <Button variant="ghost" size="sm" onClick={cancelNote} disabled={saving}>
               Cancel
             </Button>
             <Button size="sm" onClick={saveNote} disabled={saving}>

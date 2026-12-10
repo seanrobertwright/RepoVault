@@ -13,6 +13,8 @@ const TIMESTAMP = {
 };
 
 const ID_FIELD = /^id$|Id$/;
+/** Fields that end in "Id" but hold a fixed name, so a case must see their value. */
+const NAME_FIELD = /^testId$/;
 const SECRET_FIELD = /^(access_token|refresh_token|id_token|sessionToken|apiKey)$/;
 
 const TOKENS = [
@@ -36,6 +38,16 @@ function mapStrings(value: Json, replace: (text: string, field: string) => strin
   );
 }
 
+/** The value of text that holds a JSON list or object, as some columns do. */
+function parseJsonText(text: string): Json | undefined {
+  if (!/^[[{]/.test(text)) return undefined;
+  try {
+    return JSON.parse(text) as Json;
+  } catch {
+    return undefined;
+  }
+}
+
 export function scrub(value: Json): Json {
   return mapStrings(value, (text, field) => {
     if (text !== "" && SECRET_FIELD.test(field)) return "<token>";
@@ -56,10 +68,13 @@ export function createMask(options: {
 }) {
   const newIds = new Map<string, string>();
 
-  return (value: Json, place: keyof typeof TIMESTAMP): Json =>
+  const mask = (value: Json, place: keyof typeof TIMESTAMP): Json =>
     mapStrings(value, (text, field) => {
       if (options.seededIds.has(text)) return `<id:${text}>`;
-      if (text !== "" && ID_FIELD.test(field)) {
+      const nested = parseJsonText(text);
+      // JSON has no date type, so its timestamps look the same in a column and in a response.
+      if (nested !== undefined) return JSON.stringify(mask(nested, "response"));
+      if (text !== "" && ID_FIELD.test(field) && !NAME_FIELD.test(field)) {
         if (!newIds.has(text)) newIds.set(text, `<id:new-${newIds.size + 1}>`);
         return newIds.get(text)!;
       }
@@ -70,4 +85,5 @@ export function createMask(options: {
       }
       return text;
     });
+  return mask;
 }

@@ -1,0 +1,53 @@
+{
+  "handler": "PATCH /api/security/reports/[id]/findings/[index]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "PATCH /api/security/reports/report-done/findings/1",
+  "requestBody": {
+    "status": "acknowledged",
+    "severity": "info",
+    "userId": "user-bob",
+    "dismissedFrom": "auto"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "finding": {
+      "testId": "secrets",
+      "testName": "secrets",
+      "severity": "high",
+      "message": "API key",
+      "file": "install.sh",
+      "line": 7,
+      "status": "acknowledged",
+      "reviewedAt": "<time:now>"
+    },
+    "reviewedScore": 72,
+    "reviewedGrade": "critical"
+  },
+  "database": {
+    "SecurityReport": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:report-done>"
+          },
+          "from": {
+            "findings": "[{\"testId\":\"supply-chain\",\"testName\":\"supply-chain\",\"severity\":\"critical\",\"message\":\"curl piped to shell\",\"file\":\"install.sh\",\"line\":3},{\"testId\":\"secrets\",\"testName\":\"secrets\",\"severity\":\"high\",\"message\":\"API key\",\"file\":\"install.sh\",\"line\":7},{\"testId\":\"supply-chain\",\"testName\":\"supply-chain\",\"severity\":\"medium\",\"message\":\"eval of a variable\",\"file\":\"install.sh\",\"line\":9,\"status\":\"dismissed\",\"reviewNote\":\"Fixed input\",\"reviewedAt\":\"<time:earlier>\",\"dismissedFrom\":\"auto\",\"previousReportId\":\"<id:report-old>\"}]",
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "findings": "[{\"testId\":\"supply-chain\",\"testName\":\"supply-chain\",\"severity\":\"critical\",\"message\":\"curl piped to shell\",\"file\":\"install.sh\",\"line\":3},{\"testId\":\"secrets\",\"testName\":\"secrets\",\"severity\":\"high\",\"message\":\"API key\",\"file\":\"install.sh\",\"line\":7,\"status\":\"acknowledged\",\"reviewedAt\":\"<time:now>\"},{\"testId\":\"supply-chain\",\"testName\":\"supply-chain\",\"severity\":\"medium\",\"message\":\"eval of a variable\",\"file\":\"install.sh\",\"line\":9,\"status\":\"dismissed\",\"reviewNote\":\"Fixed input\",\"reviewedAt\":\"<time:earlier>\",\"dismissedFrom\":\"auto\",\"previousReportId\":\"<id:report-old>\"}]",
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}
