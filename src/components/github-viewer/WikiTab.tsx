@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { BookOpen, ExternalLink, FileText } from "lucide-react";
+import { skeletonWidth } from "@/lib/skeleton-width";
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -49,6 +50,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
 
   // Fetch page list
   useEffect(() => {
+    let cancelled = false;
     async function fetchPages() {
       setLoadingPages(true);
       setError(null);
@@ -58,6 +60,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
         );
         if (!res.ok) throw new Error("Failed to load wiki");
         const data = await res.json();
+        if (cancelled) return;
         setPages(data.pages || []);
         setHasWiki(data.hasWiki !== false);
 
@@ -69,17 +72,21 @@ export function WikiTab({ owner, name }: WikiTabProps) {
           setSelectedPage(home ? home.name : data.pages[0].name);
         }
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Failed to load wiki");
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load wiki");
       } finally {
-        setLoadingPages(false);
+        if (!cancelled) setLoadingPages(false);
       }
     }
     fetchPages();
+    return () => {
+      cancelled = true;
+    };
   }, [owner, name]);
 
   // Fetch selected page content
-  const fetchPageContent = useCallback(
-    async (pageName: string) => {
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchPageContent(pageName: string) {
       setLoadingContent(true);
       setPageContent(null);
       try {
@@ -88,21 +95,18 @@ export function WikiTab({ owner, name }: WikiTabProps) {
         );
         if (!res.ok) throw new Error("Failed to load page");
         const data = await res.json();
-        setPageContent(data.content);
+        if (!cancelled) setPageContent(data.content);
       } catch {
-        setPageContent("*Failed to load this page.*");
+        if (!cancelled) setPageContent("*Failed to load this page.*");
       } finally {
-        setLoadingContent(false);
+        if (!cancelled) setLoadingContent(false);
       }
-    },
-    [owner, name]
-  );
-
-  useEffect(() => {
-    if (selectedPage) {
-      fetchPageContent(selectedPage);
     }
-  }, [selectedPage, fetchPageContent]);
+    if (selectedPage) fetchPageContent(selectedPage);
+    return () => {
+      cancelled = true;
+    };
+  }, [owner, name, selectedPage]);
 
   // Handle wiki-internal links
   const handleWikiLink = useCallback(
@@ -143,7 +147,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
             <div
               key={i}
               className="h-7 bg-card rounded animate-pulse mb-2"
-              style={{ width: `${50 + Math.random() * 40}%`, animationDelay: `${i * 0.05}s` }}
+              style={{ width: `${skeletonWidth(i, 50, 90)}%`, animationDelay: `${i * 0.05}s` }}
             />
           ))}
         </div>
@@ -154,7 +158,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
             <div
               key={i}
               className="h-4 bg-card rounded animate-pulse mb-3"
-              style={{ width: `${40 + Math.random() * 55}%`, animationDelay: `${i * 0.05}s` }}
+              style={{ width: `${skeletonWidth(i, 40, 95)}%`, animationDelay: `${i * 0.05}s` }}
             />
           ))}
         </div>
@@ -231,7 +235,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
               <div
                 key={i}
                 className="h-4 bg-card rounded animate-pulse mb-3"
-                style={{ width: `${40 + Math.random() * 55}%`, animationDelay: `${i * 0.05}s` }}
+                style={{ width: `${skeletonWidth(i, 40, 95)}%`, animationDelay: `${i * 0.05}s` }}
               />
             ))}
           </div>

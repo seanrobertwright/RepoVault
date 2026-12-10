@@ -85,6 +85,13 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
   // Auto-expand timers
   const collectionsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const projectsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearAutoExpandTimers = useCallback(() => {
+    for (const timer of [collectionsTimerRef, projectsTimerRef]) {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    }
+  }, []);
+  useEffect(() => clearAutoExpandTimers, [clearAutoExpandTimers]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -102,23 +109,6 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
       if (el) el.setAttribute("data-drop-hover", "true");
     }
   }, [hoveredDropId, activeData]);
-
-  // Reset auto-expand state when drag ends
-  useEffect(() => {
-    if (!activeData) {
-      setAutoExpandCollections(false);
-      setAutoExpandProjects(false);
-      setHoveredDropId(null);
-      if (collectionsTimerRef.current) {
-        clearTimeout(collectionsTimerRef.current);
-        collectionsTimerRef.current = null;
-      }
-      if (projectsTimerRef.current) {
-        clearTimeout(projectsTimerRef.current);
-        projectsTimerRef.current = null;
-      }
-    }
-  }, [activeData]);
 
   const executeDrop = useCallback(async (repo: RepoDragData, target: DropTarget) => {
     let repoId = repo.repoId;
@@ -263,6 +253,9 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
     const data = event.active.data.current as RepoDragData | undefined;
     setActiveData(null);
     setHoveredDropId(null);
+    setAutoExpandCollections(false);
+    setAutoExpandProjects(false);
+    clearAutoExpandTimers();
 
     if (data?.type !== "repo-card") return;
 
@@ -290,7 +283,7 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
     } else {
       setPendingDrop({ repo: data, target });
     }
-  }, [executeDrop]);
+  }, [executeDrop, clearAutoExpandTimers]);
 
   const clearPendingDrop = useCallback(() => {
     setPendingDrop(null);

@@ -1,6 +1,6 @@
 "use client";
 
-type TimeWindow = 'day' | 'week' | 'month';
+export type TimeWindow = 'day' | 'week' | 'month';
 
 interface TrendingFiltersProps {
   timeWindow: TimeWindow;

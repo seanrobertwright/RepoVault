@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
 import { Clock } from "lucide-react";
+import { useRemainingSeconds } from "@/hooks/use-remaining-seconds";
 
 /**
  * FOUND-05 — the ONE user-visible surface of the correctness phase.
@@ -45,32 +45,6 @@ function formatCountdown(totalSec: number): string {
   if (totalSec >= 3600) return `${hours}h ${pad(minutes)}m`;
   if (totalSec < 60) return `${pad(seconds)}s`;
   return `${pad(minutes)}:${pad(seconds)}`;
-}
-
-/**
- * Whole seconds until `resetMs`, rounded up, so 0 means it has passed. Null on the
- * server and while React hydrates its markup, where the clock would not match.
- *
- * Every tick reads the clock again instead of counting down, so a throttled
- * background tab cannot drift.
- */
-function useRemainingSeconds(resetMs: number): number | null {
-  const subscribe = useCallback(
-    (onTick: () => void) => {
-      if (resetMs <= Date.now()) return () => {};
-      const id = setInterval(() => {
-        onTick();
-        if (resetMs <= Date.now()) clearInterval(id);
-      }, 1000);
-      return () => clearInterval(id);
-    },
-    [resetMs],
-  );
-  return useSyncExternalStore(
-    subscribe,
-    () => Math.max(0, Math.ceil((resetMs - Date.now()) / 1000)),
-    () => null,
-  );
 }
 
 export function RateLimitNotice({

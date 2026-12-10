@@ -13,30 +13,36 @@ interface ListItem {
 
 export function DropPickerDialog() {
   const { pendingDrop, clearPendingDrop } = useDragDropContext();
+  if (!pendingDrop) return null;
+
+  const { id, type } = pendingDrop.target;
+  if (id || type === "security") return null;
+  return (
+    <DropPicker key={type} repo={pendingDrop.repo} targetType={type} onClose={clearPendingDrop} />
+  );
+}
+
+/** Mounted only while the dialog is open, so every opening starts afresh. */
+function DropPicker({
+  repo,
+  targetType,
+  onClose,
+}: {
+  repo: RepoDragData;
+  targetType: "collection" | "project";
+  onClose: () => void;
+}) {
   const { showToast } = useToast();
 
   const [items, setItems] = useState<ListItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const isOpen =
-    !!pendingDrop &&
-    !pendingDrop.target.id &&
-    pendingDrop.target.type !== "security";
-
-  const targetType = pendingDrop?.target.type as "collection" | "project" | undefined;
-
   // Fetch items when dialog opens
   useEffect(() => {
-    if (!isOpen || !targetType) return;
-
-    setLoading(true);
-    setSearch("");
-    setNewName("");
-
     const endpoint = targetType === "collection" ? "/api/collections" : "/api/projects";
     fetch(endpoint)
       .then((res) => res.json())
@@ -51,14 +57,13 @@ export function DropPickerDialog() {
         setItems([]);
       })
       .finally(() => setLoading(false));
-  }, [isOpen, targetType]);
+  }, [targetType]);
 
   // Focus search on open
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => searchRef.current?.focus(), 50);
-    }
-  }, [isOpen]);
+    const timer = setTimeout(() => searchRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   const executeDrop = useCallback(
     async (repo: RepoDragData, target: DropTarget) => {
@@ -131,20 +136,19 @@ export function DropPickerDialog() {
 
   const handleSelect = useCallback(
     async (item: ListItem) => {
-      if (!pendingDrop) return;
       const target: DropTarget = {
-        type: pendingDrop.target.type,
+        type: targetType,
         id: item.id,
         name: item.name,
       };
-      await executeDrop(pendingDrop.repo, target);
-      clearPendingDrop();
+      await executeDrop(repo, target);
+      onClose();
     },
-    [pendingDrop, executeDrop, clearPendingDrop]
+    [repo, targetType, executeDrop, onClose]
   );
 
   const handleCreate = useCallback(async () => {
-    if (!pendingDrop || !newName.trim() || !targetType) return;
+    if (!newName.trim()) return;
 
     setCreating(true);
     try {
@@ -165,21 +169,19 @@ export function DropPickerDialog() {
         id: itemId,
         name: itemName,
       };
-      await executeDrop(pendingDrop.repo, target);
+      await executeDrop(repo, target);
 
       // Notify sidebar to refresh
       const event = targetType === "collection" ? "collections-changed" : "projects-changed";
       window.dispatchEvent(new Event(event));
 
-      clearPendingDrop();
+      onClose();
     } catch {
       showToast({ type: "error", message: `Failed to create ${targetType}` });
     } finally {
       setCreating(false);
     }
-  }, [pendingDrop, newName, targetType, executeDrop, clearPendingDrop, showToast]);
-
-  if (!isOpen) return null;
+  }, [repo, newName, targetType, executeDrop, onClose, showToast]);
 
   const filtered = items.filter((item) =>
     item.name.toLowerCase().includes(search.toLowerCase())
@@ -193,7 +195,7 @@ export function DropPickerDialog() {
       <div
         role="presentation"
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={clearPendingDrop}
+        onClick={onClose}
       />
 
       {/* Dialog */}
@@ -201,10 +203,10 @@ export function DropPickerDialog() {
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Add <span className="text-primary">{pendingDrop?.repo.name}</span> to {label}
+            Add <span className="text-primary">{repo.name}</span> to {label}
           </h3>
           <button
-            onClick={clearPendingDrop}
+            onClick={onClose}
             className="text-muted-foreground hover:text-foreground transition-colors"
           >
             <X size={16} />

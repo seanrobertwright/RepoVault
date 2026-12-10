@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { GitPullRequest } from "lucide-react";
 import { PRDetail } from "@/components/pulls/pr-detail";
+import { usePagedGitHubList } from "@/hooks/use-paged-github-list";
 import { timeAgo } from "@/lib/format";
 
 interface GitHubPullRequest {
@@ -37,65 +38,10 @@ function prDotColor(mergedState: string): string {
 
 export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequestsTabProps) {
   const [selectedPR, setSelectedPR] = useState<number | null>(null);
-  const [prs, setPrs] = useState<GitHubPullRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
-
-  const fetchPRs = useCallback(
-    async (pageNum: number, append: boolean) => {
-      if (!append) {
-        setLoading(true);
-      } else {
-        setLoadingMore(true);
-      }
-      setError(null);
-
-      try {
-        const res = await fetch(
-          `/api/github/pulls?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}&state=all&page=${pageNum}&per_page=25`,
-          { credentials: "include" }
-        );
-
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          setError(data.error || `Error ${res.status}`);
-          return;
-        }
-
-        const data = await res.json();
-        if (append) {
-          setPrs((prev) => [...prev, ...data.items]);
-        } else {
-          setPrs(data.items);
-        }
-        setHasMore(data.hasMore);
-        if (onRateLimitUpdate) {
-          onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
-        }
-      } catch {
-        setError("Failed to load pull requests");
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [owner, name, onRateLimitUpdate]
+  const { items: prs, hasMore, loading, loadingMore, failed, loadMore } = usePagedGitHubList<GitHubPullRequest>(
+    `/api/github/pulls?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}&state=all`,
+    onRateLimitUpdate
   );
-
-  useEffect(() => {
-    setPrs([]);
-    setPage(1);
-    fetchPRs(1, false);
-  }, [owner, name]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleLoadMore = () => {
-    const nextPage = page + 1;
-    setPage(nextPage);
-    fetchPRs(nextPage, true);
-  };
 
   // PR detail view replaces the list
   if (selectedPR !== null) {
@@ -126,7 +72,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
   }
 
   // Error state
-  if (error) {
+  if (failed) {
     return (
       <div className="mx-4 my-4">
         <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
@@ -201,7 +147,7 @@ export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequests
           {hasMore && (
             <div className="px-4 py-3">
               <button
-                onClick={handleLoadMore}
+                onClick={loadMore}
                 disabled={loadingMore}
                 className={`w-full py-2 text-xs font-medium text-primary bg-primary/5 border border-primary/20 rounded-lg hover:bg-primary/10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""

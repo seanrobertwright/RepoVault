@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 import { FolderPlus, Check, Plus, X } from "lucide-react";
 import { RadioTiles } from "@/components/ui/radio-tiles";
 
@@ -22,29 +22,32 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
   const [creating, setCreating] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [colRes, repoColRes] = await Promise.all([
-        fetch("/api/collections"),
-        fetch(`/api/repos/${encodeURIComponent(repoId)}/collections`),
-      ]);
-      if (colRes.ok) {
-        const data = await colRes.json();
-        setCollections(data.map((c: Collection) => ({ id: c.id, name: c.name, color: c.color })));
-      }
-      if (repoColRes.ok) {
-        const data = await repoColRes.json();
-        setRepoCollections(new Set(data.map((c: Collection) => c.id)));
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [repoId]);
-
   useEffect(() => {
+    let cancelled = false;
+    async function fetchData() {
+      setLoading(true);
+      try {
+        const [colRes, repoColRes] = await Promise.all([
+          fetch("/api/collections"),
+          fetch(`/api/repos/${encodeURIComponent(repoId)}/collections`),
+        ]);
+        if (colRes.ok) {
+          const data = await colRes.json();
+          if (!cancelled) setCollections(data.map((c: Collection) => ({ id: c.id, name: c.name, color: c.color })));
+        }
+        if (repoColRes.ok) {
+          const data = await repoColRes.json();
+          if (!cancelled) setRepoCollections(new Set(data.map((c: Collection) => c.id)));
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
     if (open) fetchData();
-  }, [open, fetchData]);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, repoId]);
 
   // Close on outside click
   useEffect(() => {

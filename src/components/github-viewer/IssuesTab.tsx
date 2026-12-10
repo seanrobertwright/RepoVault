@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { IssueDetail } from "@/components/issues/issue-detail";
+import { usePagedGitHubList } from "@/hooks/use-paged-github-list";
 import { timeAgo } from "@/lib/format";
 
 interface GitHubIssue {
@@ -23,71 +24,19 @@ interface IssuesTabProps {
 
 export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
   const [selectedIssue, setSelectedIssue] = useState<number | null>(null);
-  const [issues, setIssues] = useState<GitHubIssue[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"open" | "closed">("open");
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
-
-  const fetchIssues = useCallback(
-    async (pageNum: number, append: boolean) => {
-      if (!append) {
-        setLoading(true);
-      } else {
-        setLoadingMore(true);
-      }
-      setError(null);
-
-      try {
-        const res = await fetch(
-          `/api/github/issues?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}&state=${filter}&page=${pageNum}&per_page=25`,
-          { credentials: "include" }
-        );
-
-        if (!res.ok) {
-          if (res.status === 404) {
-            setError("not-found");
-          } else {
-            const data = await res.json().catch(() => ({}));
-            setError(data.error || `Error ${res.status}`);
-          }
-          return;
-        }
-
-        const data = await res.json();
-        if (append) {
-          setIssues((prev) => [...prev, ...data.items]);
-        } else {
-          setIssues(data.items);
-        }
-        setHasMore(data.hasMore);
-        if (onRateLimitUpdate) {
-          onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
-        }
-      } catch {
-        setError("Failed to load issues");
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [owner, name, filter, onRateLimitUpdate]
+  const { items: issues, hasMore, loading, loadingMore, failed, loadMore } = usePagedGitHubList<GitHubIssue>(
+    `/api/github/issues?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}&state=${filter}`,
+    onRateLimitUpdate
   );
 
-  useEffect(() => {
-    setIssues([]);
-    setPage(1);
+  // Close the open issue when the repo changes
+  const repoKey = `${owner}/${name}`;
+  const [shownRepo, setShownRepo] = useState(repoKey);
+  if (shownRepo !== repoKey) {
+    setShownRepo(repoKey);
     setSelectedIssue(null);
-    fetchIssues(1, false);
-  }, [owner, name, filter]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleLoadMore = () => {
-    const nextPage = page + 1;
-    setPage(nextPage);
-    fetchIssues(nextPage, true);
-  };
+  }
 
   // Content replacement: show issue detail when selected
   if (selectedIssue !== null) {
@@ -118,7 +67,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
   }
 
   // Error state
-  if (error) {
+  if (failed) {
     return (
       <div className="mx-4 my-4">
         <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
@@ -230,7 +179,7 @@ export function IssuesTab({ owner, name, onRateLimitUpdate }: IssuesTabProps) {
           {hasMore && (
             <div className="px-4 py-3">
               <button
-                onClick={handleLoadMore}
+                onClick={loadMore}
                 disabled={loadingMore}
                 className={`w-full py-2 text-xs font-medium text-primary bg-primary/5 border border-primary/20 rounded-lg hover:bg-primary/10 transition-all ${
                   loadingMore ? "opacity-50 cursor-not-allowed pointer-events-none" : ""

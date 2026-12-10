@@ -59,6 +59,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { formatCount } from "@/lib/format";
+import { useRemainingSeconds } from "@/hooks/use-remaining-seconds";
+import { useTimer } from "@/hooks/use-timer";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { errorMessage } from "@/lib/errors";
@@ -128,15 +130,18 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   };
 
   const rateLimitLow = rateLimitRemaining < 500;
-  const resetMinutes = rateLimitReset > 0
-    ? Math.max(1, Math.ceil((rateLimitReset * 1000 - Date.now()) / 60000))
-    : 0;
 
   // Reset file selection when repo changes
-  useEffect(() => { setSelectedFile(null); setTreeInitialPath(undefined); }, [repo.id]);
+  const [shownRepoId, setShownRepoId] = useState(repo.id);
+  if (shownRepoId !== repo.id) {
+    setShownRepoId(repo.id);
+    setSelectedFile(null);
+    setTreeInitialPath(undefined);
+  }
 
   // Fetch extended GitHub info
   useEffect(() => {
+    let cancelled = false;
     async function fetchInfo() {
       setLoading(true);
       setError(null);
@@ -145,6 +150,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         if (!res.ok) {
           // Classify the error for defaultBranchError
           const text = await res.text();
+          if (cancelled) return;
           const isRateLimit = res.status === 403 || text.toLowerCase().includes("rate limit");
           if (isRateLimit) {
             setDefaultBranchError("Rate limit exceeded");
@@ -161,8 +167,11 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
           }
         }
         const data = await res.json();
+        if (cancelled) return;
         setGithubInfo(data);
+        setStarCount(data.stargazersCount);
       } catch (err) {
+        if (cancelled) return;
         const message = errorMessage(err, "");
         console.error("[GitHubViewerPane] Failed to fetch default branch:", err);
         if (!defaultBranchError) {
@@ -175,32 +184,34 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         }
         setError(message || "Failed to load repository info");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchInfo();
+    return () => {
+      cancelled = true;
+    };
   }, [repo.id]);
 
   // Check if user has starred this repo
   useEffect(() => {
+    let cancelled = false;
     async function checkStarred() {
       try {
         const res = await fetch(`/api/github/star?fullName=${encodeURIComponent(`${repo.owner}/${repo.name}`)}`);
         if (res.ok) {
           const data = await res.json();
-          setStarred(data.starred);
+          if (!cancelled) setStarred(data.starred);
         }
       } catch {
         // Silently fail — button defaults to unstarred
       }
     }
     checkStarred();
+    return () => {
+      cancelled = true;
+    };
   }, [repo.owner, repo.name]);
-
-  // Sync star count when githubInfo loads
-  useEffect(() => {
-    if (githubInfo) setStarCount(githubInfo.stargazersCount);
-  }, [githubInfo]);
 
   const handleStarToggle = useCallback(async () => {
     if (starLoading) return;
@@ -500,7 +511,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
         {rateLimitLow && (
           <div className="bg-destructive/10 border border-destructive/30 rounded-lg px-4 py-2 text-xs text-destructive flex items-center gap-2 mx-4 mt-2">
             <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-            Rate limit low — data may be stale. Resets in {resetMinutes} min.
+            Rate limit low — data may be stale. Resets in <ResetMinutes resetAt={rateLimitReset} /> min.
           </div>
         )}
 
@@ -618,6 +629,12 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
   );
 }
 
+/** Whole minutes until the rate limit resets. `resetAt` is in epoch seconds, 0 if unknown. */
+function ResetMinutes({ resetAt }: { resetAt: number }) {
+  const seconds = useRemainingSeconds(resetAt * 1000) ?? 0;
+  return resetAt > 0 ? Math.max(1, Math.ceil(seconds / 60)) : 0;
+}
+
 /* ---------- Clone/Fork dropdown ---------- */
 
 function CloneOptions({
@@ -646,6 +663,7 @@ function CloneOptions({
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const startCopiedTimer = useTimer();
   const [forked, setForked] = useState(false);
   const [forkLoading, setForkLoading] = useState(false);
   const [showForkConfirm, setShowForkConfirm] = useState(false);
@@ -657,7 +675,7 @@ function CloneOptions({
   const handleCopy = async (text: string, label: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(label);
-    setTimeout(() => setCopied(null), 2000);
+    startCopiedTimer(() => setCopied(null), 2000);
   };
 
   const handleForkConfirm = async () => {

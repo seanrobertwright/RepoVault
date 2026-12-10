@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { FileText } from "lucide-react";
+import { skeletonWidth } from "@/lib/skeleton-width";
 import { errorMessage } from "@/lib/errors";
 
 // Custom sanitization schema based on GitHub's — allows safe HTML while blocking XSS vectors
@@ -43,6 +44,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchReadme() {
       setLoading(true);
       setError(null);
@@ -53,14 +55,17 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
           throw new Error(data.error || `Error ${res.status}`);
         }
         const data = await res.json();
-        setContent(data.content);
+        if (!cancelled) setContent(data.content);
       } catch (err) {
-        setError(errorMessage(err, "Failed to load README"));
+        if (!cancelled) setError(errorMessage(err, "Failed to load README"));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchReadme();
+    return () => {
+      cancelled = true;
+    };
   }, [repoId]);
 
   if (loading) {
@@ -74,7 +79,7 @@ export function ReadmeViewer({ repoId, owner, name }: ReadmeViewerProps) {
           <div
             key={i}
             className="h-4 bg-card rounded animate-pulse mb-3"
-            style={{ width: `${40 + Math.random() * 55}%`, animationDelay: `${i * 0.05}s` }}
+            style={{ width: `${skeletonWidth(i, 40, 95)}%`, animationDelay: `${i * 0.05}s` }}
           />
         ))}
       </div>

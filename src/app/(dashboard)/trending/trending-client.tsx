@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Sparkles, ExternalLink, RefreshCw, AlertCircle, TrendingUp, Zap } from "lucide-react";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { TrendingActionButtons } from "@/components/trending/action-buttons";
-import { TrendingFilters } from "@/components/trending/trending-filters";
+import { TrendingFilters, type TimeWindow } from "@/components/trending/trending-filters";
 import { TrendingRefresh } from "@/components/trending/trending-refresh";
 import { FeedbackButtons } from "@/components/trending/feedback-buttons";
 import { DismissButton } from "@/components/trending/dismiss-button";
@@ -97,6 +97,10 @@ export function TrendingClient() {
   );
 }
 
+function parseTimeWindow(value: string | null): TimeWindow {
+  return value === 'day' || value === 'month' ? value : 'week';
+}
+
 function formatModelLabel(model?: string): string {
   if (!model) return "AI";
   if (model.includes("claude")) return "Claude";
@@ -113,8 +117,8 @@ function TrendingClientInner() {
 
   const [forYou, setForYou] = useState<ForYouRepo[]>([]);
   const [explore, setExplore] = useState<ExploreRepo[]>([]);
-  const [timeWindow, setTimeWindow] = useState<'day' | 'week' | 'month'>('week');
-  const [language, setLanguage] = useState<string | null>(null);
+  const [timeWindow, setTimeWindow] = useState(() => parseTimeWindow(searchParams.get('window')));
+  const [language, setLanguage] = useState(() => searchParams.get('language') || null);
   const [sortMode, setSortMode] = useState<'personalized' | 'trending'>('personalized');
   const [meta, setMeta] = useState<{ source: 'ai-agent' | 'fallback'; model?: string; cachedAt?: string; refreshedAt?: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -154,17 +158,11 @@ function TrendingClientInner() {
     return sortedCards.map((card) => cardPairs.find((p) => p.card.fullName === card.fullName)!);
   }, [explore, sortPreference]);
 
-  // Initialize from URL params on mount
-  useEffect(() => {
-    const urlWindow = searchParams.get('window');
-    if (urlWindow && ['day', 'week', 'month'].includes(urlWindow)) {
-      setTimeWindow(urlWindow as 'day' | 'week' | 'month');
-    }
-    const urlLang = searchParams.get('language');
-    if (urlLang) setLanguage(urlLang);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
+  // Only the newest request may fill the page
+  const latestRequest = useRef(0);
   const fetchTrending = useCallback(async (tw: typeof timeWindow, lang: typeof language, refresh = false, repoLimit?: number, recLimit?: number) => {
+    latestRequest.current += 1;
+    const request = latestRequest.current;
     setLoading(true);
     setError(null);
     setTrendingRateLimit(null);
@@ -187,6 +185,7 @@ function TrendingClientInner() {
     try {
       const res = await fetch(`/api/trending?${params.toString()}`);
       const data = await res.json();
+      if (request !== latestRequest.current) return;
       if (!res.ok) throw new Error(data.error || "Failed to fetch");
 
       // FOUND-05: recoverable rate limit — show the chart-4 countdown notice in
@@ -211,14 +210,15 @@ function TrendingClientInner() {
       const qs = urlParams.toString();
       router.push(`/trending${qs ? '?' + qs : ''}`, { scroll: false });
     } catch (err) {
-      setError(errorMessage(err, "Failed to fetch"));
+      if (request === latestRequest.current) setError(errorMessage(err, "Failed to fetch"));
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [router, sortMode, trendingLimit, recommendedLimit]);
 
   // Load user's trending repo count setting, then initial fetch
   useEffect(() => {
+    let cancelled = false;
     async function init() {
       let repoLimit = 10;
       let recLimit = 10;
@@ -234,35 +234,42 @@ function TrendingClientInner() {
       } catch {
         // Use default
       }
-      const urlWindow = searchParams.get('window');
-      const tw = (urlWindow && ['day', 'week', 'month'].includes(urlWindow))
-        ? urlWindow as 'day' | 'week' | 'month'
-        : 'week';
-      const lang = searchParams.get('language') || null;
-      fetchTrending(tw, lang, false, repoLimit, recLimit);
+      if (!cancelled) fetchTrending(timeWindow, language, false, repoLimit, recLimit);
     }
     init();
+    return () => {
+      cancelled = true;
+      latestRequest.current += 1;
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch star/fork status after repos load
   useEffect(() => {
     const allRepos = [...forYou, ...explore];
     if (allRepos.length === 0 || loading) return;
-    setStatusLoading(true);
     const fullNames = allRepos.map(r => r.fullName).join(",");
-    fetch(`/api/github/status?repos=${encodeURIComponent(fullNames)}`)
-      .then(res => res.json())
-      .then(data => {
+    let cancelled = false;
+    async function fetchStatuses() {
+      setStatusLoading(true);
+      try {
+        const res = await fetch(`/api/github/status?repos=${encodeURIComponent(fullNames)}`);
+        const data = await res.json();
+        if (cancelled) return;
         if (data.rateLimitReset) {
           setRateLimited(true);
         }
         const statuses = data.statuses || data;
         setRepoStatuses(statuses);
-      })
-      .catch(() => {
+      } catch {
         // Silent fail -- buttons will show default unstarred/unforked state
-      })
-      .finally(() => setStatusLoading(false));
+      } finally {
+        if (!cancelled) setStatusLoading(false);
+      }
+    }
+    fetchStatuses();
+    return () => {
+      cancelled = true;
+    };
   }, [forYou, explore, loading]);
 
   const handleRateLimitHit = useCallback((resetTimestamp: number) => {
@@ -272,7 +279,7 @@ function TrendingClientInner() {
     showToast({ type: "warning", message: `GitHub rate limit reached. Try again in ${minutes} minutes.` });
   }, [showToast]);
 
-  const handleTimeWindowChange = useCallback((tw: 'day' | 'week' | 'month') => {
+  const handleTimeWindowChange = useCallback((tw: TimeWindow) => {
     setTimeWindow(tw);
     fetchTrending(tw, language);
   }, [language, fetchTrending]);
