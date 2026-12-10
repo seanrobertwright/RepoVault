@@ -139,4 +139,19 @@ describe("cachedGitHubGraphQL (DATA-04)", () => {
     expect(result.data).toEqual(networkData);
     expect(graphqlSpy).not.toHaveBeenCalled();
   });
+
+  it("never gives one user's cached response to another", async () => {
+    const query = "query Private { rateLimit { cost } }";
+    graphqlSpy.mockResolvedValueOnce(networkData).mockResolvedValueOnce(networkData);
+
+    await cachedGitHubGraphQL(query, {}, "t1", "user-1");
+    const other = await cachedGitHubGraphQL(query, {}, "t2", "user-2");
+
+    expect(other.fromCache).toBe("network");
+    const reads = githubCacheMocks.findUnique.mock.calls.map(([args]) => args.where);
+    expect(reads.map((where) => where.userId)).toEqual(["user-1", "user-2"]);
+    const writes = githubCacheMocks.upsert.mock.calls.map(([args]) => args.where);
+    expect(writes).toEqual(reads);
+    expect(writes[0].url).not.toBe(writes[1].url);
+  });
 });
