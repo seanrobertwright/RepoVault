@@ -5,7 +5,8 @@ import { aboutRepoVault } from "./src/shell/about-repovault";
 import { noServerCode } from "./src/shell/no-server-code";
 
 export default defineConfig({
-  plugins: [react()],
+  // The second one gives the About page the version and the licence.
+  plugins: [react(), aboutRepoVault().plugin],
   test: {
     environment: "jsdom",
     globals: true,
@@ -35,7 +36,7 @@ export default defineConfig({
       // The shell, with the same import rules as its build.
       {
         extends: true,
-        plugins: [noServerCode(), aboutRepoVault().plugin],
+        plugins: [noServerCode()],
         test: {
           name: "shell",
           include: ["src/shell/**/*.test.{ts,tsx}"],
