@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Json } from "./mask";
+import type { Backend } from "./options";
 
 /** An entry of intended-differences.json. */
 export interface Difference {
@@ -16,7 +17,7 @@ export interface Difference {
  */
 export function createGolden(options: {
   dir: string;
-  backend: "next" | "rust";
+  backend: Backend;
   update: boolean;
   differences: Difference[];
 }) {

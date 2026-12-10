@@ -1,12 +1,12 @@
 import type { TestProject } from "vitest/node";
 import { startNext } from "./next-backend";
-import { parseOptions } from "./options";
+import { type Backend, parseOptions } from "./options";
 import { startUpstream, upstreamClient } from "./upstream";
 
 declare module "vitest" {
   export interface ProvidedContext {
     contract: {
-      backend: "next" | "rust";
+      backend: Backend;
       baseUrl: string;
       databaseUrl: string;
       upstreamUrl: string;
@@ -18,12 +18,14 @@ declare module "vitest" {
 
 /** Starts the fake upstream server, then the backend unless one is already running. */
 export default async function setup(project: TestProject) {
-  const { backend, external } = parseOptions(process.env);
-  const upstream = await startUpstream(external?.upstreamPort);
-  const server = external ? { ...external, stop: async () => {} } : await startNext(upstream.url);
+  const options = parseOptions(process.env);
+  const upstream = await startUpstream(options.external?.upstreamPort);
+  const server = options.external
+    ? { ...options.external, stop: async () => {} }
+    : await startNext(upstream.url, options);
 
   project.provide("contract", {
-    backend,
+    backend: options.backend,
     baseUrl: server.baseUrl,
     databaseUrl: server.databaseUrl,
     upstreamUrl: upstream.url,

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createGolden } from "../golden";
+import type { Backend } from "../options";
 
 const DIFFERENCES = [{ title: "Status", reason: "Because", cases: ["tags/listed"] }];
 
@@ -14,7 +15,7 @@ describe("golden files", () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  const golden = (backend: "next" | "rust", update: boolean) =>
+  const golden = (backend: Backend, update: boolean) =>
     createGolden({ dir, backend, update, differences: DIFFERENCES });
 
   it("never writes a file without the update flag", () => {

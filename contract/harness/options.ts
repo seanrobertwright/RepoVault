@@ -1,10 +1,12 @@
+export type Backend = "next" | "rust";
+
 /** Which backend to test, from the environment. */
 export type Options =
-  /** Build and start the Next.js app. */
-  | { backend: "next"; external: null }
+  /** Start the Next.js app, after building it unless `skipBuild` is set. */
+  | { backend: "next"; external: null; skipBuild: boolean }
   /** Use a server that is already running. */
   | {
-      backend: "next" | "rust";
+      backend: Backend;
       external: { baseUrl: string; databaseUrl: string; upstreamPort: number };
     };
 
@@ -14,10 +16,15 @@ export function parseOptions(env: Record<string, string | undefined>): Options {
     throw new Error(`CONTRACT_BACKEND must be "next" or "rust", not "${backend}".`);
   }
 
+  const skipBuild = env.CONTRACT_SKIP_BUILD;
+  if (skipBuild !== undefined && skipBuild !== "1") {
+    throw new Error(`CONTRACT_SKIP_BUILD must be "1" or not set, not "${skipBuild}".`);
+  }
+
   const { CONTRACT_BASE_URL: base, CONTRACT_DATABASE_URL: database, CONTRACT_UPSTREAM_PORT: port } = env;
   if (base === undefined && database === undefined && port === undefined) {
     if (backend !== "next") throw new Error("Only Next.js can be started by the suite. Set CONTRACT_BASE_URL.");
-    return { backend, external: null };
+    return { backend, external: null, skipBuild: skipBuild === "1" };
   }
 
   if (!base || !/^https?:/.test(base) || !URL.canParse(base)) {

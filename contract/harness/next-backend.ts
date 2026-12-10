@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 /** What the server printed, for finding out why a case got a 500. Git ignores it. */
 const LOG = resolve("contract/server.log");
 
-const ROOT_BIN = (path: string) => resolve("node_modules", path);
+const inNodeModules = (path: string) => resolve("node_modules", path);
 
 /** Every variable the app documents, left empty. The build copies a developer's own settings
  * next to the server, and a variable that is already set wins over those. */
@@ -27,21 +27,21 @@ async function freePort(): Promise<number> {
 }
 
 /**
- * Builds the app, then starts the server that the Docker image runs, on a new
- * database in the OS temp folder and with the fake upstream server as its internet.
+ * Builds the app unless `skipBuild` is set, then starts the server that the Docker
+ * image runs, on a new database in the OS temp folder and with the fake upstream server as its internet.
  */
-export async function startNext(upstreamUrl: string) {
+export async function startNext(upstreamUrl: string, { skipBuild }: { skipBuild: boolean }) {
   const dir = mkdtempSync(join(tmpdir(), "repovault-contract-"));
   const databaseUrl = `file:${join(dir, "contract.db").replaceAll("\\", "/")}`;
   const env = { ...process.env, NODE_ENV: "production" as const, NEXT_TELEMETRY_DISABLED: "1" };
 
-  execFileSync(process.execPath, [ROOT_BIN("prisma/build/index.js"), "migrate", "deploy"], {
+  execFileSync(process.execPath, [inNodeModules("prisma/build/index.js"), "migrate", "deploy"], {
     env: { ...env, DATABASE_URL: databaseUrl },
     stdio: "pipe",
   });
-  if (process.env.CONTRACT_SKIP_BUILD !== "1") {
+  if (!skipBuild) {
     console.log("[contract] Building the app");
-    execFileSync(process.execPath, [ROOT_BIN("next/dist/bin/next"), "build"], { env, stdio: "pipe" });
+    execFileSync(process.execPath, [inNodeModules("next/dist/bin/next"), "build"], { env, stdio: "pipe" });
   }
 
   const port = await freePort();

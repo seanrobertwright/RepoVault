@@ -10,7 +10,11 @@ const EXTERNAL = {
 
 describe("contract suite options", () => {
   it("starts Next.js by default", () => {
-    expect(parseOptions({})).toEqual({ backend: "next", external: null });
+    expect(parseOptions({})).toEqual({ backend: "next", external: null, skipBuild: false });
+  });
+
+  it("can reuse the last build", () => {
+    expect(parseOptions({ CONTRACT_SKIP_BUILD: "1" })).toEqual({ backend: "next", external: null, skipBuild: true });
   });
 
   it("uses a running server when it gets a base URL", () => {
@@ -33,6 +37,9 @@ describe("contract suite options", () => {
     ["CONTRACT_UPSTREAM_PORT", { ...EXTERNAL, CONTRACT_UPSTREAM_PORT: "70000" }],
     ["CONTRACT_BACKEND", { CONTRACT_BACKEND: "go" }],
     ["CONTRACT_BASE_URL", { CONTRACT_BACKEND: "rust" }],
+    ["CONTRACT_SKIP_BUILD", { CONTRACT_SKIP_BUILD: "true" }],
+    ["CONTRACT_SKIP_BUILD", { CONTRACT_SKIP_BUILD: "" }],
+    ["CONTRACT_SKIP_BUILD", { ...EXTERNAL, CONTRACT_SKIP_BUILD: "yes" }],
   ])("names %s when it is unusable", (name, env) => {
     expect(() => parseOptions(env)).toThrow(name);
   });
