@@ -63,6 +63,7 @@ describe("issue list page", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Closed" }));
     expect(await screen.findByText("Slow search")).toBeVisible();
+    expect(screen.getByRole("button", { pressed: true })).toHaveTextContent("Closed");
   });
 
   it("starts at the first page of another repo", async () => {
@@ -136,13 +137,69 @@ describe("issue page", () => {
     expect(screen.getByPlaceholderText("Add a comment...")).toHaveValue("");
   });
 
-  it.each(["abc", "0", "12abc", "1.5", "-3"])(
+  it("closes the issue for the reason chosen in the menu", async () => {
+    let sent: unknown;
+    const api = detailApi({
+      "/api/github/issues/12": (init) => {
+        const state = init?.method === "PATCH" || sent ? "closed" : "open";
+        if (init?.method === "PATCH") sent = JSON.parse(String(init.body));
+        return Response.json({
+          ...issue(12, "Crash on start", state),
+          body: "",
+          milestone: null,
+          assignees: [],
+        });
+      },
+    });
+    openShell("/octo/busy/issues/12");
+
+    const menuButton = await screen.findByRole("button", { name: "Choose why to close" });
+    expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(menuButton);
+    expect(menuButton).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Close as not planned" }));
+
+    expect(await screen.findByRole("button", { name: "Reopen issue" })).toBeVisible();
+    expect(sent).toEqual({ state: "closed", state_reason: "not_planned" });
+    expect(api.count("PATCH /api/github/issues/12")).toBe(1);
+  });
+
+  it.each([
+    [404, "does not have"],
+    [410, "has deleted"],
+  ])("shows the not-found page after a %i, for an issue that GitHub %s", async (status) => {
+    const api = detailApi({
+      "/api/github/issues/99999": () => Response.json({ error: "Missing" }, { status }),
+    });
+    openShell("/octo/busy/issues/99999");
+
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeVisible();
+    expect(api.count("GET /api/github/issues/99999")).toBe(1);
+  });
+
+  it("offers to try again when the issue could not be loaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const api = detailApi();
+    const answer = api.answers["/api/github/issues/12"];
+    api.answers["/api/github/issues/12"] = () => new Response(null, { status: 500 });
+    openShell("/octo/busy/issues/12");
+
+    const again = await screen.findByRole("button", { name: "Try again" });
+    api.answers["/api/github/issues/12"] = answer;
+    fireEvent.click(again);
+
+    expect(await screen.findByRole("heading", { name: "Crash on start #12" })).toBeVisible();
+  });
+
+  // The last one is too large for JavaScript to tell from the number before it.
+  it.each(["abc", "0", "12abc", "1.5", "-3", "9007199254740993"])(
     "shows the not-found page for the number %j, which no issue can have",
     async (number) => {
       const api = detailApi();
       openShell(`/octo/busy/issues/${number}`);
 
       expect(await screen.findByRole("heading", { name: "Page not found" })).toBeVisible();
+      expect(api.count(`GET /api/github/issues/${Number(number)}`)).toBe(0);
       expect(api.count(`GET /api/github/issues/${parseInt(number, 10)}`)).toBe(0);
     },
   );
@@ -164,9 +221,10 @@ describe("new issue page", () => {
     openShell("/octo/busy/issues");
 
     fireEvent.click(await screen.findByRole("link", { name: "New Issue" }));
-    fireEvent.change(await screen.findByPlaceholderText("Title"), {
+    fireEvent.change(await screen.findByRole("textbox", { name: "Title" }), {
       target: { value: "Crash on exit" },
     });
+    expect(screen.getByRole("textbox", { name: "Description" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Select labels" }));
     fireEvent.click(await screen.findByRole("button", { name: "bug" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit new issue" }));

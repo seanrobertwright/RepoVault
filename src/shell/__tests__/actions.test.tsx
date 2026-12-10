@@ -138,6 +138,22 @@ describe("Actions pages", () => {
 
     expect(await notFoundPage()).toBeVisible();
   });
+
+  it.each([
+    "/octo/busy/actions/workflows/404",
+    "/octo/busy/actions/runs/404",
+    "/octo/busy/actions/runs/404/jobs/900",
+    "/octo/busy/actions/runs/71/jobs/404",
+  ])("shows the not-found page for %s, which GitHub does not have", async (address) => {
+    const missing = () => Response.json({ error: "Not Found" }, { status: 404 });
+    const api = actionsApi();
+    const runs = api.answers["/api/github/actions/runs"];
+    api.answers["/api/github/actions/runs"] = (init, query) =>
+      query.get("workflow_id") === "404" ? missing() : runs(init, query);
+    openShell(address);
+
+    expect(await notFoundPage()).toBeVisible();
+  });
 });
 
 describe("Actions settings page", () => {

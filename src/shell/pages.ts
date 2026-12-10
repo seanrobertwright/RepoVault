@@ -1,17 +1,19 @@
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  type FetchQueryOptions,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
 import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
+import type { RepoAddress } from "@/lib/repo-code-address";
+import { RequestError } from "@/lib/request-error";
 import { sessionQuery } from "./session";
 
-class PageError extends Error {
-  constructor(readonly status: number) {
-    super(`The page could not be loaded (${status})`);
-  }
-}
-
 /** The status the server answered with, when that is why loading failed. */
-const statusOf = (error: unknown) => (error instanceof PageError ? error.status : undefined);
+const statusOf = (error: unknown) =>
+  error instanceof RequestError ? error.status : undefined;
 
 /** What a page shows, from its own endpoint: `GET /api/pages/<page>?<params>`. */
 function pageQuery<T>(page: string, params: Record<string, string> = {}) {
@@ -20,7 +22,9 @@ function pageQuery<T>(page: string, params: Record<string, string> = {}) {
     queryFn: async (): Promise<T> => {
       const query = new URLSearchParams(params).toString();
       const response = await fetch(`/api/pages/${page}${query && `?${query}`}`);
-      if (!response.ok) throw new PageError(response.status);
+      if (!response.ok) {
+        throw new RequestError(`The page could not be loaded (${response.status})`, response.status);
+      }
       return response.json();
     },
     retry: false,
@@ -29,29 +33,27 @@ function pageQuery<T>(page: string, params: Record<string, string> = {}) {
 
 export const dashboardPage = pageQuery<DashboardPageData>("dashboard");
 
-interface RepoAddress {
-  owner: string;
-  repo: string;
-}
-
 export const newPullRequestPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<NewPullRequestPageData>("viewer/new-pull-request", { owner, repo });
 
 /**
- * For a route's loader: fills the query cache with fresh page data. A missing item
- * shows the not-found page. If the session has ended, the user goes to the login page
- * and comes back to `location`.
+ * For a route's loader: fills the query cache with page data, which is fresh unless
+ * the query has its own `staleTime`, and returns it. A missing item shows the
+ * not-found page. If the session has ended, the user goes to the login page and
+ * comes back to `location`.
  */
-export async function loadPage<T>(
+export async function loadPage<T, K extends QueryKey>(
   queryClient: QueryClient,
-  page: ReturnType<typeof pageQuery<T>>,
+  page: FetchQueryOptions<T, Error, T, K>,
   location: ParsedLocation,
-): Promise<void> {
+): Promise<T> {
   try {
-    await queryClient.fetchQuery({ ...page, staleTime: 0 });
+    return await queryClient.fetchQuery({ staleTime: 0, ...page });
   } catch (error) {
-    if (statusOf(error) === 404) throw notFound();
-    if (statusOf(error) !== 401) throw error;
+    const status = statusOf(error);
+    // GitHub answers 410 for an issue that was deleted.
+    if (status === 404 || status === 410) throw notFound();
+    if (status !== 401) throw error;
     queryClient.setQueryData(sessionQuery.queryKey, null);
     throw redirect({ to: "/login", search: { callbackUrl: location.href } });
   }

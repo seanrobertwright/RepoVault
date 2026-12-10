@@ -94,6 +94,7 @@ describe("pull request list page", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Closed" }));
     expect(await screen.findByText("Old idea")).toBeVisible();
+    expect(screen.getByRole("button", { pressed: true })).toHaveTextContent("Closed");
   });
 
   it("starts at the first page of another repo", async () => {
@@ -119,6 +120,7 @@ describe("pull request page", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Files changed/ }));
     expect(await screen.findByText("1 file changed")).toBeVisible();
+    expect(screen.getByRole("button", { pressed: true })).toHaveTextContent("Files changed");
     expect(screen.getByText(/found = 1/)).toBeVisible();
   });
 
@@ -149,9 +151,12 @@ describe("pull request page", () => {
     expect(screen.queryByText("You were asked to review this PR")).toBeNull();
   });
 
-  it("shows the not-found page for a number that no pull request can have", async () => {
+  it.each([
+    ["a number that no pull request can have", "8x"],
+    ["a pull request that GitHub does not have", "99999"],
+  ])("shows the not-found page for %s", async (_, number) => {
     pullsApi();
-    openShell("/octo/busy/pulls/8x");
+    openShell(`/octo/busy/pulls/${number}`);
 
     expect(await notFoundPage()).toBeVisible();
   });
@@ -183,9 +188,10 @@ describe("new pull request page", () => {
     expect(screen.getByRole("button", { name: "trunk" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Select branch" }));
     fireEvent.click(await screen.findByRole("button", { name: "search" }));
-    fireEvent.change(screen.getByPlaceholderText("Pull request title"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
       target: { value: "Add search" },
     });
+    expect(screen.getByRole("textbox", { name: "Description" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Create pull request" }));
 
     await waitFor(() => expect(address()).toBe("/octo/busy/pulls/8"));
