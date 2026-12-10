@@ -10,8 +10,9 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const userId = session.user.id;
     const comparisons = await prisma.comparison.findMany({
-      where: { userId: session.user.id },
+      where: { userId },
       orderBy: { createdAt: "desc" },
       take: 20,
     });
@@ -21,7 +22,7 @@ export async function GET() {
       comparisons.map(async (c) => {
         const repoIds = JSON.parse(c.repoIds) as string[];
         const repos = await prisma.repo.findMany({
-          where: { id: { in: repoIds } },
+          where: { id: { in: repoIds }, userId },
           select: { id: true, name: true, owner: true, fullName: true },
         });
         return {

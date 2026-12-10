@@ -25,7 +25,7 @@ export async function GET(
 
     const repoIds = JSON.parse(comparison.repoIds) as string[];
     const repos = await prisma.repo.findMany({
-      where: { id: { in: repoIds } },
+      where: { id: { in: repoIds }, userId: session.user.id },
     });
 
     return NextResponse.json({
