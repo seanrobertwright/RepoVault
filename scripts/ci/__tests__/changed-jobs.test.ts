@@ -18,7 +18,7 @@ describe("changed jobs", () => {
   it("skips the heavy jobs when only documentation changed", () => {
     expect(
       run("README.md", "docs/deployment-remote.md", "docs/a b.png", ".planning/STATE.md"),
-    ).toBe("frontend=false\ncontract=false\ndocker=false\n");
+    ).toBe("frontend=false\ncontract=false\ndocker=false\nrust=false\n");
   });
 
   it.each([
@@ -27,13 +27,14 @@ describe("changed jobs", () => {
     ["the workflow", ".github/workflows/ci.yml"],
     ["dependencies", "package-lock.json"],
     ["text under src, which the build can import", "src/content/guide.md"],
+    ["text under crates, which Rust can include", "crates/core/src/prompt.md"],
     ["a script inside docs, which lint covers", "docs/example.js"],
     ["Python requirements", "python-agent/requirements.txt"],
   ])("runs them when %s changed alongside documentation", (_name, file) => {
-    expect(run("README.md", file)).toBe("frontend=true\ncontract=true\ndocker=true\n");
+    expect(run("README.md", file)).toBe("frontend=true\ncontract=true\ndocker=true\nrust=true\n");
   });
 
   it("runs them when the list of changes is empty", () => {
-    expect(run()).toBe("frontend=true\ncontract=true\ndocker=true\n");
+    expect(run()).toBe("frontend=true\ncontract=true\ndocker=true\nrust=true\n");
   });
 });
