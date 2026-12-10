@@ -34,7 +34,7 @@ export async function register() {
 
   // ---------------------------------------------------------------------
   // 2. Classifier watchdog (Plan 17-02) — delete CommitClassification
-  // rows stuck in status='classifying' older than 5 min, so the next
+  // rows stuck in status='classifying' for over an hour, so the next
   // runClassifier pass retries them from a clean slate.
   // ---------------------------------------------------------------------
   try {
