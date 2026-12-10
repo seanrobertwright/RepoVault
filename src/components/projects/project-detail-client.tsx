@@ -46,7 +46,8 @@ interface ProjectInfo {
   isArchived: boolean;
 }
 
-interface ProjectDetailClientProps {
+/** The props of a project's page, which `GET /api/pages/projects/[id]` returns. */
+export interface ProjectDetailPageData {
   project: ProjectInfo;
   projectRepos: ProjectRepoData[];
   projectCounts: Record<string, number>;
@@ -133,7 +134,7 @@ function InlineEdit({
   );
 }
 
-export function ProjectDetailClient(props: Parameters<typeof ProjectDetailClientInner>[0]) {
+export function ProjectDetailClient(props: ProjectDetailPageData) {
   return (
     <ToastProvider>
       <ProjectDetailClientInner {...props} />
@@ -145,7 +146,7 @@ function ProjectDetailClientInner({
   project,
   projectRepos: initialRepos,
   projectCounts,
-}: ProjectDetailClientProps) {
+}: ProjectDetailPageData) {
   const [repos, setRepos] = useState<ProjectRepoData[]>(initialRepos);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? "");

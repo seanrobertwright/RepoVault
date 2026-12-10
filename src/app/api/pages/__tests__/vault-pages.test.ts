@@ -5,6 +5,8 @@ import { signIn } from "@/__tests__/helpers/session";
 import { prisma } from "@/lib/prisma";
 import * as collectionRoute from "../collections/[id]/route";
 import * as collectionsRoute from "../collections/route";
+import * as projectRoute from "../projects/[id]/route";
+import * as projectsRoute from "../projects/route";
 import * as repoRoute from "../repos/[id]/route";
 import * as reposRoute from "../repos/route";
 
@@ -106,6 +108,46 @@ beforeAll(async () => {
       // The collections API does not check whose repo it adds, so these can exist.
       { repoId: "ada-busy", collectionId: "collection-bob" },
       { repoId: "bob-private", collectionId: "collection-work" },
+    ],
+  });
+  await prisma.project.createMany({
+    data: [
+      {
+        id: "project-site",
+        userId: ada.userId,
+        name: "Site",
+        description: "The new site",
+        sortOrder: 1,
+        updatedAt: LAST_WEEK,
+      },
+      { id: "project-tool", userId: ada.userId, name: "Tool", sortOrder: 2, updatedAt: LAST_WEEK },
+      {
+        id: "project-pinned",
+        userId: ada.userId,
+        name: "Pinned",
+        isPinned: true,
+        sortOrder: 3,
+        updatedAt: LAST_WEEK,
+      },
+      { id: "project-old", userId: ada.userId, name: "Old", isArchived: true },
+      { id: "project-bob", userId: bob.userId, name: "Bob's" },
+    ],
+  });
+  await prisma.projectRepo.createMany({
+    data: [
+      { id: "site-quiet", projectId: "project-site", repoId: "ada-quiet", status: "planned", sortOrder: 1 },
+      {
+        id: "site-busy",
+        projectId: "project-site",
+        repoId: "ada-busy",
+        status: "using",
+        notes: "For the parser",
+        sortOrder: 0,
+      },
+      { id: "tool-busy", projectId: "project-tool", repoId: "ada-busy", status: "using" },
+      // The projects API does not check whose repo it adds either.
+      { id: "site-bob", projectId: "project-site", repoId: "bob-private", status: "using", sortOrder: 2 },
+      { id: "bob-busy", projectId: "project-bob", repoId: "ada-busy", status: "using" },
     ],
   });
 });
@@ -295,5 +337,103 @@ describe("GET /api/pages/collections/[id]", () => {
   it("answers for another user's collection as for a missing one", async () => {
     expect(await load(getCollection("collection-bob"))).toEqual(NOT_FOUND);
     expect(await load(getCollection("missing"))).toEqual(NOT_FOUND);
+  });
+});
+
+describe("GET /api/pages/projects", () => {
+  it("returns the user's current projects, pinned first, with the first repos of each", async () => {
+    const { status, body } = await load(projectsRoute.GET);
+
+    expect(status).toBe(200);
+    expect(body.initialProjects.map(({ name }: { name: string }) => name)).toEqual([
+      "Pinned",
+      "Site",
+      "Tool",
+    ]);
+    expect(body.initialProjects[1]).toEqual({
+      id: "project-site",
+      name: "Site",
+      description: "The new site",
+      isPinned: false,
+      isArchived: false,
+      repoCount: 2,
+      previewRepos: [
+        { name: "busy", language: "Rust", fullName: "ada/busy" },
+        { name: "quiet", language: null, fullName: "ada/quiet" },
+      ],
+      updatedAt: "2026-11-30T08:00:00.000Z",
+    });
+  });
+
+  it("refuses a signed-out request", async () => {
+    expect(await load(projectsRoute.GET, SIGNED_OUT)).toEqual(UNAUTHORIZED);
+  });
+});
+
+describe("GET /api/pages/projects/[id]", () => {
+  const getProject = (id: string) => () => projectRoute.GET(request, withId(id));
+
+  it("returns the project, its repos in order, and how many other projects each is in", async () => {
+    expect(await load(getProject("project-site"))).toEqual({
+      status: 200,
+      body: {
+        project: {
+          id: "project-site",
+          name: "Site",
+          description: "The new site",
+          repoCount: 2,
+          updatedAt: "2026-11-30T08:00:00.000Z",
+          isArchived: false,
+        },
+        projectRepos: [
+          {
+            id: "site-busy",
+            repoId: "ada-busy",
+            status: "using",
+            notes: "For the parser",
+            sortOrder: 0,
+            repo: {
+              id: "ada-busy",
+              fullName: "ada/busy",
+              name: "busy",
+              owner: "ada",
+              description: "A busy fork",
+              language: "Rust",
+              stargazersCount: 7,
+              url: "https://github.com/ada/busy",
+              topics: "cli,terminal",
+            },
+          },
+          {
+            id: "site-quiet",
+            repoId: "ada-quiet",
+            status: "planned",
+            notes: null,
+            sortOrder: 1,
+            repo: {
+              id: "ada-quiet",
+              fullName: "ada/quiet",
+              name: "quiet",
+              owner: "ada",
+              description: null,
+              language: null,
+              stargazersCount: 0,
+              url: "https://github.com/ada/quiet",
+              topics: null,
+            },
+          },
+        ],
+        projectCounts: { "ada-busy": 1, "ada-quiet": 0 },
+      },
+    });
+  });
+
+  it("refuses a signed-out request", async () => {
+    expect(await load(getProject("project-site"), SIGNED_OUT)).toEqual(UNAUTHORIZED);
+  });
+
+  it("answers for another user's project as for a missing one", async () => {
+    expect(await load(getProject("project-bob"))).toEqual(NOT_FOUND);
+    expect(await load(getProject("missing"))).toEqual(NOT_FOUND);
   });
 });

@@ -11,11 +11,12 @@ import {
   type CreatedProject,
 } from "@/components/projects/create-project-modal";
 
-interface ProjectsClientProps {
+/** The props of the project list, which `GET /api/pages/projects` returns. */
+export interface ProjectsPageData {
   initialProjects: ProjectCardData[];
 }
 
-export function ProjectsClient({ initialProjects }: ProjectsClientProps) {
+export function ProjectsClient({ initialProjects }: ProjectsPageData) {
   const [projects, setProjects] = useState<ProjectCardData[]>(initialProjects);
   const [modalOpen, setModalOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
