@@ -65,7 +65,7 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Tests the API of a running server, over HTTP only. See contract/README.md.
+  # Tests the API of a running server over HTTP, and checks its database file. See contract/README.md.
   contract:
     needs: changes
     if: needs.changes.outputs.contract == 'true'

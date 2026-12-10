@@ -1,8 +1,8 @@
+import type { KINDS } from "./kinds.mjs";
 import type { Json } from "./mask";
 import type { Stub } from "./upstream";
 
-/** The cases every handler needs. coverage.mjs checks that each one is there. */
-export type Kind = "success" | "signed-out" | "other-user" | "bad-input";
+export type Kind = (typeof KINDS)[number];
 
 export interface ContractCase {
   /** The method and route it covers, for example "GET /api/tags". */

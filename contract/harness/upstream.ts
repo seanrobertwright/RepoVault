@@ -13,7 +13,11 @@ export interface Stub {
     /** Defaults to 200. */
     status?: number;
     headers?: Record<string, string>;
-  } & ({ json?: Json } | { text: string } | { base64: string });
+  } & (
+    | { json?: Json; text?: never; base64?: never }
+    | { text: string; json?: never; base64?: never }
+    | { base64: string; json?: never; text?: never }
+  );
 }
 
 export interface UpstreamRequest {
@@ -47,9 +51,9 @@ async function readBody(request: IncomingMessage): Promise<string> {
 }
 
 function content(reply: Stub["reply"]): { type: string; body: string | Buffer } {
-  if ("text" in reply) return { type: "text/plain; charset=utf-8", body: reply.text };
-  if ("base64" in reply) return { type: "application/octet-stream", body: Buffer.from(reply.base64, "base64") };
-  if ("json" in reply) return { type: "application/json; charset=utf-8", body: JSON.stringify(reply.json) };
+  if (reply.text !== undefined) return { type: "text/plain; charset=utf-8", body: reply.text };
+  if (reply.base64 !== undefined) return { type: "application/octet-stream", body: Buffer.from(reply.base64, "base64") };
+  if (reply.json !== undefined) return { type: "application/json; charset=utf-8", body: JSON.stringify(reply.json) };
   return { type: "text/plain", body: "" };
 }
 

@@ -15,9 +15,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import ts from "typescript";
+import { KINDS } from "./harness/kinds.mjs";
 
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
-const KINDS = ["success", "signed-out", "other-user", "bad-input"];
 const NOT_COVERED = "contract/not-covered.json";
 
 const { values: options } = parseArgs({

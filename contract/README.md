@@ -35,7 +35,7 @@ A case is an entry in `cases/`. For each one, the suite:
 
 Only the database is reset. The server keeps running, so what it holds in memory carries over to the next case.
 
-Every handler needs the four kinds of case in `harness/case.ts`. If a handler has no ID or input to get wrong, show that it ignores an attempt, as the list cases do.
+Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler has no ID or input to get wrong, show that it ignores an attempt, as the list cases do.
 
 ## Golden files
 
@@ -44,7 +44,7 @@ Every handler needs the four kinds of case in `harness/case.ts`. If a handler ha
 - `<id:tag-rust>` is a seeded row, and `<id:new-1>` is the first ID the case created.
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A timestamp in another format stays visible, so the case fails.
 
-Tokens, and email addresses outside `example.com`, are removed before a file is written.
+Tokens, cookie values, and email addresses outside `example.com` are removed before a file is written.
 
 Golden files change only with `-u`. Read the diff before you commit it, because it's a change to the API.
 

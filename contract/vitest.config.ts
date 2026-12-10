@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
-// The contract suite: HTTP only, against a real server. See README.md.
+// The contract suite: sends HTTP requests to a real server, and resets and reads its database file. See README.md.
 export default defineConfig({
   root: resolve(__dirname, ".."),
   test: {
