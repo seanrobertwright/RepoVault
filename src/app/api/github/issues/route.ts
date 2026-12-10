@@ -43,6 +43,6 @@ export const GET = withGitHubSession(async (req, octokit) => {
 
   return NextResponse.json({
     items: filtered,
-    hasMore: filtered.length >= per_page,
+    hasMore: data.length >= per_page,
   });
 });

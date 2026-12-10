@@ -56,7 +56,7 @@ export function CreateFileDialog({
 
         const branchRes = await fetch(`/api/github/branches?owner=${owner}&repo=${repo}`);
         const branchData = await branchRes.json();
-        const currentBranchData = branchData.branches?.find(
+        const currentBranchData = branchData.items?.find(
           (b: { name: string }) => b.name === branch
         );
 

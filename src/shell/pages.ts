@@ -12,6 +12,7 @@ import type { ComparePageData } from "@/components/compare/types";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
 import type { ProjectDetailPageData } from "@/components/projects/project-detail-client";
 import type { ProjectsPageData } from "@/components/projects/projects-client";
+import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
 import type { AllReposPageData } from "@/components/repos/all-repos-client";
 import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
 import type { RepoBranchesPageData } from "@/components/viewer/repo-branches";
@@ -25,6 +26,11 @@ import { sessionQuery } from "./session";
 /** The status the server answered with, when that is why loading failed. */
 const statusOf = (error: unknown) =>
   error instanceof RequestError ? error.status : undefined;
+
+const isSignedOut = (error: unknown) => statusOf(error) === 401;
+
+/** GitHub answers 410 for an issue that was deleted. */
+const isMissing = (error: unknown) => statusOf(error) === 404 || statusOf(error) === 410;
 
 /** What a page shows, from its own endpoint: `GET /api/pages/<page>?<params>`. */
 async function fetchPage<T>(page: string, params: Record<string, string>): Promise<T> {
@@ -59,6 +65,9 @@ export const collectionDetailPage = (id: string) =>
 export const projectsPage = pageQuery<ProjectsPageData>("projects");
 export const projectDetailPage = (id: string) => itemQuery<ProjectDetailPageData>("projects", id);
 export const comparePage = pageQuery<ComparePageData>("compare");
+
+export const newPullRequestPage = ({ owner, repo }: RepoAddress) =>
+  pageQuery<NewPullRequestPageData>("viewer/new-pull-request", { owner, repo });
 
 export const repoOverviewPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<RepoOverviewPageData>("viewer/overview", { owner, repo });
@@ -99,8 +108,8 @@ export async function loadPage<T, K extends QueryKey>(
   try {
     return await queryClient.fetchQuery({ staleTime: 0, ...page });
   } catch (error) {
-    if (statusOf(error) === 404) throw notFound();
-    if (statusOf(error) !== 401) throw error;
+    if (isMissing(error)) throw notFound();
+    if (!isSignedOut(error)) throw error;
     queryClient.setQueryData(sessionQuery.queryKey, null);
     throw redirect({ to: "/login", search: { callbackUrl: location.href } });
   }
@@ -118,8 +127,8 @@ export async function refreshPage(
   try {
     await queryClient.invalidateQueries({ queryKey: ["page"] }, { throwOnError: true });
   } catch (error) {
-    if (statusOf(error) === 401) queryClient.setQueryData(sessionQuery.queryKey, null);
-    else if (statusOf(error) !== 404) return;
+    if (isSignedOut(error)) queryClient.setQueryData(sessionQuery.queryKey, null);
+    else if (!isMissing(error)) return;
     await router.invalidate();
   }
 }

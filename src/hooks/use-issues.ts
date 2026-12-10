@@ -1,5 +1,6 @@
 "use client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { RequestError } from "@/lib/request-error";
 
 export function useIssueList(owner: string, repo: string, state: string = "open", page: number = 1, labels?: string) {
   return useQuery({
@@ -15,16 +16,20 @@ export function useIssueList(owner: string, repo: string, state: string = "open"
   });
 }
 
-export function useIssueDetail(owner: string, repo: string, number: number) {
-  return useQuery({
+export function issueQuery(owner: string, repo: string, number: number) {
+  return queryOptions({
     queryKey: ["issue", owner, repo, number],
     queryFn: async () => {
       const res = await fetch(`/api/github/issues/${number}?owner=${owner}&repo=${repo}`);
-      if (!res.ok) throw new Error("Failed to fetch issue");
+      if (!res.ok) throw new RequestError("Failed to fetch issue", res.status);
       return res.json();
     },
     staleTime: 60 * 1000,
   });
+}
+
+export function useIssueDetail(owner: string, repo: string, number: number) {
+  return useQuery(issueQuery(owner, repo, number));
 }
 
 export function useIssueComments(owner: string, repo: string, number: number) {
