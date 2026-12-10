@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
+import { CollectionDetailClient } from "@/components/collections/collection-detail-client";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { CollectionDetailClient } from "./collection-detail-client";
+import { loadCollectionDetailPage } from "@/lib/pages/collections";
 
 export default async function CollectionDetailPage({
   params,
@@ -14,66 +14,10 @@ export default async function CollectionDetailPage({
   }
 
   const { id } = await params;
-
-  // Fetch from Prisma ORM
-  const collection = await prisma.collection.findUnique({
-    where: {
-      id,
-      userId: session.user.id
-    },
-    include: {
-      repoCollections: {
-        include: {
-          repo: {
-            include: {
-              repoTags: {
-                include: { tag: true },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  if (!collection) {
+  const page = await loadCollectionDetailPage(session.user.id, id);
+  if (!page) {
     return notFound();
   }
 
-  // Transform to RepoCardData format
-  const repos = collection.repoCollections.map(({ repo }) => ({
-    id: repo.id,
-    name: repo.name,
-    owner: repo.owner,
-    fullName: repo.fullName,
-    description: repo.description,
-    language: repo.language,
-    stargazersCount: repo.stargazersCount,
-    forksCount: repo.forksCount,
-    source: repo.source as "star" | "fork",
-    lastActivityAt: repo.lastActivityAt ? repo.lastActivityAt.toISOString() : null,
-    latestRelease: repo.latestRelease,
-    url: repo.url,
-    topics: repo.topics,
-    tags: repo.repoTags.map(({ tag }) => ({
-      id: tag.id,
-      name: tag.name,
-      color: tag.color,
-    })),
-  }));
-
-  return (
-    <CollectionDetailClient
-      collectionId={id}
-      collection={{
-        name: collection.name,
-        description: collection.description,
-        color: collection.color,
-        icon: collection.icon,
-        repoCount: repos.length,
-        updatedAt: collection.updatedAt.toISOString(),
-      }}
-      repos={repos}
-    />
-  );
+  return <CollectionDetailClient {...page} />;
 }

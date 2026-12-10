@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanupUser, ensureReady } from "@/__tests__/helpers/db";
 import { signIn } from "@/__tests__/helpers/session";
 import { prisma } from "@/lib/prisma";
+import * as collectionRoute from "../collections/[id]/route";
+import * as collectionsRoute from "../collections/route";
 import * as repoRoute from "../repos/[id]/route";
 import * as reposRoute from "../repos/route";
 
@@ -72,8 +74,22 @@ beforeAll(async () => {
   });
   await prisma.collection.createMany({
     data: [
-      { id: "collection-work", userId: ada.userId, name: "Work", color: "#123456" },
-      { id: "collection-later", userId: ada.userId, name: "Later", color: "#00ffff" },
+      {
+        id: "collection-work",
+        userId: ada.userId,
+        name: "Work",
+        description: "For the day job",
+        icon: "W",
+        color: "#123456",
+        updatedAt: LAST_WEEK,
+      },
+      {
+        id: "collection-later",
+        userId: ada.userId,
+        name: "Later",
+        color: "#00ffff",
+        updatedAt: YESTERDAY,
+      },
       { id: "collection-bob", userId: bob.userId, name: "Bob's", color: "#ff00ff" },
     ],
   });
@@ -199,5 +215,85 @@ describe("GET /api/pages/repos/[id]", () => {
   it("answers for another user's repo as for a missing one", async () => {
     expect(await load(getRepo("bob-private"))).toEqual(NOT_FOUND);
     expect(await load(getRepo("missing"))).toEqual(NOT_FOUND);
+  });
+});
+
+describe("GET /api/pages/collections", () => {
+  it("returns the user's own collections, last updated first, with repo counts", async () => {
+    expect(await load(collectionsRoute.GET)).toEqual({
+      status: 200,
+      body: {
+        initialCollections: [
+          {
+            id: "collection-later",
+            name: "Later",
+            description: null,
+            icon: null,
+            color: "#00ffff",
+            repoCount: 0,
+          },
+          {
+            id: "collection-work",
+            name: "Work",
+            description: "For the day job",
+            icon: "W",
+            color: "#123456",
+            repoCount: 1,
+          },
+        ],
+      },
+    });
+  });
+
+  it("refuses a signed-out request", async () => {
+    expect(await load(collectionsRoute.GET, SIGNED_OUT)).toEqual(UNAUTHORIZED);
+  });
+});
+
+describe("GET /api/pages/collections/[id]", () => {
+  const getCollection = (id: string) => () => collectionRoute.GET(request, withId(id));
+
+  it("returns the collection with the user's repos in it", async () => {
+    expect(await load(getCollection("collection-work"))).toEqual({
+      status: 200,
+      body: {
+        collectionId: "collection-work",
+        collection: {
+          name: "Work",
+          description: "For the day job",
+          color: "#123456",
+          icon: "W",
+          repoCount: 1,
+          updatedAt: "2026-11-30T08:00:00.000Z",
+        },
+        repos: [
+          {
+            id: "ada-busy",
+            name: "busy",
+            owner: "ada",
+            fullName: "ada/busy",
+            description: "A busy fork",
+            language: "Rust",
+            stargazersCount: 7,
+            forksCount: 3,
+            source: "fork",
+            lastActivityAt: "2026-12-07T09:30:00.000Z",
+            latestRelease: "v1.2.0",
+            url: "https://github.com/ada/busy",
+            topics: "cli,terminal",
+            tags: [{ id: "tag-rust", name: "rust", color: "#ff8800" }],
+          },
+        ],
+      },
+    });
+  });
+
+  it("refuses a signed-out request", async () => {
+    expect(await load(getCollection("collection-work"), SIGNED_OUT)).toEqual(UNAUTHORIZED);
+  });
+
+  it("answers for another user's collection as for a missing one", async () => {
+    expect(await load(getCollection("collection-bob"))).toEqual(NOT_FOUND);
+    expect(await load(getCollection("missing"))).toEqual(NOT_FOUND);
   });
 });

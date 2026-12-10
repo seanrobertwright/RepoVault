@@ -27,7 +27,8 @@ interface CollectionRepoData extends RepoCardData {
   topics?: string | null;
 }
 
-interface CollectionDetailClientProps {
+/** The props of a collection's page, which `GET /api/pages/collections/[id]` returns. */
+export interface CollectionDetailPageData {
   collectionId: string;
   collection: CollectionInfo;
   repos: CollectionRepoData[];
@@ -101,7 +102,7 @@ function InlineEdit({
 
 // --- Main Export ---
 
-export function CollectionDetailClient(props: CollectionDetailClientProps) {
+export function CollectionDetailClient(props: CollectionDetailPageData) {
   return (
     <ToastProvider>
       <CollectionDetailClientInner {...props} />
@@ -113,7 +114,7 @@ function CollectionDetailClientInner({
   collectionId,
   collection,
   repos: initialRepos,
-}: CollectionDetailClientProps) {
+}: CollectionDetailPageData) {
   const [repos, setRepos] = useState<CollectionRepoData[]>(initialRepos);
   const [name, setName] = useState(collection.name);
   const [description, setDescription] = useState(collection.description ?? "");
