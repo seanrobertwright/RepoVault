@@ -1,0 +1,96 @@
+// @vitest-environment node
+import { createServer as createHttpServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
+// @ts-expect-error jsdom has no type declarations here
+import { JSDOM } from "jsdom";
+import { createServer, loadConfigFromFile, type ProxyOptions, type ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+// Runs the real development server, with a small server in place of Next.js.
+let next: Server;
+let vite: ViteDevServer;
+let origin: string;
+
+beforeAll(async () => {
+  next = createHttpServer((request, response) => {
+    response.setHeader("set-cookie", "authjs.session-token=abc; Path=/; HttpOnly");
+    response.end(JSON.stringify({ url: request.url, host: request.headers.host }));
+  });
+  await new Promise<void>((done) => next.listen(0, "127.0.0.1", done));
+
+  const loaded = await loadConfigFromFile(
+    { command: "serve", mode: "development" },
+    resolve("vite.config.mts"),
+  );
+  const { config } = loaded!;
+  const target = `http://127.0.0.1:${(next.address() as AddressInfo).port}`;
+  const proxy = Object.fromEntries(
+    Object.entries(config.server?.proxy ?? {}).map(([path, options]) => [
+      path,
+      { ...(options as ProxyOptions), target },
+    ]),
+  );
+  vite = await createServer({
+    ...config,
+    configFile: false,
+    logLevel: "error",
+    optimizeDeps: { noDiscovery: true },
+    server: { ...config.server, host: "127.0.0.1", port: 0, strictPort: false, proxy },
+  });
+  await vite.listen();
+  origin = `http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}`;
+}, 60_000);
+
+afterAll(async () => {
+  await vite?.close();
+  await new Promise((done) => next.close(done));
+});
+
+/** Runs the page's inline scripts in a browser window, without the app itself. */
+async function openPage(stored: Record<string, string>): Promise<Document> {
+  const html = await (await fetch(`${origin}/repos`, { headers: { accept: "text/html" } })).text();
+  const { window } = new JSDOM(html, {
+    url: origin,
+    runScripts: "dangerously",
+    beforeParse: ({ localStorage }: Window) => {
+      for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
+    },
+  });
+  return window.document;
+}
+
+describe("development server", () => {
+  it("passes API requests to Next.js as requests to the one origin", async () => {
+    const response = await fetch(`${origin}/api/auth/session?x=1`);
+
+    expect(await response.json()).toEqual({
+      url: "/api/auth/session?x=1",
+      host: new URL(origin).host,
+    });
+    expect(response.headers.get("set-cookie")).toContain("authjs.session-token=abc");
+  });
+
+  it("serves the app at any other address", async () => {
+    const page = await openPage({});
+
+    expect(page.title).toBe("RepoVault");
+    expect(page.getElementById("root")).not.toBeNull();
+  });
+
+  it("does not serve files from outside the app's source", async () => {
+    const file = resolve("package.json").replaceAll("\\", "/");
+    const response = await fetch(`${origin}/@fs/${file.replace(/^\//, "")}`);
+
+    expect(response.status).toBe(403);
+  });
+
+  it.each([
+    [{}, "tron", "light"],
+    [{ "thegridcn-theme": "ares", "thegridcn-glow": "heavy" }, "ares", "heavy"],
+  ])("applies the stored theme %j before the app starts", async (stored, theme, glow) => {
+    const { documentElement } = await openPage(stored);
+
+    expect(documentElement.dataset).toMatchObject({ theme, glow });
+  });
+});

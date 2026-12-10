@@ -109,3 +109,6 @@ scripts/utils.py
 .archon/
 .codex/
 .planning/research/.cache/
+
+# Vite shell build
+dist

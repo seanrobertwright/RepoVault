@@ -63,6 +63,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npm run build:shell
 
   # Builds the app image and starts it on databases from older versions.
   docker:

@@ -1,0 +1,44 @@
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { GlowProvider } from "@/components/providers/glow-provider";
+import { createQueryClient } from "@/components/providers/query-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { routeTree } from "./routeTree.gen";
+import { parseSearch, stringifySearch } from "./search-params";
+import { ErrorState, NotFoundState, PendingState } from "./states";
+
+function createShellRouter(queryClient: QueryClient) {
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    parseSearch,
+    stringifySearch,
+    scrollRestoration: true,
+    defaultPendingComponent: PendingState,
+    defaultErrorComponent: ErrorState,
+    defaultNotFoundComponent: NotFoundState,
+  });
+}
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: ReturnType<typeof createShellRouter>;
+  }
+}
+
+export function createShell() {
+  const queryClient = createQueryClient();
+  return { queryClient, router: createShellRouter(queryClient) };
+}
+
+export function Shell({ queryClient, router }: ReturnType<typeof createShell>) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <GlowProvider>
+          <RouterProvider router={router} />
+        </GlowProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}

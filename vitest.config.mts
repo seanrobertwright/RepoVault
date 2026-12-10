@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { nextStandIn } from "./src/shell/next-stand-in/vite-plugin";
+import { noServerCode } from "./src/shell/no-server-code";
 
 export default defineConfig({
   plugins: [react()],
@@ -9,8 +11,6 @@ export default defineConfig({
     globals: true,
     globalSetup: ["./src/__tests__/global-setup.ts"],
     setupFiles: ["./src/__tests__/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
-    exclude: ["node_modules", "e2e"],
     // All test files share one throwaway database per run (see global-setup.ts).
     // Parallel file execution causes SQLITE_BUSY/deadlocks even with
     // busy_timeout=5000 because the libsql adapter serializes at the connection
@@ -21,12 +21,32 @@ export default defineConfig({
     server: { deps: { inline: ["next-auth"] } },
     coverage: {
       provider: "v8",
-      include: ["src/lib/**", "src/hooks/**", "src/components/**"],
+      include: ["src/lib/**", "src/hooks/**", "src/components/**", "src/shell/**"],
     },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "app",
+          include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+          exclude: ["node_modules", "e2e", "src/shell/**"],
+        },
+      },
+      // The Vite shell, with the same import rules as its build.
+      {
+        extends: true,
+        plugins: [nextStandIn(), noServerCode()],
+        test: {
+          name: "shell",
+          include: ["src/shell/**/*.test.{ts,tsx}"],
+          testTimeout: 20_000,
+        },
+      },
+    ],
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 });

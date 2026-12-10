@@ -335,6 +335,19 @@ Contributions are welcome! Here's how to get started:
 
 4. **Submit a pull request** with a clear description of what you changed and why
 
+### The new UI
+
+A static UI built with Vite and TanStack Router is replacing the Next.js one. It lives in `src/shell`, and so far it has the login page and the dashboard. Every other address shows "Page not found".
+
+```bash
+npm run dev:shell    # the new UI on http://localhost:6809, with the API behind it on port 6810
+npm run build:shell  # the static files, in dist/
+```
+
+Stop anything else on port 6809 first, including `npm run dev` and the Docker container. GitHub sign-in comes back to that port, so the new UI uses it and passes `/api` on to Next.js.
+
+Both UIs share their components. `src/shell/next-stand-in` is temporary: it takes the place of the Next.js imports those components still have.
+
 ### Checks
 
 Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation skips the first two groups.
@@ -345,6 +358,7 @@ npm run type-check
 npm run lint
 npm test
 npm run build
+npm run build:shell
 
 # Docker image (needs Docker)
 npm run test:docker              # builds the app image and starts it on older databases
