@@ -29,7 +29,12 @@ function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
   return Array.from(byFullName.values());
 }
 
-export function AllReposClient({ repos }: { repos: RepoCardData[] }) {
+/** The props of the All Repos page, which `GET /api/pages/repos` returns. */
+export interface AllReposPageData {
+  repos: RepoCardData[];
+}
+
+export function AllReposClient({ repos }: AllReposPageData) {
   const sortPreference = useDashboardStore((s) => s.sortPreference);
   const setSortPreference = useDashboardStore((s) => s.setSortPreference);
 

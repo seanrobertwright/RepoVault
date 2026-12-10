@@ -1,7 +1,6 @@
-import { prisma } from "@/lib/prisma";
+import { AllReposClient } from "@/components/repos/all-repos-client";
 import { auth } from "@/lib/auth";
-import type { RepoCardData } from "@/components/dashboard/repo-card";
-import { AllReposClient } from "./all-repos-client";
+import { loadReposPage } from "@/lib/pages/repos";
 
 export default async function AllReposPage() {
   const session = await auth();
@@ -14,40 +13,5 @@ export default async function AllReposPage() {
     );
   }
 
-  const rawRepos = await prisma.repo.findMany({
-    where: { userId: session.user.id },
-    include: {
-      repoTags: {
-        include: { tag: true },
-      },
-    },
-    orderBy: { lastActivityAt: "desc" },
-  });
-
-  const repos: RepoCardData[] = rawRepos.map((repo) => ({
-    id: repo.id,
-    name: repo.name,
-    owner: repo.owner,
-    fullName: repo.fullName,
-    description: repo.description,
-    language: repo.language,
-    stargazersCount: repo.stargazersCount,
-    forksCount: repo.forksCount,
-    source: repo.source,
-    isFork: repo.isFork,
-    parentFullName: repo.parentFullName,
-    behindBy: repo.behindBy,
-    aheadBy: repo.aheadBy,
-    forkCheckedAt: repo.forkCheckedAt ? repo.forkCheckedAt.toISOString() : null,
-    lastActivityAt: repo.lastActivityAt ? repo.lastActivityAt.toISOString() : null,
-    latestRelease: repo.latestRelease,
-    url: repo.url,
-    tags: repo.repoTags.map(({ tag }) => ({
-      id: tag.id,
-      name: tag.name,
-      color: tag.color,
-    })),
-  }));
-
-  return <AllReposClient repos={repos} />;
+  return <AllReposClient {...await loadReposPage(session.user.id)} />;
 }

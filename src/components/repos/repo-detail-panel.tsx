@@ -53,7 +53,7 @@ interface RepoDetailData {
   collections: RepoCollection[];
 }
 
-interface RepoDetailPanelProps {
+export interface RepoDetailPanelProps {
   repo: RepoDetailData;
   availableTags: RepoTag[];
   availableCollections: RepoCollection[];
