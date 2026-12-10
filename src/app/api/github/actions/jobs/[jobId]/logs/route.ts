@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { withGitHubSession } from "@/lib/with-github-session";
 
+const DOWNLOAD_TIMEOUT_MS = 60_000;
+
 export const GET = withGitHubSession(async (req, octokit) => {
   const owner = req.nextUrl.searchParams.get("owner");
   const repo = req.nextUrl.searchParams.get("repo");
@@ -13,12 +15,19 @@ export const GET = withGitHubSession(async (req, octokit) => {
 
   const tail = parseInt(req.nextUrl.searchParams.get("tail") || "0");
 
-  const { data } = await octokit.rest.actions.downloadJobLogsForWorkflowRun({
+  // GitHub answers with a redirect to a signed address on another site, which must
+  // not get the user's token.
+  const { headers } = await octokit.rest.actions.downloadJobLogsForWorkflowRun({
     owner, repo, job_id: parseInt(jobId),
+    request: { redirect: "manual" },
   });
-
-  // data is a redirect URL string — fetch the actual log content
-  const logText = typeof data === "string" ? data : new TextDecoder().decode(data as ArrayBuffer);
+  const log = headers.location
+    ? await fetch(headers.location, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
+    : null;
+  if (!log?.ok) {
+    return NextResponse.json({ error: "Couldn't download the job log" }, { status: 502 });
+  }
+  const logText = await log.text();
 
   if (tail > 0) {
     const lines = logText.split("\n");

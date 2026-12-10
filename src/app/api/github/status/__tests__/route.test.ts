@@ -4,7 +4,6 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/auth", () => ({
   auth: async () => ({
-    accessToken: "test-token",
     user: { id: "user-1" },
   }),
   getGitHubAccessToken: async () => "test-token",
