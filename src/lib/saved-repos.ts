@@ -65,3 +65,8 @@ export async function fetchVisibleRepo(url: string, token: string | null): Promi
     return null;
   }
 }
+
+/** The ID that the repo endpoints take for any repo on GitHub, whether anyone saved it or not. */
+export function githubRepoId(repo: Pick<Repo, "fullName">): string {
+  return `github:${repo.fullName}`;
+}

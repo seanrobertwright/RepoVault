@@ -18,6 +18,7 @@ export default async function AllReposPage() {
     where: { userId: session.user.id },
     include: {
       repoTags: {
+        where: { tag: { userId: session.user.id } },
         include: { tag: true },
       },
     },

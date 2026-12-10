@@ -17,7 +17,10 @@ export async function buildUserContext(
         language: true,
         description: true,
         source: true,
-        repoTags: { include: { tag: { select: { name: true } } } },
+        repoTags: {
+          where: { tag: { userId } },
+          include: { tag: { select: { name: true } } },
+        },
       },
     }),
     prisma.recommendationFeedback.findMany({

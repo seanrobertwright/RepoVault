@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { githubRepoId } from "@/lib/saved-repos";
 import { CollectionDetailClient } from "./collection-detail-client";
 
 export default async function CollectionDetailPage({
@@ -27,6 +28,7 @@ export default async function CollectionDetailPage({
           repo: {
             include: {
               repoTags: {
+                where: { tag: { userId: session.user.id } },
                 include: { tag: true },
               },
             },
@@ -40,7 +42,8 @@ export default async function CollectionDetailPage({
     return notFound();
   }
 
-  // Transform to RepoCardData format
+  // Transform to RepoCardData format. Of another user's repo, only send what GitHub shows.
+  const userId = session.user.id;
   const repos = collection.repoCollections.map(({ repo }) => ({
     id: repo.id,
     name: repo.name,
@@ -50,16 +53,20 @@ export default async function CollectionDetailPage({
     language: repo.language,
     stargazersCount: repo.stargazersCount,
     forksCount: repo.forksCount,
-    source: repo.source as "star" | "fork",
+    source: repo.userId === userId ? repo.source : "manual",
+    viewerId: repo.userId === userId ? repo.id : githubRepoId(repo),
     lastActivityAt: repo.lastActivityAt ? repo.lastActivityAt.toISOString() : null,
     latestRelease: repo.latestRelease,
     url: repo.url,
     topics: repo.topics,
-    tags: repo.repoTags.map(({ tag }) => ({
-      id: tag.id,
-      name: tag.name,
-      color: tag.color,
-    })),
+    tags:
+      repo.userId === userId
+        ? repo.repoTags.map(({ tag }) => ({
+            id: tag.id,
+            name: tag.name,
+            color: tag.color,
+          }))
+        : [],
   }));
 
   return (
