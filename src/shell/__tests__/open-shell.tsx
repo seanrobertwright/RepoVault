@@ -35,6 +35,8 @@ export const REPO = {
   tags: [],
 };
 
+export const QUIET = { ...REPO, id: "r2", name: "quiet", fullName: "octo/quiet", description: "A quiet repo" };
+
 type Answer = (init?: RequestInit) => Response | Promise<Response>;
 
 /**
@@ -50,15 +52,24 @@ export function fakeApi(overrides: Record<string, Answer> = {}) {
     "/api/collections": () => Response.json([]),
     ...overrides,
   };
-  const requests: string[] = [];
+  const requests: { request: string; query: URLSearchParams; body: unknown }[] = [];
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
-    const path = String(input).split("?")[0];
-    requests.push(`${init?.method?.toUpperCase() ?? "GET"} ${path}`);
+    const [path, query] = String(input).split("?");
+    requests.push({
+      request: `${init?.method?.toUpperCase() ?? "GET"} ${path}`,
+      query: new URLSearchParams(query),
+      body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
+    });
     const answer = Object.hasOwn(answers, path) ? answers[path] : undefined;
     return answer ? answer(init) : Response.json({ error: "Not found" }, { status: 404 });
   });
-  return { answers, count: (request: string) => requests.filter((r) => r === request).length };
+  /** The requests made so far, such as "GET /api/projects", oldest first. */
+  const sent = (request: string) => requests.filter((r) => r.request === request);
+  return { answers, sent, count: (request: string) => sent(request).length };
 }
+
+/** What a page endpoint answers when the user has no such item. */
+export const missing = () => Response.json({ error: "Not found" }, { status: 404 });
 
 export const signedOut = { "/api/auth/session": () => Response.json(null) };
 

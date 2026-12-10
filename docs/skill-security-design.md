@@ -282,5 +282,5 @@ All export formats (markdown, PDF, DOCX) include:
 - `src/lib/security/export/docx.ts` — include review data
 - `src/components/security/report-detail.tsx` — finding review UI, dual score, sign-off
 - `src/components/security/new-report-dialog.tsx` — "Scan My Local Skills" option
-- `src/app/(dashboard)/security/security-reports-client.tsx` — local skills button
+- `src/components/security/security-reports-client.tsx` — local skills button
 - `src/components/dashboard/repo-card.tsx` — skill count badge

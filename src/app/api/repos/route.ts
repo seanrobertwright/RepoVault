@@ -56,12 +56,8 @@ export async function GET(request: NextRequest) {
       prisma.repo.findMany({
         where,
         include: {
-          // Other users can have these repos in their collections too.
           repoTags: { where: { tag: { userId } }, include: { tag: true } },
-          repoCollections: {
-            where: { collection: { userId } },
-            include: { collection: true },
-          },
+          repoCollections: { where: { collection: { userId } }, include: { collection: true } },
         },
         orderBy: { stargazersCount: "desc" },
         skip,

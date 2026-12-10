@@ -339,7 +339,7 @@ Contributions are welcome! Here's how to get started:
 
 ### The new UI
 
-A static UI built with Vite and TanStack Router is replacing the Next.js one. It lives in `src/shell`, and so far it has the login page and the dashboard. Once you are signed in, every other address shows "Page not found".
+A static UI built with Vite and TanStack Router is replacing the Next.js one. It lives in `src/shell`, and so far it has the login page, the dashboard, and the repo, collection, project and compare pages. Once you are signed in, every other address shows "Page not found".
 
 ```bash
 npm run dev:shell    # the new UI on http://localhost:6809, with the API behind it on port 6810
