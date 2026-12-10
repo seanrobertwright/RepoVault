@@ -7,12 +7,15 @@ import { createE2EClient } from "./client";
  * is ignored — no drawer, and critically NO `/api/github/commits` fetch fires
  * (T-24-06-01: the raw param never reaches the detail fetch).
  *
- * Like graph-uat-smoke.spec.ts, the graph route returns notFound() unless the
+ * Like graph-uat-smoke.spec.ts, the graph page is not found unless the
  * session user OWNS the repo (T-24-01), so we seed an owned repo + a classified
  * commit directly and stub the commit-detail API so the drawer body is
  * deterministic without a live GitHub token.
  */
 test.describe.configure({ mode: "serial" });
+
+// Wide screens show the commit beside the graph instead of in the drawer.
+test.use({ viewport: { width: 800, height: 900 } });
 
 const prisma = createE2EClient();
 

@@ -18,11 +18,14 @@ import { createE2EClient } from "./client";
  *      (resolveCommitSha resolves foreign/malformed values to null, never
  *      fetched, never routed: T-24-06-01 / T-24-06-03).
  *
- * The graph route returns notFound() unless the session user OWNS the repo
+ * The graph page is not found unless the session user OWNS the repo
  * (T-24-01), so — like graph-drawer.spec.ts — we seed an owned repo + one
  * classified commit directly and tear it down afterwards.
  */
 test.describe.configure({ mode: "serial" });
+
+// Wide screens show the commit beside the graph instead of in the drawer.
+test.use({ viewport: { width: 800, height: 900 } });
 
 const prisma = createE2EClient();
 
@@ -124,7 +127,7 @@ test.describe("graph UAT smoke (route mount + deep-link input validation)", () =
   }) => {
     await navigateToRepo(page, OWNER, REPO, "graph");
 
-    // Not bounced to the login screen — the owned-repo RSC gate passed.
+    // Not bounced to the login screen — the session is valid.
     expect(page.url()).not.toContain("/login");
 
     // The Graph card header always renders regardless of data state.
@@ -141,7 +144,7 @@ test.describe("graph UAT smoke (route mount + deep-link input validation)", () =
       .or(page.getByText("No commits yet"));
     await expect(mounted.first()).toBeVisible({ timeout: 15_000 });
 
-    // Next.js default error boundary copy must not appear.
+    // The shell's error page must not appear.
     await expect(
       page.getByText(/Application error|something went wrong/i)
     ).toHaveCount(0);

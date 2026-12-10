@@ -6,11 +6,11 @@ export default defineConfig({
   testDir: "./e2e",
   // These run with playwright.shell.config.ts.
   testIgnore: "shell/**",
-  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: "html",
+  // The specs write to one SQLite database, which two writers at once would lock.
+  workers: 1,
+  reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:6809",
     trace: "on-first-retry",
@@ -22,12 +22,18 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npx prisma migrate deploy && npm run dev",
-    env: { DATABASE_URL: E2E_DATABASE_URL },
+    // The app as it ships: one server with the built UI and the API.
+    command: "npx prisma migrate deploy && npm run build && npm run start",
+    env: {
+      DATABASE_URL: E2E_DATABASE_URL,
+      AUTH_SECRET: "end-to-end-tests",
+      AUTH_TRUST_HOST: "true",
+      NEXT_TELEMETRY_DISABLED: "1",
+    },
     url: "http://localhost:6809",
     // A server that is already running uses the developer's database, so stop it
     // before running these tests.
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 300_000,
   },
 });
