@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Formula } from "./extract-maths";
+
+interface MathsProps {
+  tex: string;
+  /** On a line of its own, and larger. */
+  display: boolean;
+}
 
 /** Draws a formula. The TeX shows until KaTeX has loaded. */
-export function Maths({ tex, display }: Formula) {
+export function Maths({ tex, display }: MathsProps) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {

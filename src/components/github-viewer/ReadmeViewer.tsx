@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, useEffect, useMemo } from "react";
+import { memo, useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
@@ -8,9 +8,9 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { FileText } from "lucide-react";
 import { skeletonWidth } from "@/lib/skeleton-width";
 import { errorMessage } from "@/lib/errors";
-import { extractMaths, formulaOf } from "@/components/markdown/extract-maths";
 import { Maths } from "@/components/markdown/maths";
 import { MermaidDiagram } from "@/components/markdown/mermaid-diagram";
+import { remarkMaths } from "@/components/markdown/remark-maths";
 
 // Custom sanitization schema based on GitHub's — allows safe HTML while blocking XSS vectors
 const sanitizeSchema = {
@@ -46,7 +46,6 @@ export const ReadmeViewer = memo(function ReadmeViewer({ repoId, owner, name }: 
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { markdown, formulas } = useMemo(() => extractMaths(content ?? ""), [content]);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,7 +121,7 @@ export const ReadmeViewer = memo(function ReadmeViewer({ repoId, owner, name }: 
         {/* Markdown content */}
         <div className="px-6 py-5 readme-content">
           <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
+            remarkPlugins={[remarkGfm, remarkMaths]}
             rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
             components={{
               h1: ({ children }) => (
@@ -192,8 +191,9 @@ export const ReadmeViewer = memo(function ReadmeViewer({ repoId, owner, name }: 
                 );
               },
               code: ({ className, children, ...props }) => {
-                const formula = formulaOf(className, formulas);
-                if (formula) return <Maths {...formula} />;
+                if (className === "math-inline" || className === "math-display") {
+                  return <Maths tex={String(children)} display={className === "math-display"} />;
+                }
                 const isInline = !className;
                 if (isInline) {
                   return (
@@ -281,7 +281,7 @@ export const ReadmeViewer = memo(function ReadmeViewer({ repoId, owner, name }: 
               },
             }}
           >
-            {markdown}
+            {content}
           </ReactMarkdown>
         </div>
       </div>
