@@ -43,4 +43,8 @@ impl DataDir {
     pub(crate) fn database(&self) -> PathBuf {
         self.path.join("dev.db")
     }
+
+    pub(crate) fn backups(&self) -> PathBuf {
+        self.path.join("backups")
+    }
 }
