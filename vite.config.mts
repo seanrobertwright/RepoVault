@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 import { THEME_SCRIPT } from "./src/lib/appearance";
 import { nextStandIn } from "./src/shell/next-stand-in/vite-plugin";
 import { noServerCode } from "./src/shell/no-server-code";
+import { securityHeaders } from "./src/shell/headers";
 
 const fromRepo = (file: string) => path.resolve(import.meta.dirname, file);
 
@@ -48,5 +49,12 @@ export default defineConfig({
     // The folder also holds the database, so serve the code and nothing else.
     fs: { allow: [fromRepo("src"), fromRepo("node_modules")] },
   },
-  build: { outDir: fromRepo("dist"), emptyOutDir: true },
+  // `vite preview` serves the build with the headers that the real server sends.
+  preview: { headers: securityHeaders() },
+  build: {
+    outDir: fromRepo("dist"),
+    emptyOutDir: true,
+    // Vite turns small files into `data:` addresses, which the policy blocks for fonts.
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
+  },
 });

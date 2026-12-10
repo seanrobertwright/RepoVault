@@ -263,6 +263,8 @@ The Settings page is where you configure your RepoVault experience. Adjust sync 
 | [Tailwind CSS v4](https://tailwindcss.com/) | Utility-first styling |
 | [Shiki](https://shiki.matsu.io/) | Syntax highlighting for code views |
 | [react-markdown](https://github.com/remarkjs/react-markdown) | Markdown rendering |
+| [KaTeX](https://katex.org/) + [Mermaid](https://mermaid.js.org/) | Maths and diagrams in READMEs |
+| [Monaco](https://microsoft.github.io/monaco-editor/) | Code editor |
 | [Zustand](https://zustand-demo.pmnd.rs/) | Client-side state management |
 | [NextAuth.js](https://next-auth.js.org/) | GitHub OAuth authentication |
 | Python AI Agent | AI-powered repo recommendations (Scout) |
@@ -346,6 +348,8 @@ npm run build:shell  # the static files, in dist/
 
 Stop anything else on port 6809 first, including `npm run dev` and the Docker container. GitHub sign-in comes back to that port, so the new UI uses it and passes `/api` on to Next.js.
 
+The new UI loads no scripts, styles or fonts from other sites, and its Content Security Policy blocks any that slip in. Only images may come from other hosts. `src/shell/security-headers.json` holds that policy and the other security headers. The Rust server, `vite preview` and Next.js all send them from that file. Next.js also has to allow inline scripts until its pages are gone. The licences of the fonts are in `public/licenses/fonts`.
+
 Both UIs share their components. `src/shell/next-stand-in` is temporary: it takes the place of the Next.js imports those components still have.
 
 ### The Rust server
@@ -374,7 +378,7 @@ It can't open a database from the Next.js app yet. It refuses one and leaves it 
 - `crates/core` holds the domain logic and the database, and knows nothing about HTTP. `crates/server` holds the API and the program.
 - Migrations are in `crates/core/migrations`. Never edit one that has been released.
 - `src/generated/api-types.ts` is generated from `crates/server/src/api.rs` with `npm run generate:types`.
-- `src/shell/security-headers.json` holds the security headers it sends, including the Content Security Policy.
+- It sends the security headers in `src/shell/security-headers.json`. The desktop build adds the addresses of Tauri's IPC to the policy.
 
 ### Checks
 
@@ -387,6 +391,10 @@ npm run lint
 npm test
 npm run build
 npm run build:shell
+
+# The new UI in a browser, with its security policy on (not in CI yet)
+npx playwright install chromium  # once
+npm run test:e2e:shell
 
 # API contract (builds the app and tests it over HTTP)
 npm run contract

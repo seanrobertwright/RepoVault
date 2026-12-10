@@ -20,6 +20,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:e2e:shell": "playwright test --config playwright.shell.config.ts",
     "test:docker": "vitest run --config docker/vitest.config.ts",
     "contract": "vitest run --config contract/vitest.config.ts",
     "contract:coverage": "node contract/coverage.mjs",
