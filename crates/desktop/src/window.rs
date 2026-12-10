@@ -120,7 +120,7 @@ fn remember<R: Runtime>(window: &WebviewWindow<R>, opened: WindowMemory, data_di
         match event {
             WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
                 let resized = matches!(event, WindowEvent::Resized(_));
-                match look_at(&followed, *current, resized) {
+                match updated_memory(&followed, *current, resized) {
                     Ok(now) => *current = now,
                     Err(error) => tracing::warn!(%error, "The window can't be followed"),
                 }
@@ -143,7 +143,7 @@ fn remember<R: Runtime>(window: &WebviewWindow<R>, opened: WindowMemory, data_di
 ///
 /// A window that is being maximised first reports that it moved, and only then that it was
 /// resized and is maximised. So when it moved and has another size too, this waits.
-fn look_at<R: Runtime>(
+fn updated_memory<R: Runtime>(
     window: &Window<R>,
     before: WindowMemory,
     resized: bool,
@@ -198,7 +198,7 @@ fn download(downloads: &Downloads, event: DownloadEvent<'_>) -> bool {
             }
         }
         DownloadEvent::Finished { url, success, .. } => {
-            let failed = !downloads.finish(&url, success);
+            let failed = downloads.finish(&url, success);
             if failed {
                 show_error(format!("{NOT_SAVED}."));
             }

@@ -31,18 +31,18 @@ impl Downloads {
         Ok(path)
     }
 
-    /// Removes the file of a download that failed. Returns false for one that was started
-    /// and failed.
+    /// Removes the file of a download that failed. Returns whether a download that was
+    /// started has failed.
     pub fn finish(&self, url: &Url, succeeded: bool) -> bool {
         let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(index) = running.iter().position(|(started, _)| started == url) else {
-            return true;
+            return false;
         };
         let (_, path) = running.swap_remove(index);
         if !succeeded && let Err(error) = fs::remove_file(path) {
             tracing::warn!(%error, "The file of a failed download is still there");
         }
-        succeeded
+        !succeeded
     }
 
     /// Makes an empty file with this name. If there is one already, the new one gets a

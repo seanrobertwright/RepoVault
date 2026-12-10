@@ -19,8 +19,8 @@ fn a_failed_download_leaves_no_file_and_a_finished_one_stays() {
     assert_ne!(kept, failed);
     fs::write(&kept, "content").unwrap();
 
-    assert!(downloads.finish(&good, true));
-    assert!(!downloads.finish(&bad, false));
+    assert!(!downloads.finish(&good, true));
+    assert!(downloads.finish(&bad, false));
     assert!(kept.exists() && !failed.exists());
 }
 
@@ -29,5 +29,5 @@ fn a_download_that_was_never_started_has_not_failed() {
     let folder = tempfile::tempdir().unwrap();
     let downloads = Downloads::new(folder.path().to_owned());
     // WebView2 also reports the ones that the app refused.
-    assert!(downloads.finish(&"blob:http://app.localhost/x".parse().unwrap(), false));
+    assert!(!downloads.finish(&"blob:http://app.localhost/x".parse().unwrap(), false));
 }
