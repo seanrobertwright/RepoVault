@@ -16,31 +16,36 @@ function groupByProblem(findings: Finding[]): Map<string, Finding[]> {
 
 const problemKey = ({ testId, file, message }: Finding) => JSON.stringify([testId, file ?? "", message]);
 const isDismissed = ({ status }: Finding) => status === "dismissed";
+/** Reviewed and not dismissed. A finding that nobody reviewed has no status. */
+const isReopened = ({ status }: Finding) => status === "open" || status === "acknowledged";
 const linesOf = (group: Finding[]) => group.map(({ line }) => line ?? 0).sort((a, b) => a - b).join();
 
 /**
- * The dismissals of an earlier report, applied to new findings. If some of the findings that
- * share a problem and file were dismissed and others weren't, only their lines tell them apart.
- * So once those lines change, none of them is dismissed.
+ * The dismissals of an earlier report, applied to new findings with the same problem and file.
+ * A finding that the user reopened isn't dismissed again. Only its line tells it apart from
+ * dismissed ones like it, so once their lines change, none of them is dismissed.
  */
 function applyDismissals(findings: Finding[], earlier: { id: string; findings: Finding[] }): Finding[] {
   const before = groupByProblem(earlier.findings);
   const dismissals = new Map<Finding, Finding>();
+  const keptOpen = new Set<Finding>();
 
   for (const [key, group] of groupByProblem(findings)) {
-    const earlierGroup = before.get(key);
-    if (!earlierGroup?.some(isDismissed)) continue;
+    const earlierGroup = before.get(key) ?? [];
+    const anyDismissal = earlierGroup.find(isDismissed);
+    if (!anyDismissal) continue;
+    if (earlierGroup.some(isReopened) && linesOf(group) !== linesOf(earlierGroup)) continue;
 
-    const allDismissed = earlierGroup.every(isDismissed);
-    if (!allDismissed && linesOf(group) !== linesOf(earlierGroup)) continue;
     for (const finding of group) {
       const onSameLine = earlierGroup.filter(({ line }) => line === finding.line);
-      if (allDismissed) dismissals.set(finding, onSameLine[0] ?? earlierGroup[0]);
-      else if (onSameLine.every(isDismissed)) dismissals.set(finding, onSameLine[0]);
+      if (onSameLine.some(isReopened)) keptOpen.add(finding);
+      else dismissals.set(finding, onSameLine.find(isDismissed) ?? anyDismissal);
     }
   }
 
   return findings.map((finding) => {
+    // The status tells the scan after this one that the user reopened it.
+    if (keptOpen.has(finding)) return { ...finding, status: "open" };
     const dismissal = dismissals.get(finding);
     if (!dismissal) return finding;
     return {

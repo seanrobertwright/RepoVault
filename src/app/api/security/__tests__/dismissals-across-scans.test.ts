@@ -131,11 +131,32 @@ describe.each([
     expect(await statusesOf(await scanFinding(3, 9))).toEqual(["open", "dismissed"]);
   });
 
+  it("keeps a reopened finding open in every later scan", async () => {
+    const first = await scanFinding(3, 9);
+    await dismiss(first, 0, "Our own registry");
+    await dismiss(first, 1, "Only in a comment");
+    await reopen(first, 0);
+
+    for (let later = 0; later < 3; later++) {
+      expect(await statusesOf(await scanFinding(3, 9))).toEqual(["open", "dismissed"]);
+    }
+  });
+
   it("dismisses neither of them once they moved, because either could be the reopened one", async () => {
+    const first = await scanFinding(3, 9);
+    await dismiss(first, 0, "Our own registry");
+    await dismiss(first, 1, "Only in a comment");
+    await reopen(first, 0);
+
+    // The reopened one is now on the line where the dismissed one was.
+    expect(await statusesOf(await scanFinding(9, 15))).toEqual(["open", "open"]);
+  });
+
+  it("dismisses every finding like a dismissed one, when none was reopened", async () => {
     const first = await scanFinding(3, 9);
     await dismiss(first, 1, "Only in a comment");
 
-    // The open one is now on the line where the dismissed one was.
-    expect(await statusesOf(await scanFinding(9, 15))).toEqual(["open", "open"]);
+    const dismissed = { status: "dismissed", reviewNote: "Only in a comment", dismissedFrom: "auto" };
+    expect(await findingsOf(await scanFinding(4, 10))).toMatchObject([dismissed, dismissed]);
   });
 });

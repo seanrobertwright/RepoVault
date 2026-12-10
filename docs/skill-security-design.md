@@ -187,8 +187,9 @@ Sign off on the entire report.
 | Status | When |
 |---|---|
 | 400 | The body isn't a JSON object, the status is unknown, a note isn't text or has more than `MAX_REVIEW_NOTE_LENGTH` characters, a dismissal has no note, or the index isn't a whole number |
+| 401 | Nobody is signed in |
 | 404 | The report is missing or belongs to another user, or the index is past the last finding |
-| 409 | The report isn't completed |
+| 409 | The report isn't completed. The finding endpoint also answers this when other changes to the report kept getting in first, and then the request can be sent again |
 
 Nothing changes when a request fails.
 
@@ -199,7 +200,7 @@ When a new scan is created for a repo that has previous reports:
 1. Query the most recent completed report for the same `repoName`
 2. Parse its findings for any with `status: "dismissed"`
 3. For each dismissed finding, check if the new scan has a matching finding (`testId` + `file` + `message` — strict match)
-   - If the previous report has several such findings and not all are dismissed, for example because the user reopened one, they are matched by `line` too. If their lines changed, none is dismissed
+   - A finding that the user reviewed and left open or acknowledged isn't dismissed because of another one like it. They are told apart by `line`, and it gets `status: "open"` in the new report, so later scans keep it open too. If their lines changed, none is dismissed
 4. If matched, auto-apply the dismissal:
    - `status: "dismissed"`
    - `reviewNote`: original note
