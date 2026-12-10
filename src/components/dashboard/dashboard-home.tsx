@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { DashboardClient } from "@/app/(dashboard)/dashboard-client";
+import { DashboardClient } from "@/components/dashboard/dashboard-client";
 import { ImportButton } from "@/components/dashboard/import-button";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 

@@ -21,7 +21,7 @@ const draggableSource = readFileSync(
   "utf8",
 );
 const dashboardSource = readFileSync(
-  join(process.cwd(), "src/app/(dashboard)/dashboard-client.tsx"),
+  join(process.cwd(), "src/components/dashboard/dashboard-client.tsx"),
   "utf8",
 );
 
