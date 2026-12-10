@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Lightbulb, MessageSquare, ChevronDown } from "lucide-react";
 import { useReviewFinding } from "@/hooks/use-security-reports";
+import { formatDate } from "@/lib/format";
 import { FINDING_STATUSES, MAX_REVIEW_NOTE_LENGTH } from "@/lib/security/types";
 import type { Finding, FindingStatus } from "@/lib/security/types";
 import { Badge } from "@/components/ui/badge";
@@ -189,7 +190,7 @@ export function FindingItem({ finding, findingIndex, reportId }: FindingItemProp
       {finding.dismissedFrom === "auto" && (
         <div className="text-xs text-muted-foreground bg-muted/50 rounded-md px-3 py-2">
           Auto-dismissed — previously reviewed
-          {finding.reviewedAt && ` on ${new Date(finding.reviewedAt).toLocaleDateString()}`}
+          {finding.reviewedAt && ` on ${formatDate(finding.reviewedAt)}`}
           {finding.reviewNote && `: ${finding.reviewNote}`}
         </div>
       )}

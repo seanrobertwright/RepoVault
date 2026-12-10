@@ -20,7 +20,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dropdown } from "@/components/ui/dropdown";
 import { FindingItem } from "@/components/security/finding-item";
 import { useSignOffReport } from "@/hooks/use-security-reports";
-import type { Finding, SeverityCounts } from "@/lib/security/types";
+import { formatDate, formatDateTime } from "@/lib/format";
+import type { Finding, ReportReview, SeverityCounts } from "@/lib/security/types";
 import { MAX_REVIEW_NOTE_LENGTH, SCAN_TESTS } from "@/lib/security/types";
 
 // --- Types ---
@@ -28,7 +29,7 @@ import { MAX_REVIEW_NOTE_LENGTH, SCAN_TESTS } from "@/lib/security/types";
 type Severity = "critical" | "high" | "medium" | "low" | "info";
 
 interface ReportDetailProps {
-  report: {
+  report: ReportReview & {
     id: string;
     repoName: string;
     repoUrl: string;
@@ -47,11 +48,6 @@ interface ReportDetailProps {
     completedTests: number;
     duration: number | null;
     commitSha: string | null;
-    findings: string | null;
-    reviewedScore: number | null;
-    reviewedGrade: string | null;
-    reviewedAt: string | null;
-    reviewNotes: string | null;
     createdAt: string;
   };
   onRerun: () => void;
@@ -87,16 +83,6 @@ function formatDuration(ms: number | null): string {
   const seconds = Math.round(ms / 1000);
   if (seconds < 60) return `${seconds}s`;
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
-}
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 async function downloadExport(reportId: string, format: string, repoName: string) {
@@ -255,7 +241,7 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
             <h1 className="text-xl font-semibold">{report.repoName}</h1>
             <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
               <span className="capitalize">{report.preset} scan</span>
-              <span>{formatDate(report.createdAt)}</span>
+              <span>{formatDateTime(report.createdAt)}</span>
               <span>{formatDuration(report.duration)}</span>
               {report.commitSha && (
                 <span className="font-mono">{report.commitSha.slice(0, 7)}</span>
@@ -333,7 +319,7 @@ export function ReportDetail({ report, onRerun, onDelete }: ReportDetailProps) {
                 <div className="flex items-center gap-2 text-sm">
                   <ClipboardCheck className="h-4 w-4 text-green-500" />
                   <span className="text-muted-foreground">
-                    Reviewed on {new Date(report.reviewedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    Reviewed on {formatDate(report.reviewedAt)}
                   </span>
                   {report.reviewNotes && (
                     <span className="text-muted-foreground italic ml-2">— {report.reviewNotes}</span>

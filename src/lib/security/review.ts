@@ -3,7 +3,7 @@ import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { calculateReviewedScore } from "./scoring";
 import { FINDING_STATUSES, MAX_REVIEW_NOTE_LENGTH } from "./types";
-import type { Finding, FindingStatus, ReportGrade } from "./types";
+import type { Finding, FindingReviewResult, FindingStatus } from "./types";
 
 /** Why a review request can't be carried out, with the HTTP status that says so. */
 export class ReviewError extends Error {
@@ -111,7 +111,7 @@ export async function reviewFinding(
   report: { id: string; userId: string },
   index: number,
   review: FindingReview,
-): Promise<{ finding: Finding; reviewedScore: number | null; reviewedGrade: ReportGrade | null }> {
+): Promise<FindingReviewResult> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const { findings: stored } = await findCompletedReport(report.id, report.userId);
     const findings: Finding[] = JSON.parse(stored ?? "[]");

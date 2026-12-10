@@ -18,6 +18,22 @@ export interface Finding {
   previousReportId?: string; // source report ID if auto-dismissed
 }
 
+/** What a review changes in a report, as the API sends it. */
+export interface ReportReview {
+  findings: string | null; // Finding[] as JSON
+  reviewedScore: number | null;
+  reviewedGrade: string | null;
+  reviewedAt: string | null; // ISO datetime
+  reviewNotes: string | null;
+}
+
+/** The answer to a review of one finding. */
+export interface FindingReviewResult {
+  finding: Finding;
+  reviewedScore: number | null;
+  reviewedGrade: ReportGrade | null;
+}
+
 export interface SeverityCounts {
   critical: number;
   high: number;

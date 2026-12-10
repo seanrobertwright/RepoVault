@@ -1,6 +1,6 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Finding, FindingStatus, ReportGrade } from "@/lib/security/types";
+import type { Finding, FindingReviewResult, FindingStatus, ReportReview } from "@/lib/security/types";
 
 interface ReportFilters {
   search?: string;
@@ -114,23 +114,15 @@ async function sendReview<T>(url: string, method: string, body: object): Promise
   return res.json();
 }
 
-interface ReviewedReport {
-  findings: string | null;
-  reviewedScore: number | null;
-  reviewedGrade: string | null;
-  reviewedAt: string | null;
-  reviewNotes: string | null;
-}
-
 /**
  * Puts a saved change into the report that the page shows. Then it loads the report again,
  * because the answers to two changes can arrive in the wrong order.
  */
 function useShowReviewChange(reportId: string) {
   const queryClient = useQueryClient();
-  return (change: (report: ReviewedReport) => Partial<ReviewedReport>) => {
+  return (change: (report: ReportReview) => Partial<ReportReview>) => {
     const queryKey = ["security-report", reportId];
-    queryClient.setQueryData<ReviewedReport>(queryKey, (report) => report && { ...report, ...change(report) });
+    queryClient.setQueryData<ReportReview>(queryKey, (report) => report && { ...report, ...change(report) });
     queryClient.invalidateQueries({ queryKey });
     queryClient.invalidateQueries({ queryKey: ["security-reports"] });
   };
@@ -140,7 +132,7 @@ export function useReviewFinding(reportId: string) {
   const showChange = useShowReviewChange(reportId);
   return useMutation({
     mutationFn: ({ index, ...review }: { index: number; status: FindingStatus; reviewNote: string }) =>
-      sendReview<{ finding: Finding; reviewedScore: number | null; reviewedGrade: ReportGrade | null }>(
+      sendReview<FindingReviewResult>(
         `/api/security/reports/${reportId}/findings/${index}`,
         "PATCH",
         review,
@@ -160,7 +152,7 @@ export function useSignOffReport(reportId: string) {
   const showChange = useShowReviewChange(reportId);
   return useMutation({
     mutationFn: (notes: string) =>
-      sendReview<{ reviewedAt: string; reviewNotes: string | null }>(
+      sendReview<Pick<ReportReview, "reviewedAt" | "reviewNotes">>(
         `/api/security/reports/${reportId}/sign-off`,
         "POST",
         { notes },
