@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
 import {
   GitCompareArrows,
   Share2,
@@ -11,7 +10,12 @@ import {
   Clipboard,
   Trash2,
 } from "lucide-react";
-import type { CompareRepoData, SavedComparison } from "./page";
+import {
+  MAX_COMPARED_REPOS,
+  type ComparePageData,
+  type CompareRepoData,
+  type SavedComparison,
+} from "./types";
 import { RepoSelector } from "@/components/compare/repo-selector";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ComparisonTable } from "@/components/compare/comparison-table";
@@ -25,31 +29,21 @@ export function CompareClient({
   allRepos: initialRepos,
   savedComparisons: initialSaved,
   dataAsOf,
+  repoIds,
   addRepo,
   addRepoExistingId,
-}: {
-  allRepos: CompareRepoData[];
-  savedComparisons: SavedComparison[];
-  dataAsOf: string | null;
+}: ComparePageData & {
+  /** The repos the address asks to select. Unknown ones are ignored. */
+  repoIds: string[];
   addRepo?: string | null;
   addRepoExistingId?: string | null;
 }) {
-  const searchParams = useSearchParams();
   const [allRepos, setAllRepos] = useState<CompareRepoData[]>(initialRepos);
   const repoSelectorRef = useRef<HTMLDivElement>(null);
 
-  // Initialize selected repos from URL params if present
-  const initialRepoIds = useMemo(() => {
-    const ids = searchParams.get("repos");
-    if (ids) {
-      return ids.split(",").filter((id) => allRepos.some((r) => r.id === id));
-    }
-    return [];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
-
-  const [selectedRepoIds, setSelectedRepoIds] =
-    useState<string[]>(initialRepoIds);
+  const [selectedRepoIds, setSelectedRepoIds] = useState<string[]>(() =>
+    repoIds.filter((id) => initialRepos.some((r) => r.id === id)).slice(0, MAX_COMPARED_REPOS)
+  );
   const [savedComparisons, setSavedComparisons] =
     useState<SavedComparison[]>(initialSaved);
   const [showHistory, setShowHistory] = useState(false);
@@ -69,7 +63,7 @@ export function CompareClient({
     if (
       linkedRepoId &&
       !selectedRepoIds.includes(linkedRepoId) &&
-      selectedRepoIds.length < 4
+      selectedRepoIds.length < MAX_COMPARED_REPOS
     ) {
       setSelectedRepoIds([...selectedRepoIds, linkedRepoId]);
     }
@@ -91,7 +85,7 @@ export function CompareClient({
         });
         setSelectedRepoIds((prev) => {
           if (prev.includes(repo.id)) return prev;
-          if (prev.length >= 4) return prev;
+          if (prev.length >= MAX_COMPARED_REPOS) return prev;
           return [...prev, repo.id];
         });
       })
@@ -115,7 +109,7 @@ export function CompareClient({
         if (prev.includes(repoId)) {
           return prev.filter((id) => id !== repoId);
         }
-        if (prev.length >= 4) return prev;
+        if (prev.length >= MAX_COMPARED_REPOS) return prev;
         return [...prev, repoId];
       });
     },
@@ -243,7 +237,7 @@ export function CompareClient({
             Repo Comparison
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Select 2-4 repositories to compare side-by-side
+            Select 2-{MAX_COMPARED_REPOS} repositories to compare side-by-side
           </p>
         </div>
 
@@ -377,7 +371,7 @@ export function CompareClient({
         <EmptyState
           icon={GitCompareArrows}
           title="Compare repos side by side"
-          description="Stack up to 4 on stars, forks, activity and language. Pick your first two to begin."
+          description={`Stack up to ${MAX_COMPARED_REPOS} on stars, forks, activity and language. Pick your first two to begin.`}
           primaryAction={{ label: "Add a repo", onClick: handleFocusRepoSelector }}
           secondaryAction={
             savedComparisons.length > 0

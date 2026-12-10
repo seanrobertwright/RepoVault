@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CompareClient } from "./compare-client";
-import type { CompareRepoData } from "./page";
+import type { CompareRepoData } from "./types";
 
-const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => search.params }));
 vi.mock("@/components/compare/repo-selector", () => ({
   RepoSelector: ({ selectedRepoIds }: { selectedRepoIds: string[] }) => (
     <output>{selectedRepoIds.join(" ")}</output>
@@ -23,30 +21,31 @@ describe("CompareClient", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
-    search.params = new URLSearchParams();
   });
 
-  const page = (props: { addRepo?: string; addRepoExistingId?: string } = {}) => (
+  const page = (
+    props: { repoIds?: string[]; addRepo?: string; addRepoExistingId?: string } = {},
+  ) => (
     <CompareClient
       allRepos={["a", "b", "c", "d", "e"].map(repo)}
       savedComparisons={[]}
       dataAsOf={null}
+      repoIds={[]}
       {...props}
     />
   );
 
   it("selects a saved repo named in the link, next to the ones already there", () => {
-    search.params = new URLSearchParams("repos=b,missing");
-    const { rerender } = render(page());
+    const repoIds = ["b", "missing"];
+    const { rerender } = render(page({ repoIds }));
     expect(screen.getByRole("status")).toHaveTextContent("b");
 
-    rerender(page({ addRepo: "octo/a", addRepoExistingId: "a" }));
+    rerender(page({ repoIds, addRepo: "octo/a", addRepoExistingId: "a" }));
     expect(screen.getByRole("status")).toHaveTextContent("b a");
   });
 
   it("keeps at most four repos selected", () => {
-    search.params = new URLSearchParams("repos=b,c,d,e");
-    render(page({ addRepo: "octo/a", addRepoExistingId: "a" }));
+    render(page({ repoIds: ["b", "c", "d", "e"], addRepo: "octo/a", addRepoExistingId: "a" }));
     expect(screen.getByRole("status")).toHaveTextContent("b c d e");
   });
 
@@ -73,6 +72,7 @@ describe("CompareClient", () => {
           },
         ]}
         dataAsOf={null}
+        repoIds={[]}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /History/ }));

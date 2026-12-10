@@ -35,6 +35,8 @@ export const REPO = {
   tags: [],
 };
 
+export const QUIET = { ...REPO, id: "r2", name: "quiet", fullName: "octo/quiet", description: "A quiet repo" };
+
 type Answer = (init?: RequestInit) => Response | Promise<Response>;
 
 /**
@@ -65,6 +67,9 @@ export function fakeApi(overrides: Record<string, Answer> = {}) {
   const sent = (request: string) => requests.filter((r) => r.request === request);
   return { answers, sent, count: (request: string) => sent(request).length };
 }
+
+/** What a page endpoint answers when the user has no such item. */
+export const missing = () => Response.json({ error: "Not found" }, { status: 404 });
 
 export const signedOut = { "/api/auth/session": () => Response.json(null) };
 

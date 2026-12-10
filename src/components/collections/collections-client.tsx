@@ -10,7 +10,12 @@ import { CreateCollectionModal } from "@/components/collections/create-collectio
 import { EmptyState } from "@/components/ui/empty-state";
 import { errorMessage } from "@/lib/errors";
 
-export function CollectionsClient({ initialCollections }: { initialCollections: CollectionCardData[] }) {
+/** The props of the collection list, which `GET /api/pages/collections` returns. */
+export interface CollectionsPageData {
+  initialCollections: CollectionCardData[];
+}
+
+export function CollectionsClient({ initialCollections }: CollectionsPageData) {
   const [modalOpen, setModalOpen] = useState(false);
   const [collections, setCollections] = useState<CollectionCardData[]>(initialCollections);
 

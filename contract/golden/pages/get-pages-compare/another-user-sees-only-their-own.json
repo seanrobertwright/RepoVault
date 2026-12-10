@@ -1,0 +1,66 @@
+{
+  "handler": "GET /api/pages/compare",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "GET /api/pages/compare",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "allRepos": [
+      {
+        "id": "<id:repo-bob>",
+        "name": "gamma",
+        "owner": "bobs",
+        "fullName": "bobs/gamma",
+        "description": "About gamma",
+        "language": "Rust",
+        "stargazersCount": 12,
+        "forksCount": 0,
+        "openIssuesCount": 0,
+        "isArchived": false,
+        "isFork": false,
+        "source": "fork",
+        "url": "https://github.com/bobs/gamma",
+        "homepage": null,
+        "lastActivityAt": "<time:earlier>",
+        "latestRelease": null,
+        "latestReleaseAt": null,
+        "createdAt": "<time:earlier>"
+      }
+    ],
+    "savedComparisons": [
+      {
+        "id": "<id:comparison-bob>",
+        "title": "gamma and others",
+        "repoIds": [
+          "<id:repo-bob>",
+          "<id:repo-alpha>",
+          "github:acme/delta"
+        ],
+        "repos": [
+          {
+            "id": "<id:repo-alpha>",
+            "name": "alpha",
+            "owner": "acme",
+            "fullName": "acme/alpha"
+          },
+          {
+            "id": "<id:repo-bob>",
+            "name": "gamma",
+            "owner": "bobs",
+            "fullName": "bobs/gamma"
+          }
+        ],
+        "createdAt": "<time:earlier>"
+      }
+    ],
+    "dataAsOf": "<time:earlier>"
+  },
+  "database": {}
+}
