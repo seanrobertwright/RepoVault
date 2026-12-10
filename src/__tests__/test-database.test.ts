@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { tmpdir } from "node:os";
-import { realpathSync } from "node:fs";
+import { readdirSync, realpathSync } from "node:fs";
 import { relative, isAbsolute } from "node:path";
 import { describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
@@ -17,6 +17,14 @@ describe("test database", () => {
   });
 
   it("has every migration applied", async () => {
-    await expect(prisma.commit.count()).resolves.toBeTypeOf("number");
+    const applied = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+      "SELECT migration_name AS name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY name",
+    );
+    const migrations = readdirSync("prisma/migrations", { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+
+    expect(applied.map(({ name }) => name)).toEqual(migrations);
   });
 });
