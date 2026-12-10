@@ -136,10 +136,10 @@ Token usage from the `done` event is logged via the existing `logUsage()` system
 
 ### Legacy Code Removal
 
-The following can be removed after migration:
+The following was removed after migration:
 - `buildSearchQueries()` in `src/lib/scout-ai/scoring.ts` (replaced by AI-driven tool calls)
-- Direct GitHub search logic in `src/app/api/chat/[sessionId]/messages/route.ts`
-- The `searchGitHubRepos()` calls in the messages route
+- `src/app/api/chat/[sessionId]/messages/route.ts`, including its direct GitHub search logic
+- The `searchGitHubRepos()` calls in that route
 - Refinement-related code in `scout-chat.tsx`
 
 ## Dev Environment — SearXNG
