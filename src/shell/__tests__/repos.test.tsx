@@ -1,11 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { address, closeShell, fakeApi, installBrowser, openShell, REPO } from "./open-shell";
+import {
+  address,
+  closeShell,
+  fakeApi,
+  installBrowser,
+  missing,
+  openShell,
+  QUIET,
+  REPO,
+} from "./open-shell";
 
 beforeEach(installBrowser);
 afterEach(closeShell);
-
-const QUIET = { ...REPO, id: "r2", name: "quiet", fullName: "octo/quiet", description: "A quiet repo" };
 
 const DETAIL = {
   repo: {
@@ -35,8 +42,6 @@ const DETAIL = {
   availableTags: [{ id: "t1", name: "rust", color: "#ff8800" }],
   availableCollections: [],
 };
-
-const missing = () => Response.json({ error: "Not found" }, { status: 404 });
 
 describe("All Repos", () => {
   it("lists the repos from its page endpoint, and filters them", async () => {

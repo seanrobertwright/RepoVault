@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { drag, layOut } from "./drag";
-import { closeShell, fakeApi, installBrowser, openShell } from "./open-shell";
+import { closeShell, fakeApi, installBrowser, missing, openShell } from "./open-shell";
 
 beforeEach(installBrowser);
 afterEach(() => {
@@ -52,8 +52,6 @@ const detail = (projectRepos: object[], project: object = {}) => ({
   projectRepos,
   projectCounts: { "repo-busy": 1 },
 });
-
-const missing = () => Response.json({ error: "Not found" }, { status: 404 });
 
 /** The repos on the page, in the order they show. */
 const shownRepos = () =>

@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { address, closeShell, fakeApi, installBrowser, openShell, REPO } from "./open-shell";
+import {
+  address,
+  closeShell,
+  fakeApi,
+  installBrowser,
+  missing,
+  openShell,
+  QUIET,
+  REPO,
+} from "./open-shell";
 
 beforeEach(installBrowser);
 afterEach(closeShell);
@@ -13,7 +22,6 @@ const WORK = {
   color: "#123456",
   repoCount: 1,
 };
-const QUIET = { ...REPO, id: "r2", name: "quiet", fullName: "octo/quiet", description: "A quiet repo" };
 
 const detail = (repos: object[], name = "Work") => ({
   collectionId: "c1",
@@ -27,8 +35,6 @@ const detail = (repos: object[], name = "Work") => ({
   },
   repos,
 });
-
-const missing = () => Response.json({ error: "Not found" }, { status: 404 });
 
 describe("collection list", () => {
   it("shows the collections from its page endpoint, and adds a new one", async () => {
@@ -91,6 +97,24 @@ describe("a collection", () => {
     expect(screen.queryByPlaceholderText("Search your vault...")).toBeNull();
     expect(await screen.findByRole("link", { name: /Collections \(1\)/ })).toBeVisible();
     expect(api.count("GET /api/pages/collections/c1")).toBe(2);
+  });
+
+  it("shows a repo again when it is removed and then added back", async () => {
+    const api = fakeApi({
+      "/api/pages/collections/c1": () => Response.json(detail([REPO])),
+      "/api/repos": () => Response.json({ repos: [REPO] }),
+      "/api/collections/c1/repos": () => Response.json({}),
+    });
+    openShell("/collections/c1");
+    await screen.findByText("A busy repo");
+
+    fireEvent.click(screen.getByTitle("Remove from collection"));
+    await waitFor(() => expect(screen.queryByText("A busy repo")).toBeNull());
+    await waitFor(() => expect(api.count("DELETE /api/collections/c1/repos")).toBe(1));
+    fireEvent.click(screen.getAllByRole("button", { name: "Add Repos" })[0]);
+    fireEvent.click(await screen.findByRole("button", { name: /octo\/busy/ }));
+
+    expect(await screen.findByText("A busy repo")).toBeVisible();
   });
 
   it("shows the not-found page when a refresh finds it gone", async () => {

@@ -1,8 +1,9 @@
 import { useState } from "react";
 
 /**
- * State that starts as `loaded`, and starts again whenever the page is refreshed
- * with data that differs. `loaded` must keep its identity between renders.
+ * State that starts as `loaded`, and starts again whenever `loaded` is a new object,
+ * even one with equal contents. A refresh passes a new object. A render that isn't
+ * a refresh must pass the same one.
  */
 export function useLoadedState<T extends object>(loaded: T) {
   const [state, setState] = useState(loaded);
