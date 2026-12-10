@@ -228,7 +228,7 @@ export function SettingsClient() {
 /**
  * AIFeaturesCardLoader — fetches initial UserSettings (enableAiExplanations,
  * aiDailyCapCents) from /api/settings/sync and renders <AIFeaturesCard/>. Keeps
- * the RSC page.tsx free of AI-specific prisma reads and matches the "each card
+ * the page itself free of AI-specific data and matches the "each card
  * loads its own settings" pattern used by the other cards on this page.
  */
 function AIFeaturesCardLoader() {
