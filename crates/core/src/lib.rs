@@ -1,5 +1,4 @@
-//! RepoVault's domain logic and database. The web server uses them, and the desktop app (#76)
-//! will too.
+//! RepoVault's domain logic and database. The web server and the desktop app share them.
 
 mod backup;
 mod data_dir;
