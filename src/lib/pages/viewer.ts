@@ -5,6 +5,7 @@ import type { RepoFilePageData } from "@/components/viewer/repo-file";
 import type { RepoOverviewPageData } from "@/components/viewer/repo-overview";
 import { isImageFile } from "@/lib/file-utils";
 import type { Octokit } from "@/lib/github-client";
+import { refuseMissing } from "@/lib/pages/page-route";
 import { withGitHubSession } from "@/lib/with-github-session";
 
 // What the pages of one GitHub repo show. Each loader returns null when GitHub does
@@ -39,10 +40,8 @@ export function viewerPageRoute(
 ) {
   return withGitHubSession(async (request, octokit) => {
     const params = request.nextUrl.searchParams;
-    const missing = ["owner", "repo", ...required].filter((name) => !params.get(name));
-    if (missing.length > 0) {
-      return NextResponse.json({ error: `Missing ${missing.join(", ")}` }, { status: 400 });
-    }
+    const refusal = refuseMissing(params, ["owner", "repo", ...required]);
+    if (refusal) return refusal;
     const address = { owner: params.get("owner")!, repo: params.get("repo")! };
     if (!isRepoName(address.owner) || !isRepoName(address.repo)) return notFound();
 

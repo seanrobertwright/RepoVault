@@ -3,7 +3,7 @@
   "kind": "bad-input",
   "as": "user-ada",
   "request": "GET /api/pages/viewer/graph",
-  "status": 404,
+  "status": 400,
   "headers": {
     "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
     "content-type": "application/json",
@@ -12,7 +12,7 @@
     "x-frame-options": "DENY"
   },
   "body": {
-    "error": "Not found"
+    "error": "Missing owner, repo"
   },
   "database": {}
 }

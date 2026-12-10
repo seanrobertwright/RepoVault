@@ -398,6 +398,13 @@ describe("GET /api/pages/viewer/graph", () => {
   it("answers for another user's repo as for one that is not saved", async () => {
     expect(await graph(BUSY, ada.headers)).toEqual(NOT_FOUND);
     expect(await graph({ owner: "octo", repo: "missing" }, bob.headers)).toEqual(NOT_FOUND);
-    expect(await graph({}, bob.headers)).toEqual(NOT_FOUND);
+  });
+
+  it("asks for an owner and a repo", async () => {
+    expect(await graph({ owner: "octo", repo: "" }, bob.headers)).toEqual({
+      status: 400,
+      body: { error: "Missing repo" },
+    });
+    expect((await graph({}, SIGNED_OUT)).status).toBe(401);
   });
 });
