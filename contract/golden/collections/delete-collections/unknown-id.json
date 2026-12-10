@@ -1,0 +1,17 @@
+{
+  "handler": "DELETE /api/collections",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "DELETE /api/collections?id=missing",
+  "status": 404,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Collection not found"
+  },
+  "database": {}
+}

@@ -1,0 +1,27 @@
+{
+  "handler": "DELETE /api/collections/[id]/repos",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "DELETE /api/collections/collection-work/repos?repoId=repo-alpha",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "RepoCollection": {
+      "deleted": [
+        {
+          "id": "<id:link-alpha-work>",
+          "repoId": "<id:repo-alpha>",
+          "collectionId": "<id:collection-work>"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "handler": "GET /api/repos/[id]/collections",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "GET /api/repos/missing/collections",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": [],
+  "database": {}
+}

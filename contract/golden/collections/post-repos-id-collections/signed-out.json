@@ -1,0 +1,20 @@
+{
+  "handler": "POST /api/repos/[id]/collections",
+  "kind": "signed-out",
+  "as": null,
+  "request": "POST /api/repos/repo-beta/collections",
+  "requestBody": {
+    "collectionId": "collection-work"
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Unauthorized"
+  },
+  "database": {}
+}

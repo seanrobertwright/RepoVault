@@ -1,0 +1,17 @@
+{
+  "handler": "GET /api/repos/[id]/collections",
+  "kind": "signed-out",
+  "as": null,
+  "request": "GET /api/repos/repo-alpha/collections",
+  "status": 401,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Unauthorized"
+  },
+  "database": {}
+}

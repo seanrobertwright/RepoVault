@@ -1,0 +1,42 @@
+{
+  "handler": "DELETE /api/collections/[id]",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "DELETE /api/collections/collection-bob",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "Collection": {
+      "deleted": [
+        {
+          "id": "<id:collection-bob>",
+          "name": "Bob's",
+          "description": null,
+          "icon": null,
+          "color": "#00ffff",
+          "sortOrder": 0,
+          "userId": "<id:user-bob>",
+          "createdAt": "<time:earlier>",
+          "updatedAt": "<time:earlier>"
+        }
+      ]
+    },
+    "RepoCollection": {
+      "deleted": [
+        {
+          "id": "<id:link-bob-bob>",
+          "repoId": "<id:repo-bob>",
+          "collectionId": "<id:collection-bob>"
+        }
+      ]
+    }
+  }
+}

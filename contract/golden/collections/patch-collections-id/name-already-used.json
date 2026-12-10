@@ -1,0 +1,20 @@
+{
+  "handler": "PATCH /api/collections/[id]",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "PATCH /api/collections/collection-work",
+  "requestBody": {
+    "name": "Later"
+  },
+  "status": 500,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Internal server error"
+  },
+  "database": {}
+}

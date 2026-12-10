@@ -19,6 +19,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:docker": "vitest run --config docker/vitest.config.ts",
+    "contract": "vitest run --config contract/vitest.config.ts",
+    "contract:coverage": "node contract/coverage.mjs",
     "type-check": "tsc --noEmit",
     "validate": "bun run type-check && bun run lint && bun run test"
   },

@@ -1,0 +1,20 @@
+{
+  "handler": "POST /api/collections",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "POST /api/collections",
+  "requestBody": {
+    "name": 7
+  },
+  "status": 500,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Internal server error"
+  },
+  "database": {}
+}

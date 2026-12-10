@@ -1,0 +1,20 @@
+{
+  "handler": "POST /api/repos/[id]/collections",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "POST /api/repos/missing/collections",
+  "requestBody": {
+    "collectionId": "collection-work"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Repo not found"
+  },
+  "database": {}
+}

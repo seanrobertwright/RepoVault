@@ -1,0 +1,30 @@
+{
+  "handler": "POST /api/repos/[id]/collections",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/repos/repo-beta/collections",
+  "requestBody": {
+    "collectionId": "collection-work"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "RepoCollection": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "repoId": "<id:repo-beta>",
+          "collectionId": "<id:collection-work>"
+        }
+      ]
+    }
+  }
+}

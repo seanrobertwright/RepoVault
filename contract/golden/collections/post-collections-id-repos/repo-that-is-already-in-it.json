@@ -1,0 +1,63 @@
+{
+  "handler": "POST /api/collections/[id]/repos",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/collections/collection-work/repos",
+  "requestBody": {
+    "repoId": "repo-alpha"
+  },
+  "status": 201,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:link-alpha-work>",
+    "repoId": "<id:repo-alpha>",
+    "collectionId": "<id:collection-work>",
+    "repo": {
+      "id": "<id:repo-alpha>",
+      "githubId": 1001,
+      "fullName": "acme/alpha",
+      "name": "alpha",
+      "owner": "acme",
+      "description": "About alpha",
+      "url": "https://github.com/acme/alpha",
+      "homepage": null,
+      "language": "Rust",
+      "stargazersCount": 12,
+      "forksCount": 0,
+      "openIssuesCount": 0,
+      "isArchived": false,
+      "isFork": false,
+      "source": "star",
+      "lastActivityAt": null,
+      "latestRelease": null,
+      "latestReleaseAt": null,
+      "notes": null,
+      "thumbnailUrl": null,
+      "parentFullName": null,
+      "behindBy": null,
+      "aheadBy": null,
+      "forkCheckedAt": null,
+      "userId": "<id:user-ada>",
+      "topics": null,
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>"
+    },
+    "collection": {
+      "id": "<id:collection-work>",
+      "name": "Work",
+      "description": "For the day job",
+      "icon": "briefcase",
+      "color": "#123456",
+      "sortOrder": 1,
+      "userId": "<id:user-ada>",
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>"
+    }
+  },
+  "database": {}
+}

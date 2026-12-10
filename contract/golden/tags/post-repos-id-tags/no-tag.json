@@ -1,0 +1,18 @@
+{
+  "handler": "POST /api/repos/[id]/tags",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "POST /api/repos/repo-beta/tags",
+  "requestBody": {},
+  "status": 400,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "tagId is required"
+  },
+  "database": {}
+}

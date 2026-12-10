@@ -1,0 +1,73 @@
+{
+  "handler": "POST /api/collections/[id]/repos",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "POST /api/collections/collection-work/repos",
+  "requestBody": {
+    "repoId": "repo-bob"
+  },
+  "status": 201,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>",
+    "repoId": "<id:repo-bob>",
+    "collectionId": "<id:collection-work>",
+    "repo": {
+      "id": "<id:repo-bob>",
+      "githubId": 1003,
+      "fullName": "bobs/gamma",
+      "name": "gamma",
+      "owner": "bobs",
+      "description": "About gamma",
+      "url": "https://github.com/bobs/gamma",
+      "homepage": null,
+      "language": "Rust",
+      "stargazersCount": 12,
+      "forksCount": 0,
+      "openIssuesCount": 0,
+      "isArchived": false,
+      "isFork": false,
+      "source": "star",
+      "lastActivityAt": null,
+      "latestRelease": null,
+      "latestReleaseAt": null,
+      "notes": null,
+      "thumbnailUrl": null,
+      "parentFullName": null,
+      "behindBy": null,
+      "aheadBy": null,
+      "forkCheckedAt": null,
+      "userId": "<id:user-bob>",
+      "topics": null,
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>"
+    },
+    "collection": {
+      "id": "<id:collection-work>",
+      "name": "Work",
+      "description": "For the day job",
+      "icon": "briefcase",
+      "color": "#123456",
+      "sortOrder": 1,
+      "userId": "<id:user-ada>",
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>"
+    }
+  },
+  "database": {
+    "RepoCollection": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "repoId": "<id:repo-bob>",
+          "collectionId": "<id:collection-work>"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "handler": "DELETE /api/collections/[id]/repos",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "DELETE /api/collections/collection-work/repos",
+  "status": 400,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "repoId query param is required"
+  },
+  "database": {}
+}

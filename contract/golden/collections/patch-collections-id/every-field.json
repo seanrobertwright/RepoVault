@@ -1,0 +1,58 @@
+{
+  "handler": "PATCH /api/collections/[id]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "PATCH /api/collections/collection-work",
+  "requestBody": {
+    "name": "Job",
+    "description": null,
+    "icon": "star",
+    "color": "#654321",
+    "sortOrder": 5
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:collection-work>",
+    "name": "Job",
+    "description": null,
+    "icon": "star",
+    "color": "#654321",
+    "sortOrder": 5,
+    "userId": "<id:user-ada>",
+    "createdAt": "<time:earlier>",
+    "updatedAt": "<time:now>"
+  },
+  "database": {
+    "Collection": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:collection-work>"
+          },
+          "from": {
+            "name": "Work",
+            "description": "For the day job",
+            "icon": "briefcase",
+            "color": "#123456",
+            "sortOrder": 1,
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "name": "Job",
+            "description": null,
+            "icon": "star",
+            "color": "#654321",
+            "sortOrder": 5,
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}

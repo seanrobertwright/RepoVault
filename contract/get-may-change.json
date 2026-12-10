@@ -1,0 +1,5 @@
+{
+  "AIUsage": "Usage: what each AI call cost.",
+  "CommitLayout": "Derived data: where each commit sits in the graph.",
+  "GithubCache": "Cache: saved GitHub responses."
+}

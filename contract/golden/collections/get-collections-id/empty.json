@@ -1,0 +1,31 @@
+{
+  "handler": "GET /api/collections/[id]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/collections/collection-later",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:collection-later>",
+    "name": "Later",
+    "description": null,
+    "icon": null,
+    "color": "#00ffff",
+    "sortOrder": 2,
+    "userId": "<id:user-ada>",
+    "createdAt": "<time:earlier>",
+    "updatedAt": "<time:earlier>",
+    "repoCollections": [],
+    "_count": {
+      "repoCollections": 0
+    },
+    "repoCount": 0,
+    "repos": []
+  },
+  "database": {}
+}

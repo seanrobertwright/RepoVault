@@ -1,0 +1,126 @@
+{
+  "handler": "GET /api/collections/[id]",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "GET /api/collections/collection-bob",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:collection-bob>",
+    "name": "Bob's",
+    "description": null,
+    "icon": null,
+    "color": "#00ffff",
+    "sortOrder": 0,
+    "userId": "<id:user-bob>",
+    "createdAt": "<time:earlier>",
+    "updatedAt": "<time:earlier>",
+    "repoCollections": [
+      {
+        "id": "<id:link-bob-bob>",
+        "repoId": "<id:repo-bob>",
+        "collectionId": "<id:collection-bob>",
+        "repo": {
+          "id": "<id:repo-bob>",
+          "githubId": 1003,
+          "fullName": "bobs/gamma",
+          "name": "gamma",
+          "owner": "bobs",
+          "description": "About gamma",
+          "url": "https://github.com/bobs/gamma",
+          "homepage": null,
+          "language": "Rust",
+          "stargazersCount": 12,
+          "forksCount": 0,
+          "openIssuesCount": 0,
+          "isArchived": false,
+          "isFork": false,
+          "source": "star",
+          "lastActivityAt": null,
+          "latestRelease": null,
+          "latestReleaseAt": null,
+          "notes": null,
+          "thumbnailUrl": null,
+          "parentFullName": null,
+          "behindBy": null,
+          "aheadBy": null,
+          "forkCheckedAt": null,
+          "userId": "<id:user-bob>",
+          "topics": null,
+          "createdAt": "<time:earlier>",
+          "updatedAt": "<time:earlier>",
+          "repoTags": [
+            {
+              "id": "<id:label-bob-bob>",
+              "repoId": "<id:repo-bob>",
+              "tagId": "<id:tag-bob>",
+              "tag": {
+                "id": "<id:tag-bob>",
+                "name": "bob",
+                "color": "#ff00ff",
+                "userId": "<id:user-bob>",
+                "createdAt": "<time:earlier>"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "_count": {
+      "repoCollections": 1
+    },
+    "repoCount": 1,
+    "repos": [
+      {
+        "id": "<id:repo-bob>",
+        "githubId": 1003,
+        "fullName": "bobs/gamma",
+        "name": "gamma",
+        "owner": "bobs",
+        "description": "About gamma",
+        "url": "https://github.com/bobs/gamma",
+        "homepage": null,
+        "language": "Rust",
+        "stargazersCount": 12,
+        "forksCount": 0,
+        "openIssuesCount": 0,
+        "isArchived": false,
+        "isFork": false,
+        "source": "star",
+        "lastActivityAt": null,
+        "latestRelease": null,
+        "latestReleaseAt": null,
+        "notes": null,
+        "thumbnailUrl": null,
+        "parentFullName": null,
+        "behindBy": null,
+        "aheadBy": null,
+        "forkCheckedAt": null,
+        "userId": "<id:user-bob>",
+        "topics": null,
+        "createdAt": "<time:earlier>",
+        "updatedAt": "<time:earlier>",
+        "repoTags": [
+          {
+            "id": "<id:label-bob-bob>",
+            "repoId": "<id:repo-bob>",
+            "tagId": "<id:tag-bob>",
+            "tag": {
+              "id": "<id:tag-bob>",
+              "name": "bob",
+              "color": "#ff00ff",
+              "userId": "<id:user-bob>",
+              "createdAt": "<time:earlier>"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "database": {}
+}
