@@ -6,6 +6,18 @@ import { address, closeShell, fakeApi, installBrowser, openShell, REPO } from ".
 beforeEach(installBrowser);
 afterEach(closeShell);
 
+/** What "Re-sync now" asks for before it refreshes the page. */
+const syncAnswers = {
+  "/api/settings/sync": () =>
+    Response.json({ syncInterval: 0, lastSyncedAt: "2026-12-07T09:30:00.000Z" }),
+  ...Object.fromEntries(
+    ["owned", "stars", "forks", "following", "releases"].map((kind) => [
+      `/api/import/${kind}`,
+      () => Response.json({ stats: { created: 1, updated: 0 } }),
+    ]),
+  ),
+};
+
 describe("dashboard", () => {
   it("shows the repos from its page endpoint, inside the app's layout", async () => {
     const api = fakeApi();
@@ -67,16 +79,7 @@ describe("dashboard", () => {
   });
 
   it("shows newly imported repos after a sync, without reloading the page", async () => {
-    const api = fakeApi({
-      "/api/settings/sync": () =>
-        Response.json({ syncInterval: 0, lastSyncedAt: "2026-12-07T09:30:00.000Z" }),
-      ...Object.fromEntries(
-        ["owned", "stars", "forks", "following", "releases"].map((kind) => [
-          `/api/import/${kind}`,
-          () => Response.json({ stats: { created: 1, updated: 0 } }),
-        ]),
-      ),
-    });
+    const api = fakeApi(syncAnswers);
     useDashboardStore.setState({ lastSyncedAt: "2026-12-07T09:30:00.000Z" });
     openShell("/");
     const sync = await screen.findByRole("button", { name: "Re-sync now" });
@@ -91,6 +94,23 @@ describe("dashboard", () => {
     fireEvent.click(sync);
 
     expect(await screen.findByText("Just imported")).toBeVisible();
+    expect(api.count("GET /api/pages/dashboard")).toBe(2);
+  });
+
+  it("sends a user whose session ended while the page was open to the login page on refresh", async () => {
+    const api = fakeApi(syncAnswers);
+    useDashboardStore.setState({ lastSyncedAt: "2026-12-07T09:30:00.000Z" });
+    openShell("/?starred=1");
+    const sync = await screen.findByRole("button", { name: "Re-sync now" });
+    for (const path of Object.keys(api.answers)) {
+      api.answers[path] = () => Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    api.answers["/api/auth/session"] = () => Response.json(null);
+
+    fireEvent.click(sync);
+
+    expect(await screen.findByRole("button", { name: "Sign in with GitHub" })).toBeVisible();
+    expect(address()).toBe("/login?callbackUrl=%2F%3Fstarred%3D1");
     expect(api.count("GET /api/pages/dashboard")).toBe(2);
   });
 

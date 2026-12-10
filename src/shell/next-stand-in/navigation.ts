@@ -19,7 +19,7 @@ export function useRouter() {
     return {
       push: (href: string, options?: NavigateOptions) => go(href, false, options),
       replace: (href: string, options?: NavigateOptions) => go(href, true, options),
-      refresh: () => void refreshPage(queryClient),
+      refresh: () => void refreshPage(queryClient, router),
     };
   }, [router, queryClient]);
 }

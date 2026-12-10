@@ -1,5 +1,5 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import { redirect, type ParsedLocation } from "@tanstack/react-router";
+import { redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
 import { sessionQuery } from "./session";
 
@@ -15,6 +15,7 @@ function pageQuery<T>(page: string) {
       if (!response.ok) throw new Error(`The page could not be loaded (${response.status})`);
       return response.json();
     },
+    retry: false,
   });
 }
 
@@ -38,6 +39,20 @@ export async function loadPage<T>(
   }
 }
 
-/** For `router.refresh()`: asks again for the data of the page on screen. */
-export const refreshPage = (queryClient: QueryClient) =>
-  queryClient.invalidateQueries({ queryKey: ["page"] });
+/**
+ * For `router.refresh()`: asks again for the data of the page on screen. If the
+ * session has ended, the route guard runs again and sends the user to the login
+ * page. After any other failure the page keeps the data it has.
+ */
+export async function refreshPage(
+  queryClient: QueryClient,
+  router: RegisteredRouter,
+): Promise<void> {
+  try {
+    await queryClient.invalidateQueries({ queryKey: ["page"] }, { throwOnError: true });
+  } catch (error) {
+    if (!(error instanceof SignedOutError)) return;
+    queryClient.setQueryData(sessionQuery.queryKey, null);
+    await router.invalidate();
+  }
+}
