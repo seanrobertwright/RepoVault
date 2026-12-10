@@ -15,11 +15,7 @@ import {
   type TestUser,
 } from "../helpers/two-users";
 
-const incoming = vi.hoisted(() => {
-  // Auth.js reads its secret when it is imported.
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
-  return { headers: new Headers() };
-});
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
 /** What the Scout page sends for a suggested repo. */
@@ -103,6 +99,27 @@ describe("saving a repo from Scout", () => {
     const [url, init] = github.mock.calls[0];
     expect(url).toBe(`https://api.github.com/repositories/${bobsRepo.githubId}`);
     expect(new Headers(init.headers).get("authorization")).toBe("token token-ada");
+  });
+
+  it("follows a repo that moved within GitHub, but never takes the token to another site", async () => {
+    const { repo: bobsRepo } = await saveRepoWithPrivateData(bob, "gamma");
+    const moved = (location: string) => new Response(null, { status: 301, headers: { location } });
+    const elsewhere = "https://elsewhere.example/repo";
+    const newAddress = "https://api.github.com/repositories/1";
+
+    for (const [location, status] of [[newAddress, 201], [elsewhere, 404]] as const) {
+      github.mockReset();
+      github.mockResolvedValueOnce(moved(location));
+      github.mockResolvedValueOnce(Response.json({ id: bobsRepo.githubId }));
+
+      expect((await save(suggestion(bobsRepo.githubId, "gamma"))).status).toBe(status);
+      expect(github.mock.calls.map(([url]) => url)).toEqual([
+        `https://api.github.com/repositories/${bobsRepo.githubId}`,
+        ...(location === newAddress ? [newAddress] : []),
+      ]);
+      // Otherwise fetch would follow the redirect itself, with the token.
+      for (const [, init] of github.mock.calls) expect(init.redirect).toBe("manual");
+    }
   });
 
   it("refreshes the user's own entry without asking GitHub", async () => {

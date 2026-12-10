@@ -1,5 +1,6 @@
 import type { Prisma, Repo } from "@/generated/prisma/client";
 import type { GitHubRepo } from "@/lib/github";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 /**
  * A saved repo has one owner, but can be in another user's collections, projects
@@ -44,9 +45,8 @@ export function publicDetails(repo: PublicRepo): PublicRepo {
  */
 export async function fetchVisibleRepo(url: string, token: string | null): Promise<GitHubRepo | null> {
   try {
-    const response = await fetch(url, {
+    const response = await fetchFromGitHub(url, {
       headers: token ? { Authorization: `token ${token}` } : {},
-      signal: AbortSignal.timeout(10_000),
     });
     return response.ok ? ((await response.json()) as GitHubRepo) : null;
   } catch {
