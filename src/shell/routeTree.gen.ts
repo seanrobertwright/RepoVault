@@ -13,12 +13,17 @@ import { Route as DashboardRouteImport } from "./routes/_dashboard";
 import { Route as LoginRouteImport } from "./routes/login";
 import { Route as OwnerRepoRouteImport } from "./routes/$owner.$repo";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as OwnerRepoActionsIndexRouteImport } from "./routes/$owner.$repo/actions/index";
+import { Route as OwnerRepoActionsSettingsRouteImport } from "./routes/$owner.$repo/actions/settings";
 import { Route as OwnerRepoIssuesIndexRouteImport } from "./routes/$owner.$repo/issues/index";
 import { Route as OwnerRepoIssuesNumberRouteImport } from "./routes/$owner.$repo/issues/$number";
 import { Route as OwnerRepoIssuesNewRouteImport } from "./routes/$owner.$repo/issues/new";
 import { Route as OwnerRepoPullsIndexRouteImport } from "./routes/$owner.$repo/pulls/index";
 import { Route as OwnerRepoPullsNumberRouteImport } from "./routes/$owner.$repo/pulls/$number";
 import { Route as OwnerRepoPullsNewRouteImport } from "./routes/$owner.$repo/pulls/new";
+import { Route as OwnerRepoActionsWorkflowsWorkflowIdRouteImport } from "./routes/$owner.$repo/actions/workflows/$workflowId";
+import { Route as OwnerRepoActionsRunsRunIdIndexRouteImport } from "./routes/$owner.$repo/actions/runs/$runId/index";
+import { Route as OwnerRepoActionsRunsRunIdJobsJobIdRouteImport } from "./routes/$owner.$repo/actions/runs/$runId/jobs/$jobId";
 
 const DashboardRoute = DashboardRouteImport.update({
   id: "/_dashboard",
@@ -39,6 +44,17 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: "/",
   getParentRoute: () => DashboardRoute,
 } as any);
+const OwnerRepoActionsIndexRoute = OwnerRepoActionsIndexRouteImport.update({
+  id: "/actions/",
+  path: "/actions/",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoActionsSettingsRoute =
+  OwnerRepoActionsSettingsRouteImport.update({
+    id: "/actions/settings",
+    path: "/actions/settings",
+    getParentRoute: () => OwnerRepoRoute,
+  } as any);
 const OwnerRepoIssuesIndexRoute = OwnerRepoIssuesIndexRouteImport.update({
   id: "/issues/",
   path: "/issues/",
@@ -69,28 +85,56 @@ const OwnerRepoPullsNewRoute = OwnerRepoPullsNewRouteImport.update({
   path: "/pulls/new",
   getParentRoute: () => OwnerRepoRoute,
 } as any);
+const OwnerRepoActionsWorkflowsWorkflowIdRoute =
+  OwnerRepoActionsWorkflowsWorkflowIdRouteImport.update({
+    id: "/actions/workflows/$workflowId",
+    path: "/actions/workflows/$workflowId",
+    getParentRoute: () => OwnerRepoRoute,
+  } as any);
+const OwnerRepoActionsRunsRunIdIndexRoute =
+  OwnerRepoActionsRunsRunIdIndexRouteImport.update({
+    id: "/actions/runs/$runId/",
+    path: "/actions/runs/$runId/",
+    getParentRoute: () => OwnerRepoRoute,
+  } as any);
+const OwnerRepoActionsRunsRunIdJobsJobIdRoute =
+  OwnerRepoActionsRunsRunIdJobsJobIdRouteImport.update({
+    id: "/actions/runs/$runId/jobs/$jobId",
+    path: "/actions/runs/$runId/jobs/$jobId",
+    getParentRoute: () => OwnerRepoRoute,
+  } as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof DashboardIndexRoute;
   "/login": typeof LoginRoute;
   "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
+  "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
   "/$owner/$repo/pulls/$number": typeof OwnerRepoPullsNumberRoute;
   "/$owner/$repo/pulls/new": typeof OwnerRepoPullsNewRoute;
+  "/$owner/$repo/actions/": typeof OwnerRepoActionsIndexRoute;
   "/$owner/$repo/issues/": typeof OwnerRepoIssuesIndexRoute;
   "/$owner/$repo/pulls/": typeof OwnerRepoPullsIndexRoute;
+  "/$owner/$repo/actions/workflows/$workflowId": typeof OwnerRepoActionsWorkflowsWorkflowIdRoute;
+  "/$owner/$repo/actions/runs/$runId/": typeof OwnerRepoActionsRunsRunIdIndexRoute;
+  "/$owner/$repo/actions/runs/$runId/jobs/$jobId": typeof OwnerRepoActionsRunsRunIdJobsJobIdRoute;
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
   "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
   "/": typeof DashboardIndexRoute;
+  "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
   "/$owner/$repo/pulls/$number": typeof OwnerRepoPullsNumberRoute;
   "/$owner/$repo/pulls/new": typeof OwnerRepoPullsNewRoute;
+  "/$owner/$repo/actions": typeof OwnerRepoActionsIndexRoute;
   "/$owner/$repo/issues": typeof OwnerRepoIssuesIndexRoute;
   "/$owner/$repo/pulls": typeof OwnerRepoPullsIndexRoute;
+  "/$owner/$repo/actions/workflows/$workflowId": typeof OwnerRepoActionsWorkflowsWorkflowIdRoute;
+  "/$owner/$repo/actions/runs/$runId": typeof OwnerRepoActionsRunsRunIdIndexRoute;
+  "/$owner/$repo/actions/runs/$runId/jobs/$jobId": typeof OwnerRepoActionsRunsRunIdJobsJobIdRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -98,12 +142,17 @@ export interface FileRoutesById {
   "/login": typeof LoginRoute;
   "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
   "/_dashboard/": typeof DashboardIndexRoute;
+  "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
   "/$owner/$repo/pulls/$number": typeof OwnerRepoPullsNumberRoute;
   "/$owner/$repo/pulls/new": typeof OwnerRepoPullsNewRoute;
+  "/$owner/$repo/actions/": typeof OwnerRepoActionsIndexRoute;
   "/$owner/$repo/issues/": typeof OwnerRepoIssuesIndexRoute;
   "/$owner/$repo/pulls/": typeof OwnerRepoPullsIndexRoute;
+  "/$owner/$repo/actions/workflows/$workflowId": typeof OwnerRepoActionsWorkflowsWorkflowIdRoute;
+  "/$owner/$repo/actions/runs/$runId/": typeof OwnerRepoActionsRunsRunIdIndexRoute;
+  "/$owner/$repo/actions/runs/$runId/jobs/$jobId": typeof OwnerRepoActionsRunsRunIdJobsJobIdRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -111,35 +160,50 @@ export interface FileRouteTypes {
     | "/"
     | "/login"
     | "/$owner/$repo"
+    | "/$owner/$repo/actions/settings"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
     | "/$owner/$repo/pulls/$number"
     | "/$owner/$repo/pulls/new"
+    | "/$owner/$repo/actions/"
     | "/$owner/$repo/issues/"
-    | "/$owner/$repo/pulls/";
+    | "/$owner/$repo/pulls/"
+    | "/$owner/$repo/actions/workflows/$workflowId"
+    | "/$owner/$repo/actions/runs/$runId/"
+    | "/$owner/$repo/actions/runs/$runId/jobs/$jobId";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/login"
     | "/$owner/$repo"
     | "/"
+    | "/$owner/$repo/actions/settings"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
     | "/$owner/$repo/pulls/$number"
     | "/$owner/$repo/pulls/new"
+    | "/$owner/$repo/actions"
     | "/$owner/$repo/issues"
-    | "/$owner/$repo/pulls";
+    | "/$owner/$repo/pulls"
+    | "/$owner/$repo/actions/workflows/$workflowId"
+    | "/$owner/$repo/actions/runs/$runId"
+    | "/$owner/$repo/actions/runs/$runId/jobs/$jobId";
   id:
     | "__root__"
     | "/_dashboard"
     | "/login"
     | "/$owner/$repo"
     | "/_dashboard/"
+    | "/$owner/$repo/actions/settings"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
     | "/$owner/$repo/pulls/$number"
     | "/$owner/$repo/pulls/new"
+    | "/$owner/$repo/actions/"
     | "/$owner/$repo/issues/"
-    | "/$owner/$repo/pulls/";
+    | "/$owner/$repo/pulls/"
+    | "/$owner/$repo/actions/workflows/$workflowId"
+    | "/$owner/$repo/actions/runs/$runId/"
+    | "/$owner/$repo/actions/runs/$runId/jobs/$jobId";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -177,6 +241,20 @@ declare module "@tanstack/react-router" {
       fullPath: "/";
       preLoaderRoute: typeof DashboardIndexRouteImport;
       parentRoute: typeof DashboardRoute;
+    };
+    "/$owner/$repo/actions/": {
+      id: "/$owner/$repo/actions/";
+      path: "/actions";
+      fullPath: "/$owner/$repo/actions/";
+      preLoaderRoute: typeof OwnerRepoActionsIndexRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/actions/settings": {
+      id: "/$owner/$repo/actions/settings";
+      path: "/actions/settings";
+      fullPath: "/$owner/$repo/actions/settings";
+      preLoaderRoute: typeof OwnerRepoActionsSettingsRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
     };
     "/$owner/$repo/issues/": {
       id: "/$owner/$repo/issues/";
@@ -220,6 +298,27 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof OwnerRepoPullsNewRouteImport;
       parentRoute: typeof OwnerRepoRoute;
     };
+    "/$owner/$repo/actions/workflows/$workflowId": {
+      id: "/$owner/$repo/actions/workflows/$workflowId";
+      path: "/actions/workflows/$workflowId";
+      fullPath: "/$owner/$repo/actions/workflows/$workflowId";
+      preLoaderRoute: typeof OwnerRepoActionsWorkflowsWorkflowIdRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/actions/runs/$runId/": {
+      id: "/$owner/$repo/actions/runs/$runId/";
+      path: "/actions/runs/$runId";
+      fullPath: "/$owner/$repo/actions/runs/$runId/";
+      preLoaderRoute: typeof OwnerRepoActionsRunsRunIdIndexRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/actions/runs/$runId/jobs/$jobId": {
+      id: "/$owner/$repo/actions/runs/$runId/jobs/$jobId";
+      path: "/actions/runs/$runId/jobs/$jobId";
+      fullPath: "/$owner/$repo/actions/runs/$runId/jobs/$jobId";
+      preLoaderRoute: typeof OwnerRepoActionsRunsRunIdJobsJobIdRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
   }
 }
 
@@ -236,21 +335,33 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 );
 
 interface OwnerRepoRouteChildren {
+  OwnerRepoActionsSettingsRoute: typeof OwnerRepoActionsSettingsRoute;
   OwnerRepoIssuesNumberRoute: typeof OwnerRepoIssuesNumberRoute;
   OwnerRepoIssuesNewRoute: typeof OwnerRepoIssuesNewRoute;
   OwnerRepoPullsNumberRoute: typeof OwnerRepoPullsNumberRoute;
   OwnerRepoPullsNewRoute: typeof OwnerRepoPullsNewRoute;
+  OwnerRepoActionsIndexRoute: typeof OwnerRepoActionsIndexRoute;
   OwnerRepoIssuesIndexRoute: typeof OwnerRepoIssuesIndexRoute;
   OwnerRepoPullsIndexRoute: typeof OwnerRepoPullsIndexRoute;
+  OwnerRepoActionsWorkflowsWorkflowIdRoute: typeof OwnerRepoActionsWorkflowsWorkflowIdRoute;
+  OwnerRepoActionsRunsRunIdIndexRoute: typeof OwnerRepoActionsRunsRunIdIndexRoute;
+  OwnerRepoActionsRunsRunIdJobsJobIdRoute: typeof OwnerRepoActionsRunsRunIdJobsJobIdRoute;
 }
 
 const OwnerRepoRouteChildren: OwnerRepoRouteChildren = {
+  OwnerRepoActionsSettingsRoute: OwnerRepoActionsSettingsRoute,
   OwnerRepoIssuesNumberRoute: OwnerRepoIssuesNumberRoute,
   OwnerRepoIssuesNewRoute: OwnerRepoIssuesNewRoute,
   OwnerRepoPullsNumberRoute: OwnerRepoPullsNumberRoute,
   OwnerRepoPullsNewRoute: OwnerRepoPullsNewRoute,
+  OwnerRepoActionsIndexRoute: OwnerRepoActionsIndexRoute,
   OwnerRepoIssuesIndexRoute: OwnerRepoIssuesIndexRoute,
   OwnerRepoPullsIndexRoute: OwnerRepoPullsIndexRoute,
+  OwnerRepoActionsWorkflowsWorkflowIdRoute:
+    OwnerRepoActionsWorkflowsWorkflowIdRoute,
+  OwnerRepoActionsRunsRunIdIndexRoute: OwnerRepoActionsRunsRunIdIndexRoute,
+  OwnerRepoActionsRunsRunIdJobsJobIdRoute:
+    OwnerRepoActionsRunsRunIdJobsJobIdRoute,
 };
 
 const OwnerRepoRouteWithChildren = OwnerRepoRoute._addFileChildren(
