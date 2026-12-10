@@ -1,3 +1,5 @@
+import { RequestError } from "@/lib/request-error";
+
 /**
  * Typed fetch helper for internal API calls.
  * Handles Content-Type, response status checking, and JSON parsing.
@@ -8,6 +10,6 @@ export async function apiFetch<T = any>(url: string, init?: RequestInit): Promis
     headers: { "Content-Type": "application/json", ...init?.headers },
     ...init,
   });
-  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  if (!res.ok) throw new RequestError(`API error: ${res.status}`, res.status);
   return res.json();
 }

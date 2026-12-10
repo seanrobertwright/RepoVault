@@ -47,4 +47,8 @@ impl DataDir {
     pub(crate) fn master_key(&self) -> PathBuf {
         self.path.join("master-key")
     }
+
+    pub(crate) fn backups(&self) -> PathBuf {
+        self.path.join("backups")
+    }
 }

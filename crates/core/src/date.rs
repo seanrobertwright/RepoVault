@@ -34,6 +34,11 @@ impl Timestamp {
         Self::from_utc(Utc::now())
     }
 
+    /// `2026-03-01T09-30-00-250Z`, for the names of files. They sort by time.
+    pub(crate) fn file_name(&self) -> String {
+        self.0.format("%Y-%m-%dT%H-%M-%S-%3fZ").to_string()
+    }
+
     fn from_utc(date: DateTime<Utc>) -> Self {
         Self(date.trunc_subsecs(3))
     }

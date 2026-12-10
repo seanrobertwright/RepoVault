@@ -33,5 +33,9 @@ export const repoDetailsQuery = (owner: string, repo: string) =>
     retry: false,
   });
 
+/**
+ * Asks again on every visit to the repo, because syncing a fork or closing an issue
+ * changes the answer.
+ */
 export const useRepoDetails = (owner: string, repo: string) =>
-  useQuery(repoDetailsQuery(owner, repo));
+  useQuery({ ...repoDetailsQuery(owner, repo), staleTime: 0 });

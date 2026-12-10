@@ -1,5 +1,6 @@
 "use client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { RequestError } from "@/lib/request-error";
 
 function prUrl(owner: string, repo: string, number: number, path: string = "") {
   const base = `/api/github/pulls/${number}${path}?owner=${owner}&repo=${repo}`;
@@ -18,16 +19,20 @@ export function usePRList(owner: string, repo: string, state: string = "open", p
   });
 }
 
-export function usePRDetail(owner: string, repo: string, number: number) {
-  return useQuery({
+export function pullRequestQuery(owner: string, repo: string, number: number) {
+  return queryOptions({
     queryKey: ["pr", owner, repo, number],
     queryFn: async () => {
       const res = await fetch(prUrl(owner, repo, number));
-      if (!res.ok) throw new Error("Failed to fetch PR");
+      if (!res.ok) throw new RequestError("Failed to fetch PR", res.status);
       return res.json();
     },
     staleTime: 60 * 1000,
   });
+}
+
+export function usePRDetail(owner: string, repo: string, number: number) {
+  return useQuery(pullRequestQuery(owner, repo, number));
 }
 
 export function usePRFiles(owner: string, repo: string, number: number) {

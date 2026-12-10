@@ -1,14 +1,11 @@
-use std::{path::Path, sync::Arc, time::Duration};
+use std::{sync::Arc, time::Duration};
 
 use sqlx::{
-    Connection, SqliteConnection, SqlitePool,
-    migrate::Migrator,
+    SqlitePool,
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 
-use crate::{DataDir, Error, FieldKey, OldFieldKey};
-
-static MIGRATIONS: Migrator = sqlx::migrate!();
+use crate::{DataDir, Error, FieldKey, OldFieldKey, migrations};
 
 /// An open database that has every migration.
 #[derive(Clone, Debug)]
@@ -20,21 +17,19 @@ pub struct Database {
 
 impl Database {
     /// Opens the folder's database, creating it if there is none, and runs the migrations
-    /// it doesn't have yet. Refuses a database that something else made, without changing it.
+    /// it doesn't have yet, after a backup unless the database is empty. A database that
+    /// Prisma made is adopted if it has the expected schema. One with any other schema is
+    /// refused, and so is one that a newer version has used. The only change made to a
+    /// refused database is to undo a write that a crash or a power cut ended.
     pub async fn open(data_dir: DataDir) -> Result<Self, Error> {
-        let file = data_dir.database();
-        if file.exists() && !is_ours(&file).await? {
-            return Err(Error::UnknownDatabase(file));
-        }
+        migrations::bring_up_to_date(&data_dir).await?;
         let options = SqliteConnectOptions::new()
-            .filename(file)
-            .create_if_missing(true)
+            .filename(data_dir.database())
             .foreign_keys(true)
             .journal_mode(SqliteJournalMode::Wal)
             .synchronous(SqliteSynchronous::Normal)
             .busy_timeout(Duration::from_secs(5));
         let pool = SqlitePoolOptions::new().connect_with(options).await?;
-        MIGRATIONS.run(&pool).await?;
         Ok(Self {
             pool,
             _data_dir: Arc::new(data_dir),
@@ -78,17 +73,4 @@ impl Database {
     pub async fn close(&self) {
         self.pool.close().await;
     }
-}
-
-/// Whether the database is empty or has a record of our migrations.
-async fn is_ours(file: &Path) -> Result<bool, Error> {
-    let options = SqliteConnectOptions::new().filename(file).read_only(true);
-    let mut db = SqliteConnection::connect_with(&options).await?;
-    let ours = sqlx::query_scalar(
-        "SELECT count(*) = 0 OR sum(name = '_sqlx_migrations') > 0 FROM sqlite_schema",
-    )
-    .fetch_one(&mut db)
-    .await?;
-    db.close().await?;
-    Ok(ours)
 }

@@ -15,7 +15,7 @@ import { withGitHubSession } from "@/lib/with-github-session";
 const isMissing = (error: unknown) => (error as { status?: number }).status === 404;
 
 /** What GitHub answers, or null when it answers 404. Any other failure is thrown. */
-async function unlessMissing<T>(answer: Promise<{ data: T }>): Promise<T | null> {
+export async function unlessMissing<T>(answer: Promise<{ data: T }>): Promise<T | null> {
   try {
     return (await answer).data;
   } catch (error) {

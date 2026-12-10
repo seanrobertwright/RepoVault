@@ -337,7 +337,7 @@ Contributions are welcome! Here's how to get started:
 
 ### The new UI
 
-A static UI built with Vite and TanStack Router is replacing the Next.js one. It lives in `src/shell`, and so far it has the login page, the dashboard, every page in the sidebar, and the code and graph pages of a repo. Once you are signed in, every other address shows "Page not found".
+A static UI built with Vite and TanStack Router is replacing the Next.js one. It lives in `src/shell`, and so far it has the login page, the dashboard, every page in the sidebar, and the pages of a GitHub repo: code, commit graph, issues, pull requests and Actions. Once you are signed in, every other address shows "Page not found".
 
 ```bash
 npm run dev:shell    # the new UI on http://localhost:6809, with the API behind it on port 6810
@@ -350,7 +350,7 @@ Both UIs share their components. `src/shell/next-stand-in` is temporary: it take
 
 ### The Rust server
 
-One Rust program is replacing the Next.js server and the Python agent. So far it creates its own database and serves the new UI, but it has no API yet, so the pages only show an error. It needs [Rust](https://rustup.rs). From the root of the repo:
+One Rust program is replacing the Next.js server and the Python agent. So far it creates or adopts a database and serves the new UI, but it has no API yet, so the pages only show an error. It needs [Rust](https://rustup.rs). From the root of the repo:
 
 ```bash
 npm run build:shell
@@ -369,14 +369,20 @@ Each setting is an environment variable. Most have a flag too, and the flag wins
 | `REPOVAULT_PUBLIC_URL` | `--public-url` | `http://localhost:<port>` | Address people open in their browser, without a path. `NEXTAUTH_URL` works too. |
 | `LOG_LEVEL` | `--log-level` | `info` | `error`, `warn`, `info` or `debug` |
 | `REPOVAULT_MASTER_KEY` | none | the `master-key` file | Key that protects stored credentials, as 64 hexadecimal digits. Make one with `openssl rand -hex 32`. |
-| `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. It has no use yet, because the server can't open that app's database. Once it can, the first start with this key will store the saved AI keys again under the master key, and you can then remove it. |
+| `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. The first start with it stores the saved AI keys again under the master key, and you can then remove it. The Next.js app can no longer read those keys. |
 
 Without `REPOVAULT_MASTER_KEY`, the first start makes a random key and keeps it in the file `master-key` in the data folder. On Linux and macOS, only the server's user can read that file. On Windows, the folder's permissions apply. Back the key up with the database: without it, stored credentials count as not set and have to be entered again.
 
-It can't open a database from the Next.js app yet. It refuses one and leaves it unchanged. `GET /healthz` returns `{"status":"ok"}`, or a `503` with `{"status":"unavailable"}` when the database doesn't answer.
+To keep the data from the Next.js app, stop that app, then put its `dev.db` in the data folder, with `dev.db-wal` if there is one. The server changes the file so that the Next.js app can no longer migrate it, so use a copy.
+
+- Its tables must match the newest Prisma migration. If they don't, the server lists the differences, stops and leaves the file as it was. It also refuses a database that a newer version has used. The only change it makes to a refused file is to undo a write that a crash or power cut ended, if there is one.
+- Before it changes an existing database, it saves a copy in the `backups` folder, named `repovault-<UTC time>-before-upgrade.db`, and keeps the last three. They contain your GitHub token. If a change fails, the database stays as it was.
+
+`GET /healthz` returns `{"status":"ok"}`, or a `503` with `{"status":"unavailable"}` when the database doesn't answer.
 
 - `crates/core` holds the domain logic and the database, and knows nothing about HTTP. `crates/server` holds the API and the program.
 - Migrations are in `crates/core/migrations`. Never edit one that has been released.
+- The tests adopt databases made by `prisma migrate deploy` and `prisma db push`. `node scripts/gen-adoption-fixtures.mjs` saves them in `crates/core/tests/fixtures`.
 - `src/generated/api-types.ts` is generated from `crates/server/src/api.rs` with `npm run generate:types`.
 - `src/shell/security-headers.json` holds the security headers it sends, including the Content Security Policy.
 

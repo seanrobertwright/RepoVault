@@ -1,18 +1,14 @@
-"use client";
-import { use } from "react";
-import { RunDetail } from "@/components/actions/run-detail";
-import { ArtifactList } from "@/components/actions/artifact-list";
+import { notFound } from "next/navigation";
+import { RunDetailPage } from "@/components/actions/run-detail-page";
+import { parseItemNumber } from "@/lib/item-number";
+import type { RepoAddress } from "@/lib/repo-code-address";
 
-export default function RunDetailPage({
+export default async function Page({
   params,
 }: {
-  params: Promise<{ owner: string; repo: string; runId: string }>;
+  params: Promise<RepoAddress & { runId: string }>;
 }) {
-  const { owner, repo, runId } = use(params);
-  return (
-    <div>
-      <RunDetail owner={owner} repo={repo} runId={runId} />
-      <ArtifactList owner={owner} repo={repo} runId={runId} />
-    </div>
-  );
+  const { owner, repo, runId } = await params;
+  if (parseItemNumber(runId) === null) notFound();
+  return <RunDetailPage owner={owner} repo={repo} runId={runId} />;
 }
