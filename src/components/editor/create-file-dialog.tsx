@@ -3,6 +3,7 @@ import { useState, useId } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2, FilePlus } from "lucide-react";
 import { useCommitFile, useCreateBranch } from "@/hooks/use-file-editor";
+import { focusOnMount } from "@/lib/a11y";
 
 interface CreateFileDialogProps {
   owner: string;
@@ -106,7 +107,7 @@ export function CreateFileDialog({
             <input id={`${formId}-path`} type="text" value={filePath} onChange={(e) => setFilePath(e.target.value)}
               placeholder="src/lib/new-file.ts"
               className="w-full px-3 py-2 bg-card border border-border rounded-md text-foreground text-sm font-mono focus:border-primary/50 focus:outline-none"
-              autoFocus />
+              ref={focusOnMount} />
           </div>
           <div>
             <label htmlFor={`${formId}-message`} className="block text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Commit message (optional)</label>

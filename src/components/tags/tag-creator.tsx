@@ -101,7 +101,6 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
               onKeyDown={handleKeyDown}
               placeholder="Tag name — press Enter to add"
               className="flex-1 bg-background border border-destructive/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-ring/50 transition-all"
-              autoFocus
             />
           </div>
           <button

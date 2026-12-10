@@ -101,7 +101,6 @@ export function CreateProjectModal({
               onChange={(e) => setName(e.target.value)}
               placeholder="My Project"
               required
-              autoFocus
               className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
             />
           </div>

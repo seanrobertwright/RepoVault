@@ -35,6 +35,7 @@ import { projectRepoToCardData } from "@/lib/card-adapters";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { focusOnMount } from "@/lib/a11y";
 
 interface ProjectInfo {
   id: string;
@@ -660,7 +661,7 @@ function ProjectDetailClientInner({
                   onChange={(e) => setVaultSearch(e.target.value)}
                   placeholder="Search your vault..."
                   className="w-full bg-background border border-ring/20 rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-muted-foreground/50 outline-none focus:border-ring/50 transition-all"
-                  autoFocus
+                  ref={focusOnMount}
                 />
               </div>
             </div>

@@ -13,3 +13,12 @@ export function activateOnKey(activate: () => void) {
     activate();
   };
 }
+
+/**
+ * A `ref` that focuses a control as it appears. Only for one the user just asked
+ * for, such as the search box of a menu they opened. Never for a control that is
+ * there when the page loads: that skips the content before it.
+ */
+export function focusOnMount(element: HTMLElement | null) {
+  element?.focus();
+}

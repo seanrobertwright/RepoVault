@@ -31,6 +31,7 @@ import { AddToProjectButton } from "@/components/projects/add-to-project-button"
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import type { SortOption } from "@/lib/sort-repos";
+import { focusOnMount } from "@/lib/a11y";
 
 interface ChatSession {
   id: string;
@@ -343,7 +344,7 @@ export function ScoutChat() {
                 <MessageSquare className="w-4 h-4 shrink-0" />
                 {editingSessionId === s.id ? (
                   <input
-                    autoFocus
+                    ref={focusOnMount}
                     value={editingTitle}
                     onChange={(e) => setEditingTitle(e.target.value)}
                     onBlur={() => submitRename(s.id)}

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Send, X, Loader2 } from "lucide-react";
+import { focusOnMount } from "@/lib/a11y";
 
 interface InlineCommentFormProps {
   onSubmit: (body: string) => Promise<void>;
@@ -34,7 +35,7 @@ export function InlineCommentForm({
         onChange={(e) => setBody(e.target.value)}
         placeholder={placeholder}
         rows={3}
-        autoFocus
+        ref={focusOnMount}
         className="w-full px-3 py-2 bg-transparent text-foreground text-sm placeholder-muted-foreground/50 focus:outline-none resize-y rounded-t-md"
       />
       <div className="flex items-center justify-end gap-2 px-3 py-2 border-t border-border">
