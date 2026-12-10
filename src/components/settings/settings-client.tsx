@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass, Shield, Tags, GitFork, Clock } from "lucide-react";
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

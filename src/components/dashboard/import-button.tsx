@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { DownloadCloud, Loader2 } from "lucide-react";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { errorMessage } from "@/lib/errors";

@@ -70,7 +70,6 @@ export function FollowersSection() {
                     key={follower.login}
                     className="flex items-center gap-3 px-3 py-2.5 bg-card border border-border rounded-lg hover:shadow-[var(--glow)] transition-shadow"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={follower.avatar_url}
                       alt={follower.login}

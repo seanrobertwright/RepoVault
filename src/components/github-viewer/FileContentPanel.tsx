@@ -181,7 +181,6 @@ export function FileContentPanel({
   } else if (data.type === "image") {
     contentView = (
       <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8 bg-background">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={data.downloadUrl ?? ""}
           alt={data.name}

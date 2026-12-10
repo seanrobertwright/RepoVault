@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles, Skull } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 
 interface StatsBarProps {
   totalRepos: number;

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { Brain, Loader2 } from "lucide-react";
 import { useAISettings } from "@/hooks/use-ai";
 import { getProviderDescriptor } from "@/lib/ai/provider-registry";

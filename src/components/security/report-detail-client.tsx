@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSecurityReport, useCreateReport, useDeleteReport } from "@/hooks/use-security-reports";
 import { ReportDetail } from "@/components/security/report-detail";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { Loader2 } from "lucide-react";
 
 interface Props {

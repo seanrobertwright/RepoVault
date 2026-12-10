@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "@/shell/navigation";
 import { StatsBar } from "@/components/dashboard/stats-bar";
 import { DraggableRepoCard } from "@/components/dnd/draggable-repo-card";
 import { SearchBar } from "@/components/dashboard/search-bar";

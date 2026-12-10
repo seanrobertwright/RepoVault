@@ -1,15 +1,18 @@
-// TEMPORARY, removed in #44. Stands in for "next/navigation" (see vite-plugin.ts).
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { rootRouteId, useRouter as useTanStackRouter, useRouterState } from "@tanstack/react-router";
-import { literalHref } from "../href";
-import { refreshPage } from "../pages";
-import { stringifySearch } from "../search-params";
+import { literalHref } from "./href";
+import { refreshPage } from "./pages";
+import { stringifySearch } from "./search-params";
 
 interface NavigateOptions {
   scroll?: boolean;
 }
 
+/**
+ * Opens pages by their address, for addresses that TanStack Router's typed links can't
+ * express, such as a link from a notification. `refresh` asks again for the page's data.
+ */
 export function useRouter() {
   const router = useTanStackRouter();
   const queryClient = useQueryClient();
@@ -46,8 +49,10 @@ function useShownAddress(
   });
 }
 
+/** The path of the page on screen. */
 export const usePathname = () => useShownAddress(({ pathname }) => pathname);
 
+/** The query parameters of the page on screen. */
 export function useSearchParams() {
   const search = useShownAddress((shown) => stringifySearch(shown.search));
   return useMemo(() => new URLSearchParams(search), [search]);

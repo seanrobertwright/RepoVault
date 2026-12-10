@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import {
   useSyncStatus,
   classifySyncError,
@@ -16,7 +16,7 @@ const DEFAULT_STALENESS_MS = 300_000;
 export interface UseGraphSyncArgs {
   owner: string;
   name: string;
-  /** True when the RSC already handed a persisted graph (positions exist). */
+  /** True when the page loaded with a persisted graph (positions exist). */
   hasData: boolean;
   /** Epoch ms of the last successful sync (SyncState), or null if never synced. */
   lastSyncedAt: number | null;
@@ -47,7 +47,7 @@ export interface UseGraphSyncResult {
  * - On mount (once): if `!hasData` shows the progress skeleton and triggers a
  *   sync; else if the graph is stale, triggers a background sync while leaving
  *   the existing graph rendered (stale-while-revalidate).
- * - When the polled status flips to "completed", refreshes the RSC graph data
+ * - When the polled status flips to "completed", refreshes the graph data
  *   exactly once so freshly-synced commits auto-append silently (D-06; safe
  *   because Phase 23 lock-and-append never moves existing positions).
  */
@@ -148,7 +148,7 @@ export function useGraphSync({
     trigger,
   ]);
 
-  // D-06 silent auto-append: when the polled status completes, refresh the RSC
+  // D-06 silent auto-append: when the polled status completes, refresh the
   // graph data exactly once (guarded by a notified ref like the report poller).
   useEffect(() => {
     if (status === "completed" && !notified.current) {

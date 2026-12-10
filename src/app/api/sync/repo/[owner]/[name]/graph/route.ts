@@ -4,7 +4,7 @@
  * Returns the ownership-scoped `GraphDataDTO` for the authenticated user's
  * owner/name repo, so the graph can render INLINE inside the slide-in repo
  * viewer (GitHubViewerPane) instead of on a standalone route. This is the same
- * data the RSC graph page loads — `loadGraphData` performs the userId-scoped
+ * data the graph page loads — `loadGraphData` performs the userId-scoped
  * ownership gate (returns null → 404 here) and the 24-09 lazy layout backfill.
  *
  * Error contract:

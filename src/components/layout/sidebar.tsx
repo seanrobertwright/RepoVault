@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useSession, signIn, signOut } from "next-auth/react";
+import { Link } from "@/shell/link";
+import { usePathname } from "@/shell/navigation";
+import { useSession, signIn, signOut } from "@/shell/session";
 import {
   LayoutDashboard,
   FolderOpen,
@@ -628,7 +628,6 @@ export function Sidebar() {
                   size="lg"
                 >
                   {session.user.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={session.user.image}
                       alt={session.user.name || "User"}

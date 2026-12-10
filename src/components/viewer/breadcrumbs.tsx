@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { codeHref, type CodeAddress } from "@/lib/repo-code-address";
 
 export function Breadcrumbs({ owner, repo, branch, path }: Required<CodeAddress>) {

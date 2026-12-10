@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { ArrowLeft } from "lucide-react";
 import { RepoDetailPanel, type RepoDetailPanelProps } from "./repo-detail-panel";
 

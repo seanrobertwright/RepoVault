@@ -1,4 +1,3 @@
-// TEMPORARY, removed in #44. Stands in for "next/link" (see vite-plugin.ts).
 import type { ComponentProps, MouseEvent } from "react";
 import { useRouter } from "./navigation";
 
@@ -7,7 +6,7 @@ interface LinkProps extends Omit<ComponentProps<"a">, "href"> {
 }
 
 /** A plain link to a page of this app that does not reload the document. */
-export default function Link({ href, onClick, children, ...props }: LinkProps) {
+export function Link({ href, onClick, children, ...props }: LinkProps) {
   const router = useRouter();
 
   function follow(event: MouseEvent<HTMLAnchorElement>) {

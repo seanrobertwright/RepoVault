@@ -37,12 +37,41 @@ const eslintConfig = defineConfig([
       "no-unreachable": "error",
       "no-unreachable-loop": "error",
       "no-useless-return": "error",
+      // Asks for next/image, which the UI can't use.
+      "@next/next/no-img-element": "off",
     },
   },
   // A standalone CommonJS script that Claude Code runs directly.
   {
     files: ["statusline/**/*.js"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  // The UI is built by Vite, so only the server's code imports Next.js. A folder with both
+  // kinds, like src/lib, counts as UI until a file is named here.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/app/**",
+      "src/__tests__/**",
+      "src/lib/auth.ts",
+      "src/lib/pages/**",
+      "src/lib/security/review.ts",
+      "src/lib/with-github-session.ts",
+      "src/lib/__tests__/with-github-session.test.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["next", "next/*", "next-auth", "next-auth/*", "nuqs", "nuqs/*"],
+              message: "Use src/shell/link.tsx, navigation.ts and session.ts, or TanStack Router.",
+            },
+          ],
+        },
+      ],
+    },
   },
   // LAYOUT-01: the pure layout engine must never import Pixi or React.
   // persist.ts is the sole exception (it may import Prisma, but never Pixi/React).
@@ -61,24 +90,6 @@ const eslintConfig = defineConfig([
             {
               group: ["react", "react-dom", "react/*"],
               message: "LAYOUT-01: layout engine must not import React.",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  // The Vite shell replaces the Next.js UI, so its own code never imports Next.js.
-  // Components shared by both still do, through src/shell/next-stand-in.
-  {
-    files: ["src/shell/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["next", "next/*", "next-auth", "next-auth/*", "nuqs", "nuqs/*"],
-              message: "Use TanStack Router and src/shell/session.ts in the Vite shell.",
             },
           ],
         },

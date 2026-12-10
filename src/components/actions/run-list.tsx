@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { useWorkflowRuns } from "@/hooks/use-actions";
 import { RunStatusBadge } from "./run-status-badge";
 

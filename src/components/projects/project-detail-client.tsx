@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { ArrowLeft, Package, Plus, Check, X, Search, Loader2, MoreHorizontal, Download, Archive, Trash2 } from "lucide-react";
 import {
   DndContext,
@@ -26,7 +26,7 @@ import {
 import { ProjectNotesEditor } from "@/components/projects/project-notes-editor";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { SortableRepoCard } from "@/components/projects/sortable-repo-card";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { ExportProjectDialog } from "@/components/projects/export-project-dialog";

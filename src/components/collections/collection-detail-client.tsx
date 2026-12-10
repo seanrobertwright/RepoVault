@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/shell/link";
+import { useRouter } from "@/shell/navigation";
 import { ArrowLeft, FolderOpen, Plus, X, Search, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
 import { RepoCard, type RepoCardData } from "@/components/dashboard/repo-card";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";

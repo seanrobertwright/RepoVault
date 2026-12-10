@@ -6,10 +6,9 @@ import { GitHubViewerPane } from "./GitHubViewerPane";
 import { ToastProvider } from "@/components/ui/toast";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 
-// next/link passthrough — renders a plain anchor so href assertions are deterministic
-// and no App Router context is required in jsdom.
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: React.ComponentProps<"a">) => (
+// Link passthrough — renders a plain anchor, so no router is required in jsdom.
+vi.mock("@/shell/link", () => ({
+  Link: ({ href, children, ...rest }: React.ComponentProps<"a">) => (
     <a href={href} {...rest}>
       {children}
     </a>

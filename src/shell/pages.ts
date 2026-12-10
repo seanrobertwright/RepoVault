@@ -47,7 +47,7 @@ function pageQuery<T>(page: string, params: Record<string, string> = {}) {
     queryKey: ["page", page, params],
     queryFn: () => fetchPage<T>(page, params),
     retry: false,
-    // Every refresh gives the page a new object, as in Next.js, even when the data is
+    // Every refresh gives the page a new object, even when the data is
     // the same. That is what resets the state that useLoadedState() holds.
     structuralSharing: false,
   });

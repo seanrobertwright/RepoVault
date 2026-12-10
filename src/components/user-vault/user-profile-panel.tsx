@@ -117,7 +117,6 @@ export function UserProfilePanel({
     <div className="bg-card border border-border rounded-xl p-4 space-y-3 transition-shadow hover:shadow-[var(--glow)]">
       {/* Header */}
       <div className="flex items-start gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={profile.avatar_url}
           alt={profile.login}

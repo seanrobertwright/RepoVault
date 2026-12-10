@@ -45,7 +45,6 @@ export function RepoCommits({ commits, path }: RepoCommitsPageData & { path?: st
                 </p>
                 <div className="flex items-center gap-2 mt-2">
                   {commit.authorAvatarUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={commit.authorAvatarUrl}
                       alt={commit.authorName || "Author"}

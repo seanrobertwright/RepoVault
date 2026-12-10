@@ -7,7 +7,7 @@ import { CommitDialog } from "./commit-dialog";
 import { CreateFileDialog } from "./create-file-dialog";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: () => {} }) }));
+vi.mock("@/shell/navigation", () => ({ useRouter: () => ({ push, refresh: () => {} }) }));
 
 afterEach(() => {
   cleanup();

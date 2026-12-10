@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { CircleDot, CheckCircle, MessageSquare, Plus } from "lucide-react";
 import { useIssueList } from "@/hooks/use-issues";
 import { LabelBadge } from "@/components/issues/label-badge";

@@ -22,7 +22,7 @@ import {
   type DragMoveEvent,
 } from "@dnd-kit/core";
 import { useToast } from "@/components/ui/toast";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { RepoCardDragOverlay } from "./repo-card-drag-overlay";
 import { DropPickerDialog } from "./drop-picker-dialog";
 import { parseDroppableId, DROPPABLE_IDS, type RepoDragData, type DropTarget } from "./types";

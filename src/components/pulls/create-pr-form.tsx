@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { GitPullRequest, Loader2 } from "lucide-react";
 import { BranchPicker } from "./branch-picker";
 import { useCreatePR, useBranches } from "@/hooks/use-pr";

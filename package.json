@@ -76,7 +76,6 @@
     "monaco-editor": "^0.55.1",
     "next": "16.5.1",
     "next-auth": "^5.0.0-beta.32",
-    "nuqs": "^2.8.9",
     "octokit": "^5.0.5",
     "openai": "^6.32.0",
     "p-queue": "^8.1.1",

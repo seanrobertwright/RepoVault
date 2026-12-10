@@ -6,12 +6,12 @@ import { computeAndPersistLayout, LAYOUT_VERSION } from "@/lib/graph/layout";
 import type { Position, Edge } from "@/lib/graph/layout";
 
 /**
- * Serializable graph payload handed from the RSC route to the client island.
+ * Serializable graph payload that the graph page and the repo viewer load.
  *
  * The shape mirrors the Phase 23 engine's `LayoutResult` ({ positions, edges,
  * laneCount }) so the Phase 24 `useGraphLayout` seam can consume it directly and
  * apply `LAYOUT_SPACING` without re-implementing any layout logic. Every field is
- * a plain JSON value (no Date/BigInt) so it crosses the RSC → client boundary.
+ * a plain JSON value (no Date/BigInt) so it survives the trip through an API response.
  */
 /** A branch ref threaded to the renderer for its lane-colored chip (GRAPH-06). */
 export interface GraphBranchDTO {
@@ -124,8 +124,8 @@ export async function loadGraphData(
   // case and the stale-version case in one predicate). When the layout is
   // missing/stale, backfill it once BEFORE the read; a current repo does zero
   // writes per load (T-24-09-02 DoS mitigation). A transient compute error is
-  // logged and degrades to the pre-existing empty-graph state — never crashes
-  // the RSC route.
+  // logged and degrades to the pre-existing empty-graph state — never fails
+  // the request.
   const [commitCount, freshLayoutCount] = await Promise.all([
     prisma.commit.count({ where: { repoId: repo.id } }),
     prisma.commitLayout.count({

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, FormEvent, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "@/shell/navigation";
 import {
   useSearchRepos,
   useSearchIssues,
@@ -9,7 +9,7 @@ import {
   useSearchUsers,
   useSearchVault,
 } from "@/hooks/use-search";
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { RateLimitNotice } from "@/components/rate-limit-notice";
 
 type Tab = "vault" | "repositories" | "issues" | "prs" | "users";

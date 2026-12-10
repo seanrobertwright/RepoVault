@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shell/navigation";
 import { ChevronDown, GitBranch, Search } from "lucide-react";
 import { useBranches } from "@/hooks/use-pr";
 import { focusOnMount } from "@/lib/a11y";

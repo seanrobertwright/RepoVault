@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/shell/link";
 import { FolderOpen } from "lucide-react";
 
 export interface CollectionCardData {
