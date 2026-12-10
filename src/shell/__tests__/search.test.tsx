@@ -8,7 +8,7 @@ afterEach(closeShell);
 const vaultAnswer = (name: string) => () =>
   Response.json({ repos: [{ id: name, fullName: `octo/${name}` }], total: 1 });
 
-const queryInput = () => screen.getByPlaceholderText(/^Search repositories, issues/);
+const queryInput = () => screen.getByRole("textbox", { name: "Search query" });
 
 describe("search", () => {
   it("shows the results for the query in the address, read as plain text", async () => {

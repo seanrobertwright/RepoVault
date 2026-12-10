@@ -62,6 +62,7 @@ function SearchContent() {
           <div className="flex gap-3">
             <input
               type="text"
+              aria-label="Search query"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder="Search repositories, issues, pull requests, users..."
@@ -82,6 +83,7 @@ function SearchContent() {
             <button
               key={tab.key}
               onClick={() => handleTabChange(tab.key)}
+              aria-pressed={activeTab === tab.key}
               className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
                 activeTab === tab.key
                   ? "text-primary border-primary"

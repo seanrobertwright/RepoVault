@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { closeShell, fakeApi, installBrowser, openShell } from "./open-shell";
 
 beforeEach(installBrowser);
@@ -37,6 +37,34 @@ describe("notifications", () => {
 
     expect(await screen.findByText("Old news")).toBeVisible();
     expect(api.sent("GET /api/github/notifications").at(-1)!.query.get("all")).toBe("true");
+  });
+
+  it("says which filters are on, and refreshes on request", async () => {
+    const api = fakeApi({
+      "/api/github/notifications": () => Response.json({ items: [NOTIFICATION], hasMore: false }),
+    });
+    openShell("/notifications");
+    await screen.findByText("Fix the parser");
+    const page = within(screen.getByRole("main"));
+    const filtersOn = () =>
+      page.getAllByRole("button", { pressed: true }).map((button) => button.textContent);
+    expect(filtersOn()).toEqual(["Unread", "All priorities"]);
+
+    fireEvent.click(page.getByRole("button", { name: "All" }));
+    fireEvent.click(page.getByRole("button", { name: "Urgent" }));
+    expect(filtersOn()).toEqual(["All", "Urgent"]);
+
+    fireEvent.click(page.getByRole("button", { name: "All priorities" }));
+    api.answers["/api/github/notifications"] = () =>
+      Response.json({
+        items: [{ ...NOTIFICATION, subject: { ...NOTIFICATION.subject, title: "Just in" } }],
+        hasMore: false,
+      });
+    await waitFor(() =>
+      expect(page.getByRole("button", { name: "Refresh notifications" })).toBeEnabled(),
+    );
+    fireEvent.click(page.getByRole("button", { name: "Refresh notifications" }));
+    expect(await screen.findByText("Just in")).toBeVisible();
   });
 
   it("marks every notification as read", async () => {

@@ -363,6 +363,7 @@ function TrendingClientInner() {
             <div className="flex items-center rounded-lg border border-primary/20 overflow-hidden">
               <button
                 onClick={() => { setSortMode('personalized'); }}
+                aria-pressed={sortMode === 'personalized'}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
                   sortMode === 'personalized'
                     ? 'bg-primary/15 text-primary'
@@ -374,6 +375,7 @@ function TrendingClientInner() {
               </button>
               <button
                 onClick={() => { setSortMode('trending'); }}
+                aria-pressed={sortMode === 'trending'}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors border-l border-primary/20 ${
                   sortMode === 'trending'
                     ? 'bg-primary/15 text-primary'

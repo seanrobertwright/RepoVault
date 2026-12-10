@@ -59,6 +59,7 @@ export function NotificationsPage() {
           <button
             onClick={handleRefresh}
             disabled={isFetching}
+            aria-label="Refresh notifications"
             className="text-xs px-2.5 py-1.5 rounded-lg bg-card border border-border text-primary hover:bg-primary/10 disabled:opacity-50 transition-colors"
           >
             {isFetching ? (
@@ -78,6 +79,7 @@ export function NotificationsPage() {
               setShowAll(false);
               setPage(1);
             }}
+            aria-pressed={!showAll}
             className={`px-3 py-1 text-xs rounded-md transition-all ${
               !showAll
                 ? "bg-primary/15 text-primary border border-primary/30"
@@ -91,6 +93,7 @@ export function NotificationsPage() {
               setShowAll(true);
               setPage(1);
             }}
+            aria-pressed={showAll}
             className={`px-3 py-1 text-xs rounded-md transition-all ${
               showAll
                 ? "bg-primary/15 text-primary border border-primary/30"
@@ -114,6 +117,7 @@ export function NotificationsPage() {
             <button
               key={key}
               onClick={() => setPriorityFilter(key)}
+              aria-pressed={priorityFilter === key}
               className={`px-2.5 py-1 text-xs rounded-md transition-all ${
                 priorityFilter === key
                   ? "bg-primary/15 text-primary border border-primary/30"
