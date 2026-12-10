@@ -1,11 +1,6 @@
-import { PrismaClient } from "../src/generated/prisma/client";
-import { PrismaLibSql } from "@prisma/adapter-libsql";
-import { E2E_DATABASE_URL } from "./database";
+import { createE2EClient } from "./client";
 
-const adapter = new PrismaLibSql({
-  url: E2E_DATABASE_URL,
-});
-const prisma = new PrismaClient({ adapter });
+const prisma = createE2EClient();
 
 export const TEST_SESSION_TOKEN = "e2e-test-session-token";
 export const TEST_USER_EMAIL = "e2e@test.local";
