@@ -25,6 +25,7 @@ const CASES = Object.entries(AREAS).flatMap(([area, cases]) =>
 const HEADERS = [
   "cache-control",
   "content-disposition",
+  "content-security-policy",
   "content-type",
   "location",
   "referrer-policy",
