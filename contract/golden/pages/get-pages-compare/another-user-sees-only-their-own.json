@@ -25,7 +25,7 @@
         "openIssuesCount": 0,
         "isArchived": false,
         "isFork": false,
-        "source": "star",
+        "source": "fork",
         "url": "https://github.com/bobs/gamma",
         "homepage": null,
         "lastActivityAt": "<time:earlier>",
@@ -44,6 +44,12 @@
           "github:acme/delta"
         ],
         "repos": [
+          {
+            "id": "<id:repo-alpha>",
+            "name": "alpha",
+            "owner": "acme",
+            "fullName": "acme/alpha"
+          },
           {
             "id": "<id:repo-bob>",
             "name": "gamma",

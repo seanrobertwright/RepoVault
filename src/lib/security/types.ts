@@ -1,4 +1,5 @@
-export type FindingStatus = "open" | "acknowledged" | "dismissed";
+export const FINDING_STATUSES = ["open", "acknowledged", "dismissed"] as const;
+export type FindingStatus = (typeof FINDING_STATUSES)[number];
 
 export interface Finding {
   testId: string;
@@ -15,6 +16,22 @@ export interface Finding {
   reviewedAt?: string; // ISO datetime
   dismissedFrom?: "auto" | "manual";
   previousReportId?: string; // source report ID if auto-dismissed
+}
+
+/** What a review changes in a report, as the API sends it. */
+export interface ReportReview {
+  findings: string | null; // Finding[] as JSON
+  reviewedScore: number | null;
+  reviewedGrade: string | null;
+  reviewedAt: string | null; // ISO datetime
+  reviewNotes: string | null;
+}
+
+/** The answer to a review of one finding. */
+export interface FindingReviewResult {
+  finding: Finding;
+  reviewedScore: number | null;
+  reviewedGrade: ReportGrade | null;
 }
 
 export interface SeverityCounts {
@@ -74,3 +91,6 @@ export const SCAN_PRESETS: Record<string, ScanPreset> = {
 };
 
 export const MAX_FINDINGS = 500;
+
+/** The longest note on a finding or a sign-off, in UTF-16 code units, like `maxLength` in HTML. */
+export const MAX_REVIEW_NOTE_LENGTH = 2000;

@@ -42,13 +42,13 @@ export async function GET(request: NextRequest) {
 
     if (tagId) {
       where.repoTags = {
-        some: { tagId },
+        some: { tagId, tag: { userId } },
       };
     }
 
     if (collectionId) {
       where.repoCollections = {
-        some: { collectionId },
+        some: { collectionId, collection: { userId } },
       };
     }
 

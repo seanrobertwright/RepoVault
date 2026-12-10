@@ -24,10 +24,9 @@ export async function GET(request: NextRequest) {
       where,
       include: {
         _count: {
-          select: { projectRepos: { where: { repo: { userId } } } },
+          select: { projectRepos: true },
         },
         projectRepos: {
-          where: { repo: { userId } },
           take: 3,
           orderBy: { sortOrder: "asc" },
           include: {

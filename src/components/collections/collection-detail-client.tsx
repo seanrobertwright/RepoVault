@@ -237,11 +237,16 @@ function CollectionDetailClientInner({
         action: {
           label: "Undo",
           onClick: async () => {
-            await fetch(`/api/collections/${collectionId}/repos`, {
+            const res = await fetch(`/api/collections/${collectionId}/repos`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ repoId }),
             });
+            // Another user's entry can be in here, but can't be added again.
+            if (!res.ok) {
+              showToast({ type: "error", message: `Couldn't add ${removedRepo.fullName} back` });
+              return;
+            }
             setRepos((prev) => [...prev, removedRepo]);
           },
         },
@@ -503,7 +508,10 @@ function CollectionDetailClientInner({
 
       {/* Slide-in GitHubViewerPane */}
       {selectedRepo && (
-        <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />
+        <GitHubViewerPane
+          repo={{ ...selectedRepo, id: selectedRepo.viewerId ?? selectedRepo.id }}
+          onClose={handleViewerClose}
+        />
       )}
 
       {/* Delete collection confirmation */}

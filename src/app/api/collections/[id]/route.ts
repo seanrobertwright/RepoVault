@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth, type SessionWithToken } from "@/lib/auth";
+import { hasErrorCode } from "@/lib/errors";
+import { publicDetails } from "@/lib/saved-repos";
 
 // GET /api/collections/[id] — get single collection with repos
 export async function GET(
@@ -13,23 +15,24 @@ export async function GET(
   }
   try {
     const { id } = await params;
-    const userId = session.user.id;
 
     const collection = await prisma.collection.findUnique({
-      where: { id, userId },
+      where: { id, userId: session.user.id },
       include: {
         repoCollections: {
-          where: { repo: { userId } },
           include: {
             repo: {
               include: {
-                repoTags: { where: { tag: { userId } }, include: { tag: true } },
+                repoTags: {
+                  where: { tag: { userId: session.user.id } },
+                  include: { tag: true },
+                },
               },
             },
           },
         },
         _count: {
-          select: { repoCollections: { where: { repo: { userId } } } },
+          select: { repoCollections: true },
         },
       },
     });
@@ -41,10 +44,19 @@ export async function GET(
       );
     }
 
+    const repoCollections = collection.repoCollections.map(({ repo, ...link }) => ({
+      ...link,
+      repo:
+        repo.userId === session.user.id
+          ? repo
+          : { ...publicDetails(repo), repoTags: [] },
+    }));
+
     return NextResponse.json({
       ...collection,
+      repoCollections,
       repoCount: collection._count.repoCollections,
-      repos: collection.repoCollections.map((rc) => rc.repo),
+      repos: repoCollections.map((rc) => rc.repo),
     });
   } catch (error) {
     console.error("GET /api/collections/[id] error:", error);
@@ -84,12 +96,18 @@ export async function PATCH(
     }
 
     const collection = await prisma.collection.update({
-      where: { id },
+      where: { id, userId: session.user.id },
       data: allowedFields,
     });
 
     return NextResponse.json(collection);
   } catch (error) {
+    if (hasErrorCode(error, "P2025")) {
+      return NextResponse.json(
+        { error: "Collection not found" },
+        { status: 404 }
+      );
+    }
     console.error("PATCH /api/collections/[id] error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
@@ -111,11 +129,17 @@ export async function DELETE(
     const { id } = await params;
 
     await prisma.collection.delete({
-      where: { id },
+      where: { id, userId: session.user.id },
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (hasErrorCode(error, "P2025")) {
+      return NextResponse.json(
+        { error: "Collection not found" },
+        { status: 404 }
+      );
+    }
     console.error("DELETE /api/collections/[id] error:", error);
     return NextResponse.json(
       { error: "Internal server error" },

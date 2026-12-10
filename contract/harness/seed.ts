@@ -2,8 +2,8 @@ import type { Seed } from "./database";
 
 /**
  * The database every case starts from. Two users who each have their own repos,
- * collections, tags, projects and comparison. Signing in is a separate step, so there
- * are no sessions here.
+ * collections, tags, projects and comparison. One of Ada's collections also holds a
+ * repo of Bob's. Signing in is a separate step, so there are no sessions here.
  */
 const CREATED = "2026-01-01T09:00:00.000+00:00";
 const UPDATED = "2026-01-02T09:00:00.000+00:00";
@@ -44,6 +44,31 @@ const membership = (id: string, projectId: string, repoId: string, status: strin
   updatedAt: UPDATED,
 });
 
+/** A finding as a scan writes it. */
+const finding = (testId: string, severity: string, message: string, line: number) => ({
+  testId,
+  testName: testId,
+  severity,
+  message,
+  file: "install.sh",
+  line,
+});
+
+const report = (id: string, userId: string, results: Record<string, string | number>) => ({
+  id,
+  userId,
+  repoName: "acme/alpha",
+  repoUrl: "https://github.com/acme/alpha",
+  preset: "full",
+  selectedTests: '["supply-chain","secrets"]',
+  status: "completed",
+  totalTests: 2,
+  completedTests: 2,
+  createdAt: CREATED,
+  updatedAt: UPDATED,
+  ...results,
+});
+
 export const SEED: Seed = {
   User: [
     { id: "user-ada", name: "Ada", email: "ada@example.com", githubId: "101" },
@@ -71,7 +96,7 @@ export const SEED: Seed = {
     // The latest activity was in the repo that was added second, which also has the most stars.
     repo("repo-alpha", 1001, "acme", "alpha", "user-ada", CREATED),
     { ...repo("repo-beta", 1002, "acme", "beta", "user-ada", UPDATED), stargazersCount: 34 },
-    repo("repo-bob", 1003, "bobs", "gamma", "user-bob", UPDATED),
+    { ...repo("repo-bob", 1003, "bobs", "gamma", "user-bob", UPDATED), notes: "Only for Bob", source: "fork" },
   ],
   // The display order differs from the order of creation, names and update times.
   Collection: [
@@ -116,6 +141,8 @@ export const SEED: Seed = {
   ],
   RepoCollection: [
     { id: "link-alpha-work", repoId: "repo-alpha", collectionId: "collection-work" },
+    // Bob saved this repo first, and Ada has it in a collection of her own.
+    { id: "link-bob-older", repoId: "repo-bob", collectionId: "collection-older" },
     { id: "link-bob-bob", repoId: "repo-bob", collectionId: "collection-bob" },
   ],
   Tag: [
@@ -150,13 +177,42 @@ export const SEED: Seed = {
       createdAt: CREATED,
     },
     {
-      // Saved by the API, which takes any IDs: one is Ada's, and one was never saved.
+      // Saved when the API still took any IDs: one is Ada's, and one was never saved.
       id: "comparison-bob",
       title: "gamma and others",
       repoIds: JSON.stringify(["repo-bob", "repo-alpha", "github:acme/delta"]),
       userId: "user-bob",
       createdAt: CREATED,
     },
+  ],
+  SecurityReport: [
+    report("report-old", "user-ada", { score: 100, grade: "healthy", findings: "[]" }),
+    // Nobody has reviewed the first two findings. An earlier scan's dismissal was carried to the third.
+    report("report-done", "user-ada", {
+      // 100, less 20 for a critical finding, 8 for a high one and 3 for a medium one.
+      score: 69,
+      grade: "critical",
+      reviewedScore: 72,
+      reviewedGrade: "critical",
+      findings: JSON.stringify([
+        finding("supply-chain", "critical", "curl piped to shell", 3),
+        finding("secrets", "high", "API key", 7),
+        {
+          ...finding("supply-chain", "medium", "eval of a variable", 9),
+          status: "dismissed",
+          reviewNote: "Fixed input",
+          reviewedAt: "2025-12-01T09:00:00.000Z",
+          dismissedFrom: "auto",
+          previousReportId: "report-old",
+        },
+      ]),
+    }),
+    report("report-running", "user-ada", { status: "running", completedTests: 1 }),
+    report("report-bob", "user-bob", {
+      score: 92,
+      grade: "warning",
+      findings: JSON.stringify([finding("secrets", "high", "API key", 7)]),
+    }),
   ],
 };
 

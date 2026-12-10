@@ -12,7 +12,7 @@ export async function GET(_request: NextRequest) {
       where: { userId: session.user.id },
       include: {
         _count: {
-          select: { repoCollections: { where: { repo: { userId: session.user.id } } } },
+          select: { repoCollections: true },
         },
       },
       orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],

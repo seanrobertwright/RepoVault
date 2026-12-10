@@ -354,7 +354,7 @@ function ProjectDetailClientInner({
           label: "Undo",
           onClick: async () => {
             // Re-add via API
-            await fetch(`/api/projects/${project.id}/repos`, {
+            const res = await fetch(`/api/projects/${project.id}/repos`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -362,6 +362,11 @@ function ProjectDetailClientInner({
                 status: previousStatus,
               }),
             });
+            // Another user's entry can be in here, but can't be added again by ID.
+            if (!res.ok) {
+              showToast({ type: "error", message: `Couldn't add ${removedRepo.repo.fullName} back` });
+              return;
+            }
             // Restore in local state
             setRepos((prev) => [...prev, removedRepo]);
           },
@@ -775,7 +780,10 @@ function ProjectDetailClientInner({
 
       {/* Slide-in GitHubViewerPane */}
       {selectedRepo && (
-        <GitHubViewerPane repo={selectedRepo} onClose={handleViewerClose} />
+        <GitHubViewerPane
+          repo={{ ...selectedRepo, id: selectedRepo.viewerId ?? selectedRepo.id }}
+          onClose={handleViewerClose}
+        />
       )}
 
       {/* Delete project confirmation */}

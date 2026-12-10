@@ -36,7 +36,8 @@
           "language": "Rust",
           "stargazersCount": 34,
           "url": "https://github.com/acme/beta",
-          "topics": null
+          "topics": null,
+          "viewerId": "<id:repo-beta>"
         }
       },
       {
@@ -54,7 +55,8 @@
           "language": "Rust",
           "stargazersCount": 12,
           "url": "https://github.com/acme/alpha",
-          "topics": null
+          "topics": null,
+          "viewerId": "<id:repo-alpha>"
         }
       }
     ],

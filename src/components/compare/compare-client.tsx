@@ -169,13 +169,15 @@ export function CompareClient({
   }, [selectedRepos]);
 
   const handleSaveComparison = useCallback(async () => {
-    if (selectedRepoIds.length < 2) return;
+    if (selectedRepos.length < 2) return;
+    // An older comparison can hold a repo that isn't ours, which the API refuses.
+    const repoIds = selectedRepos.map((r) => r.id);
     try {
       const title = selectedRepos.map((r) => r.name).join(" vs ");
       const res = await fetch("/api/compare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repoIds: selectedRepoIds, title }),
+        body: JSON.stringify({ repoIds, title }),
       });
       if (res.ok) {
         const data = await res.json();
@@ -183,7 +185,7 @@ export function CompareClient({
           {
             id: data.comparison.id,
             title,
-            repoIds: selectedRepoIds,
+            repoIds,
             repos: selectedRepos.map((r) => ({
               id: r.id,
               name: r.name,
@@ -200,7 +202,7 @@ export function CompareClient({
     } catch {
       // ignore
     }
-  }, [selectedRepoIds, selectedRepos]);
+  }, [selectedRepos]);
 
   const handleLoadComparison = useCallback((comp: SavedComparison) => {
     setSelectedRepoIds(comp.repoIds);

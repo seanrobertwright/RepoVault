@@ -75,7 +75,8 @@ beforeAll(async () => {
         latestRelease: "v1.2.0",
         latestReleaseAt: LAST_WEEK,
       },
-      repo(bob.userId, 39000003, "bob", "private"),
+      // In Ada's collection and project too, because Bob saved it first. The notes are his.
+      { ...repo(bob.userId, 39000003, "bob", "shared"), notes: "Only for Bob", source: "fork" },
     ],
   });
   await prisma.collection.createMany({
@@ -102,7 +103,7 @@ beforeAll(async () => {
   await prisma.repoTag.createMany({
     data: [
       { repoId: "ada-busy", tagId: "tag-rust" },
-      { repoId: "bob-private", tagId: "tag-bob" },
+      { repoId: "bob-shared", tagId: "tag-bob" },
       // The tags API checks both owners, but nothing in the database rules this out.
       { repoId: "ada-busy", tagId: "tag-bob" },
     ],
@@ -110,10 +111,10 @@ beforeAll(async () => {
   await prisma.repoCollection.createMany({
     data: [
       { repoId: "ada-busy", collectionId: "collection-work" },
-      { repoId: "bob-private", collectionId: "collection-bob" },
-      // The collections API does not check whose repo it adds, so these can exist.
+      { repoId: "bob-shared", collectionId: "collection-bob" },
+      // Two users can't each have an entry for one GitHub repo, so these can exist.
       { repoId: "ada-busy", collectionId: "collection-bob" },
-      { repoId: "bob-private", collectionId: "collection-work" },
+      { repoId: "bob-shared", collectionId: "collection-work" },
     ],
   });
   await prisma.project.createMany({
@@ -151,8 +152,8 @@ beforeAll(async () => {
         sortOrder: 0,
       },
       { id: "tool-busy", projectId: "project-tool", repoId: "ada-busy", status: "using" },
-      // The projects API does not check whose repo it adds either.
-      { id: "site-bob", projectId: "project-site", repoId: "bob-private", status: "using", sortOrder: 2 },
+      // The same goes for projects.
+      { id: "site-bob", projectId: "project-site", repoId: "bob-shared", status: "using", sortOrder: 2 },
       { id: "bob-busy", projectId: "project-bob", repoId: "ada-busy", status: "using" },
     ],
   });
@@ -162,8 +163,8 @@ beforeAll(async () => {
         id: "comparison-older",
         userId: ada.userId,
         title: "busy vs quiet",
-        // The API saves any IDs. This one names a repo of Bob's, and one that was never saved.
-        repoIds: JSON.stringify(["ada-busy", "bob-private", "github:octo/new"]),
+        // From before the API checked IDs. It names a repo of Bob's, and one that was never saved.
+        repoIds: JSON.stringify(["ada-busy", "bob-shared", "github:octo/new"]),
         createdAt: LAST_WEEK,
       },
       {
@@ -176,7 +177,7 @@ beforeAll(async () => {
       {
         id: "comparison-bob",
         userId: bob.userId,
-        repoIds: JSON.stringify(["bob-private", "ada-busy"]),
+        repoIds: JSON.stringify(["bob-shared", "ada-busy"]),
       },
     ],
   });
@@ -285,7 +286,7 @@ describe("GET /api/pages/repos/[id]", () => {
   });
 
   it("answers for another user's repo as for a missing one", async () => {
-    expect(await load(getRepo("bob-private"))).toEqual(NOT_FOUND);
+    expect(await load(getRepo("bob-shared"))).toEqual(NOT_FOUND);
     expect(await load(getRepo("missing"))).toEqual(NOT_FOUND);
   });
 });
@@ -310,7 +311,7 @@ describe("GET /api/pages/collections", () => {
             description: "For the day job",
             icon: "W",
             color: "#123456",
-            repoCount: 1,
+            repoCount: 2,
           },
         ],
       },
@@ -325,7 +326,7 @@ describe("GET /api/pages/collections", () => {
 describe("GET /api/pages/collections/[id]", () => {
   const getCollection = (id: string) => () => collectionRoute.GET(request, withId(id));
 
-  it("returns the collection with the user's repos in it", async () => {
+  it("returns the collection, with only the public details of another user's repo", async () => {
     expect(await load(getCollection("collection-work"))).toEqual({
       status: 200,
       body: {
@@ -335,12 +336,13 @@ describe("GET /api/pages/collections/[id]", () => {
           description: "For the day job",
           color: "#123456",
           icon: "W",
-          repoCount: 1,
+          repoCount: 2,
           updatedAt: "2026-11-30T08:00:00.000Z",
         },
         repos: [
           {
             id: "ada-busy",
+            viewerId: "ada-busy",
             name: "busy",
             owner: "ada",
             fullName: "ada/busy",
@@ -354,6 +356,23 @@ describe("GET /api/pages/collections/[id]", () => {
             url: "https://github.com/ada/busy",
             topics: "cli,terminal",
             tags: [{ id: "tag-rust", name: "rust", color: "#ff8800" }],
+          },
+          {
+            id: "bob-shared",
+            viewerId: "github:bob/shared",
+            name: "shared",
+            owner: "bob",
+            fullName: "bob/shared",
+            description: null,
+            language: null,
+            stargazersCount: 0,
+            forksCount: 0,
+            source: "manual",
+            lastActivityAt: "2026-11-30T08:00:00.000Z",
+            latestRelease: null,
+            url: "https://github.com/bob/shared",
+            topics: null,
+            tags: [],
           },
         ],
       },
@@ -386,10 +405,11 @@ describe("GET /api/pages/projects", () => {
       description: "The new site",
       isPinned: false,
       isArchived: false,
-      repoCount: 2,
+      repoCount: 3,
       previewRepos: [
         { name: "busy", language: "Rust", fullName: "ada/busy" },
         { name: "quiet", language: null, fullName: "ada/quiet" },
+        { name: "shared", language: null, fullName: "bob/shared" },
       ],
       updatedAt: "2026-11-30T08:00:00.000Z",
     });
@@ -411,7 +431,7 @@ describe("GET /api/pages/projects/[id]", () => {
           id: "project-site",
           name: "Site",
           description: "The new site",
-          repoCount: 2,
+          repoCount: 3,
           updatedAt: "2026-11-30T08:00:00.000Z",
           isArchived: false,
         },
@@ -424,6 +444,7 @@ describe("GET /api/pages/projects/[id]", () => {
             sortOrder: 0,
             repo: {
               id: "ada-busy",
+              viewerId: "ada-busy",
               fullName: "ada/busy",
               name: "busy",
               owner: "ada",
@@ -442,6 +463,7 @@ describe("GET /api/pages/projects/[id]", () => {
             sortOrder: 1,
             repo: {
               id: "ada-quiet",
+              viewerId: "ada-quiet",
               fullName: "ada/quiet",
               name: "quiet",
               owner: "ada",
@@ -452,8 +474,27 @@ describe("GET /api/pages/projects/[id]", () => {
               topics: null,
             },
           },
+          {
+            id: "site-bob",
+            repoId: "bob-shared",
+            status: "using",
+            notes: null,
+            sortOrder: 2,
+            repo: {
+              id: "bob-shared",
+              viewerId: "github:bob/shared",
+              fullName: "bob/shared",
+              name: "shared",
+              owner: "bob",
+              description: null,
+              language: null,
+              stargazersCount: 0,
+              url: "https://github.com/bob/shared",
+              topics: null,
+            },
+          },
         ],
-        projectCounts: { "ada-busy": 1, "ada-quiet": 0 },
+        projectCounts: { "ada-busy": 1, "ada-quiet": 0, "bob-shared": 0 },
       },
     });
   });
@@ -512,8 +553,11 @@ describe("GET /api/pages/compare", () => {
       {
         id: "comparison-older",
         title: "busy vs quiet",
-        repoIds: ["ada-busy", "bob-private", "github:octo/new"],
-        repos: [{ id: "ada-busy", name: "busy", owner: "ada", fullName: "ada/busy" }],
+        repoIds: ["ada-busy", "bob-shared", "github:octo/new"],
+        repos: expect.arrayContaining([
+          { id: "ada-busy", name: "busy", owner: "ada", fullName: "ada/busy" },
+          { id: "bob-shared", name: "shared", owner: "bob", fullName: "bob/shared" },
+        ]),
         createdAt: "2026-11-30T08:00:00.000Z",
       },
     ]);

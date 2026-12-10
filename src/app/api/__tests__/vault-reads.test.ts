@@ -19,8 +19,9 @@ const incoming = vi.hoisted(() => {
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
-// Not every handler that links a repo to a collection or project checks the owner of
-// both, so the database can link one user's items to another's. Reading must not show them.
+// Two users can't each have an entry for one GitHub repo, so a collection or project can
+// hold a repo that another user saved first. It shows only what GitHub shows of that repo.
+// The database can also link a tag or collection to a repo of another user, which must not show.
 describe("reading a vault that is linked to another user's items", () => {
   let userId: string;
   let repoId: string;
@@ -83,20 +84,21 @@ describe("reading a vault that is linked to another user's items", () => {
   const request = (query = "") => new NextRequest(`http://localhost:6809/api${query}`);
   const withId = (id: string) => ({ params: Promise.resolve({ id }) });
 
-  it("counts only the user's repos in the collection list", async () => {
+  it("counts every repo in the collection list", async () => {
     const body = await (await collectionsRoute.GET(request())).json();
 
-    expect(body).toMatchObject([{ id: mine.collection, repoCount: 1 }]);
+    expect(body).toMatchObject([{ id: mine.collection, repoCount: 2 }]);
   });
 
-  it("opens a collection with only the user's repos and tags", async () => {
+  it("opens a collection with only the public details of another user's repo", async () => {
     const body = await (await collectionRoute.GET(request(), withId(mine.collection))).json();
 
-    expect(body).toMatchObject({
-      repoCount: 1,
-      repos: [{ id: repoId, repoTags: [{ tagId: mine.tag }] }],
-      repoCollections: [{ repoId }],
-    });
+    expect(body.repoCount).toBe(2);
+    const repos = new Map(body.repos.map((repo: { id: string }) => [repo.id, repo]));
+    expect(repos.get(repoId)).toMatchObject({ repoTags: [{ tagId: mine.tag }] });
+    expect(repos.get(other.repoId)).toMatchObject({ repoTags: [] });
+    expect(repos.get(other.repoId)).not.toHaveProperty("notes");
+    expect(repos.get(other.repoId)).not.toHaveProperty("userId");
   });
 
   it("answers for another user's collection as for a missing one", async () => {
@@ -110,30 +112,36 @@ describe("reading a vault that is linked to another user's items", () => {
     expect(await answer(theirs.collection)).toEqual(missing);
   });
 
-  it("counts and previews only the user's repos in the project list", async () => {
+  it("counts and previews every repo in the project list", async () => {
     const body = await (await projectsRoute.GET(request())).json();
 
     expect(body).toMatchObject([
       {
         id: mine.project,
-        repoCount: 1,
-        previewRepos: [{ fullName: "ada/busy" }],
-        projectRepos: [{ repoId }],
+        repoCount: 2,
+        previewRepos: expect.arrayContaining([expect.objectContaining({ fullName: "ada/busy" })]),
       },
     ]);
+    expect(body[0].previewRepos).toHaveLength(2);
   });
 
-  it("opens a project with only the user's repos, and counts only the user's projects", async () => {
+  it("opens a project with the public details of every repo, and counts only the user's projects", async () => {
     const body = await (await projectRoute.GET(request(), withId(mine.project))).json();
 
-    expect(body.projectRepos).toMatchObject([{ repoId }]);
-    expect(body.projectCounts).toEqual({ [repoId]: 0 });
+    const repos = new Map(
+      body.projectRepos.map((member: { repoId: string; repo: object }) => [member.repoId, member.repo]),
+    );
+    expect([...repos.keys()].sort()).toEqual([repoId, other.repoId].sort());
+    expect(repos.get(other.repoId)).not.toHaveProperty("notes");
+    expect(repos.get(other.repoId)).not.toHaveProperty("userId");
+    expect(body.projectCounts).toEqual({ [repoId]: 0, [other.repoId]: 0 });
   });
 
-  it("exports a project with only the user's repos", async () => {
+  it("exports a project with every repo", async () => {
     const body = await (await exportRoute.GET(request(), withId(mine.project))).json();
 
-    expect(body.repos).toMatchObject([{ fullName: "ada/busy" }]);
+    expect(body.repos).toHaveLength(2);
+    expect(body.repos).toContainEqual(expect.objectContaining({ fullName: "ada/busy" }));
   });
 
   it("lists a repo's collections only when both are the user's", async () => {
@@ -141,7 +149,7 @@ describe("reading a vault that is linked to another user's items", () => {
       (await repoCollectionsRoute.GET(request(), withId(id))).json();
 
     expect(await answer(repoId)).toMatchObject([{ id: mine.collection }]);
-    expect(await answer(other.repoId)).toEqual([]);
+    expect(await answer(other.repoId)).toEqual({ error: "Repo not found" });
   });
 
   it("lists repos with only the user's tags and collections", async () => {

@@ -13,7 +13,7 @@ const incoming = vi.hoisted(() => {
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
-// The API saves any IDs it is given, so a comparison can name another user's repo.
+// From before the API checked IDs: a comparison can name another user's repo.
 describe("a saved comparison that names another user's repo", () => {
   let userId: string;
   let other: { userId: string; repoId: string };
@@ -25,6 +25,7 @@ describe("a saved comparison that names another user's repo", () => {
     userId = user.userId;
     incoming.headers = user.headers;
     other = await seedRepo("compare-other");
+    await prisma.repo.update({ where: { id: other.repoId }, data: { notes: "Only for the owner" } });
     const { id } = await prisma.comparison.create({
       data: { userId, repoIds: JSON.stringify([other.repoId, "missing"]) },
     });
@@ -37,19 +38,23 @@ describe("a saved comparison that names another user's repo", () => {
     vi.unstubAllEnvs();
   });
 
-  it("is listed without that repo's details", async () => {
+  it("is listed with only that repo's name", async () => {
     const { comparisons } = await (await comparisonsRoute.GET()).json();
 
-    expect(comparisons).toMatchObject([{ id: comparisonId, repos: [] }]);
+    expect(comparisons).toMatchObject([{ id: comparisonId, repos: [{ id: other.repoId }] }]);
+    expect(Object.keys(comparisons[0].repos[0]).sort()).toEqual(["fullName", "id", "name", "owner"]);
   });
 
-  it("opens without that repo's details", async () => {
+  it("opens with only that repo's public details", async () => {
     const response = await comparisonRoute.GET(
       new NextRequest(`http://localhost:6809/api/compare/${comparisonId}`),
       { params: Promise.resolve({ id: comparisonId }) },
     );
 
     expect(response.status).toBe(200);
-    expect((await response.json()).repos).toEqual([]);
+    const { repos } = await response.json();
+    expect(repos).toMatchObject([{ id: other.repoId }]);
+    expect(repos[0]).not.toHaveProperty("notes");
+    expect(repos[0]).not.toHaveProperty("userId");
   });
 });

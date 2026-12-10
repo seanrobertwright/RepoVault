@@ -20,7 +20,6 @@ export async function GET(
       where: { id },
       include: {
         projectRepos: {
-          where: { repo: { userId: session.user.id } },
           orderBy: { sortOrder: "asc" },
           include: {
             repo: {
@@ -49,7 +48,7 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // Build projectCounts: for each repo, how many of the user's OTHER projects it belongs to
+    // Build projectCounts: for each repo, how many OTHER projects of this user it belongs to
     const repoIds = project.projectRepos.map((pr) => pr.repoId);
     const projectCounts: Record<string, number> = {};
 

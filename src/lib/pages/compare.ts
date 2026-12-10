@@ -10,6 +10,16 @@ export async function loadComparePage(userId: string): Promise<ComparePageData> 
     prisma.repo.findMany({ where: { userId }, orderBy: { stargazersCount: "desc" } }),
     prisma.comparison.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
+  const saved = comparisons.map((comparison) => ({
+    ...comparison,
+    repoIds: JSON.parse(comparison.repoIds) as string[],
+  }));
+  // An older comparison can name another user's repo. Only send what GitHub shows of it.
+  const named = await prisma.repo.findMany({
+    where: { id: { in: saved.flatMap(({ repoIds }) => repoIds) } },
+    select: { id: true, name: true, owner: true, fullName: true },
+    orderBy: { stargazersCount: "desc" },
+  });
 
   return {
     allRepos: repos.map((repo) => ({
@@ -32,19 +42,13 @@ export async function loadComparePage(userId: string): Promise<ComparePageData> 
       latestReleaseAt: repo.latestReleaseAt ? repo.latestReleaseAt.toISOString() : null,
       createdAt: repo.createdAt.toISOString(),
     })),
-    savedComparisons: comparisons.map((comparison) => {
-      const repoIds = JSON.parse(comparison.repoIds) as string[];
-      return {
-        id: comparison.id,
-        title: comparison.title,
-        repoIds,
-        // A saved comparison can name repos that are not, or no longer, the user's.
-        repos: repos
-          .filter(({ id }) => repoIds.includes(id))
-          .map(({ id, name, owner, fullName }) => ({ id, name, owner, fullName })),
-        createdAt: comparison.createdAt.toISOString(),
-      };
-    }),
+    savedComparisons: saved.map(({ id, title, repoIds, createdAt }) => ({
+      id,
+      title,
+      repoIds,
+      repos: named.filter((repo) => repoIds.includes(repo.id)),
+      createdAt: createdAt.toISOString(),
+    })),
     dataAsOf:
       repos.length > 0
         ? new Date(Math.max(...repos.map((repo) => repo.updatedAt.getTime()))).toISOString()

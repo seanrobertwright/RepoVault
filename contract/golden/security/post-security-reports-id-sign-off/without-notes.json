@@ -1,0 +1,38 @@
+{
+  "handler": "POST /api/security/reports/[id]/sign-off",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/security/reports/report-done/sign-off",
+  "requestBody": {},
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "reviewedAt": "<time:now>",
+    "reviewNotes": null
+  },
+  "database": {
+    "SecurityReport": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:report-done>"
+          },
+          "from": {
+            "updatedAt": "<time:earlier>",
+            "reviewedAt": null
+          },
+          "to": {
+            "updatedAt": "<time:now>",
+            "reviewedAt": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}

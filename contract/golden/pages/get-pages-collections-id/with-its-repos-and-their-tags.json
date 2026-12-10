@@ -24,6 +24,7 @@
     "repos": [
       {
         "id": "<id:repo-alpha>",
+        "viewerId": "<id:repo-alpha>",
         "name": "alpha",
         "owner": "acme",
         "fullName": "acme/alpha",

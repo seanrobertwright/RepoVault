@@ -1,18 +1,18 @@
 import type { ProjectDetailPageData } from "@/components/projects/project-detail-client";
 import type { ProjectsPageData } from "@/components/projects/projects-client";
 import { prisma } from "@/lib/prisma";
+import { viewerRepoId } from "@/lib/saved-repos";
 
-// Both pages leave out repos of another user: the API that adds repos to a project
-// does not check whose they are.
+// A project can hold a repo that another user saved first. Both pages select only
+// what GitHub shows of a repo, so they need no check of whose it is.
 
 /** What the project list shows for this user: every project that is not archived. */
 export async function loadProjectsPage(userId: string): Promise<ProjectsPageData> {
   const projects = await prisma.project.findMany({
     where: { userId, isArchived: false },
     include: {
-      _count: { select: { projectRepos: { where: { repo: { userId } } } } },
+      _count: { select: { projectRepos: true } },
       projectRepos: {
-        where: { repo: { userId } },
         take: 3,
         orderBy: { sortOrder: "asc" },
         include: { repo: { select: { name: true, language: true, fullName: true } } },
@@ -44,7 +44,6 @@ export async function loadProjectDetailPage(
     where: { id, userId },
     include: {
       projectRepos: {
-        where: { repo: { userId } },
         orderBy: { sortOrder: "asc" },
         select: {
           id: true,
@@ -63,6 +62,7 @@ export async function loadProjectDetailPage(
               stargazersCount: true,
               url: true,
               topics: true,
+              userId: true,
             },
           },
         },
@@ -90,7 +90,10 @@ export async function loadProjectDetailPage(
       updatedAt: project.updatedAt.toISOString(),
       isArchived: project.isArchived,
     },
-    projectRepos: project.projectRepos,
+    projectRepos: project.projectRepos.map(({ repo, ...membership }) => {
+      const { userId: _owner, ...details } = repo;
+      return { ...membership, repo: { ...details, viewerId: viewerRepoId(repo, userId) } };
+    }),
     projectCounts: Object.fromEntries(
       memberships.map(({ repoId, _count }) => [repoId, _count - 1]),
     ),
