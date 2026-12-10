@@ -159,23 +159,18 @@ describe("GitHub sign-in", () => {
     expect(await (await browser("session")).json()).toBeNull();
   });
 
-  // The whole stored session is returned, because the session callback in
-  // src/lib/auth.ts passes it through. This records that payload as it is.
-  it("accepts a session that is already stored and returns the same fields", async () => {
+  // Any script in the page can read this response, so it must match exactly: no
+  // session token and no other stored column.
+  it("accepts a session that is already stored and returns only what the UI needs", async () => {
     const browser = await openBrowser({ "authjs.session-token": "existing-session" });
 
     expect(await (await browser("session")).json()).toEqual({
-      id: expect.any(String),
-      sessionToken: "existing-session",
-      userId,
       expires: "2999-01-01T00:00:00.000Z",
       user: {
         id: userId,
         name: PROFILE.name,
         email: PROFILE.email,
-        emailVerified: null,
         image: PROFILE.avatar_url,
-        githubId: GITHUB_ID,
       },
     });
   });

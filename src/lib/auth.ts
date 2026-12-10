@@ -74,14 +74,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return true;
     },
     async session({ session, user }) {
-      // Attach the user id to the session. The GitHub access token is
-      // intentionally NOT attached here (HARD-08) — /api/auth/session is
-      // serialized to the client, and a write-scoped GitHub token has no
-      // business being readable by client-side scripts/extensions/XSS.
-      // Server code fetches it on demand via getGitHubAccessToken(userId).
-      session.user.id = user.id;
-
-      return session;
+      // /api/auth/session sends this object to the browser, where any script or
+      // extension can read it. List the fields by name: `session` and `user` are
+      // whole database rows, so passing them on would expose the session token
+      // and any column added later. The GitHub access token stays out for the
+      // same reason (HARD-08). Server code gets it from
+      // getGitHubAccessToken(userId).
+      return {
+        expires: session.expires,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+        },
+      };
     },
   },
   events: {
