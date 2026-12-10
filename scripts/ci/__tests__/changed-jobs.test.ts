@@ -15,24 +15,25 @@ function run(...files: string[]) {
 }
 
 describe("changed jobs", () => {
-  it("skips the frontend job when only documentation changed", () => {
+  it("skips the heavy jobs when only documentation changed", () => {
     expect(
       run("README.md", "docs/deployment-remote.md", "docs/a b.png", ".planning/STATE.md"),
-    ).toBe("frontend=false\n");
+    ).toBe("frontend=false\ndocker=false\n");
   });
 
   it.each([
     ["source", "src/lib/utils.ts"],
+    ["the app image", "Dockerfile.app"],
     ["the workflow", ".github/workflows/ci.yml"],
     ["dependencies", "package-lock.json"],
     ["text under src, which the build can import", "src/content/guide.md"],
     ["a script inside docs, which lint covers", "docs/example.js"],
     ["Python requirements", "python-agent/requirements.txt"],
-  ])("runs it when %s changed alongside documentation", (_name, file) => {
-    expect(run("README.md", file)).toBe("frontend=true\n");
+  ])("runs them when %s changed alongside documentation", (_name, file) => {
+    expect(run("README.md", file)).toBe("frontend=true\ndocker=true\n");
   });
 
-  it("runs it when the list of changes is empty", () => {
-    expect(run()).toBe("frontend=true\n");
+  it("runs them when the list of changes is empty", () => {
+    expect(run()).toBe("frontend=true\ndocker=true\n");
   });
 });
