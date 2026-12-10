@@ -22,6 +22,9 @@ pub enum Error {
     )]
     UnknownDatabase(PathBuf),
 
+    #[error("a master key must be 64 hexadecimal digits")]
+    InvalidMasterKey,
+
     #[error("the database failed: {0}")]
     Database(#[from] sqlx::Error),
 
