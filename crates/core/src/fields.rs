@@ -5,6 +5,7 @@ use aes_gcm::{
 };
 use base64::{Engine, prelude::BASE64_STANDARD};
 use secrecy::{ExposeSecret, SecretString};
+use sha2::{Digest, Sha256};
 
 use crate::MasterKey;
 
@@ -42,6 +43,27 @@ impl FieldKey {
     /// Returns `None`, which means "not set", for anything this key can't decrypt.
     pub fn decrypt(&self, stored: &str) -> Option<SecretString> {
         decrypt(&self.0, stored)
+    }
+}
+
+/// The key the TypeScript code used, made from the text in `AI_ENCRYPTION_KEY`. It only
+/// serves to store old fields again under a [`FieldKey`], with
+/// [`Database::re_encrypt_fields`](crate::Database::re_encrypt_fields).
+#[derive(Debug)]
+pub struct OldFieldKey(Cipher);
+
+impl OldFieldKey {
+    /// Text of 32 bytes is the key itself. Any other text is hashed.
+    pub fn new(text: &str) -> Self {
+        Self(
+            Cipher::new_from_slice(text.as_bytes())
+                .unwrap_or_else(|_| Cipher::new(&Sha256::digest(text))),
+        )
+    }
+
+    /// Encrypts a field with the new key. Returns `None` if this key can't decrypt it.
+    pub(crate) fn re_encrypt(&self, stored: &str, key: &FieldKey) -> Option<String> {
+        decrypt(&self.0, stored).map(|value| key.encrypt(value.expose_secret()))
     }
 }
 

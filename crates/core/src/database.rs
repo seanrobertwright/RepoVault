@@ -6,7 +6,7 @@ use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 
-use crate::{DataDir, Error};
+use crate::{DataDir, Error, FieldKey, OldFieldKey};
 
 static MIGRATIONS: Migrator = sqlx::migrate!();
 
@@ -46,6 +46,31 @@ impl Database {
         sqlx::query("SELECT count(*) FROM _sqlx_migrations")
             .execute(&self.pool)
             .await?;
+        Ok(())
+    }
+
+    /// Stores every field that the old key can decrypt again, under the new key. Leaves the
+    /// others as they are.
+    pub async fn re_encrypt_fields(
+        &self,
+        old_key: &OldFieldKey,
+        key: &FieldKey,
+    ) -> Result<(), Error> {
+        // The TypeScript code encrypts no other column.
+        let rows: Vec<(i64, String)> = sqlx::query_as("SELECT id, apiKey FROM AISettings")
+            .fetch_all(&self.pool)
+            .await?;
+        for (id, stored) in rows {
+            if let Some(stored_again) = old_key.re_encrypt(&stored, key) {
+                // Doesn't undo a change made since the row was read.
+                sqlx::query("UPDATE AISettings SET apiKey = ? WHERE id = ? AND apiKey = ?")
+                    .bind(stored_again)
+                    .bind(id)
+                    .bind(stored)
+                    .execute(&self.pool)
+                    .await?;
+            }
+        }
         Ok(())
     }
 

@@ -11,5 +11,5 @@ mod keys;
 pub use data_dir::DataDir;
 pub use database::Database;
 pub use error::Error;
-pub use fields::FieldKey;
+pub use fields::{FieldKey, OldFieldKey};
 pub use keys::MasterKey;
