@@ -11,11 +11,7 @@ import {
   type TestUser,
 } from "../helpers/two-users";
 
-const incoming = vi.hoisted(() => {
-  // Auth.js reads its secret when it is imported.
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
-  return { headers: new Headers() };
-});
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
 describe.each([
@@ -48,6 +44,14 @@ describe.each([
 
     for (const id of [bobsRepo.id, "missing"]) {
       expect(await get(id)).toEqual({ status: 404, body: { error: "Repo not found" } });
+    }
+
+    expect(github).not.toHaveBeenCalled();
+  });
+
+  it("refuses a malformed GitHub name without asking GitHub", async () => {
+    for (const id of ["github:", "github:acme", "github:/gamma", "github:acme/gamma/extra"]) {
+      expect(await get(id)).toEqual({ status: 400, body: { error: "Invalid repository identifier" } });
     }
 
     expect(github).not.toHaveBeenCalled();

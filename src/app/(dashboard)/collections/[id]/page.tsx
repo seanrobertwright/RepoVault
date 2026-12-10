@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { githubRepoId } from "@/lib/saved-repos";
+import { viewerRepoId } from "@/lib/saved-repos";
 import { CollectionDetailClient } from "./collection-detail-client";
 
 export default async function CollectionDetailPage({
@@ -44,30 +44,32 @@ export default async function CollectionDetailPage({
 
   // Transform to RepoCardData format. Of another user's repo, only send what GitHub shows.
   const userId = session.user.id;
-  const repos = collection.repoCollections.map(({ repo }) => ({
-    id: repo.id,
-    name: repo.name,
-    owner: repo.owner,
-    fullName: repo.fullName,
-    description: repo.description,
-    language: repo.language,
-    stargazersCount: repo.stargazersCount,
-    forksCount: repo.forksCount,
-    source: repo.userId === userId ? repo.source : "manual",
-    viewerId: repo.userId === userId ? repo.id : githubRepoId(repo),
-    lastActivityAt: repo.lastActivityAt ? repo.lastActivityAt.toISOString() : null,
-    latestRelease: repo.latestRelease,
-    url: repo.url,
-    topics: repo.topics,
-    tags:
-      repo.userId === userId
+  const repos = collection.repoCollections.map(({ repo }) => {
+    const isOwn = repo.userId === userId;
+    return {
+      id: repo.id,
+      name: repo.name,
+      owner: repo.owner,
+      fullName: repo.fullName,
+      description: repo.description,
+      language: repo.language,
+      stargazersCount: repo.stargazersCount,
+      forksCount: repo.forksCount,
+      source: isOwn ? repo.source : "manual",
+      viewerId: viewerRepoId(repo, userId),
+      lastActivityAt: repo.lastActivityAt ? repo.lastActivityAt.toISOString() : null,
+      latestRelease: repo.latestRelease,
+      url: repo.url,
+      topics: repo.topics,
+      tags: isOwn
         ? repo.repoTags.map(({ tag }) => ({
             id: tag.id,
             name: tag.name,
             color: tag.color,
           }))
         : [],
-  }));
+    };
+  });
 
   return (
     <CollectionDetailClient

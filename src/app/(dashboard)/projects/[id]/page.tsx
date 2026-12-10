@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { githubRepoId } from "@/lib/saved-repos";
+import { viewerRepoId } from "@/lib/saved-repos";
 import { ProjectDetailClient } from "./project-detail-client";
 
 export default async function ProjectDetailPage({
@@ -80,7 +80,7 @@ export default async function ProjectDetailPage({
         sortOrder: pr.sortOrder,
         repo: {
           id: pr.repo.id,
-          viewerId: pr.repo.userId === userId ? pr.repo.id : githubRepoId(pr.repo),
+          viewerId: viewerRepoId(pr.repo, userId),
           fullName: pr.repo.fullName,
           name: pr.repo.name,
           owner: pr.repo.owner,

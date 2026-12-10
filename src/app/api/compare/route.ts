@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-
-const GITHUB_REPO_ID = /^github:[^/\s]+\/[^/\s]+$/;
+import { parseGithubRepoId } from "@/lib/saved-repos";
 
 // GET /api/compare — list saved comparisons for the current user
 export async function GET() {
@@ -69,7 +68,7 @@ export async function POST(request: NextRequest) {
     }
 
     // `github:owner/name` stands for a repo nobody saved, as on the trending page.
-    const savedIds = [...new Set(repoIds.filter((id) => !GITHUB_REPO_ID.test(id)))];
+    const savedIds = [...new Set(repoIds.filter((id) => !parseGithubRepoId(id)))];
     const owned = await prisma.repo.count({
       where: { id: { in: savedIds }, userId: session.user.id },
     });

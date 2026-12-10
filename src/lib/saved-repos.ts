@@ -54,7 +54,16 @@ export async function fetchVisibleRepo(url: string, token: string | null): Promi
   }
 }
 
-/** The ID that the repo endpoints take for any repo on GitHub, whether anyone saved it or not. */
-export function githubRepoId(repo: Pick<Repo, "fullName">): string {
-  return `github:${repo.fullName}`;
+/**
+ * The ID that opens a saved repo in the viewer. The repo endpoints take a saved
+ * repo's own ID only from its owner, and `github:owner/name` from anyone.
+ */
+export function viewerRepoId(repo: Pick<Repo, "id" | "userId" | "fullName">, userId: string): string {
+  return repo.userId === userId ? repo.id : `github:${repo.fullName}`;
+}
+
+/** The owner and name in a `github:owner/name` ID. Null for any other ID. */
+export function parseGithubRepoId(id: string): { owner: string; name: string } | null {
+  const match = /^github:([^/\s]+)\/([^/\s]+)$/.exec(id);
+  return match && { owner: match[1], name: match[2] };
 }
