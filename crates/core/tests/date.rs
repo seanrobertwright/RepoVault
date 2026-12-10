@@ -1,5 +1,5 @@
 use repovault_core::date::Timestamp;
-use sqlx::{Connection, SqliteConnection};
+use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 
 #[test]
 fn reads_the_text_the_current_app_writes() {
@@ -49,7 +49,11 @@ fn keeps_the_current_time_when_written_and_read_back() {
 
 #[tokio::test]
 async fn goes_in_and_out_of_the_database_as_text() {
-    let mut db = SqliteConnection::connect("sqlite::memory:").await.unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let options = SqliteConnectOptions::new()
+        .filename(folder.path().join("date.db"))
+        .create_if_missing(true);
+    let mut db = SqliteConnection::connect_with(&options).await.unwrap();
     sqlx::raw_sql("CREATE TABLE Note (at DATETIME DEFAULT CURRENT_TIMESTAMP)")
         .execute(&mut db)
         .await
@@ -78,4 +82,5 @@ async fn goes_in_and_out_of_the_database_as_text() {
         .await
         .unwrap();
     assert!(by_default <= Timestamp::now() && by_default > saved);
+    db.close().await.unwrap();
 }
