@@ -251,6 +251,10 @@ The Settings page is where you configure your RepoVault experience. Adjust sync 
 - **Theme selection** — choose from 6 cyberpunk-inspired themes (see [Themes & Customization](#themes--customization))
 - **Glow intensity** — control how much the UI glows (Off, Light, Medium, Heavy)
 
+### About
+
+The About page shows the version you run, RepoVault's licence and the licences of the software in it. It also links to the [privacy note](src/components/about/privacy-note.md), which says what RepoVault keeps, what leaves your machine, and when.
+
 ## Tech Stack
 
 | Technology | Purpose |
@@ -361,6 +365,16 @@ Lint fails when UI code imports Next.js. Links, navigation and the session come 
 
 The UI loads no scripts, styles or fonts from other sites, and its Content Security Policy blocks any that slip in. Only images may come from other hosts. `src/shell/security-headers.json` holds that policy and the other security headers. Next.js, the Rust server and `vite preview` all send them from that file. The licences of Orbitron, Rajdhani and Fira Code are in `public/licenses/fonts`.
 
+### Licences and privacy
+
+Each build of the UI writes `dist/third-party-notices.txt`, which the About page shows. It holds the licences of the npm packages in the bundle and of the Rust crates. The build and CI fail when a licence isn't on the allowlist.
+
+- `scripts/licences/policy.json` holds the allowlist and the exceptions. Each exception needs a reason.
+- If a package comes without its licence file, add the one from its repository to `scripts/licences/texts`.
+- `src/generated/rust-notices.json` holds the licences of the crates, so that building the UI doesn't need Rust. After you change a crate, run `npm run generate:notices`. It needs [cargo-about](https://github.com/EmbarkStudios/cargo-about), in the version that `.github/workflows/ci.yml` names.
+
+A pull request that makes RepoVault contact a new outside service must update the [privacy note](src/components/about/privacy-note.md).
+
 ### The Rust server
 
 One Rust program is replacing the Next.js server and the Python agent. So far it creates or adopts a database and serves the UI, but it has no API yet, so the pages only show an error. It needs [Rust](https://rustup.rs). From the root of the repo:
@@ -418,6 +432,7 @@ npm run contract:coverage        # lists the handlers that have no cases yet
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked  # also fails when the generated types are out of date
+npm run generate:notices -- --check  # licences of the crates (needs cargo-about)
 
 # Docker image (needs Docker)
 npm run test:docker              # builds the app image and starts it on older databases
@@ -425,6 +440,7 @@ npm run test:docker              # builds the app image and starts it on older d
 # Hygiene
 npm run check:text               # text that must never be committed
 npm run lint:md                  # Markdown
+npm run check:licences           # licences of the npm packages
 npm run check:advisories         # new high or critical npm advisories
 npm run check:advisories:python  # any advisory for the Python agent (needs pipx)
 ```
