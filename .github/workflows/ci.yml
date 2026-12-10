@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       frontend: ${{ steps.jobs.outputs.frontend }}
+      contract: ${{ steps.jobs.outputs.contract }}
       docker: ${{ steps.jobs.outputs.docker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,6 +64,30 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # Tests the API of a running server over HTTP, and checks its database file. See contract/README.md.
+  contract:
+    needs: changes
+    if: needs.changes.outputs.contract == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The coverage check reads the list in the commit before this change.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run contract:coverage -- --base HEAD^1
+      - run: npm run contract
+      - name: Show what the server printed
+        if: ${{ failure() }}
+        run: cat contract/server.log || true
 
   # Builds the app image and starts it on databases from older versions.
   docker:
@@ -123,7 +148,7 @@ jobs:
 
   # The one check `master` requires.
   ci-ok:
-    needs: [changes, frontend, docker, hygiene]
+    needs: [changes, frontend, contract, docker, hygiene]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

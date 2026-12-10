@@ -1,0 +1,72 @@
+[
+  {
+    "title": "Another user's item gets the same response as a missing one",
+    "reason": "Next.js answers 403 for some items, which confirms that they exist. For others it checks no owner at all, and returns or changes the other user's data. Spec #34, \"Separate data for each user\".",
+    "cases": [
+      "collections/delete-collections-id-repos/another-users-collection",
+      "collections/delete-collections-id/another-users",
+      "collections/delete-collections/another-users",
+      "collections/delete-repos-id-collections/another-users-repo",
+      "collections/get-collections-id/another-users",
+      "collections/get-repos-id-collections/another-users-repo",
+      "collections/patch-collections-id/another-users",
+      "collections/post-collections-id-repos/another-users-collection",
+      "collections/post-collections-id-repos/another-users-repo",
+      "collections/post-repos-id-collections/another-users-collection",
+      "collections/post-repos-id-collections/another-users-repo",
+      "tags/delete-repos-id-tags/another-users-repo",
+      "tags/delete-tags/another-users",
+      "tags/post-repos-id-tags/another-users-repo",
+      "tags/post-repos-id-tags/another-users-tag"
+    ]
+  },
+  {
+    "title": "Bad input gets a 4xx",
+    "reason": "Next.js answers 500 when it can't read or use the input. The bar for replacing a handler is a 4xx, set in #23.",
+    "cases": [
+      "collections/delete-collections-id-repos/repo-that-is-not-in-it",
+      "collections/delete-collections-id/unknown-id",
+      "collections/patch-collections-id/malformed-json",
+      "collections/patch-collections-id/name-already-used",
+      "collections/patch-collections-id/order-that-is-not-a-number",
+      "collections/patch-collections-id/unknown-id",
+      "collections/post-collections-id-repos/malformed-json",
+      "collections/post-collections/malformed-json",
+      "collections/post-collections/name-that-is-not-text",
+      "collections/post-repos-id-collections/malformed-json",
+      "tags/post-repos-id-tags/malformed-json",
+      "tags/post-tags/malformed-json",
+      "tags/post-tags/name-that-is-not-text"
+    ]
+  },
+  {
+    "title": "Per-user saved repos, AI settings, AI usage, embeddings and GitHub cache",
+    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\".",
+    "cases": []
+  },
+  {
+    "title": "The thumbnail route no longer returns a stack trace",
+    "reason": "A stack trace shows the server's internals to the caller. Spec #34, \"Testing Decisions\".",
+    "cases": []
+  },
+  {
+    "title": "Stuck-scan clean-up leaves GET /api/security/reports",
+    "reason": "A GET must not change the user's own data. The clean-up becomes a background task. Spec #34 and #23.",
+    "cases": []
+  },
+  {
+    "title": "Requests with a missing or wrong Origin, and cross-site requests, are refused",
+    "reason": "Protects against request forgery without tokens. Spec #34, \"Sign-in and sessions\".",
+    "cases": []
+  },
+  {
+    "title": "A GitHub 401 becomes github_reauth_required",
+    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\".",
+    "cases": []
+  },
+  {
+    "title": "The sign-in endpoints change",
+    "reason": "Auth.js is replaced by our own sessions. Spec #34, \"Sign-in and sessions\".",
+    "cases": []
+  }
+]

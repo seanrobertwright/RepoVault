@@ -1,0 +1,40 @@
+{
+  "handler": "POST /api/repos/[id]/tags",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/repos/repo-beta/tags",
+  "requestBody": {
+    "tagId": "tag-rust"
+  },
+  "status": 201,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>",
+    "repoId": "<id:repo-beta>",
+    "tagId": "<id:tag-rust>",
+    "tag": {
+      "id": "<id:tag-rust>",
+      "name": "rust",
+      "color": "#ff8800",
+      "userId": "<id:user-ada>",
+      "createdAt": "<time:earlier>"
+    }
+  },
+  "database": {
+    "RepoTag": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "repoId": "<id:repo-beta>",
+          "tagId": "<id:tag-rust>"
+        }
+      ]
+    }
+  }
+}

@@ -17,3 +17,5 @@ knowledge
 daily
 # Only the tests of the image use these
 docker/*.ts
+# The contract suite is not part of the app
+contract

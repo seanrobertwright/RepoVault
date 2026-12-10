@@ -18,7 +18,7 @@ describe("changed jobs", () => {
   it("skips the heavy jobs when only documentation changed", () => {
     expect(
       run("README.md", "docs/deployment-remote.md", "docs/a b.png", ".planning/STATE.md"),
-    ).toBe("frontend=false\ndocker=false\n");
+    ).toBe("frontend=false\ncontract=false\ndocker=false\n");
   });
 
   it.each([
@@ -30,10 +30,10 @@ describe("changed jobs", () => {
     ["a script inside docs, which lint covers", "docs/example.js"],
     ["Python requirements", "python-agent/requirements.txt"],
   ])("runs them when %s changed alongside documentation", (_name, file) => {
-    expect(run("README.md", file)).toBe("frontend=true\ndocker=true\n");
+    expect(run("README.md", file)).toBe("frontend=true\ncontract=true\ndocker=true\n");
   });
 
   it("runs them when the list of changes is empty", () => {
-    expect(run()).toBe("frontend=true\ndocker=true\n");
+    expect(run()).toBe("frontend=true\ncontract=true\ndocker=true\n");
   });
 });
