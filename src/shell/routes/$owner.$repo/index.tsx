@@ -1,9 +1,18 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { RepoOverview } from "@/components/viewer/repo-overview";
+import { loadPage, repoOverviewPage } from "../../pages";
 
-// TEMPORARY, until #41 moves the repo's home page. Without it, the tabs would have
-// an empty page below them.
 export const Route = createFileRoute("/$owner/$repo/")({
-  beforeLoad: () => {
-    throw notFound();
-  },
+  loader: ({ context, location, params }) =>
+    loadPage(context.queryClient, repoOverviewPage(params), location),
+  // Another repo's page starts afresh.
+  remountDeps: ({ params }) => params,
+  component: RepoHomePage,
 });
+
+function RepoHomePage() {
+  const params = Route.useParams();
+  const { data } = useSuspenseQuery(repoOverviewPage(params));
+  return <RepoOverview owner={params.owner} name={params.repo} {...data} />;
+}

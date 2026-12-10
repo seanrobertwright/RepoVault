@@ -2,10 +2,17 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 
+/** The 400 answer that names which of these query parameters are absent or empty, if any are. */
+export function refuseMissing(params: URLSearchParams, names: string[]): NextResponse | null {
+  const missing = names.filter((name) => !params.get(name));
+  if (missing.length === 0) return null;
+  return NextResponse.json({ error: `Missing ${missing.join(", ")}` }, { status: 400 });
+}
+
 /**
  * Answers a `GET /api/pages/...` request with what `load` returns for the signed-in
  * user. When that is null, the item is missing or belongs to someone else, and the
- * two get the same answer.
+ * two get the same answer. `load` can throw a `Response` to answer with that instead.
  */
 export async function pageResponse<T extends object>(
   route: string,

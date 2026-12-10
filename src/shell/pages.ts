@@ -5,6 +5,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
+import type { GraphDataDTO } from "@/app/(viewer)/[owner]/[repo]/graph/graph-data";
 import type { CollectionDetailPageData } from "@/components/collections/collection-detail-client";
 import type { CollectionsPageData } from "@/components/collections/collections-client";
 import type { ComparePageData } from "@/components/compare/types";
@@ -14,6 +15,10 @@ import type { ProjectsPageData } from "@/components/projects/projects-client";
 import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
 import type { AllReposPageData } from "@/components/repos/all-repos-client";
 import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
+import type { RepoBranchesPageData } from "@/components/viewer/repo-branches";
+import type { RepoCommitsPageData } from "@/components/viewer/repo-commits";
+import type { RepoFilePageData } from "@/components/viewer/repo-file";
+import type { RepoOverviewPageData } from "@/components/viewer/repo-overview";
 import type { RepoAddress } from "@/lib/repo-code-address";
 import { RequestError } from "@/lib/request-error";
 import { sessionQuery } from "./session";
@@ -28,17 +33,19 @@ const isSignedOut = (error: unknown) => statusOf(error) === 401;
 const isMissing = (error: unknown) => statusOf(error) === 404 || statusOf(error) === 410;
 
 /** What a page shows, from its own endpoint: `GET /api/pages/<page>?<params>`. */
+async function fetchPage<T>(page: string, params: Record<string, string>): Promise<T> {
+  const query = new URLSearchParams(params).toString();
+  const response = await fetch(`/api/pages/${page}${query && `?${query}`}`);
+  if (!response.ok) {
+    throw new RequestError(`The page could not be loaded (${response.status})`, response.status);
+  }
+  return response.json();
+}
+
 function pageQuery<T>(page: string, params: Record<string, string> = {}) {
   return queryOptions({
     queryKey: ["page", page, params],
-    queryFn: async (): Promise<T> => {
-      const query = new URLSearchParams(params).toString();
-      const response = await fetch(`/api/pages/${page}${query && `?${query}`}`);
-      if (!response.ok) {
-        throw new RequestError(`The page could not be loaded (${response.status})`, response.status);
-      }
-      return response.json();
-    },
+    queryFn: () => fetchPage<T>(page, params),
     retry: false,
     // Every refresh gives the page a new object, as in Next.js, even when the data is
     // the same. That is what resets the state that useLoadedState() holds.
@@ -46,9 +53,8 @@ function pageQuery<T>(page: string, params: Record<string, string> = {}) {
   });
 }
 
-/** What the page of one item shows: `GET /api/pages/<page>/<id>`. */
-const itemQuery = <T>(page: string, id: string) =>
-  pageQuery<T>(`${page}/${encodeURIComponent(id)}`);
+/** The page of one item, from `GET /api/pages/<page>/<id>`. */
+const itemQuery = <T>(page: string, id: string) => pageQuery<T>(`${page}/${encodeURIComponent(id)}`);
 
 export const dashboardPage = pageQuery<DashboardPageData>("dashboard");
 export const reposPage = pageQuery<AllReposPageData>("repos");
@@ -63,11 +69,36 @@ export const comparePage = pageQuery<ComparePageData>("compare");
 export const newPullRequestPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<NewPullRequestPageData>("viewer/new-pull-request", { owner, repo });
 
+export const repoOverviewPage = ({ owner, repo }: RepoAddress) =>
+  pageQuery<RepoOverviewPageData>("viewer/overview", { owner, repo });
+
+export const repoBranchesPage = ({ owner, repo }: RepoAddress) =>
+  pageQuery<RepoBranchesPageData>("viewer/branches", { owner, repo });
+
+export const repoCommitsPage = ({ owner, repo }: RepoAddress, path?: string) =>
+  pageQuery<RepoCommitsPageData>("viewer/commits", { owner, repo, ...(path && { path }) });
+
+export const repoGraphPage = ({ owner, repo }: RepoAddress) =>
+  pageQuery<GraphDataDTO>("viewer/graph", { owner, repo });
+
+/** A file, with its text colored in the browser. */
+export const repoFilePage = ({ owner, repo }: RepoAddress, branch: string, path: string) =>
+  queryOptions({
+    queryKey: ["page", "viewer/file", { owner, repo, branch, path }],
+    queryFn: async () => {
+      const file = await fetchPage<RepoFilePageData>("viewer/file", { owner, repo, branch, path });
+      if (file.type !== "file" || file.content === null) return { file, highlightedHtml: "" };
+      const { getLanguageFromPath, highlightCode } = await import("@/lib/shiki");
+      return { file, highlightedHtml: await highlightCode(file.content, getLanguageFromPath(path)) };
+    },
+    retry: false,
+  });
+
 /**
  * For a route's loader: fills the query cache with page data, which is fresh unless
- * the query has its own `staleTime`, and returns it. If the session has ended, the
- * user goes to the login page and comes back to `location`. If the item is missing or
- * belongs to another user, the not-found page shows.
+ * the query has its own `staleTime`, and returns it. A missing item shows the
+ * not-found page. If the session has ended, the user goes to the login page and
+ * comes back to `location`.
  */
 export async function loadPage<T, K extends QueryKey>(
   queryClient: QueryClient,

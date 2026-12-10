@@ -11,6 +11,7 @@ import {
   Workflow,
   Sparkles,
 } from "lucide-react";
+import { gitHubFileUrl } from "@/lib/repo-code-address";
 
 /* ---------- Types ---------- */
 
@@ -207,7 +208,7 @@ export function AgentsTab({ owner, name, onRateLimitUpdate }: AgentsTabProps) {
                 <FileCode className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                 <span className="font-mono text-xs truncate">{f.path}</span>
                 <a
-                  href={`https://github.com/${owner}/${name}/blob/HEAD/${f.path}`}
+                  href={gitHubFileUrl({ owner, repo: name, branch: "HEAD", path: f.path })}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="ml-auto text-muted-foreground hover:text-foreground"
@@ -236,7 +237,7 @@ export function AgentsTab({ owner, name, onRateLimitUpdate }: AgentsTabProps) {
                 <Bot className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                 <span className="font-medium">{wf.name}</span>
                 <a
-                  href={`https://github.com/${owner}/${name}/blob/HEAD/${wf.path}`}
+                  href={gitHubFileUrl({ owner, repo: name, branch: "HEAD", path: wf.path })}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="ml-auto text-muted-foreground hover:text-foreground"

@@ -1,19 +1,25 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { RequestError } from "@/lib/request-error";
 
 export interface TreeEntry {
   path: string; mode: string; type: "blob" | "tree"; sha: string; size?: number;
 }
-interface TreeResponse { sha: string; tree: TreeEntry[]; truncated: boolean; }
+export interface RepoTreeData { sha: string; tree: TreeEntry[]; truncated: boolean; }
 
-export function useRepoTree(owner: string, repo: string, sha: string) {
-  return useQuery<TreeResponse>({
+/** Every file and folder of a branch. A refused request throws a `RequestError`. */
+export const repoTreeQuery = (owner: string, repo: string, sha: string) =>
+  queryOptions({
     queryKey: ["tree", owner, repo, sha],
-    queryFn: async () => {
-      const res = await fetch(`/api/github/tree?owner=${owner}&repo=${repo}&sha=${sha}`);
-      if (!res.ok) throw new Error("Failed to fetch tree");
+    queryFn: async (): Promise<RepoTreeData> => {
+      const res = await fetch(`/api/github/tree?${new URLSearchParams({ owner, repo, sha })}`);
+      if (!res.ok) {
+        throw new RequestError("Failed to fetch tree", res.status);
+      }
       return res.json();
     },
     staleTime: 30 * 60 * 1000,
   });
-}
+
+export const useRepoTree = (owner: string, repo: string, sha: string) =>
+  useQuery(repoTreeQuery(owner, repo, sha));

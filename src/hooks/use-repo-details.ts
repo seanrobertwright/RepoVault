@@ -1,5 +1,5 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { RequestError } from "@/lib/request-error";
 
 export interface RepoDetails {
@@ -15,12 +15,9 @@ export interface RepoDetails {
   behindBy?: number | null;
 }
 
-/**
- * What GitHub says about a repo. It is asked again on every visit to the repo, because
- * syncing a fork or closing an issue changes the answer.
- */
-export const useRepoDetails = (owner: string, repo: string) =>
-  useQuery({
+/** What GitHub says about a repo. A refused request throws a `RequestError`. */
+export const repoDetailsQuery = (owner: string, repo: string) =>
+  queryOptions({
     queryKey: ["repo-details", owner, repo],
     queryFn: async (): Promise<RepoDetails> => {
       const res = await fetch(
@@ -32,6 +29,13 @@ export const useRepoDetails = (owner: string, repo: string) =>
       }
       return res.json();
     },
-    staleTime: 0,
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
+
+/**
+ * Asks again on every visit to the repo, because syncing a fork or closing an issue
+ * changes the answer.
+ */
+export const useRepoDetails = (owner: string, repo: string) =>
+  useQuery({ ...repoDetailsQuery(owner, repo), staleTime: 0 });

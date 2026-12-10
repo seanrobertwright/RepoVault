@@ -22,6 +22,9 @@ import { Route as DashboardTagsRouteImport } from "./routes/_dashboard/tags";
 import { Route as DashboardTrendingRouteImport } from "./routes/_dashboard/trending";
 import { Route as DashboardUserVaultRouteImport } from "./routes/_dashboard/user-vault";
 import { Route as OwnerRepoIndexRouteImport } from "./routes/$owner.$repo/index";
+import { Route as OwnerRepoBranchesRouteImport } from "./routes/$owner.$repo/branches";
+import { Route as OwnerRepoCommitsRouteImport } from "./routes/$owner.$repo/commits";
+import { Route as OwnerRepoGraphRouteImport } from "./routes/$owner.$repo/graph";
 import { Route as DashboardCollectionsIndexRouteImport } from "./routes/_dashboard/collections/index";
 import { Route as DashboardCollectionsIdRouteImport } from "./routes/_dashboard/collections/$id";
 import { Route as DashboardProjectsIndexRouteImport } from "./routes/_dashboard/projects/index";
@@ -33,12 +36,14 @@ import { Route as DashboardSettingsIndexRouteImport } from "./routes/_dashboard/
 import { Route as DashboardSettingsAiRouteImport } from "./routes/_dashboard/settings/ai";
 import { Route as OwnerRepoActionsIndexRouteImport } from "./routes/$owner.$repo/actions/index";
 import { Route as OwnerRepoActionsSettingsRouteImport } from "./routes/$owner.$repo/actions/settings";
+import { Route as OwnerRepoBlobSplatRouteImport } from "./routes/$owner.$repo/blob.$";
 import { Route as OwnerRepoIssuesIndexRouteImport } from "./routes/$owner.$repo/issues/index";
 import { Route as OwnerRepoIssuesNumberRouteImport } from "./routes/$owner.$repo/issues/$number";
 import { Route as OwnerRepoIssuesNewRouteImport } from "./routes/$owner.$repo/issues/new";
 import { Route as OwnerRepoPullsIndexRouteImport } from "./routes/$owner.$repo/pulls/index";
 import { Route as OwnerRepoPullsNumberRouteImport } from "./routes/$owner.$repo/pulls/$number";
 import { Route as OwnerRepoPullsNewRouteImport } from "./routes/$owner.$repo/pulls/new";
+import { Route as OwnerRepoTreeSplatRouteImport } from "./routes/$owner.$repo/tree.$";
 import { Route as DashboardSecurityReportsIdRouteImport } from "./routes/_dashboard/security/reports/$id";
 import { Route as OwnerRepoActionsWorkflowsWorkflowIdRouteImport } from "./routes/$owner.$repo/actions/workflows/$workflowId";
 import { Route as OwnerRepoActionsRunsRunIdIndexRouteImport } from "./routes/$owner.$repo/actions/runs/$runId/index";
@@ -108,6 +113,21 @@ const OwnerRepoIndexRoute = OwnerRepoIndexRouteImport.update({
   path: "/",
   getParentRoute: () => OwnerRepoRoute,
 } as any);
+const OwnerRepoBranchesRoute = OwnerRepoBranchesRouteImport.update({
+  id: "/branches",
+  path: "/branches",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoCommitsRoute = OwnerRepoCommitsRouteImport.update({
+  id: "/commits",
+  path: "/commits",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoGraphRoute = OwnerRepoGraphRouteImport.update({
+  id: "/graph",
+  path: "/graph",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
 const DashboardCollectionsIndexRoute =
   DashboardCollectionsIndexRouteImport.update({
     id: "/collections/",
@@ -165,6 +185,11 @@ const OwnerRepoActionsSettingsRoute =
     path: "/actions/settings",
     getParentRoute: () => OwnerRepoRoute,
   } as any);
+const OwnerRepoBlobSplatRoute = OwnerRepoBlobSplatRouteImport.update({
+  id: "/blob/$",
+  path: "/blob/$",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
 const OwnerRepoIssuesIndexRoute = OwnerRepoIssuesIndexRouteImport.update({
   id: "/issues/",
   path: "/issues/",
@@ -193,6 +218,11 @@ const OwnerRepoPullsNumberRoute = OwnerRepoPullsNumberRouteImport.update({
 const OwnerRepoPullsNewRoute = OwnerRepoPullsNewRouteImport.update({
   id: "/pulls/new",
   path: "/pulls/new",
+  getParentRoute: () => OwnerRepoRoute,
+} as any);
+const OwnerRepoTreeSplatRoute = OwnerRepoTreeSplatRouteImport.update({
+  id: "/tree/$",
+  path: "/tree/$",
   getParentRoute: () => OwnerRepoRoute,
 } as any);
 const DashboardSecurityReportsIdRoute =
@@ -232,6 +262,9 @@ export interface FileRoutesByFullPath {
   "/tags": typeof DashboardTagsRoute;
   "/trending": typeof DashboardTrendingRoute;
   "/user-vault": typeof DashboardUserVaultRoute;
+  "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
+  "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
   "/collections/$id": typeof DashboardCollectionsIdRoute;
   "/projects/$id": typeof DashboardProjectsIdRoute;
   "/repos/$id": typeof DashboardReposIdRoute;
@@ -243,10 +276,12 @@ export interface FileRoutesByFullPath {
   "/security/": typeof DashboardSecurityIndexRoute;
   "/settings/": typeof DashboardSettingsIndexRoute;
   "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
+  "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
   "/$owner/$repo/pulls/$number": typeof OwnerRepoPullsNumberRoute;
   "/$owner/$repo/pulls/new": typeof OwnerRepoPullsNewRoute;
+  "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
   "/security/reports/$id": typeof DashboardSecurityReportsIdRoute;
   "/$owner/$repo/actions/": typeof OwnerRepoActionsIndexRoute;
   "/$owner/$repo/issues/": typeof OwnerRepoIssuesIndexRoute;
@@ -266,6 +301,9 @@ export interface FileRoutesByTo {
   "/trending": typeof DashboardTrendingRoute;
   "/user-vault": typeof DashboardUserVaultRoute;
   "/": typeof DashboardIndexRoute;
+  "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
+  "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
   "/collections/$id": typeof DashboardCollectionsIdRoute;
   "/projects/$id": typeof DashboardProjectsIdRoute;
   "/repos/$id": typeof DashboardReposIdRoute;
@@ -277,10 +315,12 @@ export interface FileRoutesByTo {
   "/security": typeof DashboardSecurityIndexRoute;
   "/settings": typeof DashboardSettingsIndexRoute;
   "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
+  "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
   "/$owner/$repo/pulls/$number": typeof OwnerRepoPullsNumberRoute;
   "/$owner/$repo/pulls/new": typeof OwnerRepoPullsNewRoute;
+  "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
   "/security/reports/$id": typeof DashboardSecurityReportsIdRoute;
   "/$owner/$repo/actions": typeof OwnerRepoActionsIndexRoute;
   "/$owner/$repo/issues": typeof OwnerRepoIssuesIndexRoute;
@@ -303,6 +343,9 @@ export interface FileRoutesById {
   "/_dashboard/trending": typeof DashboardTrendingRoute;
   "/_dashboard/user-vault": typeof DashboardUserVaultRoute;
   "/_dashboard/": typeof DashboardIndexRoute;
+  "/$owner/$repo/branches": typeof OwnerRepoBranchesRoute;
+  "/$owner/$repo/commits": typeof OwnerRepoCommitsRoute;
+  "/$owner/$repo/graph": typeof OwnerRepoGraphRoute;
   "/_dashboard/collections/$id": typeof DashboardCollectionsIdRoute;
   "/_dashboard/projects/$id": typeof DashboardProjectsIdRoute;
   "/_dashboard/repos/$id": typeof DashboardReposIdRoute;
@@ -314,10 +357,12 @@ export interface FileRoutesById {
   "/_dashboard/security/": typeof DashboardSecurityIndexRoute;
   "/_dashboard/settings/": typeof DashboardSettingsIndexRoute;
   "/$owner/$repo/actions/settings": typeof OwnerRepoActionsSettingsRoute;
+  "/$owner/$repo/blob/$": typeof OwnerRepoBlobSplatRoute;
   "/$owner/$repo/issues/$number": typeof OwnerRepoIssuesNumberRoute;
   "/$owner/$repo/issues/new": typeof OwnerRepoIssuesNewRoute;
   "/$owner/$repo/pulls/$number": typeof OwnerRepoPullsNumberRoute;
   "/$owner/$repo/pulls/new": typeof OwnerRepoPullsNewRoute;
+  "/$owner/$repo/tree/$": typeof OwnerRepoTreeSplatRoute;
   "/_dashboard/security/reports/$id": typeof DashboardSecurityReportsIdRoute;
   "/$owner/$repo/actions/": typeof OwnerRepoActionsIndexRoute;
   "/$owner/$repo/issues/": typeof OwnerRepoIssuesIndexRoute;
@@ -340,6 +385,9 @@ export interface FileRouteTypes {
     | "/tags"
     | "/trending"
     | "/user-vault"
+    | "/$owner/$repo/branches"
+    | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
     | "/collections/$id"
     | "/projects/$id"
     | "/repos/$id"
@@ -351,10 +399,12 @@ export interface FileRouteTypes {
     | "/security/"
     | "/settings/"
     | "/$owner/$repo/actions/settings"
+    | "/$owner/$repo/blob/$"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
     | "/$owner/$repo/pulls/$number"
     | "/$owner/$repo/pulls/new"
+    | "/$owner/$repo/tree/$"
     | "/security/reports/$id"
     | "/$owner/$repo/actions/"
     | "/$owner/$repo/issues/"
@@ -374,6 +424,9 @@ export interface FileRouteTypes {
     | "/trending"
     | "/user-vault"
     | "/"
+    | "/$owner/$repo/branches"
+    | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
     | "/collections/$id"
     | "/projects/$id"
     | "/repos/$id"
@@ -385,10 +438,12 @@ export interface FileRouteTypes {
     | "/security"
     | "/settings"
     | "/$owner/$repo/actions/settings"
+    | "/$owner/$repo/blob/$"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
     | "/$owner/$repo/pulls/$number"
     | "/$owner/$repo/pulls/new"
+    | "/$owner/$repo/tree/$"
     | "/security/reports/$id"
     | "/$owner/$repo/actions"
     | "/$owner/$repo/issues"
@@ -410,6 +465,9 @@ export interface FileRouteTypes {
     | "/_dashboard/trending"
     | "/_dashboard/user-vault"
     | "/_dashboard/"
+    | "/$owner/$repo/branches"
+    | "/$owner/$repo/commits"
+    | "/$owner/$repo/graph"
     | "/_dashboard/collections/$id"
     | "/_dashboard/projects/$id"
     | "/_dashboard/repos/$id"
@@ -421,10 +479,12 @@ export interface FileRouteTypes {
     | "/_dashboard/security/"
     | "/_dashboard/settings/"
     | "/$owner/$repo/actions/settings"
+    | "/$owner/$repo/blob/$"
     | "/$owner/$repo/issues/$number"
     | "/$owner/$repo/issues/new"
     | "/$owner/$repo/pulls/$number"
     | "/$owner/$repo/pulls/new"
+    | "/$owner/$repo/tree/$"
     | "/_dashboard/security/reports/$id"
     | "/$owner/$repo/actions/"
     | "/$owner/$repo/issues/"
@@ -534,6 +594,27 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof OwnerRepoIndexRouteImport;
       parentRoute: typeof OwnerRepoRoute;
     };
+    "/$owner/$repo/branches": {
+      id: "/$owner/$repo/branches";
+      path: "/branches";
+      fullPath: "/$owner/$repo/branches";
+      preLoaderRoute: typeof OwnerRepoBranchesRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/commits": {
+      id: "/$owner/$repo/commits";
+      path: "/commits";
+      fullPath: "/$owner/$repo/commits";
+      preLoaderRoute: typeof OwnerRepoCommitsRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/graph": {
+      id: "/$owner/$repo/graph";
+      path: "/graph";
+      fullPath: "/$owner/$repo/graph";
+      preLoaderRoute: typeof OwnerRepoGraphRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
     "/_dashboard/collections/": {
       id: "/_dashboard/collections/";
       path: "/collections";
@@ -611,6 +692,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof OwnerRepoActionsSettingsRouteImport;
       parentRoute: typeof OwnerRepoRoute;
     };
+    "/$owner/$repo/blob/$": {
+      id: "/$owner/$repo/blob/$";
+      path: "/blob/$";
+      fullPath: "/$owner/$repo/blob/$";
+      preLoaderRoute: typeof OwnerRepoBlobSplatRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
     "/$owner/$repo/issues/": {
       id: "/$owner/$repo/issues/";
       path: "/issues";
@@ -651,6 +739,13 @@ declare module "@tanstack/react-router" {
       path: "/pulls/new";
       fullPath: "/$owner/$repo/pulls/new";
       preLoaderRoute: typeof OwnerRepoPullsNewRouteImport;
+      parentRoute: typeof OwnerRepoRoute;
+    };
+    "/$owner/$repo/tree/$": {
+      id: "/$owner/$repo/tree/$";
+      path: "/tree/$";
+      fullPath: "/$owner/$repo/tree/$";
+      preLoaderRoute: typeof OwnerRepoTreeSplatRouteImport;
       parentRoute: typeof OwnerRepoRoute;
     };
     "/_dashboard/security/reports/$id": {
@@ -731,12 +826,17 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 );
 
 interface OwnerRepoRouteChildren {
+  OwnerRepoBranchesRoute: typeof OwnerRepoBranchesRoute;
+  OwnerRepoCommitsRoute: typeof OwnerRepoCommitsRoute;
+  OwnerRepoGraphRoute: typeof OwnerRepoGraphRoute;
   OwnerRepoIndexRoute: typeof OwnerRepoIndexRoute;
   OwnerRepoActionsSettingsRoute: typeof OwnerRepoActionsSettingsRoute;
+  OwnerRepoBlobSplatRoute: typeof OwnerRepoBlobSplatRoute;
   OwnerRepoIssuesNumberRoute: typeof OwnerRepoIssuesNumberRoute;
   OwnerRepoIssuesNewRoute: typeof OwnerRepoIssuesNewRoute;
   OwnerRepoPullsNumberRoute: typeof OwnerRepoPullsNumberRoute;
   OwnerRepoPullsNewRoute: typeof OwnerRepoPullsNewRoute;
+  OwnerRepoTreeSplatRoute: typeof OwnerRepoTreeSplatRoute;
   OwnerRepoActionsIndexRoute: typeof OwnerRepoActionsIndexRoute;
   OwnerRepoIssuesIndexRoute: typeof OwnerRepoIssuesIndexRoute;
   OwnerRepoPullsIndexRoute: typeof OwnerRepoPullsIndexRoute;
@@ -746,12 +846,17 @@ interface OwnerRepoRouteChildren {
 }
 
 const OwnerRepoRouteChildren: OwnerRepoRouteChildren = {
+  OwnerRepoBranchesRoute: OwnerRepoBranchesRoute,
+  OwnerRepoCommitsRoute: OwnerRepoCommitsRoute,
+  OwnerRepoGraphRoute: OwnerRepoGraphRoute,
   OwnerRepoIndexRoute: OwnerRepoIndexRoute,
   OwnerRepoActionsSettingsRoute: OwnerRepoActionsSettingsRoute,
+  OwnerRepoBlobSplatRoute: OwnerRepoBlobSplatRoute,
   OwnerRepoIssuesNumberRoute: OwnerRepoIssuesNumberRoute,
   OwnerRepoIssuesNewRoute: OwnerRepoIssuesNewRoute,
   OwnerRepoPullsNumberRoute: OwnerRepoPullsNumberRoute,
   OwnerRepoPullsNewRoute: OwnerRepoPullsNewRoute,
+  OwnerRepoTreeSplatRoute: OwnerRepoTreeSplatRoute,
   OwnerRepoActionsIndexRoute: OwnerRepoActionsIndexRoute,
   OwnerRepoIssuesIndexRoute: OwnerRepoIssuesIndexRoute,
   OwnerRepoPullsIndexRoute: OwnerRepoPullsIndexRoute,
