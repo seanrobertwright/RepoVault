@@ -20,6 +20,10 @@ export async function importRepos(
       where: { githubId: repo.githubId },
     });
 
+    // Each GitHub repo has one entry. When another user saved it first, theirs
+    // stays as it is.
+    if (existing && existing.userId !== session.user.id) continue;
+
     let repoId: string;
 
     if (existing) {

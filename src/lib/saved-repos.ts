@@ -1,4 +1,5 @@
 import type { Prisma, Repo } from "@/generated/prisma/client";
+import type { GitHubRepo } from "@/lib/github";
 
 /**
  * A saved repo has one owner, but can be in another user's collections, projects
@@ -35,19 +36,6 @@ export type PublicRepo = Pick<Repo, keyof typeof PUBLIC_REPO>;
 export function publicDetails(repo: PublicRepo): PublicRepo {
   const columns = Object.keys(PUBLIC_REPO) as (keyof PublicRepo)[];
   return Object.fromEntries(columns.map((column) => [column, repo[column]])) as PublicRepo;
-}
-
-/** A repo as GitHub's REST API describes it. Only the fields that are saved. */
-export interface GitHubRepo {
-  id: number;
-  name: string;
-  full_name: string;
-  owner?: { login: string };
-  description: string | null;
-  html_url: string;
-  language: string | null;
-  stargazers_count: number;
-  forks_count: number;
 }
 
 /**
