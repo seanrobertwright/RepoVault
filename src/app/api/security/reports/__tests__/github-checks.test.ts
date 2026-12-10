@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanupUser, ensureReady } from "@/__tests__/helpers/db";
+import { signIn as createSignedInUser } from "@/__tests__/helpers/session";
 import { prisma } from "@/lib/prisma";
 
 // The scan runs against the real Auth.js session, orchestrator, scanners and
@@ -42,35 +43,14 @@ const GITHUB_ANSWERS: Record<string, unknown> = {
 
 let userIds: string[] = [];
 let githubRequests: { path: string; authorization: string | null }[] = [];
+/** Answers a request to GitHub in place of GITHUB_ANSWERS, when a test sets it. */
+let answerInstead: ((url: URL, init?: RequestInit) => Promise<Response>) | undefined;
 
-/** Signs a user in and returns their ID. `token` is what GitHub gave them, if anything. */
+/** Makes a new user the one who sends the next requests. */
 async function signIn(token: string | null) {
-  const user = await prisma.user.create({ data: { name: "Scan owner" } });
-  userIds.push(user.id);
-  if (token) {
-    await prisma.account.create({
-      data: {
-        userId: user.id,
-        type: "oauth",
-        provider: "github",
-        providerAccountId: user.id,
-        access_token: token,
-      },
-    });
-  }
-  await prisma.session.create({
-    data: {
-      sessionToken: `${user.id}-session`,
-      userId: user.id,
-      expires: new Date(Date.now() + 60_000),
-    },
-  });
-  incoming.headers = new Headers({
-    host: "localhost:6809",
-    "x-forwarded-proto": "http",
-    cookie: `authjs.session-token=${user.id}-session`,
-  });
-  return user.id;
+  const { userId, headers } = await createSignedInUser(token);
+  userIds.push(userId);
+  incoming.headers = headers;
 }
 
 /**
@@ -113,12 +93,15 @@ describe("GitHub checks in a scan started with POST /api/security/reports", () =
   beforeEach(async () => {
     userIds = [];
     githubRequests = [];
+    answerInstead = undefined;
     vi.resetModules();
     vi.stubEnv("AUTH_SECRET", "test-auth-secret");
     vi.stubEnv("AUTH_URL", undefined);
     vi.stubEnv("NEXTAUTH_URL", undefined);
     vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
-      const { origin, pathname } = new URL(input);
+      const url = new URL(input);
+      const { origin, pathname } = url;
+      if (answerInstead) return answerInstead(url, init);
       const answer = origin === "https://api.github.com" ? GITHUB_ANSWERS[pathname] : undefined;
       if (!answer) throw new Error(`Unexpected request to ${input}`);
       githubRequests.push({
@@ -210,5 +193,75 @@ describe("GitHub checks in a scan started with POST /api/security/reports", () =
     });
     expect(report).toMatchObject({ testsPassed: 1, testsFailed: 3 });
     expect(githubRequests).toEqual([]);
+  });
+
+  it.each([
+    [
+      "never answers",
+      (signal: AbortSignal) =>
+        new Promise<Response>((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(signal.reason));
+        }),
+    ],
+    [
+      "stops in the middle of an answer",
+      async (signal: AbortSignal) =>
+        new Response(
+          new ReadableStream({
+            start(body) {
+              body.enqueue(new TextEncoder().encode("["));
+              signal.addEventListener("abort", () => body.error(signal.reason));
+            },
+          }),
+          { headers: { "content-type": "application/json" } },
+        ),
+    ],
+  ])("ends the scan when GitHub %s", async (_case, stall) => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(50));
+    let attempts = 0;
+    answerInstead = (_url, init) => {
+      attempts++;
+      return stall(init?.signal ?? new AbortController().signal);
+    };
+    await signIn("gho_scan_owner");
+
+    const { report } = await scan(["dependabot"]);
+
+    expect(messages(report)).toEqual({ dependabot: "GitHub API error: 500" });
+    expect(attempts).toBe(1);
+  });
+
+  it("still checks a repo that was renamed on GitHub", async () => {
+    const moved = "/repositories/1/dependabot/alerts";
+    answerInstead = async ({ origin, pathname }, init) => {
+      expect(origin).toBe("https://api.github.com");
+      if (pathname !== moved) {
+        return new Response(null, { status: 301, headers: { location: origin + moved } });
+      }
+      expect(new Headers(init?.headers).get("authorization")).toBe("token gho_scan_owner");
+      return Response.json(GITHUB_ANSWERS["/repos/octo/hello/dependabot/alerts"]);
+    };
+    await signIn("gho_scan_owner");
+
+    const { report } = await scan(["dependabot"]);
+
+    expect(messages(report)).toEqual({ dependabot: "Slow padding in left-pad" });
+  });
+
+  it("does not follow GitHub to another site", async () => {
+    const visited: string[] = [];
+    answerInstead = (url) => {
+      visited.push(url.origin);
+      return Promise.resolve(
+        new Response(null, { status: 302, headers: { location: "https://elsewhere.test/" } }),
+      );
+    };
+    await signIn("gho_scan_owner");
+
+    const { report } = await scan(["dependabot"]);
+
+    expect(messages(report)).toEqual({ dependabot: "GitHub API error: 500" });
+    expect(visited).toEqual(["https://api.github.com"]);
   });
 });
