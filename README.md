@@ -393,15 +393,30 @@ To keep the data from the Next.js app, stop that app, then put its `dev.db` in t
 
 `GET /healthz` returns `{"status":"ok"}`, or a `503` with `{"status":"unavailable"}` when the database doesn't answer.
 
-- `crates/core` holds the domain logic and the database, and knows nothing about HTTP. `crates/server` holds the API and the program.
+- `crates/core` holds the domain logic and the database, and knows nothing about HTTP. `crates/server` holds the API and the program. `crates/desktop` holds the [desktop app](#the-desktop-app).
 - Migrations are in `crates/core/migrations`. Never edit one that has been released.
 - The tests adopt databases made by `prisma migrate deploy` and `prisma db push`. `node scripts/gen-adoption-fixtures.mjs` saves them in `crates/core/tests/fixtures`.
 - `src/generated/api-types.ts` is generated from `crates/server/src/api.rs` with `npm run generate:types`.
 - It sends the security headers in `src/shell/security-headers.json`. The desktop build adds the addresses of Tauri's IPC to the policy.
 
+### The desktop app
+
+`crates/desktop` shows the same UI and API in a Windows window, with [Tauri](https://tauri.app). So far it only shows the sign-in screen, because signing in needs the API. It needs Windows 10 or 11 with WebView2, which Windows 11 has, and [Rust](https://rustup.rs) with the Visual Studio C++ build tools.
+
+```bash
+npm run desktop  # builds the UI, then the app, and opens it
+```
+
+- The window loads everything from `http://app.localhost`, which is a custom scheme and not a server. Each request goes straight to the `Router` in `crates/server`, so no port is open. Requests for another host get a `421`.
+- The database, the WebView2 profile and the window's last place are in `%LOCALAPPDATA%\com.repovault.desktop`. `REPOVAULT_DATA_DIR` names another folder.
+- The master key is in Windows Credential Manager, as `master-key.com.repovault.desktop`. Without it, stored credentials count as not set and have to be entered again.
+- The UI can use only our own commands, and none of Tauri's. To add one, register it in `configure` in `crates/desktop/src/lib.rs`, list it in `build.rs`, and allow it in `capabilities/main.json`. It's refused until all three have it.
+- Links to other sites open in the system browser, and only `http`, `https` and `mailto` ones.
+- Files are saved in the Downloads folder. An API response over 50 MB can't reach the window, so a link to a file from the API needs the `download` attribute. `src/shell/desktop.ts` then saves it with the `save_response` command.
+
 ### Checks
 
-Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group.
+Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group. The Rust checks also run on Windows when a file that they read changes.
 
 ```bash
 # Frontend (after npm ci and npx prisma generate)
@@ -414,7 +429,7 @@ npm run build
 npm run contract
 npm run contract:coverage        # lists the handlers that have no cases yet
 
-# Rust
+# Rust (on Linux and macOS, add --exclude repovault-desktop after --workspace)
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked  # also fails when the generated types are out of date

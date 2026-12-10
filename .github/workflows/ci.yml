@@ -15,7 +15,8 @@ permissions:
 
 jobs:
   # Decides which heavy jobs this change needs. Documentation-only pull requests
-  # skip them. A push to master always runs everything.
+  # skip them, and the Windows job runs only for what the Rust build reads. A push to
+  # master always runs everything.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -24,6 +25,7 @@ jobs:
       contract: ${{ steps.jobs.outputs.contract }}
       docker: ${{ steps.jobs.outputs.docker }}
       rust: ${{ steps.jobs.outputs.rust }}
+      windows: ${{ steps.jobs.outputs.windows }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,9 +122,26 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # The desktop app only builds on Windows.
+      - run: cargo clippy --workspace --exclude repovault-desktop --all-targets --locked -- -D warnings
       # Also fails when the generated TypeScript types are out of date.
+      - run: cargo test --workspace --exclude repovault-desktop --locked
+
+  # Builds the desktop app, and runs every Rust test. Some use Windows Credential Manager.
+  windows:
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: cargo build --package repovault-desktop --locked
 
   hygiene:
     runs-on: ubuntu-24.04
@@ -166,7 +185,7 @@ jobs:
 
   # The one check `master` requires.
   ci-ok:
-    needs: [changes, frontend, contract, docker, rust, hygiene]
+    needs: [changes, frontend, contract, docker, rust, windows, hygiene]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
