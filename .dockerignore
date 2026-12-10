@@ -15,3 +15,5 @@ python-agent/__pycache__
 .planning
 knowledge
 daily
+# Only the tests of the image use these
+docker/*.ts

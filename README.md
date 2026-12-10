@@ -108,7 +108,7 @@ It's built with **Next.js 15** on the frontend and a **Python AI agent** on the 
    | **app** | `Repo-Vault` | `6809` | Next.js production server |
    | **agent** | `Repo-Vault-Agent` | `8008` | Python AI Scout API |
 
-   The database is persisted in a Docker volume (`db_data`), so your data survives container restarts.
+   The database is persisted in a Docker volume (`db_data`), so your data survives container restarts and [upgrades](#upgrading).
 
 4. **Open the app**
 
@@ -119,8 +119,37 @@ It's built with **Next.js 15** on the frontend and a **Python AI agent** on the 
    ```bash
    docker compose logs -f        # follow logs
    docker compose down            # stop containers
-   docker compose down -v         # stop and delete volumes (resets database)
+   docker compose down -v         # stop and delete volumes (resets database and its backups)
    ```
+
+#### Upgrading
+
+Get the new version, then rebuild:
+
+```bash
+git pull
+docker compose up --build -d
+```
+
+Each time the app container starts, it backs up the database and then applies any new migrations with `prisma migrate deploy`. It never replaces an existing database. If there isn't one, the migrations create it.
+
+**Backups** are in `/app/data/backups`, on the same `db_data` volume, named by their UTC time. Those ending in `-before-upgrade.db` are kept until you delete them. Of the others, only the newest is kept. They contain your GitHub token, so store copies safely.
+
+**If a migration fails**, the container stops and prints the error and the newest backup. `docker compose logs app` shows it again. Later starts stop as well, until you go back to the backup. Replace `<backup>` with its file name:
+
+```bash
+docker compose stop app
+docker compose cp app:/app/data/backups/. ./repovault-backups
+docker compose run --rm --no-deps --entrypoint sh app -c "cd /app/data && rm -f dev.db-wal dev.db-shm && cp backups/<backup> dev.db"
+```
+
+Starting the same version then tries the migration again. Versions from before this upgrade process can replace the whole database when they start, so before you run one, check that `./repovault-backups` has your backup.
+
+**If the database was made with `prisma db push`**, it has no record of its first migration, so the container stops without changing it and prints the steps to follow once: back up the data, run `prisma db push` without `--accept-data-loss`, then record the migrations as applied. To see the steps and their commands again:
+
+```bash
+docker compose logs app
+```
 
 ## Usage
 
@@ -308,7 +337,7 @@ Contributions are welcome! Here's how to get started:
 
 ### Checks
 
-Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation skips the first group.
+Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation skips the first two groups.
 
 ```bash
 # Frontend (after npm ci and npx prisma generate)
@@ -316,6 +345,9 @@ npm run type-check
 npm run lint
 npm test
 npm run build
+
+# Docker image (needs Docker)
+npm run test:docker              # builds the app image and starts it on older databases
 
 # Hygiene
 npm run check:text               # text that must never be committed

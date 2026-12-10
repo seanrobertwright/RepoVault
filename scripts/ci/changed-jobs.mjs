@@ -20,4 +20,4 @@ const isDocumentation = (file) =>
 const files = readFileSync(0, "utf8").split("\0").filter(Boolean);
 const docsOnly = files.length > 0 && files.every(isDocumentation);
 
-console.log(`frontend=${!docsOnly}`);
+for (const job of ["frontend", "docker"]) console.log(`${job}=${!docsOnly}`);

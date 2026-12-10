@@ -1,22 +1,14 @@
 #!/bin/sh
 set -e
 
-# Seed database if needed, or re-seed if schema has changed.
-# Compare migration checksums to detect when the seed.db has newer migrations
-# than the running dev.db (e.g., after a rebuild with new migrations).
-SEED_CHECKSUM=$(sha256sum /app/seed.db 2>/dev/null | cut -d' ' -f1 || echo "none")
-STORED_CHECKSUM=""
-if [ -f /app/data/.seed-checksum ]; then
-    STORED_CHECKSUM=$(cat /app/data/.seed-checksum)
-fi
+# Commands for repairing a database by hand. They work when the app cannot start.
+case "$1" in
+    prisma|record-migrations) exec node /opt/database/database.mjs "$@" ;;
+esac
 
-if [ ! -f /app/data/dev.db ] || [ "$SEED_CHECKSUM" != "$STORED_CHECKSUM" ]; then
-    if [ -f /app/data/dev.db ] && [ "$SEED_CHECKSUM" != "$STORED_CHECKSUM" ]; then
-        echo "Schema changed — replacing database with fresh seed"
-    fi
-    cp /app/seed.db /app/data/dev.db
-    echo "$SEED_CHECKSUM" > /app/data/.seed-checksum
-fi
+# Back up the database, then migrate it. If either fails, the container stops here.
+node /opt/database/database.mjs back-up
+node /opt/database/database.mjs migrate
 
 # If CLAUDE_OAUTH_CREDENTIALS is set, write to credentials file
 # so claude-cli.ts can call `claude -p` directly in this container.

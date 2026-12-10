@@ -17,13 +17,24 @@ RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists
 
 RUN npx prisma generate
 
-# Create the database with migrations applied at build time
-COPY package*.json ./
-RUN npm install
+RUN npm run build
 
-RUN mkdir -p /app/data && DATABASE_URL="file:/app/data/dev.db" npx prisma migrate deploy
-
-RUN DATABASE_URL="file:/app/data/dev.db" npm run build
+# What the container needs to migrate its database when it starts: the Prisma CLI,
+# the migrations and the script that runs them. npm keeps the versions in
+# package-lock.json for the packages that are left.
+FROM base AS database
+WORKDIR /opt/database
+# Prisma downloads the engine that matches the openssl version it finds.
+RUN apt-get update -y && apt-get install -y openssl
+COPY package.json package-lock.json ./
+RUN node -e 'const fs = require("fs"); \
+    const { dependencies } = JSON.parse(fs.readFileSync("package.json")); \
+    const keep = ["prisma", "@libsql/client"].map((name) => [name, dependencies[name]]); \
+    fs.writeFileSync("package.json", JSON.stringify({ private: true, dependencies: Object.fromEntries(keep) }))' \
+    && npm install --omit=dev
+COPY prisma ./prisma
+COPY prisma.config.runtime.ts ./prisma.config.ts
+COPY docker/database.mjs ./
 
 # Production image, copy all the files and run next
 FROM base AS runner
@@ -39,15 +50,14 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 
-# Copy the seed database (migrated schema, no data)
-COPY --from=builder /app/data/dev.db /app/seed.db
+COPY --from=database /opt/database /opt/database
 
 EXPOSE 6809
 
 ENV PORT 6809
 ENV HOSTNAME "0.0.0.0"
 
-# Entrypoint handles DB seeding + credential injection
+# Backs up and migrates the database, and writes the CLI credentials
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 

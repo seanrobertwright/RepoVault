@@ -2,7 +2,8 @@
 
 How to make RepoVault internet-reachable safely. This covers TLS termination,
 keeping the Python agent off the network, the mandatory environment checklist,
-and the GitHub OAuth secret rotation runbook.
+upgrades and backups, the GitHub OAuth token rotation runbook, and choosing
+between a tailnet and a public VPS.
 
 ## 1. Overview
 
@@ -89,7 +90,31 @@ https://<domain>/api/auth/callback/github
 (GitHub OAuth apps allow one callback URL — if you also develop locally,
 use a second OAuth app for `http://localhost:6809`.)
 
-## 5. GitHub OAuth token rotation runbook (HARD-10)
+## 5. Upgrades and backups
+
+Each time the app container starts, it backs up the database and then runs
+`prisma migrate deploy`. It never replaces an existing database, and it creates a
+missing one from the migrations. If the backup or a migration fails, the container
+stops with a message and the app stays down, so check it after each upgrade:
+
+```sh
+docker compose up --build -d
+docker compose logs app
+```
+
+Backups are in `/app/data/backups` on the `db_data` volume. That protects you from a
+bad upgrade, but not from losing the host, so copy them to another machine too:
+
+```sh
+docker compose cp app:/app/data/backups/. ./repovault-backups
+```
+
+They contain the same GitHub token and AI keys as the database. Keep them private.
+
+See [Upgrading](../README.md#upgrading) for how to go back to a backup, and for what
+to do with a database made with `prisma db push`.
+
+## 6. GitHub OAuth token rotation runbook (HARD-10)
 
 **Why:** the local SQLite DB sidecar files (which contain the live `gho_`
 OAuth token) were at one point tracked in a git repository that has a remote.
@@ -109,7 +134,7 @@ Rotate as follows:
 5. Restart the app and sign in again — re-authenticating issues a fresh
    access token, which is stored server-side.
 
-## 6. Tailnet vs public VPS
+## 7. Tailnet vs public VPS
 
 - **Tailnet (recommended default):** `tailscale serve` keeps the app reachable
   **only from devices on your tailnet**. Nothing is public.
