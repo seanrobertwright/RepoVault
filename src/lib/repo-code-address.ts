@@ -1,0 +1,31 @@
+// The addresses of the file and file tree pages: /owner/repo/blob/branch/path.
+// Branch and file names can have any character, and a branch can have slashes, so
+// each name is escaped on its own. Only the slashes between folders stay as they are.
+
+/** Where in a repo's code a page is. An empty path is the top folder. */
+interface CodeAddress {
+  owner: string;
+  repo: string;
+  branch: string;
+  path?: string;
+}
+
+/** The address of a file ("blob") or folder ("tree"). */
+export function codeHref(view: "blob" | "tree", { owner, repo, branch, path = "" }: CodeAddress) {
+  const names = [branch, ...path.split("/").filter(Boolean)];
+  return `/${owner}/${repo}/${view}/${names.map(encodeURIComponent).join("/")}`;
+}
+
+/**
+ * The branch and path in what follows "blob" or "tree" in an address, still escaped.
+ * The branch is empty when the address has none. Null when a name is not escaped
+ * correctly, so nothing can be there.
+ */
+export function parseCodeAddress(segments: string[]): { branch: string; path: string } | null {
+  try {
+    const [branch = "", ...path] = segments.map(decodeURIComponent);
+    return { branch, path: path.filter(Boolean).join("/") };
+  } catch {
+    return null;
+  }
+}

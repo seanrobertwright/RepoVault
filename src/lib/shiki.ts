@@ -4,10 +4,10 @@ const globalForShiki = globalThis as unknown as {
   shikiHighlighter: Promise<Highlighter> | undefined;
 };
 
-export const SHIKI_THEME = "synthwave-84";
-export const SHIKI_COLOR_REPLACEMENTS = { "#262335": "#16162a" };
+const SHIKI_THEME = "synthwave-84";
+const SHIKI_COLOR_REPLACEMENTS = { "#262335": "#16162a" };
 
-export function getHighlighter(): Promise<Highlighter> {
+function getHighlighter(): Promise<Highlighter> {
   if (!globalForShiki.shikiHighlighter) {
     globalForShiki.shikiHighlighter = createHighlighter({
       themes: [SHIKI_THEME],
@@ -36,6 +36,26 @@ export function getLanguageFromPath(path: string): string {
     xml: "xml", svg: "xml",
   };
   return map[ext] || "plaintext";
+}
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The code as HTML, colored for its language. Plain text when that cannot be done. */
+export async function highlightCode(code: string, language: string): Promise<string> {
+  for (const lang of [language, "plaintext"]) {
+    try {
+      const highlighter = await getHighlighter();
+      return highlighter.codeToHtml(code, {
+        lang,
+        theme: SHIKI_THEME,
+        colorReplacements: SHIKI_COLOR_REPLACEMENTS,
+      });
+    } catch {
+      // Try again as plain text, then without the highlighter.
+    }
+  }
+  return `<pre><code>${escapeHtml(code)}</code></pre>`;
 }
 
 if (process.env.NODE_ENV !== "production") {
