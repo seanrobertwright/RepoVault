@@ -1,0 +1,18 @@
+{
+  "handler": "GET /api/pages/viewer/overview",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "GET /api/pages/viewer/overview?owner=acme&repo=gadget",
+  "status": 404,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Not found"
+  },
+  "database": {}
+}

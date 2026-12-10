@@ -23,6 +23,20 @@ const repo = (id: string, githubId: number, owner: string, name: string, userId:
   updatedAt: UPDATED,
 });
 
+/** A commit of repo-alpha as a sync writes it. */
+const commit = (sha: string, message: string, committedAt: string) => ({
+  sha,
+  repoId: "repo-alpha",
+  authorName: "Ada",
+  authorEmail: "ada@example.com",
+  authorLogin: "ada",
+  authoredAt: committedAt,
+  committerName: "Ada",
+  committerEmail: "ada@example.com",
+  committedAt,
+  message,
+});
+
 /** A finding as a scan writes it. */
 const finding = (testId: string, severity: string, message: string, line: number) => ({
   testId,
@@ -76,6 +90,24 @@ export const SEED: Seed = {
     repo("repo-alpha", 1001, "acme", "alpha", "user-ada", CREATED),
     repo("repo-beta", 1002, "acme", "beta", "user-ada", UPDATED),
     repo("repo-bob", 1003, "bobs", "gamma", "user-bob", UPDATED),
+  ],
+  // Nothing has worked out yet where these go in the graph.
+  Commit: [
+    commit("sha-first", "Start", CREATED),
+    commit("sha-second", "Go on\n\nAnd say why", UPDATED),
+  ],
+  CommitParent: [
+    { repoId: "repo-alpha", childSha: "sha-second", parentSha: "sha-first", parentIndex: 0 },
+  ],
+  Branch: [
+    {
+      id: "branch-main",
+      repoId: "repo-alpha",
+      name: "main",
+      headSha: "sha-second",
+      isDefault: 1,
+      updatedAt: UPDATED,
+    },
   ],
   // The display order differs from the order of creation, names and update times.
   Collection: [
@@ -164,5 +196,5 @@ export const SEED: Seed = {
 
 /** Every seeded ID. Golden files show these by name, and number the ones a case creates. */
 export const SEEDED_IDS: ReadonlySet<string> = new Set(
-  Object.values(SEED).flatMap((rows) => rows.map((row) => String(row.id))),
+  Object.values(SEED).flatMap((rows) => rows.flatMap(({ id }) => (id === undefined ? [] : [String(id)]))),
 );
