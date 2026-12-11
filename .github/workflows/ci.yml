@@ -15,8 +15,8 @@ permissions:
 
 jobs:
   # Decides which heavy jobs this change needs. Documentation-only pull requests
-  # skip them, and the Windows job runs only for what the Rust build reads. A push to
-  # master always runs everything.
+  # skip them, and the Windows job runs only for the files that WINDOWS_INPUT in
+  # changed-jobs.mjs names. A push to master always runs everything.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

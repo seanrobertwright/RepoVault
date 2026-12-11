@@ -447,7 +447,7 @@ Both need [Tauri's CLI](https://tauri.app/reference/cli/), in the version that `
 
 ### Checks
 
-Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group. The Rust checks and the installer test also run on Windows when a file that they read changes.
+Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group. The Rust checks and the installer test run on Windows only when a file that `WINDOWS_INPUT` in `scripts/ci/changed-jobs.mjs` names changes. The installer also brings the UI, but npm packages and most files of the UI aren't in that list. A push to `master` runs everything.
 
 ```bash
 # Frontend (after npm ci and npx prisma generate)
