@@ -14,8 +14,10 @@ import { Route as LoginRouteImport } from "./routes/login";
 import { Route as TerminalRouteImport } from "./routes/terminal";
 import { Route as OwnerRepoRouteImport } from "./routes/$owner.$repo";
 import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index";
+import { Route as DashboardAboutRouteImport } from "./routes/_dashboard/about";
 import { Route as DashboardCompareRouteImport } from "./routes/_dashboard/compare";
 import { Route as DashboardNotificationsRouteImport } from "./routes/_dashboard/notifications";
+import { Route as DashboardPrivacyRouteImport } from "./routes/_dashboard/privacy";
 import { Route as DashboardScoutRouteImport } from "./routes/_dashboard/scout";
 import { Route as DashboardSearchRouteImport } from "./routes/_dashboard/search";
 import { Route as DashboardTagsRouteImport } from "./routes/_dashboard/tags";
@@ -73,6 +75,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: "/",
   getParentRoute: () => DashboardRoute,
 } as any);
+const DashboardAboutRoute = DashboardAboutRouteImport.update({
+  id: "/about",
+  path: "/about",
+  getParentRoute: () => DashboardRoute,
+} as any);
 const DashboardCompareRoute = DashboardCompareRouteImport.update({
   id: "/compare",
   path: "/compare",
@@ -81,6 +88,11 @@ const DashboardCompareRoute = DashboardCompareRouteImport.update({
 const DashboardNotificationsRoute = DashboardNotificationsRouteImport.update({
   id: "/notifications",
   path: "/notifications",
+  getParentRoute: () => DashboardRoute,
+} as any);
+const DashboardPrivacyRoute = DashboardPrivacyRouteImport.update({
+  id: "/privacy",
+  path: "/privacy",
   getParentRoute: () => DashboardRoute,
 } as any);
 const DashboardScoutRoute = DashboardScoutRouteImport.update({
@@ -255,8 +267,10 @@ export interface FileRoutesByFullPath {
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
   "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
+  "/about": typeof DashboardAboutRoute;
   "/compare": typeof DashboardCompareRoute;
   "/notifications": typeof DashboardNotificationsRoute;
+  "/privacy": typeof DashboardPrivacyRoute;
   "/scout": typeof DashboardScoutRoute;
   "/search": typeof DashboardSearchRoute;
   "/tags": typeof DashboardTagsRoute;
@@ -293,8 +307,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
+  "/about": typeof DashboardAboutRoute;
   "/compare": typeof DashboardCompareRoute;
   "/notifications": typeof DashboardNotificationsRoute;
+  "/privacy": typeof DashboardPrivacyRoute;
   "/scout": typeof DashboardScoutRoute;
   "/search": typeof DashboardSearchRoute;
   "/tags": typeof DashboardTagsRoute;
@@ -335,8 +351,10 @@ export interface FileRoutesById {
   "/login": typeof LoginRoute;
   "/terminal": typeof TerminalRoute;
   "/$owner/$repo": typeof OwnerRepoRouteWithChildren;
+  "/_dashboard/about": typeof DashboardAboutRoute;
   "/_dashboard/compare": typeof DashboardCompareRoute;
   "/_dashboard/notifications": typeof DashboardNotificationsRoute;
+  "/_dashboard/privacy": typeof DashboardPrivacyRoute;
   "/_dashboard/scout": typeof DashboardScoutRoute;
   "/_dashboard/search": typeof DashboardSearchRoute;
   "/_dashboard/tags": typeof DashboardTagsRoute;
@@ -378,8 +396,10 @@ export interface FileRouteTypes {
     | "/login"
     | "/terminal"
     | "/$owner/$repo"
+    | "/about"
     | "/compare"
     | "/notifications"
+    | "/privacy"
     | "/scout"
     | "/search"
     | "/tags"
@@ -416,8 +436,10 @@ export interface FileRouteTypes {
   to:
     | "/login"
     | "/terminal"
+    | "/about"
     | "/compare"
     | "/notifications"
+    | "/privacy"
     | "/scout"
     | "/search"
     | "/tags"
@@ -457,8 +479,10 @@ export interface FileRouteTypes {
     | "/login"
     | "/terminal"
     | "/$owner/$repo"
+    | "/_dashboard/about"
     | "/_dashboard/compare"
     | "/_dashboard/notifications"
+    | "/_dashboard/privacy"
     | "/_dashboard/scout"
     | "/_dashboard/search"
     | "/_dashboard/tags"
@@ -538,6 +562,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardIndexRouteImport;
       parentRoute: typeof DashboardRoute;
     };
+    "/_dashboard/about": {
+      id: "/_dashboard/about";
+      path: "/about";
+      fullPath: "/about";
+      preLoaderRoute: typeof DashboardAboutRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
     "/_dashboard/compare": {
       id: "/_dashboard/compare";
       path: "/compare";
@@ -550,6 +581,13 @@ declare module "@tanstack/react-router" {
       path: "/notifications";
       fullPath: "/notifications";
       preLoaderRoute: typeof DashboardNotificationsRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
+    "/_dashboard/privacy": {
+      id: "/_dashboard/privacy";
+      path: "/privacy";
+      fullPath: "/privacy";
+      preLoaderRoute: typeof DashboardPrivacyRouteImport;
       parentRoute: typeof DashboardRoute;
     };
     "/_dashboard/scout": {
@@ -780,8 +818,10 @@ declare module "@tanstack/react-router" {
 }
 
 interface DashboardRouteChildren {
+  DashboardAboutRoute: typeof DashboardAboutRoute;
   DashboardCompareRoute: typeof DashboardCompareRoute;
   DashboardNotificationsRoute: typeof DashboardNotificationsRoute;
+  DashboardPrivacyRoute: typeof DashboardPrivacyRoute;
   DashboardScoutRoute: typeof DashboardScoutRoute;
   DashboardSearchRoute: typeof DashboardSearchRoute;
   DashboardTagsRoute: typeof DashboardTagsRoute;
@@ -801,8 +841,10 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAboutRoute: DashboardAboutRoute,
   DashboardCompareRoute: DashboardCompareRoute,
   DashboardNotificationsRoute: DashboardNotificationsRoute,
+  DashboardPrivacyRoute: DashboardPrivacyRoute,
   DashboardScoutRoute: DashboardScoutRoute,
   DashboardSearchRoute: DashboardSearchRoute,
   DashboardTagsRoute: DashboardTagsRoute,

@@ -1,10 +1,12 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { aboutRepoVault } from "./src/shell/about-repovault";
 import { noServerCode } from "./src/shell/no-server-code";
 
 export default defineConfig({
-  plugins: [react()],
+  // The second one gives the About page the version and the licence.
+  plugins: [react(), aboutRepoVault().plugin],
   test: {
     environment: "jsdom",
     globals: true,

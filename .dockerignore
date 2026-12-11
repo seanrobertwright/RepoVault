@@ -25,4 +25,6 @@ contract
 target
 crates
 Cargo.*
+# The build reads RepoVault's version from this one
+!Cargo.toml
 rust-toolchain.toml
