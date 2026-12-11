@@ -1,6 +1,7 @@
 ; The texts of the installer and uninstaller. Tauri uses this file instead of its own
 ; `languages/English.nsh`, so it needs every text that one has. Compare them when you update
-; Tauri's CLI. `deleteAppData` is different, and the texts after it are our own.
+; Tauri's CLI. `silentDowngrades` and `deleteAppData` are different, and the texts after
+; `deleteAppData` are our own. `hooks.nsh` also shows `silentDowngrades` in the window.
 
 LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall components"
 LangString alreadyInstalled ${LANG_ENGLISH} "Already Installed"
@@ -18,7 +19,7 @@ LangString installingWebview2 ${LANG_ENGLISH} "Installing WebView2..."
 LangString newerVersionInstalled ${LANG_ENGLISH} "A newer version of ${PRODUCTNAME} is already installed! It is not recommended that you install an older version. If you really want to install this older version, it's better to uninstall the current version first. Select the operation you want to perform and click Next to continue."
 LangString older ${LANG_ENGLISH} "older"
 LangString olderOrUnknownVersionInstalled ${LANG_ENGLISH} "An $ExistingVersionKind version of ${PRODUCTNAME} is installed on your system. It's recommended that you uninstall the current version before installing. Select the operation you want to perform and click Next to continue."
-LangString silentDowngrades ${LANG_ENGLISH} "Downgrades are disabled for this installer, can't proceed with the silent installer, please use the graphical interface installer instead.$\n"
+LangString silentDowngrades ${LANG_ENGLISH} "A newer version of ${PRODUCTNAME} is already installed, so ${VERSION} can't be installed.$\n"
 LangString unableToUninstall ${LANG_ENGLISH} "Unable to uninstall!"
 LangString uninstallApp ${LANG_ENGLISH} "Uninstall ${PRODUCTNAME}"
 LangString uninstallBeforeInstalling ${LANG_ENGLISH} "Uninstall before installing"

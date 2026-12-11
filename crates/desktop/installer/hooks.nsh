@@ -1,25 +1,32 @@
 ; Additions to the installer and uninstaller that Tauri generates. Its template includes
 ; this file and inserts the NSIS_HOOK macros.
 
-; ---- An update never deletes data ----
+; ---- Over another version ----
 ;
-; When the user starts a newer installer, its default is to run the old uninstaller first,
-; with its windows. That would offer to delete the data. So the installer tells the
-; uninstaller, through an environment variable, that this is an update.
+; An older installer is refused. Tauri's template does that only in a silent, passive or
+; `/UPDATE` run. In its window, the default is to uninstall the newer version first, and then
+; to install the older one.
+;
+; An update never deletes data. When the user starts a newer installer, its default is to run
+; the old uninstaller first, with its windows. That would offer to delete the data. So the
+; installer tells the uninstaller, through an environment variable, that this is an update.
 
 !define UPDATING "REPOVAULT_UPDATING"
-!define MUI_CUSTOMFUNCTION_GUIINIT AnnounceUpdate
+!define MUI_CUSTOMFUNCTION_GUIINIT CheckInstalledVersion
 !define MUI_CUSTOMFUNCTION_UNGUIINIT un.NoticeUpdate
 
 ; This one is inserted outside the sections, after the template's variables, so functions can
 ; go here.
 !macro NSIS_HOOK_PREFINISHPAGE
-  Function AnnounceUpdate
+  Function CheckInstalledVersion
     ReadRegStr $0 SHCTX "${UNINSTKEY}" "DisplayVersion"
     ${If} $0 != ""
       nsis_tauri_utils::SemverCompare "${VERSION}" $0
       Pop $0
-      ${If} $0 = 1
+      ${If} $0 = -1
+        MessageBox MB_ICONSTOP "$(silentDowngrades)"
+        Quit
+      ${ElseIf} $0 = 1
         System::Call 'kernel32::SetEnvironmentVariableW(w "${UPDATING}", w "1")'
       ${EndIf}
     ${EndIf}
@@ -76,6 +83,12 @@
 ; $DeleteAppDataCheckboxState, stays 1 only when the folders are gone.
 Var DeletesData
 
+; For `DeleteFolder`: the real paths of the folder that REPOVAULT_DATA_DIR names and of the
+; one to delete, and whether the second one may be deleted.
+Var ChosenPath
+Var FolderPath
+Var MayDelete
+
 ; Gives the real path of a folder, without links, short names or a different case. It's
 ; empty when there is no such folder.
 !macro RealPath path result
@@ -93,24 +106,25 @@ Var DeletesData
 ; The template would delete the second one too, and it would follow links to other folders.
 ; So this does it first, and stops the template if anything is left.
 !macro DeleteFolder folder
-  StrCpy $6 1
+  StrCpy $MayDelete 1
   ReadEnvStr $1 "REPOVAULT_DATA_DIR"
   ${If} $1 != ""
-    !insertmacro RealPath "$1" $2
-    !insertmacro RealPath "${folder}" $3
-    ${If} $2 != ""
-    ${AndIf} $3 != ""
-      StrLen $4 "$3\"
-      StrCpy $5 "$2\" $4
-      ${If} $5 == "$3\"
-        StrCpy $6 0
+    !insertmacro RealPath "$1" $ChosenPath
+    !insertmacro RealPath "${folder}" $FolderPath
+    ${If} $ChosenPath != ""
+    ${AndIf} $FolderPath != ""
+      ; Whether the chosen path starts with the other one.
+      StrLen $0 "$FolderPath\"
+      StrCpy $0 "$ChosenPath\" $0
+      ${If} $0 == "$FolderPath\"
+        StrCpy $MayDelete 0
         StrCpy $DeleteAppDataCheckboxState 0
         DetailPrint "REPOVAULT_DATA_DIR names a folder in ${folder}, so that is kept."
       ${EndIf}
     ${EndIf}
   ${EndIf}
 
-  ${If} $6 = 1
+  ${If} $MayDelete = 1
     ; WebView2 can hold files for a moment after the app ends.
     ${For} $0 1 30
       ${IfNot} ${FileExists} "${folder}\*.*"

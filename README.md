@@ -435,9 +435,9 @@ npm run build:installer  # writes RepoVault_<version>_x64-setup.exe to target/re
 npm run test:installer   # builds it, then installs, updates and uninstalls it on this computer
 ```
 
-Both need [Tauri's CLI](https://tauri.app/reference/cli/), in the version that `.github/workflows/ci.yml` names: `cargo install tauri-cli --version <version> --locked`. The test also needs 7-Zip. It refuses to start on a computer that has RepoVault, its data or its master key, because it deletes all three. It opens windows and presses their buttons.
+Both need [Tauri's CLI](https://tauri.app/reference/cli/), in the version that `.github/workflows/ci.yml` names: `cargo install tauri-cli --version <version> --locked`. The test also needs 7-Zip. It refuses to start on a computer that has RepoVault, its data, its master key or its registry key, because it deletes all of them. It opens windows and presses their buttons.
 
-- It installs for one user, in `%LOCALAPPDATA%\RepoVault`, without an admin prompt. It installs WebView2 if it's missing, which needs the internet. It refuses to replace a newer version.
+- It installs for one user, in `%LOCALAPPDATA%\RepoVault`, without an admin prompt. It installs WebView2 if it's missing, which needs the internet. It refuses to replace a newer version, and doesn't offer to uninstall it.
 - Nothing has a Windows code signature, so Windows warns about the installer.
 - Uninstalling keeps the data folder and the master key, so a new install goes on with them. A box in the uninstaller deletes both. An update never does. For a silent uninstall, `/S` keeps them and `/S /DELETEAPPDATA` deletes them.
 - The folder that `REPOVAULT_DATA_DIR` names is never deleted. If it's inside the default data folder, all of the default folder is kept. The box still deletes the master key, so stored credentials in the folder that is kept have to be entered again. The uninstaller only knows the variable if it's set for your Windows account, not just in a terminal.

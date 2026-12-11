@@ -5,8 +5,8 @@ keeps and deletes.
 
 .DESCRIPTION
 It uses the real per-user folders, registry keys and Windows Credential Manager, because
-the installer has no others. So it refuses to start when RepoVault, its data or its master
-key is already here, and at the end it removes everything it made.
+the installer has no others. So it refuses to start when RepoVault, its data, its master key
+or its registry key is already here, and at the end it removes all of those.
 
 It opens the windows of the installer, the uninstaller and the app, and presses their
 buttons, so it needs a desktop session. It also needs 7-Zip and, if WebView2 is missing, the
@@ -40,6 +40,10 @@ $Database = Join-Path $Data 'dev.db'
 $Backup = Join-Path $Data 'backups\made-by-the-check.db'
 $Credential = 'master-key.com.repovault.desktop'
 $UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\RepoVault'
+# Where the installer writes its folder, for the next one. An uninstall that keeps the data
+# keeps this too.
+$PublisherKey = 'HKCU:\Software\RepoVault'
+$FolderKey = "$PublisherKey\RepoVault"
 $SevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
 $Shortcuts = @('Programs', 'Desktop') | ForEach-Object {
     Join-Path ([Environment]::GetFolderPath($_)) 'RepoVault.lnk'
@@ -251,11 +255,16 @@ function Assert-Deleted {
 
 # ---- What the user does ----
 
-# A process that was just started, and later everything that it starts.
-function New-Family($Process) {
+# Starts a program. Its family is that process, and later everything that it starts.
+function Start-Family([string]$File, [string[]]$Arguments = @()) {
+    # Start-Process doesn't take an empty list.
+    $given = @{}
+    if ($Arguments) { $given.ArgumentList = $Arguments }
+    $process = Start-Process -FilePath $File -PassThru @given
+    $null = $process.Handle # Without this, there is no exit code.
     $ids = New-Object 'Collections.Generic.HashSet[int]'
-    $null = $ids.Add($Process.Id)
-    @{ Ids = $ids; Since = [DateTime]::Now.AddSeconds(-10) }
+    $null = $ids.Add($process.Id)
+    @{ Name = "$File $Arguments"; Process = $process; Ids = $ids; Since = [DateTime]::Now.AddSeconds(-10) }
 }
 
 # The processes of a family that still run.
@@ -274,14 +283,15 @@ function Get-Running($Family) {
     $running | Where-Object { $Family.Ids.Contains($_.ProcessId) } | ForEach-Object { $_.ProcessId }
 }
 
-# Also waits for what the program starts. The uninstaller goes on in a copy of itself, and
-# `Start-Process -Wait` can miss that.
+# Waits for the whole family, and returns the exit code of the program. The uninstaller goes
+# on in a copy of itself, and `Start-Process -Wait` can miss that.
+function Wait-Family($Family) {
+    $null = Wait-For $Family.Name { -not (Get-Running $Family) } 180
+    $Family.Process.ExitCode
+}
+
 function Start-Silently([string]$File, [string[]]$Arguments) {
-    $process = Start-Process -FilePath $File -ArgumentList $Arguments -PassThru
-    $null = $process.Handle # Without this, there is no exit code.
-    $family = New-Family $process
-    $null = Wait-For "$File $Arguments" { -not (Get-Running $family) } 180
-    $process.ExitCode
+    Wait-Family (Start-Family $File $Arguments)
 }
 
 function Install-Silently([string]$File, [string[]]$Arguments = @()) {
@@ -300,11 +310,10 @@ function Initialize-Data {
 }
 
 # Goes through the windows of an installer or uninstaller, and of what it starts. For each
-# page, calls $OnPage with the visible controls, and then presses Next. $OnPage can return
-# 'Stop' to close the window instead. Returns the text of every page.
+# page or message, calls $OnPage with the visible controls, and then presses Next or OK.
+# Returns the text of each one.
 function Use-Wizard([string]$File, [scriptblock]$OnPage = {}) {
-    $process = Start-Process -FilePath $File -PassThru
-    $family = New-Family $process
+    $family = Start-Family $File
     $pages = @()
     $last = ''
     $until = [DateTime]::UtcNow.AddMinutes(2)
@@ -321,14 +330,17 @@ function Use-Wizard([string]$File, [scriptblock]$OnPage = {}) {
             Where-Object Class -eq '#32770' | Select-Object -First 1
         if (-not $window) { continue }
         $controls = @([Native]::Controls($window.Handle))
-        $next = $controls | Where-Object { $_.Id -eq 1 -and $_.Class -eq 'Button' -and $_.Enabled }
+        # Next has the number 1. An OK that is the only button of a message has another one.
+        $next = $controls | Where-Object {
+            $_.Class -eq 'Button' -and $_.Enabled -and ($_.Id -eq 1 -or $_.Text -eq 'OK')
+        }
         $text = ($controls | ForEach-Object { $_.Text }) -join "`n"
         if (-not $next -or $text -eq $last) { continue }
 
         $last = $text
         $pages += $text
-        if ((& $OnPage $controls) -eq 'Stop') { [Native]::Close($window.Handle) }
-        else { [Native]::Press($window.Handle, $next) }
+        $null = & $OnPage $controls
+        [Native]::Press($window.Handle, $next)
     }
 }
 
@@ -397,6 +409,12 @@ function Remove-Everything {
             -not (Test-Path -LiteralPath $Data)
         }
     }
+    # The second one only if nothing else is in it.
+    foreach ($key in $FolderKey, $PublisherKey) {
+        if ((Test-Path -LiteralPath $key) -and -not (Get-ChildItem -LiteralPath $key)) {
+            Remove-Item -LiteralPath $key
+        }
+    }
 }
 
 Assert (Test-Path -LiteralPath $SevenZip) "This check needs 7-Zip, in $SevenZip."
@@ -406,6 +424,7 @@ $found = @(
     # Starting the app's tests can leave an empty folder.
     if (Get-ChildItem -LiteralPath $Data -Force -ErrorAction SilentlyContinue) { "$Data has files" }
     if ($null -ne [Native]::Secret($Credential)) { "Windows Credential Manager has $Credential" }
+    if (Test-Path -LiteralPath $FolderKey) { "$FolderKey exists" }
 )
 if ($found) {
     throw "This check deletes RepoVault and its data, so it only runs where there is none: $($found -join ', ')."
@@ -454,17 +473,12 @@ try {
             Assert ($code -ne 0) "The older installer ended well with $arguments."
             Assert ((Get-InstalledVersion) -eq (Get-Version $Installer)) 'The older version was installed.'
         }
-        $script:refused = $false
-        $null = Use-Wizard $OlderInstaller {
-            param($Controls)
-            $over = $Controls | Where-Object Text -like 'Do not uninstall*'
-            if (-not $over) { return }
-            $script:refused = -not $over.Enabled
-            'Stop'
-        }
-        Assert $refused 'The older installer offers to install over the newer version.'
+        # In its window, it only says so. It doesn't offer to uninstall the newer version first.
+        $pages = @(Use-Wizard $OlderInstaller ${function:Skip-Start})
         Assert ((Get-InstalledVersion) -eq (Get-Version $Installer)) 'The older version was installed.'
+        Assert ($pages.Count -eq 1 -and $pages[0] -match 'newer version') "The older installer shows: $pages"
         Assert-Kept $before
+        Close-App (Open-App)
     }
 
     Step 'An uninstall keeps both, and a new install goes on with them' {
@@ -528,13 +542,12 @@ try {
         Initialize-Data
         $file = [IO.File]::Open($Backup, 'Open', 'Read', 'None')
         try {
-            $process = Start-Process -FilePath $Uninstaller -ArgumentList '/S', '/DELETEAPPDATA' -PassThru
-            $family = New-Family $process
+            $family = Start-Family $Uninstaller @('/S', '/DELETEAPPDATA')
             $null = Wait-For 'the database to be deleted' { -not (Test-Path -LiteralPath $Database) }
             Start-Sleep -Seconds 2
         }
         finally { $file.Close() }
-        $null = Wait-For 'the uninstaller' { -not (Get-Running $family) }
+        $null = Wait-Family $family
         Assert-NotInstalled
         Assert-Deleted
     }
