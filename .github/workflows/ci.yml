@@ -145,11 +145,15 @@ jobs:
       - run: npm run generate:notices -- --check
 
   # Builds the desktop app, and runs every Rust test. Some use Windows Credential Manager.
+  # Then installs, updates and uninstalls the app.
   windows:
     needs: changes
     if: needs.changes.outputs.windows == 'true'
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      TAURI_CLI_VERSION: 2.13.0
+      TAURI_CLI_SHA256: bc23ef46bd4fa12d8492a7b47c671b3da91aaff1599d127a39782d6fbd87d154
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -159,6 +163,21 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build --package repovault-desktop --locked
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Install Tauri's CLI
+        shell: bash
+        run: |
+          folder=$(cygpath -u "$RUNNER_TEMP")
+          curl -fsSL --retry 3 -o "$folder/tauri-cli.zip" \
+            "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-x86_64-pc-windows-msvc.zip"
+          echo "${TAURI_CLI_SHA256}  $folder/tauri-cli.zip" | sha256sum -c
+          unzip -q "$folder/tauri-cli.zip" -d "$folder/tauri-cli"
+          echo "$RUNNER_TEMP\\tauri-cli" >> "$GITHUB_PATH"
+      - run: npm run test:installer
 
   hygiene:
     runs-on: ubuntu-24.04

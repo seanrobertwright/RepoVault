@@ -68,6 +68,10 @@ describe("CI workflow", () => {
     );
   });
 
+  it("installs, updates and uninstalls the desktop app on Windows", () => {
+    expect(ci.jobs.windows?.steps?.map((step) => step.run)).toContain("npm run test:installer");
+  });
+
   it("checks the licences of npm packages on every pull request, and of crates when code changes", () => {
     const commands = (job: string) => ci.jobs[job]?.steps?.map((step) => step.run);
     expect(ci.jobs.hygiene.if).toBeUndefined();

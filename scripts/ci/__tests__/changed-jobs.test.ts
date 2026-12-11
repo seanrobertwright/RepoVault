@@ -45,6 +45,9 @@ describe("changed jobs", () => {
     "Cargo.lock",
     "rust-toolchain.toml",
     ".github/workflows/ci.yml",
+    "scripts/installer/check.ps1",
+    // The installer brings this.
+    "LICENSE",
     // The Rust code or its tests read these.
     "src/shell/security-headers.json",
     "src/generated/api-types.ts",
