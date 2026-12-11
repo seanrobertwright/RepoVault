@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "RepoVault",
+    "copyright": "Copyright (c) 2026 Sean Wright",
+    "resources": {
+      "../../LICENSE": "LICENSE",
+      "../../dist": "ui"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "allowDowngrades": false,
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "installer/hooks.nsh",
+        "customLanguageFiles": { "English": "installer/English.nsh" }
+      }
+    }
+  }
+}

@@ -428,9 +428,26 @@ npm run desktop  # builds the UI, then the app, and opens it
 - Links to other sites open in the system browser, and only `http`, `https` and `mailto` ones.
 - Files are saved in the Downloads folder. An API response over 50 MB can't reach the window, so a link to a file from the API needs the `download` attribute. `src/shell/desktop.ts` then saves it with the `save_response` command.
 
+#### The installer
+
+```bash
+npm run build:installer  # writes RepoVault_<version>_x64-setup.exe to target/release/bundle/nsis
+npm run test:installer   # builds it, then installs, updates and uninstalls it on this computer
+```
+
+Both need [Tauri's CLI](https://tauri.app/reference/cli/), in the version that `.github/workflows/ci.yml` names: `cargo install tauri-cli --version <version> --locked`. The test also needs 7-Zip. It refuses to start on a computer that has RepoVault, its data or its master key, because it deletes all three. It opens windows and presses their buttons.
+
+- It installs for one user, in `%LOCALAPPDATA%\RepoVault`, without an admin prompt. It installs WebView2 if it's missing, which needs the internet. It refuses to replace a newer version.
+- Nothing has a Windows code signature, so Windows warns about the installer.
+- Uninstalling keeps the data folder and the master key, so a new install goes on with them. A box in the uninstaller deletes both. An update never does. For a silent uninstall, `/S` keeps them and `/S /DELETEAPPDATA` deletes them.
+- The folder that `REPOVAULT_DATA_DIR` names is never deleted. If it's inside the default data folder, all of the default folder is kept. The box still deletes the master key, so stored credentials in the folder that is kept have to be entered again. The uninstaller only knows the variable if it's set for your Windows account, not just in a terminal.
+- Uninstalling doesn't revoke RepoVault's access on GitHub, and doesn't sign you out of AI CLIs.
+- `crates/desktop/tauri.installer.conf.json` configures it. `crates/desktop/installer` holds our additions to the installer that Tauri generates, and its texts. They depend on Tauri's template, so run the test after you update the CLI.
+- `scripts/installer/check.ps1` takes any two installers, such as the last release and a new one.
+
 ### Checks
 
-Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group. The Rust checks also run on Windows when a file that they read changes.
+Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group. The Rust checks and the installer test also run on Windows when a file that they read changes.
 
 ```bash
 # Frontend (after npm ci and npx prisma generate)
@@ -448,6 +465,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked  # also fails when the generated types are out of date
 npm run generate:notices -- --check  # licences of the crates (needs cargo-about)
+npm run test:installer           # installs and uninstalls the desktop app (Windows only)
 
 # Docker image (needs Docker)
 npm run test:docker              # builds the app image and starts it on older databases

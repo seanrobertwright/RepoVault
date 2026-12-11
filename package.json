@@ -24,6 +24,8 @@
     "test:docker": "vitest run --config docker/vitest.config.ts",
     "contract": "vitest run --config contract/vitest.config.ts",
     "contract:coverage": "node contract/coverage.mjs",
+    "build:installer": "npm run build:shell && cargo tauri build --ci --config crates/desktop/tauri.installer.conf.json -- --locked",
+    "test:installer": "npm run build:installer && node scripts/installer/test.mjs",
     "desktop": "npm run build:shell && cargo run --package repovault-desktop",
     "generate:notices": "node scripts/licences/rust-notices.mjs",
     "generate:types": "cargo run --quiet -p repovault-server --example generate-types",
