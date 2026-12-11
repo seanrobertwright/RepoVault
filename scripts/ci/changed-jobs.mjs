@@ -5,7 +5,8 @@
 // rightly skipped from one that should have run.
 //
 // Anything not recognised as documentation runs every job, except that the Windows job
-// runs only for files that the Rust build or its tests read.
+// runs only for the files in WINDOWS_INPUT. The installer also brings the UI, but npm packages
+// and most files of the UI aren't in it: that job is slow, and every push to master runs it.
 //
 // Usage: git diff --no-renames --name-only -z HEAD^1 HEAD | node scripts/ci/changed-jobs.mjs
 import { readFileSync } from "node:fs";
@@ -15,8 +16,9 @@ const CODE_FOLDER = /^(\.github|crates|e2e|prisma|public|python-agent|scripts|sr
 const DOCUMENT = /\.(md|txt)$/i;
 const DOCS_ASSET = /^docs\/.*\.(gif|jpe?g|pdf|png|svg|webp)$/i;
 
-const RUST_INPUT =
-  /^(crates\/|prisma\/migrations\/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github\/workflows\/ci\.yml$|src\/shell\/security-headers\.json$|src\/generated\/api-types\.ts$)/;
+// What the Rust build and its tests read, and what is only for the installer.
+const WINDOWS_INPUT =
+  /^(crates\/|scripts\/installer\/|LICENSE$|prisma\/migrations\/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github\/workflows\/ci\.yml$|src\/shell\/security-headers\.json$|src\/generated\/api-types\.ts$)/;
 
 const isDocumentation = (file) =>
   !CODE_FOLDER.test(file) && (DOCUMENT.test(file) || DOCS_ASSET.test(file));
@@ -25,4 +27,4 @@ const files = readFileSync(0, "utf8").split("\0").filter(Boolean);
 const docsOnly = files.length > 0 && files.every(isDocumentation);
 
 for (const job of ["frontend", "contract", "docker", "rust"]) console.log(`${job}=${!docsOnly}`);
-console.log(`windows=${files.length === 0 || files.some((file) => RUST_INPUT.test(file))}`);
+console.log(`windows=${files.length === 0 || files.some((file) => WINDOWS_INPUT.test(file))}`);
