@@ -18,7 +18,7 @@ describe("changed jobs", () => {
   it("skips the heavy jobs when only documentation changed", () => {
     expect(
       run("README.md", "docs/deployment-remote.md", "docs/a b.png", ".planning/STATE.md"),
-    ).toBe("frontend=false\ncontract=false\ndocker=false\nrust=false\n");
+    ).toBe("frontend=false\ncontract=false\ndocker=false\nrust=false\nwindows=false\n");
   });
 
   it.each([
@@ -31,10 +31,32 @@ describe("changed jobs", () => {
     ["a script inside docs, which lint covers", "docs/example.js"],
     ["Python requirements", "python-agent/requirements.txt"],
   ])("runs them when %s changed alongside documentation", (_name, file) => {
-    expect(run("README.md", file)).toBe("frontend=true\ncontract=true\ndocker=true\nrust=true\n");
+    expect(run("README.md", file)).toContain("frontend=true\ncontract=true\ndocker=true\nrust=true\n");
   });
 
   it("runs them when the list of changes is empty", () => {
-    expect(run()).toBe("frontend=true\ncontract=true\ndocker=true\nrust=true\n");
+    expect(run()).toBe("frontend=true\ncontract=true\ndocker=true\nrust=true\nwindows=true\n");
   });
+
+  it.each([
+    "crates/desktop/tauri.conf.json",
+    "crates/core/src/keys.rs",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".github/workflows/ci.yml",
+    // The Rust code or its tests read these.
+    "src/shell/security-headers.json",
+    "src/generated/api-types.ts",
+    "prisma/migrations/20260222185148_init/migration.sql",
+  ])("runs the Windows job when %s changed", (file) => {
+    expect(run("src/lib/utils.ts", file)).toContain("windows=true\n");
+  });
+
+  it.each(["src/lib/utils.ts", "package-lock.json", "Dockerfile.app", "docs/Cargo.toml.ts"])(
+    "skips the Windows job when only %s changed",
+    (file) => {
+      expect(run(file)).toContain("rust=true\nwindows=false\n");
+    },
+  );
 });

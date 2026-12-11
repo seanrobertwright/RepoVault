@@ -10,6 +10,8 @@ interface Job {
   needs?: string[];
   if?: string;
   permissions?: Record<string, string>;
+  outputs?: Record<string, string>;
+  "runs-on"?: string;
   steps?: Array<{ uses?: string; run?: string; with?: Record<string, unknown> }>;
 }
 interface Workflow {
@@ -46,8 +48,22 @@ describe("CI workflow", () => {
     expect(ci.jobs.rust?.steps?.map((step) => step.run)).toEqual(
       expect.arrayContaining([
         "cargo fmt --all --check",
+        "cargo clippy --workspace --exclude repovault-desktop --all-targets --locked -- -D warnings",
+        "cargo test --workspace --exclude repovault-desktop --locked",
+      ]),
+    );
+  });
+
+  it("builds the desktop app and runs all the Rust tests on Windows, when the change needs it", () => {
+    const { windows, changes } = ci.jobs;
+    expect(windows?.["runs-on"]).toMatch(/^windows-/);
+    expect(windows?.if).toBe("needs.changes.outputs.windows == 'true'");
+    expect(changes.outputs?.windows).toBe("${{ steps.jobs.outputs.windows }}");
+    expect(windows?.steps?.map((step) => step.run)).toEqual(
+      expect.arrayContaining([
         "cargo clippy --workspace --all-targets --locked -- -D warnings",
         "cargo test --workspace --locked",
+        "cargo build --package repovault-desktop --locked",
       ]),
     );
   });

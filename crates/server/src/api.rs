@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 /// The body of an error response from `/api`.
-#[derive(Debug, Serialize, Type)]
+#[derive(Debug, Deserialize, Serialize, Type)]
 pub struct ErrorBody {
     pub error: String,
 }

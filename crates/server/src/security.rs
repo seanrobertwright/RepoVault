@@ -1,15 +1,20 @@
 use std::collections::BTreeMap;
 
 use axum::{
-    http::{HeaderMap, HeaderName, HeaderValue, header::CONTENT_SECURITY_POLICY},
-    response::Response,
+    Json,
+    extract::Request,
+    http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header::CONTENT_SECURITY_POLICY},
+    middleware::Next,
+    response::{IntoResponse, Response},
 };
 use serde::Deserialize;
+
+use crate::api::ErrorBody;
 
 /// The headers the UI needs, kept with the UI because its inline script is in the policy.
 const HEADERS: &str = include_str!("../../../src/shell/security-headers.json");
 
-/// The product the UI is served in. The desktop app (#76) also talks to Tauri.
+/// The product the UI is served in. The desktop app also talks to Tauri.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Build {
     Web,
@@ -56,6 +61,21 @@ fn headers(build: Build) -> HeaderMap {
             )
         })
         .collect()
+}
+
+/// The only host that the desktop app answers for.
+pub const DESKTOP_HOST: &str = "localhost";
+
+/// Answers only requests for the desktop app. The window sends every address under the
+/// app's scheme here, whatever its host, and without a `Host` header.
+pub async fn refuse_other_hosts(request: Request, next: Next) -> Response {
+    if request.uri().host() == Some(DESKTOP_HOST) {
+        return next.run(request).await;
+    }
+    let body = ErrorBody {
+        error: "This isn't an address of RepoVault".to_owned(),
+    };
+    (StatusCode::MISDIRECTED_REQUEST, Json(body)).into_response()
 }
 
 /// Returns a function that adds the headers to a response.

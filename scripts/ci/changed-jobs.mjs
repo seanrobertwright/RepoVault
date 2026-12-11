@@ -4,7 +4,8 @@
 // format of GITHUB_OUTPUT. ci-ok.mjs uses the same lines to tell a job that was
 // rightly skipped from one that should have run.
 //
-// Anything not recognised as documentation runs every job.
+// Anything not recognised as documentation runs every job, except that the Windows job
+// runs only for files that the Rust build or its tests read.
 //
 // Usage: git diff --no-renames --name-only -z HEAD^1 HEAD | node scripts/ci/changed-jobs.mjs
 import { readFileSync } from "node:fs";
@@ -14,6 +15,9 @@ const CODE_FOLDER = /^(\.github|crates|e2e|prisma|public|python-agent|scripts|sr
 const DOCUMENT = /\.(md|txt)$/i;
 const DOCS_ASSET = /^docs\/.*\.(gif|jpe?g|pdf|png|svg|webp)$/i;
 
+const RUST_INPUT =
+  /^(crates\/|prisma\/migrations\/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github\/workflows\/ci\.yml$|src\/shell\/security-headers\.json$|src\/generated\/api-types\.ts$)/;
+
 const isDocumentation = (file) =>
   !CODE_FOLDER.test(file) && (DOCUMENT.test(file) || DOCS_ASSET.test(file));
 
@@ -21,3 +25,4 @@ const files = readFileSync(0, "utf8").split("\0").filter(Boolean);
 const docsOnly = files.length > 0 && files.every(isDocumentation);
 
 for (const job of ["frontend", "contract", "docker", "rust"]) console.log(`${job}=${!docsOnly}`);
+console.log(`windows=${files.length === 0 || files.some((file) => RUST_INPUT.test(file))}`);

@@ -1,0 +1,130 @@
+//! The Windows desktop app: a window on the same API and UI as the web server, without a
+//! port.
+
+mod commands;
+mod downloads;
+mod key;
+mod links;
+mod transport;
+mod window;
+mod window_memory;
+
+use std::{
+    env,
+    error::Error,
+    ffi::OsString,
+    path::{Path, PathBuf},
+    thread,
+};
+
+use axum::Router;
+use repovault_core::{DataDir, Database};
+use repovault_server::{Build, Ui};
+use rfd::{MessageDialog, MessageLevel};
+use tauri::{AppHandle, Builder, Context, Manager, Runtime, async_runtime::block_on};
+
+pub use downloads::Downloads;
+pub use key::{KeyError, master_key};
+pub use links::Destination;
+pub use transport::answer;
+pub use window_memory::{Bounds, WindowMemory};
+
+/// The scheme that the window loads the UI and the API through.
+const SCHEME: &str = "app";
+
+const DATA_DIR: &str = "REPOVAULT_DATA_DIR";
+
+/// Runs the app until its window closes. A second one only brings that window to the front.
+pub fn run() {
+    tracing_subscriber::fmt().init();
+    // This plugin has to be the first, so that a second app stops before it does anything.
+    let single = tauri_plugin_single_instance::init(|app, _, _| window::bring_to_front(app));
+    configure(Builder::default().plugin(single))
+        .setup(|app| {
+            if let Err(error) = start(app.handle()) {
+                tracing::error!(%error, "RepoVault can't start");
+                error_dialog(format!("RepoVault can't start: {error}.")).show();
+                std::process::exit(1);
+            }
+            Ok(())
+        })
+        .run(context())
+        .expect("the configuration is valid");
+}
+
+/// The app's configuration: `tauri.conf.json`, the capability file and the list of commands.
+pub fn context<R: Runtime>() -> Context<R> {
+    tauri::generate_context!()
+}
+
+/// Gives the app its scheme and its commands. Both use the managed [`Router`], so it has
+/// to be there before the window is.
+pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
+    builder
+        .register_asynchronous_uri_scheme_protocol(SCHEME, |context, request, responder| {
+            let router = context.app_handle().state::<Router>().inner().clone();
+            tauri::async_runtime::spawn(async move {
+                responder.respond(answer(router, request).await);
+            });
+        })
+        .invoke_handler(tauri::generate_handler![commands::save_response])
+}
+
+fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
+    let folder = data_folder(app, env::var_os(DATA_DIR))?;
+    let data_dir = DataDir::open(&folder)?;
+    // Nothing needs the key until there is something to encrypt or sign (#77). Making it
+    // now means that a problem with it shows at the first start.
+    master_key(&app.config().identifier)?;
+    let database = block_on(Database::open(data_dir))?;
+    let ui = Ui::open(&ui_folder(&app.path().resource_dir()?))?;
+
+    app.manage(repovault_server::router(database, ui, Build::Desktop));
+    app.manage(Downloads::new(app.path().download_dir()?));
+    window::open(app, &folder)?;
+    Ok(())
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum NoDataFolder {
+    #[error("{DATA_DIR} is empty. Give it a value, or remove it to use the default")]
+    Empty,
+    #[error("Windows has no folder for the app's data: {0}")]
+    Unknown(#[from] tauri::Error),
+}
+
+/// The folder for everything the app keeps: the one the variable names, or else the app's
+/// own local folder.
+pub fn data_folder<R: Runtime>(
+    app: &AppHandle<R>,
+    variable: Option<OsString>,
+) -> Result<PathBuf, NoDataFolder> {
+    match variable {
+        Some(folder) if folder.to_string_lossy().trim().is_empty() => Err(NoDataFolder::Empty),
+        Some(folder) => Ok(folder.into()),
+        None => Ok(app.path().app_local_data_dir()?),
+    }
+}
+
+/// The built UI is in `ui`, next to the program. A development build also finds the one
+/// that `npm run build:shell` makes.
+fn ui_folder(resources: &Path) -> PathBuf {
+    let installed = resources.join("ui");
+    if cfg!(debug_assertions) && !installed.exists() {
+        return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../dist");
+    }
+    installed
+}
+
+/// Tells the user about an error while the window stays usable.
+fn show_error(message: String) {
+    tracing::error!("{message}");
+    thread::spawn(|| error_dialog(message).show());
+}
+
+fn error_dialog(message: String) -> MessageDialog {
+    MessageDialog::new()
+        .set_level(MessageLevel::Error)
+        .set_title("RepoVault")
+        .set_description(message)
+}

@@ -20,6 +20,9 @@ struct App {
     _folder: TempDir,
 }
 
+/// Where the desktop app's requests come from.
+const DESKTOP: &str = "app://localhost";
+
 /// A web server with its own database and a small built UI.
 async fn app() -> App {
     app_for(Build::Web).await
@@ -189,8 +192,8 @@ async fn every_response_has_the_security_headers() {
 #[tokio::test]
 async fn the_desktop_policy_only_adds_the_addresses_of_tauris_ipc() {
     let mut policies = Vec::new();
-    for build in [Build::Web, Build::Desktop] {
-        let (_, headers, _) = app_for(build).await.get("/").await;
+    for (build, address) in [(Build::Web, "/"), (Build::Desktop, "app://localhost/")] {
+        let (_, headers, _) = app_for(build).await.get(address).await;
         assert_eq!(headers["x-content-type-options"], "nosniff");
         policies.push(
             headers["content-security-policy"]
@@ -205,4 +208,44 @@ async fn the_desktop_policy_only_adds_the_addresses_of_tauris_ipc() {
         policies[0].replace("connect-src 'self'", with_ipc),
         policies[1]
     );
+}
+
+#[tokio::test]
+async fn the_desktop_app_answers_only_requests_for_its_own_host() {
+    let app = app_for(Build::Desktop).await;
+    let (status, _, body) = app.get(&format!("{DESKTOP}/")).await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, PAGE));
+    let (status, _, body) = app.get(&format!("{DESKTOP}/healthz")).await;
+    assert_eq!(
+        (status, body.as_str()),
+        (StatusCode::OK, r#"{"status":"ok"}"#)
+    );
+
+    for address in [
+        "app://example.com/",
+        "app://example.com/healthz",
+        "app://localhost.example.com/api/unknown",
+        // No host at all.
+        "/",
+    ] {
+        let (status, headers, body) = app.get(address).await;
+        assert_eq!(
+            (status, body.as_str()),
+            (
+                StatusCode::MISDIRECTED_REQUEST,
+                r#"{"error":"This isn't an address of RepoVault"}"#
+            ),
+            "{address}"
+        );
+        assert_eq!(headers["x-content-type-options"], "nosniff", "{address}");
+    }
+}
+
+/// The UI shows the sign-in page when there is no session.
+#[tokio::test]
+async fn nobody_is_signed_in_to_the_desktop_app() {
+    let app = app_for(Build::Desktop).await;
+    let (status, headers, body) = app.get(&format!("{DESKTOP}/api/auth/session")).await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, "null"));
+    assert_eq!(headers["content-type"], "application/json");
 }
