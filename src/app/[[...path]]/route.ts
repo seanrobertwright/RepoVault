@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
+import { NOTICES_FILE } from "@/shell/notices-file";
 
 // Every address that no other route or file in public/ has: the built files of the UI,
 // the page for the UI's own addresses, and a 404 below /api. The Rust server does the
@@ -24,7 +25,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-/** The file at this address, or null unless it is one that the build made. */
+/** The file at this address, or null unless it is one that the build named. */
 async function readHashedFile(pathname: string) {
   try {
     const path = join(UI, decodeURIComponent(pathname));
@@ -52,6 +53,13 @@ export async function GET(request: Request) {
         "content-type": file.type,
         "cache-control": "public, max-age=31536000, immutable",
       },
+    });
+  }
+  // Its name never changes, so browsers have to ask whether the content did.
+  if (pathname === `/${NOTICES_FILE}`) {
+    const notices = await readFile(/* turbopackIgnore: true */ join(UI, NOTICES_FILE));
+    return new Response(new Uint8Array(notices), {
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache" },
     });
   }
   // Read each time, because `npm run build:shell` can replace it while the server runs.

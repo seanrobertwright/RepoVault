@@ -1,0 +1,76 @@
+{
+  "allowed": [
+    "0BSD",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "OFL-1.1",
+    "Python-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib"
+  ],
+  "exceptions": {
+    "npm": {
+      "@img/sharp-libvips-*": {
+        "licence": "LGPL-3.0-or-later",
+        "reason": "Next.js installs it to resize images on the server, and the UI doesn't contain it. It goes away with Next.js (#75)."
+      },
+      "@img/sharp-wasm32": {
+        "licence": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+        "reason": "Next.js installs it to resize images on the server, and the UI doesn't contain it. It goes away with Next.js (#75)."
+      },
+      "@img/sharp-win32-*": {
+        "licence": "Apache-2.0 AND LGPL-3.0-or-later",
+        "reason": "Next.js installs it to resize images on the server, and the UI doesn't contain it. It goes away with Next.js (#75)."
+      },
+      "axe-core": {
+        "licence": "MPL-2.0",
+        "reason": "Part of the accessibility lint rules. It isn't in anything we ship."
+      },
+      "caniuse-lite": {
+        "licence": "CC-BY-4.0",
+        "reason": "A table of browser versions that Next.js and build tools read. The UI doesn't contain it."
+      },
+      "khroma": {
+        "licence": null,
+        "reason": "Its package.json names no licence, but its licence file is the MIT licence."
+      },
+      "lightningcss*": {
+        "licence": "MPL-2.0",
+        "reason": "Rewrites stylesheets during a build. Only its output is shipped, not the tool."
+      },
+      "seq-queue": {
+        "licence": null,
+        "reason": "Its package.json names no licence, but its licence file is the MIT licence. Prisma installs it for MySQL, which RepoVault doesn't use."
+      }
+    },
+    "rust": {
+      "cssparser": {
+        "licence": "MPL-2.0",
+        "reason": "Tauri needs it for the desktop app. The licence covers only this crate's own files, which we use unchanged from crates.io, where their source is."
+      },
+      "cssparser-macros": {
+        "licence": "MPL-2.0",
+        "reason": "Tauri needs it for the desktop app. The licence covers only this crate's own files, which we use unchanged from crates.io, where their source is."
+      },
+      "dtoa-short": {
+        "licence": "MPL-2.0",
+        "reason": "Tauri needs it for the desktop app. The licence covers only this crate's own files, which we use unchanged from crates.io, where their source is."
+      },
+      "option-ext": {
+        "licence": "MPL-2.0",
+        "reason": "Tauri needs it for the desktop app. The licence covers only this crate's own files, which we use unchanged from crates.io, where their source is."
+      },
+      "selectors": {
+        "licence": "MPL-2.0",
+        "reason": "Tauri needs it for the desktop app. The licence covers only this crate's own files, which we use unchanged from crates.io, where their source is."
+      }
+    }
+  }
+}

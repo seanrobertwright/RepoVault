@@ -3,10 +3,13 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { THEME_SCRIPT } from "./src/lib/appearance";
+import { aboutRepoVault } from "./src/shell/about-repovault";
 import { noServerCode } from "./src/shell/no-server-code";
 import { securityHeaders } from "./src/shell/headers";
 
 const fromRepo = (file: string) => path.resolve(import.meta.dirname, file);
+
+const about = aboutRepoVault();
 
 // The UI (src/shell), built to static files that Next.js serves.
 export default defineConfig({
@@ -14,6 +17,7 @@ export default defineConfig({
   publicDir: fromRepo("public"),
   plugins: [
     noServerCode(),
+    about.plugin,
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
@@ -30,6 +34,7 @@ export default defineConfig({
       ],
     },
   ],
+  worker: { plugins: () => [about.workerPlugin] },
   resolve: { alias: { "@": fromRepo("src") } },
   css: { postcss: import.meta.dirname },
   server: {

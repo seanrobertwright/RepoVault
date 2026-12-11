@@ -33,6 +33,11 @@ def require_agent_token(provided: str = Security(_api_key_header)) -> None:
 
 app = FastAPI(dependencies=[Depends(require_agent_token)])
 
+# Send prompts and replies to Langfuse only when both of its keys are set. The client
+# would count an empty key as set.
+if not (os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY")):
+    os.environ["LANGFUSE_TRACING_ENABLED"] = "false"
+
 # Initialize Langfuse client (reads LANGFUSE_* env vars automatically)
 langfuse = get_client()
 

@@ -26,6 +26,10 @@ it("serves the built UI and its files from the image", async () => {
       expect(file?.headers["content-type"], path).not.toContain("text/html");
     }
 
+    const notices = app.get("/third-party-notices.txt");
+    expect(notices?.headers["content-type"]).toContain("text/plain");
+    expect(notices?.body).toContain("Rust crates in the programs");
+
     expect(app.get("/api/unknown")?.status).toBe(404);
   });
 });
