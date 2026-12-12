@@ -131,6 +131,8 @@ git pull
 docker compose up --build -d
 ```
 
+Version 1.1.0 is the last that runs on Node. Install it before 2.0.0, which can adopt your database only once 1.1.0 has migrated it. Its [release notes](docs/releases/v1.1.0.md) say what to do first.
+
 Each time the app container starts, it backs up the database and then applies any new migrations with `prisma migrate deploy`. It never replaces an existing database. If there isn't one, the migrations create it.
 
 **Backups** are in `/app/data/backups`, on the same `db_data` volume, named by their UTC time. Those ending in `-before-upgrade.db` are kept until you delete them. Of the others, only the newest is kept. They contain your GitHub token, so store copies safely.
