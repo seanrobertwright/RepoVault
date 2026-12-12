@@ -175,7 +175,8 @@ jobs:
           curl -fsSL --retry 3 -o "$folder/tauri-cli.zip" \
             "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-x86_64-pc-windows-msvc.zip"
           echo "${TAURI_CLI_SHA256}  $folder/tauri-cli.zip" | sha256sum -c
-          unzip -q "$folder/tauri-cli.zip" -d "$folder/tauri-cli"
+          # The Windows runner image has no unzip; 7-Zip is preinstalled.
+          7z x -y -bso0 "$RUNNER_TEMP\\tauri-cli.zip" -o"$RUNNER_TEMP\\tauri-cli"
           echo "$RUNNER_TEMP\\tauri-cli" >> "$GITHUB_PATH"
       - run: npm run test:installer
 
