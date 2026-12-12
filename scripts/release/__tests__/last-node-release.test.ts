@@ -1,6 +1,6 @@
 // The last Node release (1.x). Users must install it before 2.0.0, which moves to Rust.
 import { readFileSync } from "node:fs";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 
@@ -16,4 +16,29 @@ it("is a 1.x version, the same in Cargo and npm", () => {
   for (const crate of ["repovault-core", "repovault-desktop", "repovault-server"]) {
     expect(read("Cargo.lock")).toContain(`name = "${crate}"\nversion = "${version}"\n`);
   }
+});
+
+describe("the release notes", () => {
+  const notes = () => read(`docs/releases/v${version}.md`);
+
+  it("say to install this version before 2.0.0", () => {
+    expect(notes()).toMatch(/install[^.]*\bbefore\b[^.]*`2\.0\.0`/i);
+  });
+
+  it("give databases made with db push the manual step, with its commands", () => {
+    expect(notes()).toContain("prisma db push");
+    expect(notes()).toContain("docker compose run --rm --no-deps app prisma db push");
+    expect(notes()).toContain("docker compose run --rm --no-deps app record-migrations");
+    expect(notes()).toContain("--accept-data-loss");
+  });
+
+  it("warn that people sharing one web instance share AI keys, spend and cached GitHub data until 2.0.0", () => {
+    const warning = notes()
+      .split(/\n{2,}/)
+      .find((paragraph) => /shar/i.test(paragraph) && paragraph.includes("`2.0.0`"));
+    expect(warning).toBeDefined();
+    expect(warning).toMatch(/AI keys?/);
+    expect(warning).toMatch(/spend/);
+    expect(warning).toMatch(/cached GitHub/);
+  });
 });
