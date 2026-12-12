@@ -1,6 +1,6 @@
 {
   "name": "tp1",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n next,vite -c cyan,green \"next dev -p 6810\" \"vite\"",
