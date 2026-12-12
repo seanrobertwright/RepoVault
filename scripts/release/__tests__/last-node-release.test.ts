@@ -15,8 +15,9 @@ it("is a 1.x version, the same in Cargo and npm", () => {
   const lock = JSON.parse(read("package-lock.json"));
   expect(lock.version).toBe(version);
   expect(lock.packages[""].version).toBe(version);
+  const cargoLock = read("Cargo.lock");
   for (const crate of ["repovault-core", "repovault-desktop", "repovault-server"]) {
-    expect(read("Cargo.lock")).toContain(`name = "${crate}"\nversion = "${version}"\n`);
+    expect(cargoLock).toContain(`name = "${crate}"\nversion = "${version}"\n`);
   }
 });
 
@@ -47,9 +48,9 @@ describe("the release notes", () => {
 
 describe("the Prisma schema", () => {
   it("says where it lives that it is frozen from this release", () => {
-    const schema = read("prisma/schema.prisma");
-    expect(schema.split("\n\n")[0]).toMatch(/^\/\/ .*frozen/im);
-    expect(schema.split("\n\n")[0]).toContain(`${version}`);
+    const header = read("prisma/schema.prisma").split("\n\n")[0];
+    expect(header).toMatch(/^\/\/ .*frozen/im);
+    expect(header).toContain(version);
     expect(read("prisma/README.md")).toMatch(/frozen/i);
   });
 });
@@ -68,8 +69,7 @@ describe("the frozen schema and migrations", () => {
   }
 
   it("haven't changed since 1.1.0", () => {
-    // Read prisma/README.md before you change this.
-    expect(fingerprint(), "prisma/ is frozen: 2.0.0 refuses databases with another schema").toBe(
+    expect(fingerprint(), "prisma/ is frozen: see prisma/README.md").toBe(
       "6de813722baf2e95e066a1039ac580ac07add214da9796b357f55dca30d66f4e",
     );
   });
