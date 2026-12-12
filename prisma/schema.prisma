@@ -1,3 +1,7 @@
+// FROZEN from 1.1.0, the last Node release. Don't change this schema or add a migration.
+// 2.0.0 adopts an existing database only if its tables match these migrations.
+// See prisma/README.md.
+
 generator client {
   provider = "prisma-client-js"
   output   = "../src/generated/prisma"
