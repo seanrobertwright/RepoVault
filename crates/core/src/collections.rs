@@ -134,6 +134,17 @@ pub struct NewCollection {
     pub color: Option<String>,
 }
 
+/// A collection to make, once the request is checked: the name is present and trimmed,
+/// and empty fields are left out.
+#[derive(Clone, Copy, Debug)]
+pub struct CollectionDraft<'a> {
+    pub name: &'a str,
+    pub description: Option<&'a str>,
+    pub icon: Option<&'a str>,
+    /// `#00ffff` when it's left out.
+    pub color: Option<&'a str>,
+}
+
 /// What `PATCH /api/collections/{id}` takes. Fields left out don't change.
 #[derive(Clone, Debug, Default, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -344,18 +355,15 @@ impl Database {
     pub async fn create_collection(
         &self,
         user_id: &str,
-        name: &str,
-        description: Option<&str>,
-        icon: Option<&str>,
-        color: Option<&str>,
+        draft: CollectionDraft<'_>,
     ) -> Result<Change<Collection>, Error> {
         let now = Timestamp::now();
         let collection = Collection {
             id: new_id(),
-            name: name.to_owned(),
-            description: description.map(str::to_owned),
-            icon: icon.map(str::to_owned),
-            color: color.unwrap_or(DEFAULT_COLOR).to_owned(),
+            name: draft.name.to_owned(),
+            description: draft.description.map(str::to_owned),
+            icon: draft.icon.map(str::to_owned),
+            color: draft.color.unwrap_or(DEFAULT_COLOR).to_owned(),
             sort_order: 0,
             user_id: user_id.to_owned(),
             created_at: now,

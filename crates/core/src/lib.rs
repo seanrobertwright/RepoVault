@@ -16,9 +16,9 @@ mod tags;
 
 pub use collections::{
     AddedRepo, Change, Collection, CollectionCard, CollectionChanges, CollectionDetail,
-    CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
-    CollectionSummary, CollectionWithCount, CollectionsPage, NewCollection, NewCollectionRepo,
-    NewRepoCollection, RepoCollectionCount, RepoInCollection, TagSummary,
+    CollectionDetailPage, CollectionDraft, CollectionHeading, CollectionLink, CollectionPageRepo,
+    CollectionRepo, CollectionSummary, CollectionWithCount, CollectionsPage, NewCollection,
+    NewCollectionRepo, NewRepoCollection, RepoCollectionCount, RepoInCollection, TagSummary,
 };
 pub use data_dir::DataDir;
 pub use database::Database;

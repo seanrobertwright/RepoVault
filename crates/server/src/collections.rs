@@ -7,7 +7,8 @@ use axum::{
     response::IntoResponse,
 };
 use repovault_core::{
-    Change, CollectionChanges, Database, NewCollection, NewCollectionRepo, NewRepoCollection,
+    Change, CollectionChanges, CollectionDraft, Database, NewCollection, NewCollectionRepo,
+    NewRepoCollection,
 };
 use serde::Deserialize;
 
@@ -48,10 +49,12 @@ pub(crate) async fn create(
     match database
         .create_collection(
             &user,
-            name.trim(),
-            description.as_deref(),
-            icon.as_deref(),
-            color.as_deref(),
+            CollectionDraft {
+                name: name.trim(),
+                description: description.as_deref(),
+                icon: icon.as_deref(),
+                color: color.as_deref(),
+            },
         )
         .await
         .or_500()?
