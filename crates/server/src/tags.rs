@@ -9,7 +9,9 @@ use axum::{
 use repovault_core::{Database, NewRepoTag, NewTag, Tagging, Untagging};
 use serde::Deserialize;
 
-use crate::vault::{Answer, Body, OrServerError, User, error, non_empty, success};
+use crate::vault::{Answer, Body, NO_REPO, OrServerError, User, error, non_empty, success};
+
+const NO_TAG: &str = "Tag not found";
 
 /// `GET /api/tags`: the user's tags by name, with how many of their repos have each.
 pub(crate) async fn list(State(database): State<Database>, User(user): User) -> Answer {
@@ -55,7 +57,7 @@ pub(crate) async fn delete(
     if database.delete_tag(&user, &id).await.or_500()? {
         Ok(success())
     } else {
-        Err(error(StatusCode::NOT_FOUND, "Tag not found"))
+        Err(error(StatusCode::NOT_FOUND, NO_TAG))
     }
 }
 
@@ -71,8 +73,8 @@ pub(crate) async fn add_to_repo(
     };
     match database.tag_repo(&user, &repo_id, &tag_id).await.or_500()? {
         Tagging::Tagged(repo_tag) => Ok((StatusCode::CREATED, Json(repo_tag)).into_response()),
-        Tagging::NoRepo => Err(error(StatusCode::NOT_FOUND, "Repo not found")),
-        Tagging::NoTag => Err(error(StatusCode::NOT_FOUND, "Tag not found")),
+        Tagging::NoRepo => Err(error(StatusCode::NOT_FOUND, NO_REPO)),
+        Tagging::NoTag => Err(error(StatusCode::NOT_FOUND, NO_TAG)),
     }
 }
 
@@ -102,6 +104,6 @@ pub(crate) async fn remove_from_repo(
         .or_500()?
     {
         Untagging::Done => Ok(success()),
-        Untagging::NoRepo => Err(error(StatusCode::NOT_FOUND, "Repo not found")),
+        Untagging::NoRepo => Err(error(StatusCode::NOT_FOUND, NO_REPO)),
     }
 }

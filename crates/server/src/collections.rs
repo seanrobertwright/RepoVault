@@ -11,10 +11,9 @@ use repovault_core::{
 };
 use serde::Deserialize;
 
-use crate::vault::{Answer, Body, OrServerError, User, error, non_empty, success};
+use crate::vault::{Answer, Body, NO_REPO, OrServerError, User, error, non_empty, success};
 
 const NO_COLLECTION: &str = "Collection not found";
-const NO_REPO: &str = "Repo not found";
 const NAME_TAKEN: &str = "Collection already exists";
 
 /// The answer for a change that didn't happen.

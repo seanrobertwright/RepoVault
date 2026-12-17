@@ -62,6 +62,9 @@ pub(crate) fn non_empty(text: Option<String>) -> Option<String> {
     text.filter(|text| !text.is_empty())
 }
 
+/// The answer's message when the user has no saved repo with the ID in the path.
+pub(crate) const NO_REPO: &str = "Repo not found";
+
 pub(crate) fn error(status: StatusCode, message: &str) -> Response {
     let body = ErrorBody {
         error: message.to_owned(),
