@@ -130,12 +130,13 @@ pub fn layout(
     for &index in &order {
         slices.entry(component[index]).or_default().push(index);
     }
-
-    let frozen_of: Vec<Option<FrozenPosition>> = commits
+    let histories: Vec<Vec<usize>> = tips
         .iter()
-        .map(|commit| frozen.get(&commit.sha).copied())
+        .map(|tip| slices.remove(tip).unwrap_or_default())
         .collect();
-    let packed = pack_lanes(commits, &tips, &slices, &parents, &frozen_of, frozen);
+
+    let stored = Stored::new(commits, frozen);
+    let packed = pack_lanes(commits, &histories, &parents, &stored);
 
     // Rows, oldest first.
     let mut next_row = frozen
@@ -146,7 +147,7 @@ pub fn layout(
         + 1;
     let mut row_of = vec![0; commits.len()];
     for &index in order.iter().rev() {
-        row_of[index] = match frozen_of[index] {
+        row_of[index] = match stored.of[index] {
             Some(position) => position.row,
             None => {
                 next_row += 1;
@@ -155,7 +156,7 @@ pub fn layout(
         };
     }
     let lane_of: Vec<i32> = (0..commits.len())
-        .map(|index| frozen_of[index].map_or(packed.lanes[index], |position| position.lane_idx))
+        .map(|index| stored.of[index].map_or(packed.lanes[index], |position| position.lane_idx))
         .collect();
 
     let mut positions: Vec<Position> = commits
@@ -312,6 +313,30 @@ struct RawEdge {
     to_lane: i32,
 }
 
+/// The stored positions, by SHA and by commit index.
+struct Stored<'a> {
+    by_sha: &'a HashMap<String, FrozenPosition>,
+    of: Vec<Option<FrozenPosition>>,
+    lanes: HashSet<i32>,
+}
+
+impl<'a> Stored<'a> {
+    fn new(commits: &[LayoutCommit], by_sha: &'a HashMap<String, FrozenPosition>) -> Self {
+        Self {
+            by_sha,
+            of: commits
+                .iter()
+                .map(|commit| by_sha.get(&commit.sha).copied())
+                .collect(),
+            lanes: by_sha.values().map(|position| position.lane_idx).collect(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.by_sha.is_empty()
+    }
+}
+
 struct Packed {
     lanes: Vec<i32>,
     edges: Vec<RawEdge>,
@@ -337,25 +362,21 @@ fn as_lane(index: usize) -> i32 {
 
 fn pack_lanes(
     commits: &[LayoutCommit],
-    tips: &[usize],
-    slices: &HashMap<usize, Vec<usize>>,
+    histories: &[Vec<usize>],
     parents: &[Vec<Option<usize>>],
-    frozen_of: &[Option<FrozenPosition>],
-    frozen: &HashMap<String, FrozenPosition>,
+    stored: &Stored,
 ) -> Packed {
-    let frozen_active = !frozen.is_empty();
-    let stored_lanes: HashSet<i32> = frozen.values().map(|position| position.lane_idx).collect();
+    let frozen_active = !stored.is_empty();
     let mut lane_of = vec![0; parents.len()];
     let mut edges = Vec::new();
     let mut lane_base: i32 = 0;
 
-    for tip in tips {
-        let slice = &slices[tip];
+    for slice in histories {
         let mut lanes: Vec<Lane> = Vec::new();
         let local = |lane: i32| usize::try_from(lane - lane_base).ok();
         if frozen_active {
             for &index in slice {
-                if let Some(target) = frozen_of[index].and_then(|position| local(position.lane_idx))
+                if let Some(target) = stored.of[index].and_then(|position| local(position.lane_idx))
                 {
                     if lanes.len() <= target {
                         lanes.resize(target + 1, Lane::Free);
@@ -366,11 +387,11 @@ fn pack_lanes(
         }
         let base = lane_base;
         let is_stored =
-            |index: usize| frozen_active && stored_lanes.contains(&(base + as_lane(index)));
+            |index: usize| frozen_active && stored.lanes.contains(&(base + as_lane(index)));
 
         for &index in slice {
             let mut mine = None;
-            if let Some(position) = frozen_of[index].filter(|_| frozen_active) {
+            if let Some(position) = stored.of[index] {
                 // A stored commit keeps its lane. Other lanes its children kept for it are
                 // free again.
                 let target = local(position.lane_idx);
@@ -401,7 +422,7 @@ fn pack_lanes(
                     mine = commits[index]
                         .parent_shas
                         .first()
-                        .and_then(|first| frozen.get(first))
+                        .and_then(|first| stored.by_sha.get(first))
                         .and_then(|position| local(position.lane_idx))
                         .filter(|&target| lanes.get(target) == Some(&Lane::Stored));
                 }
