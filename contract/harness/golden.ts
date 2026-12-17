@@ -34,7 +34,10 @@ export function createGolden(options: {
     expected(name: string, actual: Json, answeredBy: Backend = backend): Json {
       const isDifferent = (backend === "rust" || answeredBy === "rust") && different.has(name);
       const file = join(dir, `${name}${isDifferent ? ".rust" : ""}.json`);
-      if (update && (backend === "next" || isDifferent)) {
+      // Rust never rewrites what Next.js recorded. It records a route that only it has.
+      const mayRecord =
+        isDifferent || (backend === "next" && (answeredBy === "next" || !existsSync(file)));
+      if (update && mayRecord) {
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, `${JSON.stringify(actual, null, 2)}\n`);
       }

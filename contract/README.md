@@ -59,7 +59,7 @@ IDs and timestamps inside a column that holds JSON are masked too.
 
 Tokens, cookie values, and email addresses outside `example.com` are removed before a file is written. So are the random state and PKCE challenge in an address that sends the browser to GitHub, and the backends' own addresses, which change on every run.
 
-Golden files change only with `-u`. Read the diff before you commit it, because it's a change to the API.
+Golden files change only with `-u`. Read the diff before you commit it, because it's a change to the API. Rust never rewrites a golden file that Next.js recorded, even with `-u`, apart from the `.rust.json` files of the cases in `intended-differences.json`. It records a case of a route that only Rust has when the file doesn't exist yet, so delete the file to record such a case again.
 
 ## Fake upstream server
 
