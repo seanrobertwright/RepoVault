@@ -91,7 +91,7 @@ const STORE_POSITION: &str = "INSERT INTO CommitLayout (repoId, commitSha, x, y,
      laneIdx = excluded.laneIdx, layoutVersion = excluded.layoutVersion";
 
 /// Joins a table with a `repoId` column, named `t`, to the user's repo.
-macro_rules! mine {
+macro_rules! owned_by_user {
     () => {
         "JOIN Repo r ON r.id = t.repoId AND r.userId = ?"
     };
@@ -129,10 +129,10 @@ impl Database {
     async fn store_missing_layout(&self, user_id: &str, repo_id: &str) -> Result<(), Error> {
         let (commits, current): (i64, i64) = sqlx::query_as(concat!(
             "SELECT (SELECT count(*) FROM \"Commit\" t ",
-            mine!(),
+            owned_by_user!(),
             " WHERE t.repoId = ?), \
                     (SELECT count(*) FROM CommitLayout t ",
-            mine!(),
+            owned_by_user!(),
             " \
                      WHERE t.repoId = ? AND t.layoutVersion = ?)"
         ))
@@ -180,7 +180,7 @@ async fn layout_input(
 ) -> Result<Vec<LayoutCommit>, Error> {
     let rows: Vec<(String, Timestamp, bool)> = sqlx::query_as(concat!(
         "SELECT t.sha, t.committedAt, t.unreachable FROM \"Commit\" t ",
-        mine!(),
+        owned_by_user!(),
         " \
          WHERE t.repoId = ? ORDER BY t.sha"
     ))
@@ -190,7 +190,7 @@ async fn layout_input(
     .await?;
     let parents: Vec<(String, String)> = sqlx::query_as(concat!(
         "SELECT t.childSha, t.parentSha FROM CommitParent t ",
-        mine!(),
+        owned_by_user!(),
         " \
          WHERE t.repoId = ? ORDER BY t.childSha, t.parentIndex"
     ))
@@ -222,7 +222,7 @@ async fn stored_positions(
 ) -> Result<HashMap<String, FrozenPosition>, Error> {
     let rows: Vec<(String, i32, i32)> = sqlx::query_as(concat!(
         "SELECT t.commitSha, t.laneIdx, t.y FROM CommitLayout t ",
-        mine!(),
+        owned_by_user!(),
         " \
          JOIN \"Commit\" c ON c.repoId = t.repoId AND c.sha = t.commitSha \
          WHERE t.repoId = ? AND t.layoutVersion = ? AND c.unreachable = 0"
@@ -268,7 +268,7 @@ async fn read_graph(
                 c.authorLogin AS author_login, c.authorName AS author_name, c.message, \
                 c.committedAt AS committed_at \
          FROM CommitLayout t ",
-        mine!(),
+        owned_by_user!(),
         " \
          JOIN \"Commit\" c ON c.repoId = t.repoId AND c.sha = t.commitSha \
          WHERE t.repoId = ? ORDER BY t.commitSha"
@@ -279,7 +279,7 @@ async fn read_graph(
     .await?;
     let parents: Vec<(String, String, i32)> = sqlx::query_as(concat!(
         "SELECT t.childSha, t.parentSha, t.parentIndex FROM CommitParent t ",
-        mine!(),
+        owned_by_user!(),
         " \
          WHERE t.repoId = ? ORDER BY t.childSha, t.parentSha"
     ))
@@ -289,7 +289,7 @@ async fn read_graph(
     .await?;
     let branches: Vec<(String, String, bool)> = sqlx::query_as(concat!(
         "SELECT t.name, t.headSha, t.isDefault FROM Branch t ",
-        mine!(),
+        owned_by_user!(),
         " \
          WHERE t.repoId = ? ORDER BY t.rowid"
     ))
@@ -299,7 +299,7 @@ async fn read_graph(
     .await?;
     let tags: Vec<(String, String)> = sqlx::query_as(concat!(
         "SELECT t.name, t.targetSha FROM GitTag t ",
-        mine!(),
+        owned_by_user!(),
         " WHERE t.repoId = ? ORDER BY t.rowid"
     ))
     .bind(user_id)
@@ -309,7 +309,7 @@ async fn read_graph(
     let classifications: Vec<Classification> = sqlx::query_as(concat!(
         "SELECT t.commitSha AS sha, t.types, t.domains, t.explanation \
          FROM CommitClassification t ",
-        mine!(),
+        owned_by_user!(),
         " WHERE t.repoId = ?"
     ))
     .bind(user_id)
@@ -318,7 +318,7 @@ async fn read_graph(
     .await?;
     let last_sync: Option<(Option<Timestamp>, Option<Timestamp>)> = sqlx::query_as(concat!(
         "SELECT t.lastIncrementalAt, t.lastFullSyncAt FROM SyncState t ",
-        mine!(),
+        owned_by_user!(),
         " WHERE t.repoId = ?"
     ))
     .bind(user_id)
