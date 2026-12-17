@@ -78,6 +78,7 @@ const eslintConfig = defineConfig([
       "src/lib/security/review.ts",
       "src/lib/with-github-session.ts",
       "src/lib/__tests__/with-github-session.test.ts",
+      "src/proxy.ts",
     ],
     rules: {
       "no-restricted-imports": ["error", { patterns: [NEXT_IMPORTS] }],

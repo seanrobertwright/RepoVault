@@ -71,6 +71,12 @@ const withoutServers = (value: Json): Json =>
     ),
   ) as Json;
 
+/** The headers without those a case leaves out. */
+const withoutLeftOut = (headers: Record<string, string | null>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== null),
+  );
+
 async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }: ContractCase) {
   await database.reset(SEED);
   for (const sql of rest.sql ?? []) await client.execute(sql);
@@ -83,13 +89,13 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
   const response = await fetch(urlFor(servers, path), {
     method,
     redirect: "manual",
-    headers: {
+    headers: withoutLeftOut({
       ...session,
       // Browsers send it with every request that changes something.
       ...(method !== "GET" && { origin: servers[ownerOf(path)] }),
       ...((json !== undefined || text !== undefined) && { "content-type": "application/json" }),
       ...rest.headers,
-    },
+    }),
     body: json === undefined ? text : JSON.stringify(json),
   });
   const content = await response.text();

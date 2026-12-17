@@ -46,8 +46,18 @@
   },
   {
     "title": "Requests with a missing or wrong Origin, and cross-site requests, are refused",
-    "reason": "Protects against request forgery without tokens. Spec #34, \"Sign-in and sessions\".",
-    "cases": []
+    "reason": "Next.js 1.x accepted them. Protects against request forgery without tokens. Spec #34, \"Sign-in and sessions\". Since #51 the Next.js handlers still live in development apply the same rules, in src/proxy.ts. GitHub's OAuth callback is a cross-site link, so it is the one exception, and a request without Sec-Fetch-Site is allowed.",
+    "cases": [
+      "auth/get-auth-callback-github/a-link-from-github-which-is-cross-site",
+      "auth/get-auth-session/sent-by-a-page-of-another-site",
+      "auth/post-auth-signout/from-a-page-of-another-site",
+      "auth/post-auth-signout/without-an-origin",
+      "collections/get-collections/sent-by-a-page-of-another-site",
+      "collections/get-collections/sent-by-a-page-of-repovault",
+      "collections/post-collections/from-a-page-of-another-site",
+      "collections/post-collections/from-a-sandboxed-page-whose-origin-is-null",
+      "collections/post-collections/without-an-origin"
+    ]
   },
   {
     "title": "A GitHub 401 becomes github_reauth_required",

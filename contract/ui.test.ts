@@ -6,7 +6,9 @@ import { expect, inject, it } from "vitest";
 const { next: baseUrl } = inject("contract").servers;
 
 const send = async (path: string, init?: RequestInit) => {
-  const response = await fetch(baseUrl + path, { redirect: "manual", ...init });
+  // Browsers send the page's origin with every request that changes something.
+  const headers: Record<string, string> = (init?.method ?? "GET") === "GET" ? {} : { origin: baseUrl };
+  const response = await fetch(baseUrl + path, { redirect: "manual", ...init, headers });
   return { status: response.status, headers: response.headers, body: await response.text() };
 };
 

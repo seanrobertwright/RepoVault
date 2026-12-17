@@ -48,6 +48,13 @@ export const authCases: ContractCase[] = [
   { handler: SESSION, kind: "signed-out", name: "signed out", path: "/api/auth/session" },
   {
     handler: SESSION,
+    kind: "bad-input",
+    name: "sent by a page of another site",
+    path: "/api/auth/session",
+    headers: { "sec-fetch-site": "cross-site" },
+  },
+  {
+    handler: SESSION,
     kind: "other-user",
     name: "ignores a parameter asking for another user",
     as: "user-bob",
@@ -91,6 +98,14 @@ export const authCases: ContractCase[] = [
     name: "signs a new user in",
     path: "/api/auth/callback/github?code=code-1&state=state-1",
     headers: { cookie: validState("/") },
+    upstream: github(103, "grace"),
+  },
+  {
+    handler: CALLBACK,
+    kind: "success",
+    name: "a link from GitHub, which is cross-site",
+    path: "/api/auth/callback/github?code=code-1&state=state-1",
+    headers: { cookie: validState("/"), "sec-fetch-site": "cross-site" },
     upstream: github(103, "grace"),
   },
   {
@@ -174,5 +189,12 @@ export const authCases: ContractCase[] = [
     name: "from a page of another site",
     path: "/api/auth/signout",
     headers: { origin: "https://evil.example" },
+  },
+  {
+    handler: SIGN_OUT,
+    kind: "bad-input",
+    name: "without an origin",
+    path: "/api/auth/signout",
+    headers: { origin: null },
   },
 ];
