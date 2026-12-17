@@ -27,7 +27,6 @@ use axum::{
     routing::get,
 };
 use repovault_core::{Database, random_text};
-use secrecy::SecretString;
 use serde::Deserialize;
 use tokio::{net::TcpListener, sync::oneshot};
 use url::Url;
@@ -35,22 +34,12 @@ use url::Url;
 use crate::{
     api::{DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody},
     failure::Failure,
-    github::GitHubApp,
+    github::{GitHubApp, GitHubCredentials},
     sign_in::{CALLBACK_PATH, SessionCookies, same_text, server_error},
 };
 
 /// How long the app waits for GitHub to send the browser back.
 pub const TIME_LIMIT: Duration = Duration::from_secs(5 * 60);
-
-/// The desktop app's GitHub OAuth App, which isn't the web server's. Its secret is in the
-/// program, so PKCE is what keeps a sign-in safe.
-pub struct DesktopGitHubApp {
-    pub client_id: String,
-    pub client_secret: SecretString,
-    /// For tests only: sends each request for `https://<host>/<path>` to
-    /// `<upstream>/<host>/<path>` instead.
-    pub upstream: Option<Url>,
-}
 
 /// What signing in asks of the app's window.
 pub trait DesktopWindow: Send + Sync + 'static {
@@ -73,12 +62,12 @@ pub struct DesktopSignIn {
 }
 
 impl DesktopSignIn {
-    /// Without `github`, starting to sign in fails with `github_app_missing`.
-    pub fn new(github: Option<DesktopGitHubApp>, window: Arc<dyn DesktopWindow>) -> Self {
+    /// `github` is the desktop app's GitHub OAuth App, which isn't the web server's. Its
+    /// secret is in the program, so PKCE is what keeps a sign-in safe. Without it, starting
+    /// to sign in fails with `github_app_missing`.
+    pub fn new(github: Option<GitHubCredentials>, window: Arc<dyn DesktopWindow>) -> Self {
         Self {
-            github: github.map(|github| {
-                GitHubApp::new(github.client_id, github.client_secret, github.upstream)
-            }),
+            github: github.map(GitHubApp::new),
             window,
             time_limit: TIME_LIMIT,
             port: 0,

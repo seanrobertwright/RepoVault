@@ -8,7 +8,7 @@ use axum::{
     http::{Method, Request, StatusCode, header::HeaderMap},
 };
 use repovault_core::{DataDir, Database, MasterKey};
-use repovault_server::{Build, GitHubSignIn, SignIn, Ui};
+use repovault_server::{Build, GitHubCredentials, GitHubSignIn, SignIn, Ui};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -46,10 +46,12 @@ async fn app_for(build: Build) -> App {
     let sign_in = (build == Build::Web).then(|| {
         SignIn::new(
             GitHubSignIn {
-                client_id: "client-id".to_owned(),
-                client_secret: "client-password".to_owned().into(),
+                github: GitHubCredentials {
+                    client_id: "client-id".to_owned(),
+                    client_secret: "client-password".to_owned().into(),
+                    upstream: None,
+                },
                 public_url: ORIGIN.parse().unwrap(),
-                upstream: None,
             },
             &MasterKey::generate(),
         )

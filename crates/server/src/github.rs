@@ -16,13 +16,18 @@ const SCOPES: &str = "read:user user:follow repo read:discussion read:org workfl
 
 const GITHUB_LIMIT: Duration = Duration::from_secs(30);
 
-/// A GitHub OAuth App, and a client that talks to GitHub for it.
-pub(crate) struct GitHubApp {
-    client_id: String,
-    client_secret: SecretString,
+/// A GitHub OAuth App's credentials. The web server and the desktop app each have their own.
+pub struct GitHubCredentials {
+    pub client_id: String,
+    pub client_secret: SecretString,
     /// For tests only: sends each request for `https://<host>/<path>` to
     /// `<upstream>/<host>/<path>` instead.
-    upstream: Option<Url>,
+    pub upstream: Option<Url>,
+}
+
+/// A GitHub OAuth App, and a client that talks to GitHub for it.
+pub(crate) struct GitHubApp {
+    credentials: GitHubCredentials,
     http: reqwest::Client,
 }
 
@@ -33,11 +38,9 @@ pub(crate) struct TokenReply {
 }
 
 impl GitHubApp {
-    pub fn new(client_id: String, client_secret: SecretString, upstream: Option<Url>) -> Self {
+    pub fn new(credentials: GitHubCredentials) -> Self {
         Self {
-            client_id,
-            client_secret,
-            upstream,
+            credentials,
             http: reqwest::Client::builder()
                 .timeout(GITHUB_LIMIT)
                 .redirect(reqwest::redirect::Policy::none())
@@ -54,7 +57,7 @@ impl GitHubApp {
         let mut github = Url::parse("https://github.com/login/oauth/authorize").expect("valid");
         github
             .query_pairs_mut()
-            .append_pair("client_id", &self.client_id)
+            .append_pair("client_id", &self.credentials.client_id)
             .append_pair("redirect_uri", callback)
             .append_pair("scope", SCOPES)
             .append_pair("state", state)
@@ -65,7 +68,7 @@ impl GitHubApp {
 
     /// The address to send a request for `real` to.
     fn address(&self, real: &str) -> String {
-        let Some(upstream) = &self.upstream else {
+        let Some(upstream) = &self.credentials.upstream else {
             return real.to_owned();
         };
         let real = Url::parse(real).expect("the address is valid");
@@ -106,8 +109,11 @@ impl GitHubApp {
             .post(self.address("https://github.com/login/oauth/access_token"))
             .header(header::ACCEPT, "application/json")
             .form(&[
-                ("client_id", self.client_id.as_str()),
-                ("client_secret", self.client_secret.expose_secret()),
+                ("client_id", self.credentials.client_id.as_str()),
+                (
+                    "client_secret",
+                    self.credentials.client_secret.expose_secret(),
+                ),
                 ("code", code),
                 ("redirect_uri", callback),
                 ("code_verifier", verifier),

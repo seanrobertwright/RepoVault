@@ -18,7 +18,7 @@ use axum::{
 };
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use repovault_core::{DataDir, Database};
-use repovault_server::{Build, DesktopGitHubApp, DesktopSignIn, DesktopWindow, Ui};
+use repovault_server::{Build, DesktopSignIn, DesktopWindow, GitHubCredentials, Ui};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
@@ -163,7 +163,7 @@ impl App {
         let database = Database::open(DataDir::open(&self.folder.path().join("data")).unwrap())
             .await
             .unwrap();
-        let github = DesktopGitHubApp {
+        let github = GitHubCredentials {
             client_id: "desktop-client-id".to_owned(),
             client_secret: "desktop-client-secret".to_owned().into(),
             upstream: Some(self.upstream.clone()),

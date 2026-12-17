@@ -2,7 +2,7 @@
 //! because the app has nowhere else to get them. PKCE keeps a sign-in safe, since anyone
 //! can read the secret in the program.
 
-use repovault_server::DesktopGitHubApp;
+use repovault_server::GitHubCredentials;
 
 /// The variable that holds the client ID: at build time for every build, and when the app
 /// starts for a development build.
@@ -33,7 +33,7 @@ pub fn github_app(
     built_in: BuiltIn,
     variable: impl Fn(&str) -> Option<String>,
     development: bool,
-) -> Option<DesktopGitHubApp> {
+) -> Option<GitHubCredentials> {
     let value = |name: &str, built_in: Option<&str>| {
         let set = |value: &String| !value.trim().is_empty();
         let replaced = development.then(|| variable(name)).flatten().filter(set);
@@ -42,7 +42,7 @@ pub fn github_app(
             .filter(set)
             .map(|value| value.trim().to_owned())
     };
-    Some(DesktopGitHubApp {
+    Some(GitHubCredentials {
         client_id: value(CLIENT_ID, built_in.client_id)?,
         client_secret: value(CLIENT_SECRET, built_in.client_secret)?.into(),
         upstream: None,

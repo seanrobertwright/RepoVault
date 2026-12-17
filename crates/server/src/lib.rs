@@ -20,7 +20,8 @@ use axum::{
 };
 use repovault_core::Database;
 
-pub use desktop_sign_in::{DesktopGitHubApp, DesktopSignIn, DesktopWindow, TIME_LIMIT};
+pub use desktop_sign_in::{DesktopSignIn, DesktopWindow, TIME_LIMIT};
+pub use github::GitHubCredentials;
 pub use security::{Build, DESKTOP_HOST, DESKTOP_ORIGIN};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};

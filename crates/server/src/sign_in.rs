@@ -14,7 +14,6 @@ use axum::{
 };
 use chrono::TimeDelta;
 use repovault_core::{Database, MasterKey, SignedIn, date::Timestamp, random_text};
-use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
@@ -22,7 +21,7 @@ use crate::{
     api::{ErrorBody, Session, SessionUser},
     cookies::{self, Attributes, Signer},
     failure::Failure,
-    github::GitHubApp,
+    github::{GitHubApp, GitHubCredentials},
 };
 
 /// The cookie that holds the session token.
@@ -39,13 +38,10 @@ const STATE_LIFETIME: TimeDelta = TimeDelta::minutes(10);
 
 /// What signing in with GitHub on the web needs.
 pub struct GitHubSignIn {
-    pub client_id: String,
-    pub client_secret: SecretString,
+    /// The web server's GitHub OAuth App.
+    pub github: GitHubCredentials,
     /// The scheme, host and port that people open, without a path.
     pub public_url: Url,
-    /// For tests only: sends each request for `https://<host>/<path>` to
-    /// `<upstream>/<host>/<path>` instead.
-    pub upstream: Option<Url>,
 }
 
 /// Signing in with GitHub, ready to serve.
@@ -62,11 +58,7 @@ impl SignIn {
     pub fn new(settings: GitHubSignIn, master_key: &MasterKey) -> Self {
         let secure = settings.public_url.scheme() == "https";
         Self {
-            github: GitHubApp::new(
-                settings.client_id,
-                settings.client_secret,
-                settings.upstream,
-            ),
+            github: GitHubApp::new(settings.github),
             signer: Signer::new(master_key.cookie_key()),
             cookies: Attributes {
                 path: CALLBACK_PATH,
