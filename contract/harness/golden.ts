@@ -13,7 +13,9 @@ export interface Difference {
 
 /**
  * The recorded results. `<case>.json` is what Next.js does, and holds for Rust too.
- * A case named in intended-differences.json also has `<case>.rust.json`.
+ * A case named in intended-differences.json also has `<case>.rust.json`, which holds
+ * when Rust answers it: when Rust is the backend under test, or owns the case's route
+ * while both run.
  */
 export function createGolden(options: {
   dir: string;
@@ -25,9 +27,12 @@ export function createGolden(options: {
   const different = new Set(options.differences.flatMap((difference) => difference.cases));
 
   return {
-    /** What the case should produce. With the update flag, records `actual` first. */
-    expected(name: string, actual: Json): Json {
-      const isDifferent = backend === "rust" && different.has(name);
+    /**
+     * What the case should produce. With the update flag, records `actual` first.
+     * `answeredBy` is the backend that owns the case's route, when both run.
+     */
+    expected(name: string, actual: Json, answeredBy: Backend = backend): Json {
+      const isDifferent = (backend === "rust" || answeredBy === "rust") && different.has(name);
       const file = join(dir, `${name}${isDifferent ? ".rust" : ""}.json`);
       if (update && (backend === "next" || isDifferent)) {
         mkdirSync(dirname(file), { recursive: true });

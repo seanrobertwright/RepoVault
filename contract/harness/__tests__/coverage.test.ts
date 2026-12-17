@@ -121,6 +121,22 @@ describe("contract coverage", () => {
     expect(output).toContain("Next.js: GET /api/repos/[id]");
   });
 
+  it("reads a * in a prefix of backends.json as one part of the address, and a prefix as whole parts", () => {
+    write("backends.json", {
+      routes: [
+        { prefix: "/api/repos/*/tags", backend: "rust" },
+        { prefix: "/api/", backend: "next" },
+      ],
+    });
+    write("src/app/api/repos/[id]/route.ts", "export function GET() {}");
+    write("src/app/api/repos/[id]/tagsets/route.ts", "export function GET() {}");
+    for (const handler of ["GET /api/repos/[id]", "GET /api/repos/[id]/tagsets", "POST /api/repos/[id]/tags"]) {
+      cover(handler);
+    }
+    write("contract/rust-handlers.json", ["POST /api/repos/{id}/tags"]);
+    expect(run()).toMatchObject({ status: 0 });
+  });
+
   it("keeps a handler's cases when it moves to Rust", () => {
     cover("GET /api/repos/[id]");
     write("contract/rust-handlers.json", ["GET /api/repos/{repo_id}"]);
