@@ -285,10 +285,10 @@ RepoVault uses environment variables for configuration. Copy `.env.example` to `
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `DATABASE_URL` | Database connection string. Defaults to `file:./dev.db` (local SQLite). | Yes |
-| `REPOVAULT_PUBLIC_URL` | The address people open, such as `http://localhost:6809`. It builds GitHub's callback address. `NEXTAUTH_URL` is read too. | No |
+| `REPOVAULT_PUBLIC_URL` | The address people open, such as `http://localhost:6809`. It builds GitHub's callback address, and a request that changes something must come from a page at exactly this address. `NEXTAUTH_URL` is read too. | No |
 | `GITHUB_CLIENT_ID` | Your GitHub OAuth App Client ID. `GITHUB_ID` is read too. The server stops without it. | Yes |
 | `GITHUB_CLIENT_SECRET` | Your GitHub OAuth App Client Secret. `GITHUB_SECRET` is read too. The server stops without it. | Yes |
-| `AUTH_ALLOWED_GITHUB_LOGINS` | GitHub logins and numeric IDs that may sign in, separated by commas. Empty lets anyone in. | Before exposing it |
+| `AUTH_ALLOWED_GITHUB_LOGINS` | GitHub logins and numeric IDs that may sign in, separated by commas. A login stands for the account that first signs in with it, so renaming an account neither gains nor loses access. Each start ends the sessions of people no longer on the list. Empty lets anyone in, which the server allows only when it listens on loopback. | Before exposing it |
 
 <details>
 <summary><strong>Setting up GitHub OAuth</strong></summary>
@@ -398,6 +398,7 @@ Each setting is an environment variable. Most have a flag too, and the flag wins
 | `REPOVAULT_PORT` | `--port` | `6809` | Port to listen on, from 1 to 65535 |
 | `REPOVAULT_PUBLIC_URL` | `--public-url` | `http://localhost:<port>` | Address people open in their browser, without a path. `NEXTAUTH_URL` works too. |
 | `LOG_LEVEL` | `--log-level` | `info` | `error`, `warn`, `info` or `debug` |
+| `AUTH_ALLOWED_GITHUB_LOGINS` | none | empty | GitHub logins and numeric IDs that may sign in, separated by commas. The server stops when it's empty and the bind address isn't loopback. |
 | `REPOVAULT_MASTER_KEY` | none | the `master-key` file | Key that protects stored credentials, as 64 hexadecimal digits. Make one with `openssl rand -hex 32`. |
 | `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. The first start with it stores the saved AI keys again under the master key, and you can then remove it. The Next.js app can no longer read those keys. |
 

@@ -6,7 +6,11 @@ use chrono::{Duration, TimeDelta};
 use secrecy::{ExposeSecret, SecretString};
 use sha2::{Digest, Sha256};
 
-use crate::{Database, Error, date::Timestamp};
+use crate::{
+    Database, Error,
+    allowlist::{admit, allows_user},
+    date::Timestamp,
+};
 
 /// How long a session lasts after it was started or last renewed.
 pub const SESSION_LIFETIME: TimeDelta = Duration::days(30);
@@ -68,22 +72,29 @@ pub struct GitHubUser {
 }
 
 impl Database {
-    /// Starts a session for the user, and returns its token and when it ends.
-    pub async fn start_session(&self, user_id: &str) -> Result<(SessionToken, Timestamp), Error> {
+    /// Starts a session for the user, and returns its token and when it ends. Returns
+    /// `None` when the allowlist doesn't let the user in, which the same statement checks,
+    /// so that a session never outlives a change to the list.
+    pub async fn start_session(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<(SessionToken, Timestamp)>, Error> {
         let token = SessionToken::generate();
         let now = Timestamp::now();
         let expires = now.plus(SESSION_LIFETIME);
-        sqlx::query(
+        let started = sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
-             VALUES (?, ?, ?, ?)",
-        )
-        .bind(SessionToken::hash(token.expose()))
+             SELECT ?2, ?1, ?3, ?4 WHERE {}",
+            allows_user("?1")
+        )))
         .bind(user_id)
+        .bind(SessionToken::hash(token.expose()))
         .bind(expires)
         .bind(now)
         .execute(self.pool())
-        .await?;
-        Ok((token, expires))
+        .await?
+        .rows_affected();
+        Ok((started == 1).then_some((token, expires)))
     }
 
     /// Finds the user that a token signs in, and renews the session if it was last
@@ -144,18 +155,24 @@ impl Database {
     }
 
     /// Finds the user with this GitHub account, or creates one, and stores the token and
-    /// scopes that GitHub just gave. Returns the user's ID.
+    /// scopes that GitHub just gave. Returns the user's ID, or `None` when the allowlist
+    /// doesn't let the account in, which then changes nothing.
     ///
     /// An existing user is found by their numeric GitHub ID, in `User.githubId` or in
-    /// their linked account, so that a renamed GitHub account keeps its data.
+    /// their linked account, so that a renamed GitHub account keeps its data. A login on
+    /// the allowlist that nobody has signed in with yet becomes this account's.
     pub async fn sign_in_with_github(
         &self,
         github: &GitHubUser,
         access_token: &SecretString,
         scope: &str,
-    ) -> Result<String, Error> {
+    ) -> Result<Option<String>, Error> {
         let github_id = github.id.to_string();
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        if !admit(&mut transaction, &github_id, &github.login).await? {
+            transaction.rollback().await?;
+            return Ok(None);
+        }
         let existing: Option<String> = sqlx::query_scalar(
             r#"SELECT id FROM "User" WHERE githubId = ?1
                UNION ALL
@@ -217,7 +234,7 @@ impl Database {
         .execute(&mut *transaction)
         .await?;
         transaction.commit().await?;
-        Ok(user_id)
+        Ok(Some(user_id))
     }
 
     /// Forgets a GitHub token that GitHub refused with a `401`. The user keeps their data

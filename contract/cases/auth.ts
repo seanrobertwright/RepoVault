@@ -36,6 +36,11 @@ const github = (id: number, login: string): Stub[] => [
 const sessionElsewhere = (userId: string) => `INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
   VALUES ('${hashOf(`${userId}-elsewhere`)}', '${userId}', '2999-01-01T00:00:00.000+00:00', '2026-01-01T09:00:00.000+00:00')`;
 
+/** Puts entries on the allowlist: each is the entry and the GitHub ID it is bound to. */
+const allowlist = (...entries: [entry: string, githubId: string | null][]) =>
+  entries.map(([entry, githubId]) => `INSERT INTO allowlist_entry (entry, github_id)
+    VALUES ('${entry}', ${githubId === null ? "NULL" : `'${githubId}'`})`);
+
 export const authCases: ContractCase[] = [
   { handler: SESSION, kind: "success", name: "the signed-in user", path: "/api/auth/session" },
   {
@@ -46,6 +51,13 @@ export const authCases: ContractCase[] = [
     sql: ["UPDATE Account SET access_token = NULL WHERE userId = 'user-ada'"],
   },
   { handler: SESSION, kind: "signed-out", name: "signed out", path: "/api/auth/session" },
+  {
+    handler: SESSION,
+    kind: "bad-input",
+    name: "sent by a page of another site",
+    path: "/api/auth/session",
+    headers: { "sec-fetch-site": "cross-site" },
+  },
   {
     handler: SESSION,
     kind: "other-user",
@@ -92,6 +104,59 @@ export const authCases: ContractCase[] = [
     path: "/api/auth/callback/github?code=code-1&state=state-1",
     headers: { cookie: validState("/") },
     upstream: github(103, "grace"),
+  },
+  {
+    handler: CALLBACK,
+    kind: "success",
+    name: "a link from GitHub, which is cross-site",
+    path: "/api/auth/callback/github?code=code-1&state=state-1",
+    headers: { cookie: validState("/"), "sec-fetch-site": "cross-site" },
+    upstream: github(103, "grace"),
+  },
+  {
+    handler: CALLBACK,
+    kind: "success",
+    name: "an account whose GitHub ID is on the allowlist",
+    path: "/api/auth/callback/github?code=code-1&state=state-1",
+    headers: { cookie: validState() },
+    upstream: github(101, "ada"),
+    sql: allowlist(["101", "101"]),
+  },
+  {
+    handler: CALLBACK,
+    kind: "success",
+    name: "a login on the allowlist becomes the GitHub ID of its first sign-in",
+    path: "/api/auth/callback/github?code=code-1&state=state-1",
+    headers: { cookie: validState("/") },
+    upstream: github(103, "Grace"),
+    sql: allowlist(["grace", null]),
+  },
+  {
+    handler: CALLBACK,
+    kind: "success",
+    name: "a renamed account keeps the access its old login gave it",
+    path: "/api/auth/callback/github?code=code-1&state=state-1",
+    headers: { cookie: validState() },
+    upstream: github(101, "ada-renamed"),
+    sql: allowlist(["ada", "101"]),
+  },
+  {
+    handler: CALLBACK,
+    kind: "other-user",
+    name: "an account that took a login the allowlist gave to another account",
+    path: "/api/auth/callback/github?code=code-1&state=state-1",
+    headers: { cookie: validState("/") },
+    upstream: github(103, "ada"),
+    sql: allowlist(["ada", "101"]),
+  },
+  {
+    handler: CALLBACK,
+    kind: "other-user",
+    name: "an account that is not on the allowlist",
+    path: "/api/auth/callback/github?code=code-1&state=state-1",
+    headers: { cookie: validState("/") },
+    upstream: github(103, "grace"),
+    sql: allowlist(["102", "102"]),
   },
   {
     handler: CALLBACK,
@@ -174,5 +239,12 @@ export const authCases: ContractCase[] = [
     name: "from a page of another site",
     path: "/api/auth/signout",
     headers: { origin: "https://evil.example" },
+  },
+  {
+    handler: SIGN_OUT,
+    kind: "bad-input",
+    name: "without an origin",
+    path: "/api/auth/signout",
+    headers: { origin: null },
   },
 ];

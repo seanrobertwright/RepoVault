@@ -1,5 +1,6 @@
 //! RepoVault's domain logic and database. The web server and the desktop app share them.
 
+mod allowlist;
 mod backup;
 mod data_dir;
 mod database;
@@ -11,6 +12,7 @@ mod migrations;
 mod schema;
 mod sessions;
 
+pub use allowlist::{Allowlist, InvalidEntry};
 pub use data_dir::DataDir;
 pub use database::Database;
 pub use error::Error;

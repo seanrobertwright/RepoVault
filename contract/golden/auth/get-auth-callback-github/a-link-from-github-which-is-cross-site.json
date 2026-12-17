@@ -1,0 +1,59 @@
+{
+  "handler": "GET /api/auth/callback/github",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/auth/callback/github?code=code-1&state=state-1",
+  "status": 302,
+  "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "base-uri 'self'; connect-src 'self'; default-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self' data: https:; object-src 'none'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'",
+    "location": "/",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "repovault_sign_in=; Path=/api/auth/callback/github; Max-Age=0; HttpOnly; SameSite=Lax, repovault_session=<token>; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": "",
+  "database": {
+    "Account": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "userId": "<id:new-2>",
+          "type": "oauth",
+          "provider": "github",
+          "providerAccountId": "<id:new-3>",
+          "refresh_token": null,
+          "access_token": "<token>",
+          "expires_at": null,
+          "token_type": "bearer",
+          "scope": "repo,workflow",
+          "id_token": null,
+          "session_state": null
+        }
+      ]
+    },
+    "User": {
+      "added": [
+        {
+          "id": "<id:new-2>",
+          "name": "grace",
+          "email": "grace@example.com",
+          "emailVerified": null,
+          "image": null,
+          "githubId": "<id:new-3>"
+        }
+      ]
+    },
+    "auth_session": {
+      "added": [
+        {
+          "token_hash": "<token>",
+          "user_id": "<id:new-2>",
+          "expires_at": "<time:later>",
+          "last_seen_at": "<time:now>"
+        }
+      ]
+    }
+  }
+}

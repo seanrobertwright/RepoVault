@@ -17,8 +17,11 @@ export interface ContractCase {
   json?: Json;
   /** A body that isn't JSON. */
   text?: string;
-  /** Headers that replace the ones the suite sends, such as another `cookie` or `origin`. */
-  headers?: Record<string, string>;
+  /**
+   * Headers that replace the ones the suite sends, such as another `cookie` or `origin`.
+   * `null` leaves the header out.
+   */
+  headers?: Record<string, string | null>;
   /** SQL run after the seed, for state that only this case needs. */
   sql?: string[];
   /** The requests the handler makes to other services. Any other request fails the case. */

@@ -8,8 +8,8 @@ use std::{
 };
 
 use clap::Args;
-use repovault_core::{MasterKey, OldFieldKey};
-use repovault_server::{Allowlist, CALLBACK_PATH};
+use repovault_core::{Allowlist, InvalidEntry, MasterKey, OldFieldKey};
+use repovault_server::CALLBACK_PATH;
 use secrecy::SecretString;
 use tracing::level_filters::LevelFilter;
 use url::Url;
@@ -68,7 +68,8 @@ const OLD_FIELD_KEY: &str = "AI_ENCRYPTION_KEY";
 /// The GitHub OAuth App, under its names and the ones the Next.js version read.
 const GITHUB_CLIENT_ID: [&str; 2] = ["GITHUB_CLIENT_ID", "GITHUB_ID"];
 const GITHUB_CLIENT_SECRET: [&str; 2] = ["GITHUB_CLIENT_SECRET", "GITHUB_SECRET"];
-/// GitHub logins and numeric IDs, separated by commas. Empty lets everyone in.
+/// GitHub logins and numeric IDs, separated by commas. Empty lets everyone in, which is
+/// allowed only on loopback.
 const ALLOWLIST: &str = "AUTH_ALLOWED_GITHUB_LOGINS";
 /// For tests only: a server on this computer that stands in for GitHub.
 const TEST_UPSTREAM: &str = "REPOVAULT_TEST_UPSTREAM_URL";
@@ -147,6 +148,14 @@ pub enum InvalidSetting {
         GITHUB_CLIENT_ID[0], GITHUB_CLIENT_ID[1], GITHUB_CLIENT_SECRET[0], GITHUB_CLIENT_SECRET[1]
     )]
     MissingGitHubApp { callback: String },
+    #[error("{ALLOWLIST}: {0}. Separate GitHub logins and numeric IDs with commas.")]
+    Allowlist(InvalidEntry),
+    #[error(
+        "{ALLOWLIST} is empty, which lets anyone with a GitHub account sign in, and {setting} is \
+         {address}, which other computers can reach. Set {ALLOWLIST} to the GitHub logins or \
+         numeric IDs of the people who may sign in, or listen on 127.0.0.1."
+    )]
+    OpenToEveryone { setting: String, address: IpAddr },
     #[error("{TEST_UPSTREAM} is {0:?}, but it must be an http address on 127.0.0.1 or localhost.")]
     TestUpstream(String),
 }
@@ -178,10 +187,20 @@ impl Settings {
         else {
             return Err(InvalidSetting::MissingGitHubApp { callback });
         };
+        let bind_address: Sourced<IpAddr> =
+            BIND_ADDRESS.read(flags.bind_address, |value| value.parse().ok())?;
+        let allowlist = Allowlist::parse(&variable(ALLOWLIST)?.unwrap_or_default())
+            .map_err(InvalidSetting::Allowlist)?;
+        if allowlist.is_empty() && !bind_address.value.is_loopback() {
+            return Err(InvalidSetting::OpenToEveryone {
+                setting: bind_address.source,
+                address: bind_address.value,
+            });
+        }
         Ok(Self {
             data_dir: DATA_DIR.read(flags.data_dir, |value| Some(value.into()))?,
             ui_dir: UI_DIR.read(flags.ui_dir, |value| Some(value.into()))?,
-            bind_address: BIND_ADDRESS.read(flags.bind_address, |value| value.parse().ok())?,
+            bind_address,
             port,
             public_url,
             log_level: LOG_LEVEL.read(flags.log_level, parse_log_level)?.value,
@@ -192,7 +211,7 @@ impl Settings {
                 .map(|text| OldFieldKey::new(&text)),
             github_client_id,
             github_client_secret: github_client_secret.into(),
-            allowlist: Allowlist::parse(&variable(ALLOWLIST)?.unwrap_or_default()),
+            allowlist,
             test_upstream: read_test_upstream()?,
         })
     }
