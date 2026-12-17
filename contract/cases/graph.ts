@@ -98,6 +98,20 @@ export const graphCases: ContractCase[] = [
     path: "/api/sync/repo/acme/missing/graph",
   },
   {
+    handler: "GET /api/sync/repo/[owner]/[name]/graph",
+    kind: "success",
+    name: "a history that can't be laid out shows what is stored, without lines to the rest",
+    path: GRAPH,
+    // Each commit is the other's parent. Git makes no such history.
+    sql: [parent("sha-first", "sha-second", 0), stored("sha-second", 0, 0)],
+  },
+  {
+    handler: "GET /api/pages/viewer/graph",
+    kind: "bad-input",
+    name: "an empty repo name",
+    path: "/api/pages/viewer/graph?owner=acme&repo=",
+  },
+  {
     handler: "GET /api/pages/viewer/graph",
     kind: "success",
     name: "a stored layout with merges, branches, tags, classifications and the last sync",
