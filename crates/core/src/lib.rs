@@ -9,6 +9,7 @@ pub mod date;
 mod error;
 mod fields;
 mod keys;
+pub mod layout;
 mod migrations;
 mod repos;
 mod schema;
