@@ -1,7 +1,7 @@
 "use client";
 
 interface RepoWithTech {
-  language: string | null;
+  language?: string | null;
   topics?: string | null;
 }
 

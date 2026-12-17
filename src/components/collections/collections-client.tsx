@@ -9,13 +9,9 @@ import {
 import { CreateCollectionModal } from "@/components/collections/create-collection-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { errorMessage } from "@/lib/errors";
+import type { Collection, CollectionsPage, ErrorBody, NewCollection } from "@/generated/api-types";
 
-/** The props of the collection list, which `GET /api/pages/collections` returns. */
-export interface CollectionsPageData {
-  initialCollections: CollectionCardData[];
-}
-
-export function CollectionsClient({ initialCollections }: CollectionsPageData) {
+export function CollectionsClient({ initialCollections }: CollectionsPage) {
   const [modalOpen, setModalOpen] = useState(false);
   const [collections, setCollections] = useState<CollectionCardData[]>(initialCollections);
 
@@ -31,15 +27,15 @@ export function CollectionsClient({ initialCollections }: CollectionsPageData) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data satisfies NewCollection),
       });
 
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData: Partial<ErrorBody> = await res.json();
         throw new Error(errorData.error || "Failed to create collection");
       }
 
-      const newCollection = await res.json();
+      const newCollection: Collection = await res.json();
       
       setCollections((prev) => [
         {

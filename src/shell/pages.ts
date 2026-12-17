@@ -6,8 +6,6 @@ import {
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
 import type { GraphDataDTO } from "@/lib/graph/graph-data";
-import type { CollectionDetailPageData } from "@/components/collections/collection-detail-client";
-import type { CollectionsPageData } from "@/components/collections/collections-client";
 import type { ComparePageData } from "@/components/compare/types";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
 import type { ProjectDetailPageData } from "@/components/projects/project-detail-client";
@@ -19,6 +17,7 @@ import type { RepoBranchesPageData } from "@/components/viewer/repo-branches";
 import type { RepoCommitsPageData } from "@/components/viewer/repo-commits";
 import type { RepoFilePageData } from "@/components/viewer/repo-file";
 import type { RepoOverviewPageData } from "@/components/viewer/repo-overview";
+import type { CollectionDetailPage, CollectionsPage } from "@/generated/api-types";
 import type { RepoAddress } from "@/lib/repo-code-address";
 import { RequestError } from "@/lib/request-error";
 import { sessionQuery } from "./session";
@@ -71,9 +70,9 @@ const itemQuery = <T>(page: string, id: string) => pageQuery<T>(`${page}/${encod
 export const dashboardPage = pageQuery<DashboardPageData>("dashboard");
 export const reposPage = pageQuery<AllReposPageData>("repos");
 export const repoDetailPage = (id: string) => itemQuery<RepoDetailPageData>("repos", id);
-export const collectionsPage = pageQuery<CollectionsPageData>("collections");
+export const collectionsPage = pageQuery<CollectionsPage>("collections");
 export const collectionDetailPage = (id: string) =>
-  itemQuery<CollectionDetailPageData>("collections", id);
+  itemQuery<CollectionDetailPage>("collections", id);
 export const projectsPage = pageQuery<ProjectsPageData>("projects");
 export const projectDetailPage = (id: string) => itemQuery<ProjectDetailPageData>("projects", id);
 export const comparePage = pageQuery<ComparePageData>("compare");

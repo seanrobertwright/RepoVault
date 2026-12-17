@@ -3,6 +3,9 @@
   "routes": [
     { "prefix": "/api/auth/", "backend": "rust" },
     { "prefix": "/healthz", "backend": "rust" },
+    { "prefix": "/api/collections", "backend": "rust" },
+    { "prefix": "/api/pages/collections", "backend": "rust" },
+    { "prefix": "/api/repos/*/collections", "backend": "rust" },
     { "prefix": "/api/tags", "backend": "rust" },
     { "prefix": "/api/repos/*/tags", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }

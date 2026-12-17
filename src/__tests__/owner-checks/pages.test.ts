@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET as collectionPage } from "@/app/api/pages/collections/[id]/route";
 import { GET as comparePage } from "@/app/api/pages/compare/route";
 import { GET as dashboardPage } from "@/app/api/pages/dashboard/route";
 import { GET as projectPage } from "@/app/api/pages/projects/[id]/route";
@@ -51,31 +50,6 @@ describe("pages of two users", () => {
       expect(text).not.toContain(secret);
     }
   };
-
-  it("shows another user's repo in a collection with only its public GitHub details", async () => {
-    const { repo: bobsRepo } = await saveRepoWithPrivateData(bob, "gamma");
-    const collection = await prisma.collection.create({
-      data: {
-        name: "Mine",
-        userId: ada.userId,
-        repoCollections: { create: { repoId: bobsRepo.id } },
-      },
-    });
-
-    const page = await load(collectionPage(request, at(collection.id)));
-
-    expect(page.repos).toEqual([
-      expect.objectContaining({
-        id: bobsRepo.id,
-        fullName: "acme/gamma",
-        description: "About gamma",
-        // How Bob saved it is for Bob to know.
-        source: "manual",
-        tags: [],
-      }),
-    ]);
-    expectNothingOfBobs(JSON.stringify(page));
-  });
 
   it("shows the owner of a repo only their own tags and collections on it", async () => {
     const { repo: bobsRepo } = await saveRepoWithPrivateData(bob, "gamma");
@@ -153,12 +127,11 @@ describe("pages of two users", () => {
     expectNothingOfBobs(JSON.stringify(page));
   });
 
-  it("shows no page for another user's collection, project or repo", async () => {
-    const { repo, collection } = await saveRepoWithPrivateData(bob, "gamma");
+  it("shows no page for another user's project or repo", async () => {
+    const { repo } = await saveRepoWithPrivateData(bob, "gamma");
     const project = await prisma.project.create({ data: { name: "Bob's", userId: bob.userId } });
 
     for (const answer of [
-      collectionPage(request, at(collection.id)),
       projectPage(request, at(project.id)),
       repoPage(request, at(repo.id)),
     ]) {

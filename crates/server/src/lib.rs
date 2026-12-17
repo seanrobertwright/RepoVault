@@ -1,6 +1,7 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
 pub mod api;
+mod collections;
 mod cookies;
 mod health;
 mod security;
@@ -31,6 +32,30 @@ pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>)
         .route("/api", any(unknown_api))
         .route("/api/", any(unknown_api))
         .route("/api/{*path}", any(unknown_api))
+        .route(
+            "/api/collections",
+            get(collections::list)
+                .post(collections::create)
+                .delete(collections::delete_by_query),
+        )
+        .route(
+            "/api/collections/{id}",
+            get(collections::detail)
+                .patch(collections::update)
+                .delete(collections::delete),
+        )
+        .route(
+            "/api/collections/{id}/repos",
+            post(collections::add_repo).delete(collections::remove_repo),
+        )
+        .route(
+            "/api/repos/{id}/collections",
+            get(collections::of_repo)
+                .post(collections::add_to_repo)
+                .delete(collections::remove_from_repo),
+        )
+        .route("/api/pages/collections", get(collections::list_page))
+        .route("/api/pages/collections/{id}", get(collections::detail_page))
         .route(
             "/api/tags",
             get(tags::list).post(tags::create).delete(tags::delete),

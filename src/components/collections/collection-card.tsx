@@ -2,15 +2,9 @@
 
 import { Link } from "@/shell/link";
 import { FolderOpen } from "lucide-react";
+import type { CollectionCard as CollectionCardData } from "@/generated/api-types";
 
-export interface CollectionCardData {
-  id: string;
-  name: string;
-  description: string | null;
-  icon: string | null;
-  color: string;
-  repoCount: number;
-}
+export type { CollectionCardData };
 
 export function CollectionCard({
   collection,

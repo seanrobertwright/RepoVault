@@ -1,6 +1,7 @@
 //! RepoVault's domain logic and database. The web server and the desktop app share them.
 
 mod backup;
+mod collections;
 mod data_dir;
 mod database;
 pub mod date;
@@ -8,15 +9,23 @@ mod error;
 mod fields;
 mod keys;
 mod migrations;
+mod repos;
 mod schema;
 mod sessions;
 mod tags;
 
+pub use collections::{
+    AddedRepo, Change, Collection, CollectionCard, CollectionChanges, CollectionDetail,
+    CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
+    CollectionSummary, CollectionWithCount, CollectionsPage, NewCollection, NewCollectionRepo,
+    NewRepoCollection, RepoCollectionCount, RepoInCollection, TagSummary,
+};
 pub use data_dir::DataDir;
 pub use database::Database;
 pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
 pub use keys::MasterKey;
+pub use repos::{PublicRepo, SavedRepo};
 pub use sessions::{GitHubUser, SESSION_LIFETIME, SessionToken, SignedIn, random_text};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
 
