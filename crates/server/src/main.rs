@@ -109,7 +109,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         data_dir = %data_dir.value.display(),
         "RepoVault is ready at {public_url}"
     );
-    let router = repovault_server::router(database, ui, Build::Web, Some(sign_in));
+    let router = repovault_server::router(database, ui, Build::Web, Some(sign_in), None);
     axum::serve(listener, router).await?;
     Ok(())
 }

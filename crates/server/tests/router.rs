@@ -55,7 +55,13 @@ async fn app_for(build: Build) -> App {
         )
     });
     App {
-        router: repovault_server::router(database.clone(), Ui::open(&ui).unwrap(), build, sign_in),
+        router: repovault_server::router(
+            database.clone(),
+            Ui::open(&ui).unwrap(),
+            build,
+            sign_in,
+            None,
+        ),
         database,
         _folder: folder,
     }

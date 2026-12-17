@@ -123,6 +123,7 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
             Ui::open(&ui).unwrap(),
             Build::Web,
             Some(sign_in),
+            None,
         ),
         database,
         github,

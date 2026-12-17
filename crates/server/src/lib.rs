@@ -3,6 +3,7 @@
 pub mod api;
 mod cookies;
 mod health;
+mod instance;
 mod security;
 mod sign_in;
 mod ui;
@@ -15,15 +16,24 @@ use axum::{
     middleware::{from_fn, from_fn_with_state, map_response},
     routing::{any, get, post},
 };
-use repovault_core::Database;
+use repovault_core::{Database, Editors};
 
+pub use instance::{
+    Environment, Instance, check as check_instance_setting, variable as instance_variable,
+};
 pub use security::{Build, DESKTOP_HOST};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};
 
-/// Serves the API and the UI. The web server gives `sign_in`, which the desktop app
-/// doesn't have yet (#77).
-pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>) -> Router {
+/// Serves the API and the UI. The web server gives `sign_in` and `instance`, which the
+/// desktop app doesn't have yet (#77).
+pub fn router(
+    database: Database,
+    ui: Ui,
+    build: Build,
+    sign_in: Option<SignIn>,
+    instance: Option<Instance>,
+) -> Router {
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
@@ -31,6 +41,24 @@ pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>)
         .route("/api/{*path}", any(unknown_api))
         .with_state(database.clone());
     let mut origin = None;
+    if let Some(instance) = instance {
+        let state = instance::InstanceState {
+            database: database.clone(),
+            instance: Arc::new(instance),
+            editors: match build {
+                Build::Web => Editors::OnlyAllowedPerson,
+                Build::Desktop => Editors::Owner,
+            },
+        };
+        router = router.merge(
+            Router::new()
+                .route(
+                    "/api/settings/instance",
+                    get(instance::read).patch(instance::change),
+                )
+                .with_state(state),
+        );
+    }
     if let Some(sign_in) = sign_in {
         origin = Some(Arc::<str>::from(sign_in.origin()));
         let state = sign_in::AuthState {
