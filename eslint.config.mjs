@@ -137,6 +137,8 @@ const eslintConfig = defineConfig([
     // Rust build output
     "target/**",
     "next-env.d.ts",
+    // Local RLM Navigator tool files (gitignored)
+    ".rlm/**",
     // Generated files should not be linted
     "src/generated/**",
     "src/shell/routeTree.gen.ts",
