@@ -8,7 +8,49 @@ use crate::{Database, Error};
 
 /// The accounts that may sign in. Empty lets everyone in.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Allowlist(BTreeSet<String>);
+pub struct Allowlist(BTreeSet<Entry>);
+
+/// One account on the allowlist.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Entry {
+    /// A numeric GitHub ID.
+    Id(i64),
+    /// A GitHub login in lower case.
+    Login(String),
+}
+
+impl Entry {
+    /// Reads one entry: digits are a numeric GitHub ID, and anything else must be a login.
+    fn parse(entry: &str) -> Option<Self> {
+        if entry.bytes().all(|byte| byte.is_ascii_digit()) {
+            return entry.parse().ok().filter(|id| *id > 0).map(Self::Id);
+        }
+        // GitHub logins are at most 39 letters, digits and hyphens, and don't start with
+        // a hyphen.
+        let is_login = entry.len() <= 39
+            && !entry.starts_with('-')
+            && entry
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+        is_login.then(|| Self::Login(entry.to_ascii_lowercase()))
+    }
+
+    /// The entry as `allowlist_entry.entry` holds it.
+    fn stored(&self) -> String {
+        match self {
+            Self::Id(id) => id.to_string(),
+            Self::Login(login) => login.clone(),
+        }
+    }
+
+    /// The account the entry lets in, when that is known before anyone signs in.
+    fn github_id(&self) -> Option<String> {
+        match self {
+            Self::Id(id) => Some(id.to_string()),
+            Self::Login(_) => None,
+        }
+    }
+}
 
 /// An allowlist entry that is neither a GitHub login nor a numeric GitHub ID.
 #[derive(Debug, thiserror::Error)]
@@ -19,36 +61,12 @@ impl Allowlist {
     /// Reads entries separated by commas. An entry of digits is a numeric GitHub ID, and
     /// any other is a login, compared without case.
     pub fn parse(text: &str) -> Result<Self, InvalidEntry> {
-        let mut entries = BTreeSet::new();
-        for entry in text
-            .split(',')
+        text.split(',')
             .map(str::trim)
             .filter(|entry| !entry.is_empty())
-        {
-            let is_id = entry.bytes().all(|byte| byte.is_ascii_digit());
-            // GitHub logins are at most 39 letters, digits and hyphens, and don't start
-            // with a hyphen.
-            let is_login = entry.len() <= 39
-                && !entry.starts_with('-')
-                && entry
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
-            let valid = if is_id {
-                entry.parse::<i64>().is_ok_and(|id| id > 0)
-            } else {
-                is_login
-            };
-            if !valid {
-                return Err(InvalidEntry(entry.to_owned()));
-            }
-            let entry = if is_id {
-                entry.parse::<i64>().expect("checked").to_string()
-            } else {
-                entry.to_ascii_lowercase()
-            };
-            entries.insert(entry);
-        }
-        Ok(Self(entries))
+            .map(|entry| Entry::parse(entry).ok_or_else(|| InvalidEntry(entry.to_owned())))
+            .collect::<Result<_, _>>()
+            .map(Self)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -56,18 +74,25 @@ impl Allowlist {
     }
 }
 
-/// Whether the user `?1` is on the allowlist, as an SQL condition.
-pub(crate) const ALLOWS_USER: &str = r#"(
-    NOT EXISTS (SELECT 1 FROM allowlist_entry)
-    OR EXISTS (
-        SELECT 1 FROM allowlist_entry e
-        WHERE e.github_id IN (
-            SELECT githubId FROM "User" WHERE id = ?1
-            UNION ALL
-            SELECT providerAccountId FROM Account WHERE userId = ?1 AND provider = 'github'
-        )
+/// Whether the list lets in any of the GitHub accounts that the SQL list `github_ids`
+/// names, as an SQL condition. The one place that says who the allowlist lets in: an
+/// empty list lets everyone in, and otherwise an entry must be bound to the account.
+fn allows(github_ids: &str) -> String {
+    format!(
+        "(NOT EXISTS (SELECT 1 FROM allowlist_entry)
+          OR EXISTS (SELECT 1 FROM allowlist_entry e WHERE e.github_id IN ({github_ids})))"
     )
-)"#;
+}
+
+/// Whether the list lets in the user whose ID is the SQL expression `user_id`, by any of
+/// the GitHub IDs stored for them, as an SQL condition.
+pub(crate) fn allows_user(user_id: &str) -> String {
+    allows(&format!(
+        r#"SELECT githubId FROM "User" WHERE id = {user_id}
+           UNION ALL
+           SELECT providerAccountId FROM Account WHERE userId = {user_id} AND provider = 'github'"#
+    ))
+}
 
 impl Database {
     /// Makes `allowlist` the list of who may sign in, and ends the sessions of everyone
@@ -75,40 +100,30 @@ impl Database {
     /// account it stands for. Returns how many sessions ended.
     pub async fn replace_allowlist(&self, allowlist: &Allowlist) -> Result<u64, Error> {
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        let entries: BTreeSet<String> = allowlist.0.iter().map(Entry::stored).collect();
         let stored: Vec<String> = sqlx::query_scalar("SELECT entry FROM allowlist_entry")
             .fetch_all(&mut *transaction)
             .await?;
-        for entry in stored.iter().filter(|entry| !allowlist.0.contains(*entry)) {
+        for entry in stored.iter().filter(|entry| !entries.contains(*entry)) {
             sqlx::query("DELETE FROM allowlist_entry WHERE entry = ?")
                 .bind(entry)
                 .execute(&mut *transaction)
                 .await?;
         }
         for entry in &allowlist.0 {
-            let is_id = entry.bytes().all(|byte| byte.is_ascii_digit());
             sqlx::query(
                 "INSERT INTO allowlist_entry (entry, github_id) VALUES (?1, ?2)
                  ON CONFLICT (entry) DO NOTHING",
             )
-            .bind(entry)
-            .bind(is_id.then_some(entry))
+            .bind(entry.stored())
+            .bind(entry.github_id())
             .execute(&mut *transaction)
             .await?;
         }
-        // The same condition as `ALLOWS_USER`, for each session's user.
-        let ended = sqlx::query(
-            r#"DELETE FROM auth_session
-               WHERE EXISTS (SELECT 1 FROM allowlist_entry)
-                 AND NOT EXISTS (
-                     SELECT 1 FROM allowlist_entry e
-                     WHERE e.github_id IN (
-                         SELECT githubId FROM "User" WHERE id = auth_session.user_id
-                         UNION ALL
-                         SELECT providerAccountId FROM Account
-                         WHERE userId = auth_session.user_id AND provider = 'github'
-                     )
-                 )"#,
-        )
+        let ended = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DELETE FROM auth_session WHERE NOT {}",
+            allows_user("auth_session.user_id")
+        )))
         .execute(&mut *transaction)
         .await?
         .rows_affected();
@@ -130,12 +145,9 @@ pub(crate) async fn admit(
         .bind(login.to_ascii_lowercase())
         .execute(&mut *connection)
         .await?;
-    let admitted = sqlx::query_scalar(
-        "SELECT NOT EXISTS (SELECT 1 FROM allowlist_entry)
-                OR EXISTS (SELECT 1 FROM allowlist_entry WHERE github_id = ?)",
-    )
-    .bind(github_id)
-    .fetch_one(&mut *connection)
-    .await?;
+    let admitted = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT {}", allows("?1"))))
+        .bind(github_id)
+        .fetch_one(&mut *connection)
+        .await?;
     Ok(admitted)
 }

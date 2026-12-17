@@ -8,7 +8,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     Database, Error,
-    allowlist::{ALLOWS_USER, admit},
+    allowlist::{admit, allows_user},
     date::Timestamp,
 };
 
@@ -84,7 +84,8 @@ impl Database {
         let expires = now.plus(SESSION_LIFETIME);
         let started = sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
-             SELECT ?2, ?1, ?3, ?4 WHERE {ALLOWS_USER}"
+             SELECT ?2, ?1, ?3, ?4 WHERE {}",
+            allows_user("?1")
         )))
         .bind(user_id)
         .bind(SessionToken::hash(token.expose()))
