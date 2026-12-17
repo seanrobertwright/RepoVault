@@ -43,6 +43,8 @@ Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler 
 
 Requests that are sent together are in `simultaneous.test.ts`. They have no golden files, because the answers depend on which one is handled first.
 
+A commit graph of 10,000 commits is in `large-graph.test.ts`. It has no golden file, because the answer is too big for one. It checks that a stored layout is read as it is, and not computed again.
+
 Signing in step by step, as a browser does, is in `sign-in.test.ts`. It follows one cookie across both backends. The sign-in cases in `cases/auth.ts` reach the callback with a state cookie that `harness/sign-in.ts` signs with the master key the suite gives the Rust server.
 
 How the server answers every address that isn't a handler's is in `ui.test.ts`: the files of the built UI, its page, and a `404` below `/api`.
