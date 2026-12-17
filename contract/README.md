@@ -52,6 +52,7 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 `golden/` holds one file per case. IDs and timestamps are masked:
 
 - `<id:tag-rust>` is a seeded row, and `<id:new-1>` is the first ID the case created.
+- An ID made of a repo's GitHub name, such as `github:acme/gadget`, stays visible, because it is the same on every run.
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A timestamp in another format stays visible, so the case fails.
 
 IDs and timestamps inside a column that holds JSON are masked too.

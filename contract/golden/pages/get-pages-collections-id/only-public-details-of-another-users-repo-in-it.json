@@ -24,7 +24,7 @@
     "repos": [
       {
         "id": "<id:repo-bob>",
-        "viewerId": "<id:new-1>",
+        "viewerId": "github:bobs/gamma",
         "name": "gamma",
         "owner": "bobs",
         "fullName": "bobs/gamma",
