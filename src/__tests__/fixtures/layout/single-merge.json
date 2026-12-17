@@ -11,5 +11,90 @@
   "refs": {
     "branches": [{ "name": "main", "headSha": "c05", "isDefault": true }],
     "tags": []
+  },
+  "expected": {
+    "positions": [
+      {
+        "sha": "c01",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "c02",
+        "laneIdx": 0,
+        "row": 1,
+        "unreachable": false
+      },
+      {
+        "sha": "s01",
+        "laneIdx": 1,
+        "row": 2,
+        "unreachable": false
+      },
+      {
+        "sha": "c03",
+        "laneIdx": 0,
+        "row": 3,
+        "unreachable": false
+      },
+      {
+        "sha": "m04",
+        "laneIdx": 0,
+        "row": 4,
+        "unreachable": false
+      },
+      {
+        "sha": "c05",
+        "laneIdx": 0,
+        "row": 5,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "c02",
+        "parentSha": "c01",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "c03",
+        "parentSha": "c02",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "c05",
+        "parentSha": "m04",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m04",
+        "parentSha": "c03",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m04",
+        "parentSha": "s01",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 1
+      },
+      {
+        "childSha": "s01",
+        "parentSha": "c02",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 0
+      }
+    ],
+    "laneCount": 2
   }
 }

@@ -1,0 +1,504 @@
+{
+  "name": "many-lanes",
+  "description": "Ten branches fork from one commit and run side by side. Seven merge back one at a time, two in one octopus merge, and one is never merged.",
+  "commits": [
+    {"sha": "t00", "committerDate": 1700000000000, "parentShas": [], "unreachable": false},
+    {"sha": "t01", "committerDate": 1700000060000, "parentShas": ["t00"], "unreachable": false},
+    {"sha": "f0a", "committerDate": 1700000120000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f0b", "committerDate": 1700000720000, "parentShas": ["f0a"], "unreachable": false},
+    {"sha": "f1a", "committerDate": 1700000180000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f1b", "committerDate": 1700000780000, "parentShas": ["f1a"], "unreachable": false},
+    {"sha": "f2a", "committerDate": 1700000240000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f2b", "committerDate": 1700000840000, "parentShas": ["f2a"], "unreachable": false},
+    {"sha": "f3a", "committerDate": 1700000300000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f3b", "committerDate": 1700000900000, "parentShas": ["f3a"], "unreachable": false},
+    {"sha": "f4a", "committerDate": 1700000360000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f4b", "committerDate": 1700000960000, "parentShas": ["f4a"], "unreachable": false},
+    {"sha": "f5a", "committerDate": 1700000420000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f5b", "committerDate": 1700001020000, "parentShas": ["f5a"], "unreachable": false},
+    {"sha": "f6a", "committerDate": 1700000480000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f6b", "committerDate": 1700001080000, "parentShas": ["f6a"], "unreachable": false},
+    {"sha": "f7a", "committerDate": 1700000540000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f7b", "committerDate": 1700001140000, "parentShas": ["f7a"], "unreachable": false},
+    {"sha": "f8a", "committerDate": 1700000600000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f8b", "committerDate": 1700001200000, "parentShas": ["f8a"], "unreachable": false},
+    {"sha": "f9a", "committerDate": 1700000660000, "parentShas": ["t01"], "unreachable": false},
+    {"sha": "f9b", "committerDate": 1700001260000, "parentShas": ["f9a"], "unreachable": false},
+    {"sha": "m00", "committerDate": 1700001800000, "parentShas": ["t01", "f0b"], "unreachable": false},
+    {"sha": "m01", "committerDate": 1700001860000, "parentShas": ["m00", "f1b"], "unreachable": false},
+    {"sha": "m02", "committerDate": 1700001920000, "parentShas": ["m01", "f2b"], "unreachable": false},
+    {"sha": "m03", "committerDate": 1700001980000, "parentShas": ["m02", "f3b"], "unreachable": false},
+    {"sha": "m04", "committerDate": 1700002040000, "parentShas": ["m03", "f4b"], "unreachable": false},
+    {"sha": "m05", "committerDate": 1700002100000, "parentShas": ["m04", "f5b"], "unreachable": false},
+    {"sha": "m06", "committerDate": 1700002160000, "parentShas": ["m05", "f6b"], "unreachable": false},
+    {"sha": "oct", "committerDate": 1700002400000, "parentShas": ["m06", "f7b", "f8b"], "unreachable": false},
+    {"sha": "t50", "committerDate": 1700003000000, "parentShas": ["oct"], "unreachable": false}
+  ],
+  "refs": { "branches": [], "tags": [] },
+  "expected": {
+    "positions": [
+      {
+        "sha": "t00",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "t01",
+        "laneIdx": 0,
+        "row": 1,
+        "unreachable": false
+      },
+      {
+        "sha": "f0a",
+        "laneIdx": 9,
+        "row": 2,
+        "unreachable": false
+      },
+      {
+        "sha": "f1a",
+        "laneIdx": 8,
+        "row": 3,
+        "unreachable": false
+      },
+      {
+        "sha": "f2a",
+        "laneIdx": 7,
+        "row": 4,
+        "unreachable": false
+      },
+      {
+        "sha": "f3a",
+        "laneIdx": 6,
+        "row": 5,
+        "unreachable": false
+      },
+      {
+        "sha": "f4a",
+        "laneIdx": 5,
+        "row": 6,
+        "unreachable": false
+      },
+      {
+        "sha": "f5a",
+        "laneIdx": 4,
+        "row": 7,
+        "unreachable": false
+      },
+      {
+        "sha": "f6a",
+        "laneIdx": 3,
+        "row": 8,
+        "unreachable": false
+      },
+      {
+        "sha": "f7a",
+        "laneIdx": 1,
+        "row": 9,
+        "unreachable": false
+      },
+      {
+        "sha": "f8a",
+        "laneIdx": 2,
+        "row": 10,
+        "unreachable": false
+      },
+      {
+        "sha": "f9a",
+        "laneIdx": 10,
+        "row": 11,
+        "unreachable": false
+      },
+      {
+        "sha": "f0b",
+        "laneIdx": 9,
+        "row": 12,
+        "unreachable": false
+      },
+      {
+        "sha": "f1b",
+        "laneIdx": 8,
+        "row": 13,
+        "unreachable": false
+      },
+      {
+        "sha": "f2b",
+        "laneIdx": 7,
+        "row": 14,
+        "unreachable": false
+      },
+      {
+        "sha": "f3b",
+        "laneIdx": 6,
+        "row": 15,
+        "unreachable": false
+      },
+      {
+        "sha": "f4b",
+        "laneIdx": 5,
+        "row": 16,
+        "unreachable": false
+      },
+      {
+        "sha": "f5b",
+        "laneIdx": 4,
+        "row": 17,
+        "unreachable": false
+      },
+      {
+        "sha": "f6b",
+        "laneIdx": 3,
+        "row": 18,
+        "unreachable": false
+      },
+      {
+        "sha": "f7b",
+        "laneIdx": 1,
+        "row": 19,
+        "unreachable": false
+      },
+      {
+        "sha": "f8b",
+        "laneIdx": 2,
+        "row": 20,
+        "unreachable": false
+      },
+      {
+        "sha": "f9b",
+        "laneIdx": 10,
+        "row": 21,
+        "unreachable": false
+      },
+      {
+        "sha": "m00",
+        "laneIdx": 0,
+        "row": 22,
+        "unreachable": false
+      },
+      {
+        "sha": "m01",
+        "laneIdx": 0,
+        "row": 23,
+        "unreachable": false
+      },
+      {
+        "sha": "m02",
+        "laneIdx": 0,
+        "row": 24,
+        "unreachable": false
+      },
+      {
+        "sha": "m03",
+        "laneIdx": 0,
+        "row": 25,
+        "unreachable": false
+      },
+      {
+        "sha": "m04",
+        "laneIdx": 0,
+        "row": 26,
+        "unreachable": false
+      },
+      {
+        "sha": "m05",
+        "laneIdx": 0,
+        "row": 27,
+        "unreachable": false
+      },
+      {
+        "sha": "m06",
+        "laneIdx": 0,
+        "row": 28,
+        "unreachable": false
+      },
+      {
+        "sha": "oct",
+        "laneIdx": 0,
+        "row": 29,
+        "unreachable": false
+      },
+      {
+        "sha": "t50",
+        "laneIdx": 0,
+        "row": 30,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "f0a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 9,
+        "toLane": 0
+      },
+      {
+        "childSha": "f0b",
+        "parentSha": "f0a",
+        "parentIndex": 0,
+        "fromLane": 9,
+        "toLane": 9
+      },
+      {
+        "childSha": "f1a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 8,
+        "toLane": 0
+      },
+      {
+        "childSha": "f1b",
+        "parentSha": "f1a",
+        "parentIndex": 0,
+        "fromLane": 8,
+        "toLane": 8
+      },
+      {
+        "childSha": "f2a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 7,
+        "toLane": 0
+      },
+      {
+        "childSha": "f2b",
+        "parentSha": "f2a",
+        "parentIndex": 0,
+        "fromLane": 7,
+        "toLane": 7
+      },
+      {
+        "childSha": "f3a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 6,
+        "toLane": 0
+      },
+      {
+        "childSha": "f3b",
+        "parentSha": "f3a",
+        "parentIndex": 0,
+        "fromLane": 6,
+        "toLane": 6
+      },
+      {
+        "childSha": "f4a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 5,
+        "toLane": 0
+      },
+      {
+        "childSha": "f4b",
+        "parentSha": "f4a",
+        "parentIndex": 0,
+        "fromLane": 5,
+        "toLane": 5
+      },
+      {
+        "childSha": "f5a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 4,
+        "toLane": 0
+      },
+      {
+        "childSha": "f5b",
+        "parentSha": "f5a",
+        "parentIndex": 0,
+        "fromLane": 4,
+        "toLane": 4
+      },
+      {
+        "childSha": "f6a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 3,
+        "toLane": 0
+      },
+      {
+        "childSha": "f6b",
+        "parentSha": "f6a",
+        "parentIndex": 0,
+        "fromLane": 3,
+        "toLane": 3
+      },
+      {
+        "childSha": "f7a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 0
+      },
+      {
+        "childSha": "f7b",
+        "parentSha": "f7a",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 1
+      },
+      {
+        "childSha": "f8a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 2,
+        "toLane": 0
+      },
+      {
+        "childSha": "f8b",
+        "parentSha": "f8a",
+        "parentIndex": 0,
+        "fromLane": 2,
+        "toLane": 2
+      },
+      {
+        "childSha": "f9a",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 10,
+        "toLane": 0
+      },
+      {
+        "childSha": "f9b",
+        "parentSha": "f9a",
+        "parentIndex": 0,
+        "fromLane": 10,
+        "toLane": 10
+      },
+      {
+        "childSha": "m00",
+        "parentSha": "t01",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m00",
+        "parentSha": "f0b",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 9
+      },
+      {
+        "childSha": "m01",
+        "parentSha": "m00",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m01",
+        "parentSha": "f1b",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 8
+      },
+      {
+        "childSha": "m02",
+        "parentSha": "m01",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m02",
+        "parentSha": "f2b",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 7
+      },
+      {
+        "childSha": "m03",
+        "parentSha": "m02",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m03",
+        "parentSha": "f3b",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 6
+      },
+      {
+        "childSha": "m04",
+        "parentSha": "m03",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m04",
+        "parentSha": "f4b",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 5
+      },
+      {
+        "childSha": "m05",
+        "parentSha": "m04",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m05",
+        "parentSha": "f5b",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 4
+      },
+      {
+        "childSha": "m06",
+        "parentSha": "m05",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "m06",
+        "parentSha": "f6b",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 3
+      },
+      {
+        "childSha": "oct",
+        "parentSha": "m06",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "oct",
+        "parentSha": "f7b",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 1
+      },
+      {
+        "childSha": "oct",
+        "parentSha": "f8b",
+        "parentIndex": 2,
+        "fromLane": 0,
+        "toLane": 2
+      },
+      {
+        "childSha": "t01",
+        "parentSha": "t00",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "t50",
+        "parentSha": "oct",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      }
+    ],
+    "laneCount": 11
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "name": "criss-cross",
+  "description": "Two branches each merge the other, then both merge into one.",
+  "commits": [
+    {"sha": "a1", "committerDate": 1700000000000, "parentShas": [], "unreachable": false},
+    {"sha": "b1", "committerDate": 1700000060000, "parentShas": ["a1"], "unreachable": false},
+    {"sha": "c1", "committerDate": 1700000120000, "parentShas": ["a1"], "unreachable": false},
+    {"sha": "b2", "committerDate": 1700000180000, "parentShas": ["b1", "c1"], "unreachable": false},
+    {"sha": "c2", "committerDate": 1700000240000, "parentShas": ["c1", "b1"], "unreachable": false},
+    {"sha": "d1", "committerDate": 1700000300000, "parentShas": ["b2", "c2"], "unreachable": false}
+  ],
+  "refs": { "branches": [], "tags": [] },
+  "expected": {
+    "positions": [
+      {
+        "sha": "a1",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "b1",
+        "laneIdx": 0,
+        "row": 1,
+        "unreachable": false
+      },
+      {
+        "sha": "c1",
+        "laneIdx": 1,
+        "row": 2,
+        "unreachable": false
+      },
+      {
+        "sha": "b2",
+        "laneIdx": 0,
+        "row": 3,
+        "unreachable": false
+      },
+      {
+        "sha": "c2",
+        "laneIdx": 1,
+        "row": 4,
+        "unreachable": false
+      },
+      {
+        "sha": "d1",
+        "laneIdx": 0,
+        "row": 5,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "b1",
+        "parentSha": "a1",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "b2",
+        "parentSha": "b1",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "b2",
+        "parentSha": "c1",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 1
+      },
+      {
+        "childSha": "c1",
+        "parentSha": "a1",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 0
+      },
+      {
+        "childSha": "c2",
+        "parentSha": "c1",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 1
+      },
+      {
+        "childSha": "c2",
+        "parentSha": "b1",
+        "parentIndex": 1,
+        "fromLane": 1,
+        "toLane": 0
+      },
+      {
+        "childSha": "d1",
+        "parentSha": "b2",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "d1",
+        "parentSha": "c2",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 1
+      }
+    ],
+    "laneCount": 2
+  }
+}

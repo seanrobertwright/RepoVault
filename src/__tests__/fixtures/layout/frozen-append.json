@@ -1,0 +1,83 @@
+{
+  "name": "frozen-append",
+  "description": "A stored layout where a branch took a lower lane than the trunk, and a new trunk commit continues its parent's lane.",
+  "commits": [
+    {"sha": "c1", "committerDate": 1700000000000, "parentShas": [], "unreachable": false},
+    {"sha": "c2", "committerDate": 1700000060000, "parentShas": ["c1"], "unreachable": false},
+    {"sha": "c3", "committerDate": 1700000120000, "parentShas": ["c2"], "unreachable": false},
+    {"sha": "s1", "committerDate": 1700000180000, "parentShas": ["c2"], "unreachable": false},
+    {"sha": "t4", "committerDate": 1700000240000, "parentShas": ["c3"], "unreachable": false}
+  ],
+  "refs": { "branches": [], "tags": [] },
+  "frozen": [
+    {"sha": "c1", "laneIdx": 0, "row": 0},
+    {"sha": "c2", "laneIdx": 0, "row": 1},
+    {"sha": "c3", "laneIdx": 1, "row": 2},
+    {"sha": "s1", "laneIdx": 0, "row": 3}
+  ],
+  "expected": {
+    "positions": [
+      {
+        "sha": "c1",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "c2",
+        "laneIdx": 0,
+        "row": 1,
+        "unreachable": false
+      },
+      {
+        "sha": "c3",
+        "laneIdx": 1,
+        "row": 2,
+        "unreachable": false
+      },
+      {
+        "sha": "s1",
+        "laneIdx": 0,
+        "row": 3,
+        "unreachable": false
+      },
+      {
+        "sha": "t4",
+        "laneIdx": 1,
+        "row": 4,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "c2",
+        "parentSha": "c1",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "c3",
+        "parentSha": "c2",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 0
+      },
+      {
+        "childSha": "s1",
+        "parentSha": "c2",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "t4",
+        "parentSha": "c3",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 1
+      }
+    ],
+    "laneCount": 2
+  }
+}
