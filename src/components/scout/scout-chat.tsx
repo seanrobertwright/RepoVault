@@ -33,6 +33,7 @@ import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import type { SortOption } from "@/lib/sort-repos";
 import { focusOnMount } from "@/lib/a11y";
+import type { CollectionWithCount } from "@/generated/api-types";
 
 const COMPOSER_BUTTON =
   "px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end";
@@ -53,11 +54,7 @@ interface ChatMessage {
   createdAt: string;
 }
 
-interface Collection {
-  id: string;
-  name: string;
-  color: string;
-}
+type Collection = Pick<CollectionWithCount, "id" | "name" | "color">;
 
 /** Sort RepoSuggestion[] by the current sort preference using repo fields directly */
 function sortSuggestions(suggestions: RepoSuggestion[], sort: SortOption): RepoSuggestion[] {
@@ -637,7 +634,7 @@ function ScoutSuggestionWrapper({
     try {
       const res = await fetch("/api/collections");
       if (res.ok) {
-        const data = await res.json();
+        const data: CollectionWithCount[] = await res.json();
         setCollections(data);
       }
     } catch (err) {

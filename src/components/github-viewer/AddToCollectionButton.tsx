@@ -3,18 +3,19 @@
 import { useState, useRef, useEffect } from "react";
 import { FolderPlus, Check, Plus, X } from "lucide-react";
 import { RadioTiles } from "@/components/ui/radio-tiles";
-
-interface Collection {
-  id: string;
-  name: string;
-  color: string;
-}
+import type {
+  Collection,
+  CollectionSummary,
+  CollectionWithCount,
+  NewCollection,
+  NewRepoCollection,
+} from "@/generated/api-types";
 
 const QUICK_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#00ff88", "#ff6e27", "#f0c000"];
 
 export function AddToCollectionButton({ repoId }: { repoId: string }) {
   const [open, setOpen] = useState(false);
-  const [collections, setCollections] = useState<Collection[]>([]);
+  const [collections, setCollections] = useState<CollectionSummary[]>([]);
   const [repoCollections, setRepoCollections] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [newName, setNewName] = useState("");
@@ -32,12 +33,12 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
           fetch(`/api/repos/${encodeURIComponent(repoId)}/collections`),
         ]);
         if (colRes.ok) {
-          const data = await colRes.json();
-          if (!cancelled) setCollections(data.map((c: Collection) => ({ id: c.id, name: c.name, color: c.color })));
+          const data: CollectionWithCount[] = await colRes.json();
+          if (!cancelled) setCollections(data.map(({ id, name, color }) => ({ id, name, color })));
         }
         if (repoColRes.ok) {
-          const data = await repoColRes.json();
-          if (!cancelled) setRepoCollections(new Set(data.map((c: Collection) => c.id)));
+          const data: CollectionSummary[] = await repoColRes.json();
+          if (!cancelled) setRepoCollections(new Set(data.map(({ id }) => id)));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -68,7 +69,7 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
     const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/collections`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ collectionId }),
+      body: JSON.stringify({ collectionId } satisfies NewRepoCollection),
     });
     if (res.ok) {
       setRepoCollections((prev) => new Set(prev).add(collectionId));
@@ -98,10 +99,10 @@ export function AddToCollectionButton({ repoId }: { repoId: string }) {
       const res = await fetch("/api/collections", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newName.trim(), color: newColor }),
+        body: JSON.stringify({ name: newName.trim(), color: newColor } satisfies NewCollection),
       });
       if (res.ok) {
-        const col = await res.json();
+        const col: Collection = await res.json();
         setCollections((prev) => [...prev, { id: col.id, name: col.name, color: col.color }]);
         window.dispatchEvent(new Event("collections-changed"));
         // Auto-add the repo to the new collection

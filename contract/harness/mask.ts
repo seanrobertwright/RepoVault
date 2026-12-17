@@ -15,6 +15,8 @@ const TIMESTAMP = {
 const ID_FIELD = /^id$|Id$|_id$/;
 /** Fields that end in "Id" but hold a fixed name, so a case must see their value. */
 const NAME_FIELD = /^testId$/;
+/** An ID made of a repo's GitHub name, such as `github:acme/gadget`, which is the same on every run. */
+const GITHUB_NAME_ID = /^github:[^/\s]+\/[^/\s]+$/;
 const SECRET_FIELD = /^(access_token|refresh_token|id_token|sessionToken|token_hash|apiKey)$/;
 /** Values that sign-in makes at random, in the address it sends the browser to. */
 const RANDOM_PARAMETER = /([?&](?:state|code_challenge)=)[^&]+/g;
@@ -77,7 +79,7 @@ export function createMask(options: {
       const nested = parseJsonText(text);
       // JSON has no date type, so its timestamps look the same in a column and in a response.
       if (nested !== undefined) return JSON.stringify(mask(nested, "response"));
-      if (text !== "" && ID_FIELD.test(field) && !NAME_FIELD.test(field)) {
+      if (text !== "" && ID_FIELD.test(field) && !NAME_FIELD.test(field) && !GITHUB_NAME_ID.test(text)) {
         if (!newIds.has(text)) newIds.set(text, `<id:new-${newIds.size + 1}>`);
         return newIds.get(text)!;
       }

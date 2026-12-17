@@ -26,6 +26,7 @@ import { useRouter } from "@/shell/navigation";
 import { RepoCardDragOverlay } from "./repo-card-drag-overlay";
 import { DropPickerDialog } from "./drop-picker-dialog";
 import { parseDroppableId, DROPPABLE_IDS, type RepoDragData, type DropTarget } from "./types";
+import type { NewRepoCollection } from "@/generated/api-types";
 
 interface PendingDrop {
   repo: RepoDragData;
@@ -139,7 +140,7 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
         const res = await fetch(`/api/repos/${repoId}/collections`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ collectionId: target.id }),
+          body: JSON.stringify({ collectionId: target.id } satisfies NewRepoCollection),
         });
         if (res.status === 409) {
           showToast({ type: "info", message: `${repo.name} already in ${target.name ?? "collection"}` });

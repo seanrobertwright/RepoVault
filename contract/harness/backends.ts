@@ -1,12 +1,13 @@
 import backends from "../../backends.json";
+import { ownerOf as ownerOfPath } from "../../backends.mjs";
 
 export type Owner = "next" | "rust";
 
-/** The backend that owns an address, from backends.json: the first prefix it starts with. */
+/** The backend that owns an address, from backends.json: that of the first prefix it matches. */
 export function ownerOf(path: string): Owner {
-  const route = backends.routes.find(({ prefix }) => path.startsWith(prefix));
-  if (!route) throw new Error(`backends.json names no backend for ${path}`);
-  return route.backend as Owner;
+  const owner = ownerOfPath(backends.routes, path);
+  if (!owner) throw new Error(`backends.json names no backend for ${path}`);
+  return owner as Owner;
 }
 
 /** Sends each address to the server of the backend that owns it. */

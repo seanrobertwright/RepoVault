@@ -63,6 +63,7 @@ import { AISpendIndicator } from "@/components/layout/ai-spend-indicator";
 import { DroppableSidebarItem } from "@/components/dnd/droppable-sidebar-item";
 import { useDragDropContext } from "@/components/dnd/drag-drop-provider";
 import { DROPPABLE_IDS } from "@/components/dnd/types";
+import type { CollectionChanges, CollectionWithCount } from "@/generated/api-types";
 
 // Nav items before the Projects section
 const navItemsBefore = [
@@ -226,14 +227,8 @@ async function loadCollections(): Promise<SidebarCollection[] | null> {
   try {
     const res = await fetch("/api/collections");
     if (!res.ok) return null;
-    const data: Array<SidebarCollection & { _count?: { repoCollections?: number } }> =
-      await res.json();
-    return data.map((c, i) => ({
-      id: c.id,
-      name: c.name,
-      repoCount: c.repoCount ?? c._count?.repoCollections ?? 0,
-      sortOrder: c.sortOrder ?? i,
-    }));
+    const data: CollectionWithCount[] = await res.json();
+    return data.map(({ id, name, repoCount, sortOrder }) => ({ id, name, repoCount, sortOrder }));
   } catch {
     return null;
   }
@@ -347,7 +342,7 @@ export function Sidebar() {
             fetch(`/api/collections/${c.id}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ sortOrder: i }),
+              body: JSON.stringify({ sortOrder: i } satisfies CollectionChanges),
             })
           )
         );

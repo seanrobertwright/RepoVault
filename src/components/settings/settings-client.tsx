@@ -6,6 +6,7 @@ import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Che
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { TagCreator } from "@/components/tags/tag-creator";
+import type { TagWithCount } from "@/generated/api-types";
 import { AIFeaturesCard } from "./ai-features-card";
 import { timeAgo } from "@/lib/format";
 import { getProviderDescriptor } from "@/lib/ai/provider-registry";
@@ -859,12 +860,7 @@ function ScoutMinReposCard() {
   );
 }
 
-interface Tag {
-  id: string;
-  name: string;
-  color: string;
-  repoCount: number;
-}
+type Tag = Pick<TagWithCount, "id" | "name" | "color" | "repoCount">;
 
 function TagsCard() {
   const [tags, setTags] = useState<Tag[] | null>(null);
@@ -875,8 +871,8 @@ function TagsCard() {
       try {
         const res = await fetch("/api/tags");
         if (res.ok) {
-          const data = await res.json();
-          setTags(data.map((t: { id: string; name: string; color: string; repoCount: number }) => ({
+          const data: TagWithCount[] = await res.json();
+          setTags(data.map((t) => ({
             id: t.id,
             name: t.name,
             color: t.color,
