@@ -1,0 +1,17 @@
+{
+  "handler": "GET /api/auth/session",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "GET /api/auth/session",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "base-uri 'self'; connect-src 'self'; default-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self' data: https:; object-src 'none'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "repovault_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": null,
+  "database": {}
+}

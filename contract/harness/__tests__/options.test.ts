@@ -9,7 +9,7 @@ const EXTERNAL = {
 };
 
 describe("contract suite options", () => {
-  it("starts Next.js by default", () => {
+  it("starts both backends by default", () => {
     expect(parseOptions({})).toEqual({ backend: "next", external: null, skipBuild: false });
   });
 
@@ -28,7 +28,14 @@ describe("contract suite options", () => {
     });
   });
 
+  it("sends the routes that Rust owns to a running Rust server when it gets its URL", () => {
+    expect(parseOptions({ ...EXTERNAL, CONTRACT_RUST_URL: "http://127.0.0.1:7002/" })).toMatchObject({
+      external: { baseUrl: "http://127.0.0.1:7000", rustUrl: "http://127.0.0.1:7002" },
+    });
+  });
+
   it.each([
+    ["CONTRACT_RUST_URL", { ...EXTERNAL, CONTRACT_RUST_URL: "localhost:7002" }],
     ["CONTRACT_BASE_URL", { ...EXTERNAL, CONTRACT_BASE_URL: "" }],
     ["CONTRACT_BASE_URL", { ...EXTERNAL, CONTRACT_BASE_URL: "localhost" }],
     ["CONTRACT_DATABASE_URL", { ...EXTERNAL, CONTRACT_DATABASE_URL: undefined }],

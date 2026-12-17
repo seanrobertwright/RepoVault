@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanupUser, ensureReady } from "@/__tests__/helpers/db";
+import { storeSession } from "@/__tests__/helpers/session";
 import { prisma } from "@/lib/prisma";
 
-// The handler runs against the real Auth.js and database. Only what Next.js gives
+// The handler runs against the real session table and database. Only what Next.js gives
 // a running handler is replaced: the request's headers.
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
@@ -11,23 +12,21 @@ vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 const LAST_WEEK = new Date("2026-11-30T08:00:00.000Z");
 const YESTERDAY = new Date("2026-12-07T09:30:00.000Z");
 
-async function getDashboard(sessionToken?: string) {
+/** The cookie each signed-in user's browser sends, by name. */
+const cookies = new Map<string, string>();
+
+async function getDashboard(name?: string) {
   const { GET } = await import("../route");
   incoming.headers = new Headers({ host: "localhost:6809", "x-forwarded-proto": "http" });
-  if (sessionToken) incoming.headers.set("cookie", `authjs.session-token=${sessionToken}`);
+  const cookie = name === undefined ? undefined : cookies.get(name);
+  if (cookie) incoming.headers.set("cookie", cookie);
   return GET();
 }
 
-/** A signed-in user whose session token is their name. */
+/** A signed-in user, whose name getDashboard() takes. */
 async function signInAs(name: string) {
-  const user = await prisma.user.create({
-    data: {
-      name,
-      sessions: {
-        create: { sessionToken: name, expires: new Date("2999-01-01T00:00:00.000Z") },
-      },
-    },
-  });
+  const user = await prisma.user.create({ data: { name } });
+  cookies.set(name, await storeSession(user.id, new Date("2999-01-01T00:00:00.000Z")));
   return user.id;
 }
 
@@ -37,7 +36,6 @@ describe("GET /api/pages/dashboard", () => {
 
   beforeEach(async () => {
     vi.resetModules();
-    vi.stubEnv("AUTH_SECRET", "test-auth-secret");
     await ensureReady();
     ownerId = await signInAs("dashboard-owner");
     otherId = await signInAs("dashboard-other");

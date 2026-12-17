@@ -1,4 +1,5 @@
 import type { GitHubSearchResult, ToolResult } from "./types";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 const GITHUB_API = "https://api.github.com";
 const TIMEOUT_MS = 10_000;
@@ -24,7 +25,7 @@ export async function githubSearch(
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     if (signal) signal.addEventListener("abort", () => controller.abort());
 
-    const res = await fetch(url.toString(), {
+    const res = await fetchFromGitHub(url.toString(), {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github.v3+json",

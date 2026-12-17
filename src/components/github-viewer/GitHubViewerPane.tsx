@@ -62,6 +62,7 @@ import { formatCount } from "@/lib/format";
 import { useRemainingSeconds } from "@/hooks/use-remaining-seconds";
 import { useTimer } from "@/hooks/use-timer";
 import { useToast } from "@/components/ui/toast";
+import { signInAddress } from "@/shell/session";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { errorMessage } from "@/lib/errors";
 
@@ -696,7 +697,7 @@ function CloneOptions({
           showToast({
             type: "warning",
             message: "Additional permissions required to fork.",
-            action: { label: "Re-authorize", href: "/api/auth/signin/github" },
+            action: { label: "Re-authorize", href: signInAddress() },
           });
         } else {
           showToast({ type: "error", message: data.error || "Failed to fork repository." });

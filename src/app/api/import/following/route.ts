@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuthWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 export const maxDuration = 60;
 
@@ -16,7 +17,7 @@ export async function POST() {
     let url: string | null = `${GITHUB_API_BASE}/user/following?per_page=100`;
 
     while (url) {
-      const response = await fetch(url, {
+      const response = await fetchFromGitHub(url, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/vnd.github.v3+json",

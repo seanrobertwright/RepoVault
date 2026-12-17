@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanupUser, ensureReady } from "@/__tests__/helpers/db";
 import { signIn } from "@/__tests__/helpers/session";
 
-// The handler runs against the real Auth.js session and database. Replaced here are
+// The handler runs against a real session and database. Replaced here are
 // the headers Next.js gives a running handler, and GitHub.
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
@@ -16,7 +16,6 @@ let userId: string;
 describe("GET /api/github/actions/runs/[runId]/jobs", () => {
   beforeEach(async () => {
     vi.resetModules();
-    vi.stubEnv("AUTH_SECRET", "test-auth-secret");
     vi.stubEnv("AUTH_URL", undefined);
     vi.stubEnv("NEXTAUTH_URL", undefined);
     for (const level of ["log", "warn", "error"] as const) {

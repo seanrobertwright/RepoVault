@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { cleanupUser, ensureReady } from "./helpers/db";
 import { SESSION_COOKIE, storeSession } from "./helpers/session";
 
-// The route handlers run against the real Auth.js, Prisma adapter and database.
+// The route handlers run against the real session table and database.
 // Only what Next.js gives a running handler is replaced: the request's headers.
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
@@ -20,10 +20,10 @@ type Handler = (
   context: { params: Promise<Record<string, string>> },
 ) => Promise<Response>;
 
-/** Every API route file except the sign-in endpoints, which are public. */
+/** Every API route file. Sign-in is in the Rust backend. */
 const routes = readdirSync(API_DIR, { recursive: true, encoding: "utf8" })
   .map((file) => file.split(sep).join("/"))
-  .filter((file) => file.endsWith("/route.ts") && !file.startsWith("auth/"))
+  .filter((file) => file.endsWith("/route.ts"))
   .sort();
 
 async function call(file: string, method: string, handler: Handler, cookie?: string) {
@@ -61,7 +61,6 @@ async function notRefused(cookie?: string) {
 describe("API routes without a valid session", () => {
   beforeEach(async () => {
     vi.resetModules();
-    vi.stubEnv("AUTH_SECRET", "test-auth-secret");
     vi.stubGlobal("fetch", async () => {
       throw new Error("A refused request must not reach the network.");
     });
@@ -90,34 +89,13 @@ describe("API routes without a valid session", () => {
     expect(await notRefused(`${SESSION_COOKIE}=unknown-token`)).toEqual([]);
   }, 120_000);
 
-  it("refuses every request when Auth.js is misconfigured", async () => {
-    vi.stubEnv("AUTH_SECRET", undefined);
-    vi.stubEnv("NEXTAUTH_SECRET", undefined);
-    expect(await notRefused()).toEqual([]);
-  }, 120_000);
-
-  // Auth.js once answered a misconfigured server with an error object instead of
-  // null, and the session had no user. Auth.js is replaced here because the
-  // installed version no longer does that.
-  it.each([
-    ["an error in place of the session", { message: "There was a problem" }],
-    ["a session with no user", { expires: "2999-01-01T00:00:00.000Z" }],
-    [
-      "a session whose user has no ID",
-      {
-        expires: "2999-01-01T00:00:00.000Z",
-        accessToken: "gho_token",
-        user: { name: "No ID", email: "no-id@test.local", image: null },
-      },
-    ],
-  ])("refuses %s", async (_case, session) => {
-    vi.doMock("next-auth", () => ({
-      default: () => ({ handlers: {}, auth: async () => session }),
-    }));
+  it("refuses a cookie of another name, as Auth.js named its own", async () => {
+    const user = await prisma.user.create({ data: { name: "Old cookie" } });
     try {
-      expect(await notRefused()).toEqual([]);
+      const cookie = (await storeSession(user.id)).replace(SESSION_COOKIE, "authjs.session-token");
+      expect(await notRefused(cookie)).toEqual([]);
     } finally {
-      vi.doUnmock("next-auth");
+      await cleanupUser(user.id);
     }
   }, 120_000);
 

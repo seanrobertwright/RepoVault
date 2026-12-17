@@ -11,7 +11,7 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use repovault_core::{DataDir, Database, FieldKey, MasterKey};
-use repovault_server::{Build, Ui};
+use repovault_server::{Build, GitHubSignIn, SignIn, Ui};
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
 
@@ -54,6 +54,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .with_ansi(io::stdout().is_terminal())
         .init();
 
+    let address = settings.address();
     let Settings {
         data_dir,
         ui_dir,
@@ -61,21 +62,36 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         port,
         master_key,
         old_field_key,
+        public_url,
+        github_client_id,
+        github_client_secret,
+        allowlist,
+        test_upstream,
         ..
-    } = &settings;
+    } = settings;
     let ui = Ui::open(&ui_dir.value).map_err(|error| format!("{}: {error}.", ui_dir.source))?;
     let in_data_dir = |error| format!("{}: {error}.", data_dir.source);
     let folder = DataDir::open(&data_dir.value).map_err(in_data_dir)?;
-    let field_key = match master_key {
-        Some(key) => FieldKey::new(key),
-        None => FieldKey::new(&MasterKey::from_data_dir(&folder).map_err(in_data_dir)?),
+    let master_key = match master_key {
+        Some(key) => key,
+        None => MasterKey::from_data_dir(&folder).map_err(in_data_dir)?,
     };
+    let field_key = FieldKey::new(&master_key);
     let database = Database::open(folder).await?;
     if let Some(old_key) = old_field_key {
-        database.re_encrypt_fields(old_key, &field_key).await?;
+        database.re_encrypt_fields(&old_key, &field_key).await?;
     }
+    let sign_in = SignIn::new(
+        GitHubSignIn {
+            client_id: github_client_id,
+            client_secret: github_client_secret,
+            public_url: public_url.parse()?,
+            allowlist,
+            upstream: test_upstream,
+        },
+        &master_key,
+    );
 
-    let address = settings.address();
     let listener = TcpListener::bind(address).await.map_err(|error| {
         format!(
             "Can't listen on {address}, from {} and {}: {error}",
@@ -85,9 +101,9 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
     tracing::info!(
         %address,
         data_dir = %data_dir.value.display(),
-        "RepoVault is ready at {}", settings.public_url
+        "RepoVault is ready at {public_url}"
     );
-    let router = repovault_server::router(database, ui, Build::Web);
+    let router = repovault_server::router(database, ui, Build::Web, Some(sign_in));
     axum::serve(listener, router).await?;
     Ok(())
 }

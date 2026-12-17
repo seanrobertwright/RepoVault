@@ -4,7 +4,7 @@
 
 use std::{fs, path::PathBuf};
 
-use repovault_server::api::{ErrorBody, Health};
+use repovault_server::api::{ErrorBody, Health, Session};
 use specta::Types;
 use specta_typescript::Typescript;
 
@@ -20,7 +20,8 @@ fn file() -> PathBuf {
 fn generate() -> String {
     let types = Types::default()
         .register::<ErrorBody>()
-        .register::<Health>();
+        .register::<Health>()
+        .register::<Session>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

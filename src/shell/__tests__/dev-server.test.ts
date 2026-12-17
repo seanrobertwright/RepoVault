@@ -6,37 +6,52 @@ import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { createServer, loadConfigFromFile, type ProxyOptions, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import backends from "../../../backends.json";
 
-// Runs the real development server, with a small server in place of Next.js.
+// Runs the real development server, with a small server in place of each backend.
 let next: Server;
+let rust: Server;
 let vite: ViteDevServer;
 let origin: string;
 /** The reply that "/api/stream" is sending. */
 let streaming: ServerResponse;
 
-beforeAll(async () => {
-  next = createHttpServer((request, response) => {
+/** A backend that answers with its name, the address it got and the Host header. */
+function fakeBackend(name: string) {
+  return createHttpServer((request, response) => {
     if (request.url === "/api/stream") {
       streaming = response;
       response.writeHead(200, { "content-type": "text/event-stream" }).write("first");
       return;
     }
-    response.setHeader("set-cookie", "authjs.session-token=abc; Path=/; HttpOnly");
-    response.end(JSON.stringify({ url: request.url, host: request.headers.host }));
+    response.setHeader("set-cookie", "repovault_session=abc; Path=/; HttpOnly");
+    response.end(JSON.stringify({ backend: name, url: request.url, host: request.headers.host }));
   });
-  await new Promise<void>((done) => next.listen(0, "127.0.0.1", done));
+}
+
+async function listen(server: Server): Promise<string> {
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+beforeAll(async () => {
+  next = fakeBackend("next");
+  rust = fakeBackend("rust");
+  const fakes: Record<string, string> = {
+    [`http://localhost:${backends.devPorts.next}`]: await listen(next),
+    [`http://localhost:${backends.devPorts.rust}`]: await listen(rust),
+  };
 
   const loaded = await loadConfigFromFile(
     { command: "serve", mode: "development" },
     resolve("vite.config.mts"),
   );
   const { config } = loaded!;
-  const target = `http://127.0.0.1:${(next.address() as AddressInfo).port}`;
   const proxy = Object.fromEntries(
-    Object.entries(config.server?.proxy ?? {}).map(([path, options]) => [
-      path,
-      { ...(options as ProxyOptions), target },
-    ]),
+    Object.entries(config.server?.proxy ?? {}).map(([path, options]) => {
+      const { target, ...rest } = options as ProxyOptions;
+      return [path, { ...rest, target: fakes[String(target)] }];
+    }),
   );
   vite = await createServer({
     ...config,
@@ -52,6 +67,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await vite?.close();
   await new Promise((done) => next.close(done));
+  await new Promise((done) => rust.close(done));
 });
 
 /** Runs the page's inline scripts in a browser window, without the app itself. */
@@ -68,14 +84,31 @@ async function openPage(stored: Record<string, string>): Promise<Document> {
 }
 
 describe("development server", () => {
-  it("passes API requests to Next.js as requests to the one origin", async () => {
+  it("passes API requests to their backend as requests to the one origin", async () => {
     const response = await fetch(`${origin}/api/auth/session?x=1`);
 
     expect(await response.json()).toEqual({
+      backend: "rust",
       url: "/api/auth/session?x=1",
       host: new URL(origin).host,
     });
-    expect(response.headers.get("set-cookie")).toContain("authjs.session-token=abc");
+    expect(response.headers.get("set-cookie")).toContain("repovault_session=abc");
+  });
+
+  it.each([
+    ["/api/auth/callback/github?code=1", "rust"],
+    ["/healthz", "rust"],
+    ["/api/tags", "next"],
+    ["/api/authors", "next"],
+  ])("sends %s to the backend that backends.json names", async (path, backend) => {
+    const response = await fetch(`${origin}${path}`);
+    expect(await response.json()).toMatchObject({ backend, url: path });
+  });
+
+  it("names every backend's port", () => {
+    expect(new Set(backends.routes.map(({ backend }) => backend))).toEqual(
+      new Set(Object.keys(backends.devPorts)),
+    );
   });
 
   it("passes a streamed reply on as it arrives, and tells Next.js when the user cancels", async () => {

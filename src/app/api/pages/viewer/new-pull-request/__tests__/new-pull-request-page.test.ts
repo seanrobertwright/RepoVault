@@ -4,10 +4,9 @@ import { NextRequest } from "next/server";
 import { cleanupUser, ensureReady } from "@/__tests__/helpers/db";
 import { signIn } from "@/__tests__/helpers/session";
 
-// The handler runs against the real Auth.js, database and GitHub client. Only what
+// The handler runs against a real session, database and GitHub client. Only what
 // Next.js gives a running handler and GitHub itself are replaced.
 const incoming = vi.hoisted(() => {
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
   return { headers: new Headers() };
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));

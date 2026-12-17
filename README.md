@@ -55,7 +55,7 @@ It's built with **React and Vite** on the frontend, with a **Next.js** API and a
    cp .env.example .env
    ```
 
-   Open `.env` and fill in your `GITHUB_ID`, `GITHUB_SECRET`, and `NEXTAUTH_SECRET`. See [Configuration](#configuration) for details.
+   Open `.env` and fill in your `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. See [Configuration](#configuration) for details.
 
 5. **Set up the database**
 
@@ -70,7 +70,7 @@ It's built with **React and Vite** on the frontend, with a **Next.js** API and a
    npm run dev:all
    ```
 
-   This starts the UI's dev server (port 6809), the Next.js API behind it (port 6810) and the Python AI agent.
+   This starts the UI's dev server (port 6809), the two backends behind it and the Python AI agent. The Rust server (port 6811) owns sign-in and Next.js (port 6810) the rest of the API, as `backends.json` lists. Building the Rust server needs [Rust](https://rustup.rs/). On its first start, the Rust server backs up `dev.db` into `backups/` and takes it over, as an upgrade does.
 
 7. **Open the app**
 
@@ -93,7 +93,9 @@ It's built with **React and Vite** on the frontend, with a **Next.js** API and a
    cp .env.example .env
    ```
 
-   Fill in `GITHUB_ID`, `GITHUB_SECRET`, and `NEXTAUTH_SECRET` in `.env`. The Docker Compose file reads these automatically.
+   Fill in `GITHUB_ID` and `GITHUB_SECRET` in `.env`. The Docker Compose file reads these automatically.
+
+   > The image on `master` can't sign anyone in: sign-in moved to the Rust server, which the image gets in #88. Use the `1.1.0` image until then.
 
 3. **Build and start the containers**
 
@@ -273,7 +275,7 @@ The About page shows the version you run, RepoVault's licence and the licences o
 | [KaTeX](https://katex.org/) + [Mermaid](https://mermaid.js.org/) | Maths and diagrams in READMEs |
 | [Monaco](https://microsoft.github.io/monaco-editor/) | Code editor |
 | [Zustand](https://zustand-demo.pmnd.rs/) | Client-side state management |
-| [NextAuth.js](https://next-auth.js.org/) | GitHub OAuth authentication |
+| Rust ([axum](https://github.com/tokio-rs/axum), [sqlx](https://github.com/launchbadge/sqlx)) | GitHub sign-in and sessions, and the API as it moves from Next.js |
 | Python AI Agent | AI-powered repo recommendations (Scout) |
 
 ## Configuration
@@ -283,11 +285,10 @@ RepoVault uses environment variables for configuration. Copy `.env.example` to `
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `DATABASE_URL` | Database connection string. Defaults to `file:./dev.db` (local SQLite). | Yes |
-| `NEXTAUTH_URL` | The base URL of your app (e.g., `http://localhost:6809`). | Yes |
-| `NEXTAUTH_SECRET` | A random secret string for signing auth tokens. Generate one with `openssl rand -base64 32`. | Yes |
-| `AUTH_TRUST_HOST` | Set to `true` for local development. | Yes |
-| `GITHUB_ID` | Your GitHub OAuth App Client ID. | Yes |
-| `GITHUB_SECRET` | Your GitHub OAuth App Client Secret. | Yes |
+| `REPOVAULT_PUBLIC_URL` | The address people open, such as `http://localhost:6809`. It builds GitHub's callback address. `NEXTAUTH_URL` is read too. | No |
+| `GITHUB_CLIENT_ID` | Your GitHub OAuth App Client ID. `GITHUB_ID` is read too. The server stops without it. | Yes |
+| `GITHUB_CLIENT_SECRET` | Your GitHub OAuth App Client Secret. `GITHUB_SECRET` is read too. The server stops without it. | Yes |
+| `AUTH_ALLOWED_GITHUB_LOGINS` | GitHub logins and numeric IDs that may sign in, separated by commas. Empty lets anyone in. | Before exposing it |
 
 <details>
 <summary><strong>Setting up GitHub OAuth</strong></summary>

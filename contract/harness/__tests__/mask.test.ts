@@ -8,10 +8,11 @@ const mask = () => createMask({ seededIds: new Set(["tag-rust"]), startedAt: STA
 describe("mask", () => {
   it("names seeded IDs and numbers new ones by first appearance, across the response and the database", () => {
     const m = mask();
-    expect(m({ id: "cm1", tagId: "tag-rust", repoId: "cm2" }, "response")).toEqual({
+    expect(m({ id: "cm1", tagId: "tag-rust", repoId: "cm2", user_id: "cm3" }, "response")).toEqual({
       id: "<id:new-1>",
       tagId: "<id:tag-rust>",
       repoId: "<id:new-2>",
+      user_id: "<id:new-3>",
     });
     expect(m([{ id: "cm2" }], "database")).toEqual([{ id: "<id:new-2>" }]);
   });
@@ -59,11 +60,23 @@ describe("scrub", () => {
   });
 
   it("removes fields that hold secrets, whatever their value looks like", () => {
-    expect(scrub({ access_token: "opaque", sessionToken: "opaque", apiKey: "", refresh_token: null })).toEqual({
+    expect(
+      scrub({ access_token: "opaque", sessionToken: "opaque", token_hash: "ab12", apiKey: "", refresh_token: null }),
+    ).toEqual({
       access_token: "<token>",
       sessionToken: "<token>",
+      token_hash: "<token>",
       apiKey: "",
       refresh_token: null,
+    });
+  });
+
+  it("hides the random values of a sign-in in the address it sends the browser to", () => {
+    const github = "https://github.com/login/oauth/authorize?client_id=c&state=Xy-1&code_challenge=Ab_2&code_challenge_method=S256";
+    expect(scrub({ location: github, text: github })).toEqual({
+      location:
+        "https://github.com/login/oauth/authorize?client_id=c&state=<random>&code_challenge=<random>&code_challenge_method=S256",
+      text: github,
     });
   });
 

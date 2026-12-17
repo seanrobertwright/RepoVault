@@ -6,7 +6,6 @@ import { signIn } from "@/__tests__/helpers/session";
 import { GET } from "../route";
 
 const incoming = vi.hoisted(() => {
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
   return { headers: new Headers() };
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));

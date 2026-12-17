@@ -12,10 +12,12 @@ const TIMESTAMP = {
   database: /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00$/,
 };
 
-const ID_FIELD = /^id$|Id$/;
+const ID_FIELD = /^id$|Id$|_id$/;
 /** Fields that end in "Id" but hold a fixed name, so a case must see their value. */
 const NAME_FIELD = /^testId$/;
-const SECRET_FIELD = /^(access_token|refresh_token|id_token|sessionToken|apiKey)$/;
+const SECRET_FIELD = /^(access_token|refresh_token|id_token|sessionToken|token_hash|apiKey)$/;
+/** Values that sign-in makes at random, in the address it sends the browser to. */
+const RANDOM_PARAMETER = /([?&](?:state|code_challenge)=)[^&]+/g;
 
 const TOKENS = [
   /\bgh[a-z]_[A-Za-z0-9]{20,}/g,
@@ -52,6 +54,7 @@ export function scrub(value: Json): Json {
   return mapStrings(value, (text, field) => {
     if (text !== "" && SECRET_FIELD.test(field)) return "<token>";
     if (/^set-cookie$/i.test(field)) return text.replace(COOKIE_VALUE, "$1$2=<token>");
+    if (/^location$/i.test(field)) text = text.replace(RANDOM_PARAMETER, "$1<random>");
     const withoutTokens = TOKENS.reduce((result, token) => result.replace(token, "<token>"), text);
     return withoutTokens.replace(EMAIL, "<email>");
   });

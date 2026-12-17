@@ -35,11 +35,13 @@ export function connect(client: Client) {
 
     /** Deletes all data, then inserts the seed. */
     async reset(seed: Seed): Promise<void> {
-      // The suite can be pointed at any database file, so make sure it's a test one.
+      // The suite can be pointed at any database file, so make sure it's a test one:
+      // empty, or holding the seeded users, next to any that a case signed in.
       const ours = new Set(seed.User.map((user) => user.id));
       const { rows: users } = await client.execute("SELECT id FROM User");
+      const seeded = users.some((user) => ours.has(user.id as string));
       const stranger = users.find((user) => !ours.has(user.id as string));
-      if (stranger) {
+      if (stranger && !seeded) {
         throw new Error(
           `The contract suite deletes all data, and this database has a user it didn't create (${stranger.id}). Point it at an empty one.`,
         );

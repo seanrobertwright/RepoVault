@@ -8,7 +8,6 @@ import * as comparisonRoute from "../[id]/route";
 import * as comparisonsRoute from "../route";
 
 const incoming = vi.hoisted(() => {
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
   return { headers: new Headers() };
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));

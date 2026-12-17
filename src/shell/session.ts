@@ -1,14 +1,8 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import type { Session } from "@/generated/api-types";
+import { returnPath } from "./return-path";
 
-export interface Session {
-  expires: string;
-  user: {
-    id: string;
-    name?: string | null;
-    email?: string | null;
-    image?: string | null;
-  };
-}
+export type { Session };
 
 async function fetchSession(): Promise<Session | null> {
   const response = await fetch("/api/auth/session");
@@ -35,27 +29,32 @@ export function useSession(): SessionState {
   return { data: null, status: isPending ? "loading" : "unauthenticated" };
 }
 
-/** Submits one of the sign-in endpoint's forms, then opens the address it answers with. */
-async function submitAuthForm(action: string) {
-  const returnTo = window.location.href;
-  const csrf = await fetch("/api/auth/csrf");
-  if (!csrf.ok) throw new Error(`The request to ${action} could not be prepared (${csrf.status})`);
-  const { csrfToken } = await csrf.json();
-  const response = await fetch(`/api/auth/${action}`, {
-    method: "POST",
-    // Answer with the next address as JSON instead of redirecting this request to it.
-    headers: { "X-Auth-Return-Redirect": "1" },
-    body: new URLSearchParams({ csrfToken, callbackUrl: returnTo }),
-  });
-  if (!response.ok) throw new Error(`The request to ${action} failed (${response.status})`);
-  const { url } = await response.json();
-  window.location.assign(url ?? returnTo);
-  // The browser does not reload the page when only the part after "#" would change.
-  if ((url ?? returnTo).includes("#")) window.location.reload();
+/**
+ * The page to come back to after signing in: the one the login page was asked to
+ * return to, or else the page on screen. The server checks it again.
+ */
+function pageToReturnTo(): string {
+  const { pathname, search, hash } = window.location;
+  if (pathname === "/login") {
+    return returnPath(new URLSearchParams(search).get("callbackUrl")) ?? "/";
+  }
+  return returnPath(pathname + search + hash) ?? "/";
 }
 
-/** Leaves for the provider's sign-in page, which comes back to the current address. */
-export const signIn = (provider: "github") => submitAuthForm(`signin/${provider}`);
+/** The address that starts GitHub sign-in and comes back to `page`. */
+export function signInAddress(page = pageToReturnTo()): string {
+  return `/api/auth/signin/github?${new URLSearchParams({ callbackUrl: page })}`;
+}
 
-/** Ends the session and loads the current address again, signed out. */
-export const signOut = () => submitAuthForm("signout");
+/** Leaves for GitHub's sign-in page, which comes back to the page asked for. */
+export function signIn(provider: "github") {
+  void provider;
+  window.location.assign(signInAddress());
+}
+
+/** Ends the session on the server, then opens the login page. */
+export async function signOut() {
+  const response = await fetch("/api/auth/signout", { method: "POST" });
+  if (!response.ok) throw new Error(`Signing out failed (${response.status})`);
+  window.location.assign(new URL("/login", window.location.href).href);
+}

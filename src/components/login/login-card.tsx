@@ -1,8 +1,27 @@
 "use client";
 
+import { useSearch } from "@tanstack/react-router";
 import { LoginButton } from "@/components/auth/login-button";
 
+/** What each error code from the sign-in callback means, for the person signing in. */
+const SIGN_IN_ERRORS: Record<string, string> = {
+  sign_in_expired: "Signing in took too long. Please try again.",
+  state_mismatch: "That sign-in didn't start on this page, so it was stopped. Please try again.",
+  github_declined: "Sign-in was cancelled on GitHub.",
+  github_failed: "GitHub didn't finish signing you in. Please try again.",
+  not_allowed: "This GitHub account isn't allowed to sign in to this RepoVault.",
+};
+
+function signInError(code: string | undefined): string | null {
+  if (!code) return null;
+  return Object.hasOwn(SIGN_IN_ERRORS, code)
+    ? SIGN_IN_ERRORS[code]
+    : "Signing in failed. Please try again.";
+}
+
 export function LoginCard() {
+  const { error } = useSearch({ strict: false }) as { error?: string };
+  const message = signInError(error);
   return (
     <div className="group/card flex w-full max-w-sm flex-col items-center gap-6 rounded-xl border border-primary/20 bg-secondary p-8 shadow-[var(--glow-muted)] transition-colors duration-300 hover:border-primary/40">
       {/* Heading */}
@@ -18,6 +37,12 @@ export function LoginCard() {
 
       {/* Gradient divider */}
       <div className="h-px w-full bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+
+      {message && (
+        <p role="alert" className="w-full rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center font-sans text-xs text-destructive">
+          {message}
+        </p>
+      )}
 
       {/* Login button */}
       <LoginButton />

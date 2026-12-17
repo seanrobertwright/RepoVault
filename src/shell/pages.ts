@@ -27,7 +27,14 @@ import { sessionQuery } from "./session";
 const statusOf = (error: unknown) =>
   error instanceof RequestError ? error.status : undefined;
 
-const isSignedOut = (error: unknown) => statusOf(error) === 401;
+/**
+ * GitHub refused the user's token. The user is still signed in to RepoVault, and the
+ * session now says so, which shows the banner that asks them to sign in again.
+ */
+const needsGitHubAgain = (error: unknown) =>
+  error instanceof RequestError && error.code === "github_reauth_required";
+
+const isSignedOut = (error: unknown) => statusOf(error) === 401 && !needsGitHubAgain(error);
 
 /** GitHub answers 410 for an issue that was deleted. */
 const isMissing = (error: unknown) => statusOf(error) === 404 || statusOf(error) === 410;
@@ -37,7 +44,12 @@ async function fetchPage<T>(page: string, params: Record<string, string>): Promi
   const query = new URLSearchParams(params).toString();
   const response = await fetch(`/api/pages/${page}${query && `?${query}`}`);
   if (!response.ok) {
-    throw new RequestError(`The page could not be loaded (${response.status})`, response.status);
+    const body: unknown = await response.json().catch(() => null);
+    const code =
+      typeof body === "object" && body !== null && "error" in body && typeof body.error === "string"
+        ? body.error
+        : undefined;
+    throw new RequestError(`The page could not be loaded (${response.status})`, response.status, code);
   }
   return response.json();
 }
@@ -109,6 +121,7 @@ export async function loadPage<T, K extends QueryKey>(
     return await queryClient.fetchQuery({ staleTime: 0, ...page });
   } catch (error) {
     if (isMissing(error)) throw notFound();
+    if (needsGitHubAgain(error)) void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
     if (!isSignedOut(error)) throw error;
     queryClient.setQueryData(sessionQuery.queryKey, null);
     throw redirect({ to: "/login", search: { callbackUrl: location.href } });
@@ -127,6 +140,7 @@ export async function refreshPage(
   try {
     await queryClient.invalidateQueries({ queryKey: ["page"] }, { throwOnError: true });
   } catch (error) {
+    if (needsGitHubAgain(error)) void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
     if (isSignedOut(error)) queryClient.setQueryData(sessionQuery.queryKey, null);
     else if (!isMissing(error)) return;
     await router.invalidate();

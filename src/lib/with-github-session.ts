@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
+import {
+  auth,
+  getGitHubAccessToken,
+  githubReauthRequired,
+  type SessionWithToken,
+} from "@/lib/auth";
 import { createGitHubClient, type Octokit } from "@/lib/github-client";
 import { logger } from "@/lib/logger";
 
@@ -38,10 +43,7 @@ export function withGitHubSession(handler: GitHubRouteHandler) {
       const accessToken = await getGitHubAccessToken(session.user.id);
       if (!accessToken) {
         logger.warn("auth_no_token", { route });
-        return NextResponse.json(
-          { error: "Unauthorized" },
-          { status: 401 }
-        );
+        return githubReauthRequired();
       }
       const octokit = createGitHubClient(accessToken);
       const response = await handler(req, octokit, session);
@@ -58,6 +60,11 @@ export function withGitHubSession(handler: GitHubRouteHandler) {
       }
 
       const status = getHttpStatus(error);
+      // GitHub refused the token, which fetchFromGitHub has already forgotten.
+      if (status === 401) {
+        logger.warn("auth_github_refused_token", { route, durationMs: Date.now() - start });
+        return githubReauthRequired();
+      }
       if (status !== null && status >= 400 && status < 500) {
         const message =
           error instanceof Error && error.message

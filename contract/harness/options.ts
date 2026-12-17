@@ -2,12 +2,12 @@ export type Backend = "next" | "rust";
 
 /** Which backend to test, from the environment. */
 export type Options =
-  /** Start the Next.js app, after building it unless `skipBuild` is set. */
+  /** Start both backends, after building them unless `skipBuild` is set. */
   | { backend: "next"; external: null; skipBuild: boolean }
-  /** Use a server that is already running. */
+  /** Use a server that is already running, and a Rust one for the routes it owns if given. */
   | {
       backend: Backend;
-      external: { baseUrl: string; databaseUrl: string; upstreamPort: number };
+      external: { baseUrl: string; rustUrl?: string; databaseUrl: string; upstreamPort: number };
     };
 
 export function parseOptions(env: Record<string, string | undefined>): Options {
@@ -37,5 +37,17 @@ export function parseOptions(env: Record<string, string | undefined>): Options {
   if (upstreamPort < 1 || upstreamPort > 65535) {
     throw new Error("CONTRACT_UPSTREAM_PORT must be the port where the server expects the fake upstream server.");
   }
-  return { backend, external: { baseUrl: new URL(base).origin, databaseUrl: database, upstreamPort } };
+  const rust = env.CONTRACT_RUST_URL;
+  if (rust !== undefined && (!/^https?:/.test(rust) || !URL.canParse(rust))) {
+    throw new Error("CONTRACT_RUST_URL must be the http(s) address of the running Rust server.");
+  }
+  return {
+    backend,
+    external: {
+      baseUrl: new URL(base).origin,
+      ...(rust !== undefined && { rustUrl: new URL(rust).origin }),
+      databaseUrl: database,
+      upstreamPort,
+    },
+  };
 }

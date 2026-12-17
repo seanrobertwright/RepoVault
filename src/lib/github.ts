@@ -1,4 +1,5 @@
 import { logger } from "@/lib/logger";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 const GITHUB_API_BASE = "https://api.github.com";
 
@@ -118,7 +119,7 @@ export async function githubFetch(
 ): Promise<Response> {
   const start = Date.now();
 
-  const response = await fetch(url, {
+  const response = await fetchFromGitHub(url, {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github.v3+json",
@@ -180,7 +181,7 @@ export async function fetchGitHub(
 
   logger.info("github_api_request", { url, method, route: options?.route });
 
-  const response = await fetch(url, {
+  const response = await fetchFromGitHub(url, {
     method,
     headers: {
       Authorization: `Bearer ${token}`,

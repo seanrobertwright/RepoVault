@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { Star, GitFork, Check, Plus } from "lucide-react";
 import { Link } from "@/shell/link";
 import { useToast } from "@/components/ui/toast";
+import { signInAddress } from "@/shell/session";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface TrendingActionButtonsProps {
@@ -134,7 +135,7 @@ export function TrendingActionButtons({
           showToast({
             type: "warning",
             message: "Additional permissions required to fork.",
-            action: { label: "Re-authorize", href: "/api/auth/signin/github" },
+            action: { label: "Re-authorize", href: signInAddress() },
           });
         } else {
           showToast({

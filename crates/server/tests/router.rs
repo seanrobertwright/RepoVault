@@ -7,8 +7,8 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode, header::HeaderMap},
 };
-use repovault_core::{DataDir, Database};
-use repovault_server::{Build, Ui};
+use repovault_core::{DataDir, Database, MasterKey};
+use repovault_server::{Allowlist, Build, GitHubSignIn, SignIn, Ui};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -19,6 +19,9 @@ struct App {
     database: Database,
     _folder: TempDir,
 }
+
+/// Where the web server's pages are.
+const ORIGIN: &str = "http://localhost:6809";
 
 /// Where the desktop app's requests come from.
 const DESKTOP: &str = "app://localhost";
@@ -40,8 +43,20 @@ async fn app_for(build: Build) -> App {
     let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
         .await
         .unwrap();
+    let sign_in = (build == Build::Web).then(|| {
+        SignIn::new(
+            GitHubSignIn {
+                client_id: "client-id".to_owned(),
+                client_secret: "client-password".to_owned().into(),
+                public_url: ORIGIN.parse().unwrap(),
+                allowlist: Allowlist::default(),
+                upstream: None,
+            },
+            &MasterKey::generate(),
+        )
+    });
     App {
-        router: repovault_server::router(database.clone(), Ui::open(&ui).unwrap(), build),
+        router: repovault_server::router(database.clone(), Ui::open(&ui).unwrap(), build, sign_in),
         database,
         _folder: folder,
     }
@@ -49,11 +64,20 @@ async fn app_for(build: Build) -> App {
 
 impl App {
     async fn send(&self, method: Method, path: &str) -> (StatusCode, HeaderMap, String) {
-        let request = Request::builder()
-            .method(method)
-            .uri(path)
-            .body(Body::empty())
-            .unwrap();
+        self.send_with(method, path, &[]).await
+    }
+
+    async fn send_with(
+        &self,
+        method: Method,
+        path: &str,
+        headers: &[(&str, &str)],
+    ) -> (StatusCode, HeaderMap, String) {
+        let mut request = Request::builder().method(method).uri(path);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let request = request.body(Body::empty()).unwrap();
         let response = self.router.clone().oneshot(request).await.unwrap();
         let (parts, body) = response.into_parts();
         let body = to_bytes(body, usize::MAX).await.unwrap();
@@ -147,7 +171,7 @@ async fn unknown_api_addresses_are_not_found() {
         (Method::GET, "/api/unknown"),
         (Method::POST, "/api/unknown/deeper"),
     ] {
-        let (status, headers, body) = app.send(method, path).await;
+        let (status, headers, body) = app.send_with(method, path, &[("origin", ORIGIN)]).await;
         assert_eq!(
             (status, body.as_str()),
             (StatusCode::NOT_FOUND, r#"{"error":"Not found"}"#),
@@ -248,4 +272,87 @@ async fn nobody_is_signed_in_to_the_desktop_app() {
     let (status, headers, body) = app.get(&format!("{DESKTOP}/api/auth/session")).await;
     assert_eq!((status, body.as_str()), (StatusCode::OK, "null"));
     assert_eq!(headers["content-type"], "application/json");
+}
+
+#[tokio::test]
+async fn a_change_needs_the_origin_of_repovaults_own_pages() {
+    let app = app().await;
+    for origin in [
+        None,
+        Some("null"),
+        Some("http://localhost:6810"),
+        Some("https://evil.example"),
+    ] {
+        let headers: Vec<_> = origin
+            .map(|origin| ("origin", origin))
+            .into_iter()
+            .collect();
+        for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
+            let (status, _, body) = app
+                .send_with(method.clone(), "/api/auth/signout", &headers)
+                .await;
+            assert_eq!(
+                (status, body.as_str()),
+                (StatusCode::FORBIDDEN, r#"{"error":"Forbidden"}"#),
+                "{method} from {origin:?}"
+            );
+        }
+    }
+    let (status, _, _) = app
+        .send_with(Method::POST, "/api/auth/signout", &[("origin", ORIGIN)])
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
+async fn the_api_refuses_cross_site_requests_except_githubs_callback() {
+    let app = app().await;
+    let cross_site = [("sec-fetch-site", "cross-site")];
+    let (status, _, _) = app
+        .send_with(Method::GET, "/api/auth/session", &cross_site)
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    // A link from another site to a page still works.
+    let (status, _, _) = app.send_with(Method::GET, "/repos", &cross_site).await;
+    assert_eq!(status, StatusCode::OK);
+    // Without its cookie it goes back to the login page, but it isn't refused.
+    let (status, headers, _) = app
+        .send_with(
+            Method::GET,
+            "/api/auth/callback/github?code=a&state=b",
+            &cross_site,
+        )
+        .await;
+    assert_eq!(status, StatusCode::FOUND);
+    assert_eq!(headers["location"], "/login?error=sign_in_expired");
+    for site in ["same-origin", "same-site", "none"] {
+        let (status, _, _) = app
+            .send_with(
+                Method::GET,
+                "/api/auth/session",
+                &[("sec-fetch-site", site)],
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{site}");
+    }
+}
+
+/// The contract suite's list of the handlers that Rust serves.
+const RUST_HANDLERS: &str = include_str!("../../../contract/rust-handlers.json");
+
+#[tokio::test]
+async fn every_handler_the_contract_suite_lists_is_served() {
+    let app = app().await;
+    let handlers: Vec<String> = serde_json::from_str(RUST_HANDLERS).unwrap();
+    assert!(!handlers.is_empty());
+    for handler in handlers {
+        let (method, path) = handler.split_once(' ').unwrap();
+        assert!(!path.contains('{'), "give {handler} an example path here");
+        let method = Method::from_bytes(method.as_bytes()).unwrap();
+        let (status, _, body) = app.send_with(method, path, &[("origin", ORIGIN)]).await;
+        assert!(
+            status != StatusCode::NOT_FOUND && status != StatusCode::METHOD_NOT_ALLOWED,
+            "{handler}: {status} {body}"
+        );
+    }
 }

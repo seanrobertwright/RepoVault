@@ -6,7 +6,9 @@ import { signIn } from "./harness/sign-in";
 
 /** Requests sent together. Their answers depend on their order, so they have no golden files. */
 
-const { baseUrl, databaseUrl } = inject("contract");
+const { servers, databaseUrl } = inject("contract");
+// The route these send to is still in Next.js.
+const baseUrl = servers.next;
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 

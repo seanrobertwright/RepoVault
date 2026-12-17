@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, githubReauthRequired, type SessionWithToken } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/github";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 // POST /api/github/fork — fork a repo by fullName
 export async function POST(request: NextRequest) {
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const { fullName } = await request.json();
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
     }
 
     const url = `https://api.github.com/repos/${fullName}/forks`;
-    const response = await fetch(url, {
+    const response = await fetchFromGitHub(url, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,

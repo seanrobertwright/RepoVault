@@ -11,10 +11,9 @@ import * as projectsRoute from "../projects/route";
 import * as repoRoute from "../repos/[id]/route";
 import * as reposRoute from "../repos/route";
 
-// The handlers run against the real Auth.js and database. Only what Next.js gives
+// The handlers run against a real session and database. Only what Next.js gives
 // a running handler is replaced: the request's headers.
 const incoming = vi.hoisted(() => {
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
   return { headers: new Headers() };
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));

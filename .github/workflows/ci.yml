@@ -80,6 +80,9 @@ jobs:
           # The coverage check reads the list in the commit before this change.
           fetch-depth: 2
           persist-credentials: false
+      # The suite starts the Rust server next to Next.js. backends.json says which owns a route.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
@@ -88,9 +91,9 @@ jobs:
       - run: npx prisma generate
       - run: npm run contract:coverage -- --base HEAD^1
       - run: npm run contract
-      - name: Show what the server printed
+      - name: Show what the servers printed
         if: ${{ failure() }}
-        run: cat contract/server.log || true
+        run: cat contract/server.log contract/rust-server.log || true
 
   # Builds the app image and starts it on databases from older versions.
   docker:

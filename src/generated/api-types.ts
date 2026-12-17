@@ -11,3 +11,22 @@ export type Health = {
 };
 
 export type HealthStatus = "ok" | "unavailable";
+
+/**  The signed-in user, from `GET /api/auth/session`, which answers `null` without one. */
+export type Session = {
+	/**  When the session ends unless it's used again, as ISO text in UTC. */
+	expires: string,
+	user: SessionUser,
+	/**
+	 *  GitHub refused the stored token, so features that need GitHub fail with
+	 *  `github_reauth_required` until the user signs in with GitHub again.
+	 */
+	githubReauthRequired: boolean,
+};
+
+export type SessionUser = {
+	id: string,
+	name?: string | null,
+	email?: string | null,
+	image?: string | null,
+};

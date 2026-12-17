@@ -8,8 +8,12 @@ use common::{apply_prisma_migrations, connect, folder, schema};
 use repovault_core::{DataDir, Database};
 use sqlx::Connection;
 
+/// Tables that migrations after the Prisma schema add. The TypeScript code doesn't use them
+/// through Prisma.
+const ADDED_LATER: [&str; 1] = ["auth_session"];
+
 #[tokio::test]
-async fn a_new_database_has_the_schema_the_prisma_migrations_make() {
+async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
     let ours = folder();
     let database = Database::open(DataDir::open(ours.path()).unwrap())
         .await
@@ -25,7 +29,16 @@ async fn a_new_database_has_the_schema_the_prisma_migrations_make() {
             .iter()
             .any(|line| line.starts_with("column | Repo"))
     );
-    assert_eq!(schema(&ours.path().join("dev.db")).await, expected);
+    let (added, same): (Vec<_>, Vec<_>) = schema(&ours.path().join("dev.db"))
+        .await
+        .into_iter()
+        .partition(|line| ADDED_LATER.iter().any(|table| line.contains(table)));
+    assert_eq!(same, expected);
+    assert!(
+        added
+            .iter()
+            .any(|line| line.starts_with("column | auth_session"))
+    );
 }
 
 #[tokio::test]

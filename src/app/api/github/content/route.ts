@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, getGitHubAccessToken, SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, githubReauthRequired, SessionWithToken } from "@/lib/auth";
 import { createGitHubClient } from "@/lib/github-client";
 
 export async function GET(request: NextRequest) {
@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
   }
   const accessToken = await getGitHubAccessToken(session.user.id);
   if (!accessToken) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return githubReauthRequired();
   }
 
   const { searchParams } = request.nextUrl;

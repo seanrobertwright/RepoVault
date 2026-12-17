@@ -8,7 +8,7 @@ import { cleanupUser, ensureReady } from "@/__tests__/helpers/db";
 import { signIn as createSignedInUser } from "@/__tests__/helpers/session";
 import { prisma } from "@/lib/prisma";
 
-// The scan runs against the real Auth.js session, orchestrator, scanners and
+// The scan runs against a real session, orchestrator, scanners and
 // database, so the session has only what a real one has. Replaced here are the
 // headers Next.js gives a running handler, the GitHub API and the git clone.
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
@@ -95,7 +95,6 @@ describe("GitHub checks in a scan started with POST /api/security/reports", () =
     githubRequests = [];
     answerInstead = undefined;
     vi.resetModules();
-    vi.stubEnv("AUTH_SECRET", "test-auth-secret");
     vi.stubEnv("AUTH_URL", undefined);
     vi.stubEnv("NEXTAUTH_URL", undefined);
     vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
@@ -142,7 +141,8 @@ describe("GitHub checks in a scan started with POST /api/security/reports", () =
     expect(report).toMatchObject({ testsPassed: 3, testsFailed: 0 });
   });
 
-  it("keeps the token out of the answer, the report, the logs and the session", async () => {
+  // The session's answer has its own test in crates/server/tests/sign_in.rs.
+  it("keeps the token out of the answer, the report and the logs", async () => {
     await signIn("gho_scan_owner");
 
     const { answer, report } = await scan(GITHUB_CHECKS);
@@ -154,13 +154,6 @@ describe("GitHub checks in a scan started with POST /api/security/reports", () =
     );
     expect(JSON.stringify(logged)).toContain("scan_test_done");
     expect(JSON.stringify(logged)).not.toContain("gho_scan_owner");
-    const { GET } = await import("@/app/api/auth/[...nextauth]/route");
-    const session = await GET(
-      new NextRequest("http://localhost:6809/api/auth/session", { headers: incoming.headers }),
-    );
-    const { user, ...rest } = await session.json();
-    expect(Object.keys(user).sort()).toEqual(["email", "id", "image", "name"]);
-    expect(Object.keys(rest)).toEqual(["expires"]);
   });
 
   it("runs the other checks when the user has no stored token", async () => {

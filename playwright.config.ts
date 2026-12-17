@@ -26,8 +26,6 @@ export default defineConfig({
     command: "npx prisma migrate deploy && npm run build && npm run start",
     env: {
       DATABASE_URL: E2E_DATABASE_URL,
-      AUTH_SECRET: "end-to-end-tests",
-      AUTH_TRUST_HOST: "true",
       NEXT_TELEMETRY_DISABLED: "1",
     },
     url: "http://localhost:6809",

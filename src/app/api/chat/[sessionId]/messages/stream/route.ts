@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, type SessionWithToken, githubReauthRequired } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getAISettings } from "@/lib/ai/ai-settings";
 import { createAIProvider } from "@/lib/ai/provider-factory";
@@ -25,12 +25,7 @@ export async function POST(
     });
   }
   const accessToken = await getGitHubAccessToken(session.user.id);
-  if (!accessToken) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  if (!accessToken) return githubReauthRequired();
 
   const { sessionId } = await params;
 

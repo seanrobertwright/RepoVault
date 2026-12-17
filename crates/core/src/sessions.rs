@@ -1,0 +1,252 @@
+//! Who is signed in. A session is a row in `auth_session` that holds the SHA-256 hash of
+//! a random token. Only the browser has the token itself, in a cookie.
+
+use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
+use chrono::{Duration, TimeDelta};
+use secrecy::{ExposeSecret, SecretString};
+use sha2::{Digest, Sha256};
+
+use crate::{Database, Error, date::Timestamp};
+
+/// How long a session lasts after it was started or last renewed.
+pub const SESSION_LIFETIME: TimeDelta = Duration::days(30);
+
+/// A session is renewed at most this often, so that it isn't written on every request.
+const RENEW_AFTER: TimeDelta = Duration::days(1);
+
+/// The value of a session cookie.
+#[derive(Debug)]
+pub struct SessionToken(SecretString);
+
+impl SessionToken {
+    /// 256 random bits.
+    fn generate() -> Self {
+        Self(random_text(32).into())
+    }
+
+    pub fn expose(&self) -> &str {
+        self.0.expose_secret()
+    }
+
+    /// What `auth_session` stores in place of the token.
+    fn hash(token: &str) -> String {
+        hex::encode(Sha256::digest(token.as_bytes()))
+    }
+}
+
+/// `bytes` random bytes, as text that fits in a cookie or an address.
+pub fn random_text(bytes: usize) -> String {
+    let mut random = vec![0; bytes];
+    getrandom::fill(&mut random).expect("the system has random numbers");
+    BASE64_URL_SAFE_NO_PAD.encode(random)
+}
+
+/// A signed-in user, as a session finds them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SignedIn {
+    pub user_id: String,
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub image: Option<String>,
+    pub expires: Timestamp,
+    /// Whether this request moved the expiry, which the cookie must then repeat.
+    pub renewed: bool,
+    /// Whether GitHub refused the stored token, or there is none, so that the user must
+    /// sign in with GitHub again to use what needs it.
+    pub github_reauth_required: bool,
+}
+
+/// What GitHub says about the person who signed in.
+#[derive(Clone, Debug)]
+pub struct GitHubUser {
+    /// The numeric ID, which never changes.
+    pub id: i64,
+    pub login: String,
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
+impl Database {
+    /// Starts a session for the user, and returns its token and when it ends.
+    pub async fn start_session(&self, user_id: &str) -> Result<(SessionToken, Timestamp), Error> {
+        let token = SessionToken::generate();
+        let now = Timestamp::now();
+        let expires = now.plus(SESSION_LIFETIME);
+        sqlx::query(
+            "INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
+             VALUES (?, ?, ?, ?)",
+        )
+        .bind(SessionToken::hash(token.expose()))
+        .bind(user_id)
+        .bind(expires)
+        .bind(now)
+        .execute(self.pool())
+        .await?;
+        Ok((token, expires))
+    }
+
+    /// Finds the user that a token signs in, and renews the session if it was last
+    /// renewed a day or more ago. An expired session is deleted.
+    pub async fn find_session(&self, token: &str) -> Result<Option<SignedIn>, Error> {
+        let hash = SessionToken::hash(token);
+        let found: Option<SessionRow> = sqlx::query_as(
+            r#"SELECT s.user_id, s.expires_at, s.last_seen_at, u.name, u.email, u.image,
+                      coalesce((SELECT a.access_token IS NULL OR a.access_token = ''
+                                FROM Account a
+                                WHERE a.userId = u.id AND a.provider = 'github'
+                                ORDER BY a.rowid LIMIT 1), 1) AS reauth
+               FROM auth_session s JOIN "User" u ON u.id = s.user_id
+               WHERE s.token_hash = ?"#,
+        )
+        .bind(&hash)
+        .fetch_optional(self.pool())
+        .await?;
+        let Some(row) = found else {
+            return Ok(None);
+        };
+        let now = Timestamp::now();
+        if row.expires_at <= now {
+            self.end_session(token).await?;
+            return Ok(None);
+        }
+        let mut expires = row.expires_at;
+        let renewed = row.last_seen_at.plus(RENEW_AFTER) <= now;
+        if renewed {
+            expires = now.plus(SESSION_LIFETIME);
+            sqlx::query(
+                "UPDATE auth_session SET expires_at = ?, last_seen_at = ? WHERE token_hash = ?",
+            )
+            .bind(expires)
+            .bind(now)
+            .bind(&hash)
+            .execute(self.pool())
+            .await?;
+        }
+        Ok(Some(SignedIn {
+            user_id: row.user_id,
+            name: row.name,
+            email: row.email,
+            image: row.image,
+            expires,
+            renewed,
+            github_reauth_required: row.reauth,
+        }))
+    }
+
+    /// Ends a session. A token without one changes nothing.
+    pub async fn end_session(&self, token: &str) -> Result<(), Error> {
+        sqlx::query("DELETE FROM auth_session WHERE token_hash = ?")
+            .bind(SessionToken::hash(token))
+            .execute(self.pool())
+            .await?;
+        Ok(())
+    }
+
+    /// Finds the user with this GitHub account, or creates one, and stores the token and
+    /// scopes that GitHub just gave. Returns the user's ID.
+    ///
+    /// An existing user is found by their numeric GitHub ID, in `User.githubId` or in
+    /// their linked account, so that a renamed GitHub account keeps its data.
+    pub async fn sign_in_with_github(
+        &self,
+        github: &GitHubUser,
+        access_token: &SecretString,
+        scope: &str,
+    ) -> Result<String, Error> {
+        let github_id = github.id.to_string();
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        let existing: Option<String> = sqlx::query_scalar(
+            r#"SELECT id FROM "User" WHERE githubId = ?1
+               UNION ALL
+               SELECT userId FROM Account WHERE provider = 'github' AND providerAccountId = ?1
+               LIMIT 1"#,
+        )
+        .bind(&github_id)
+        .fetch_optional(&mut *transaction)
+        .await?;
+
+        let user_id = match existing {
+            Some(id) => {
+                // Fills an ID that Auth.js left empty, unless another user has it.
+                sqlx::query(
+                    r#"UPDATE "User" SET githubId = ?1
+                       WHERE id = ?2 AND githubId IS NULL
+                         AND NOT EXISTS (SELECT 1 FROM "User" WHERE githubId = ?1)"#,
+                )
+                .bind(&github_id)
+                .bind(&id)
+                .execute(&mut *transaction)
+                .await?;
+                id
+            }
+            None => {
+                let id = new_id();
+                // The email column is unique. An address that another user already has
+                // is left out rather than refusing the sign-in.
+                sqlx::query(
+                    r#"INSERT INTO "User" (id, name, email, image, githubId)
+                       VALUES (?1, ?2,
+                               CASE WHEN EXISTS (SELECT 1 FROM "User" WHERE email = ?3)
+                                    THEN NULL ELSE ?3 END,
+                               ?4, ?5)"#,
+                )
+                .bind(&id)
+                .bind(github.name.as_deref().unwrap_or(&github.login))
+                .bind(&github.email)
+                .bind(&github.avatar_url)
+                .bind(&github_id)
+                .execute(&mut *transaction)
+                .await?;
+                id
+            }
+        };
+
+        sqlx::query(
+            r#"INSERT INTO Account (id, userId, type, provider, providerAccountId, access_token,
+                                    token_type, scope)
+               VALUES (?1, ?2, 'oauth', 'github', ?3, ?4, 'bearer', ?5)
+               ON CONFLICT (provider, providerAccountId)
+               DO UPDATE SET access_token = excluded.access_token, scope = excluded.scope"#,
+        )
+        .bind(new_id())
+        .bind(&user_id)
+        .bind(&github_id)
+        .bind(access_token.expose_secret())
+        .bind(scope)
+        .execute(&mut *transaction)
+        .await?;
+        transaction.commit().await?;
+        Ok(user_id)
+    }
+
+    /// Forgets a GitHub token that GitHub refused with a `401`. The user keeps their data
+    /// and their session, and signs in with GitHub again to get a new token.
+    pub async fn forget_github_token(&self, user_id: &str) -> Result<(), Error> {
+        sqlx::query(
+            "UPDATE Account SET access_token = NULL WHERE userId = ? AND provider = 'github'",
+        )
+        .bind(user_id)
+        .execute(self.pool())
+        .await?;
+        Ok(())
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct SessionRow {
+    user_id: String,
+    expires_at: Timestamp,
+    last_seen_at: Timestamp,
+    name: Option<String>,
+    email: Option<String>,
+    image: Option<String>,
+    reauth: bool,
+}
+
+/// An opaque ID for a new row. The Prisma schema leaves IDs to the program.
+fn new_id() -> String {
+    let mut random = [0; 16];
+    getrandom::fill(&mut random).expect("the system has random numbers");
+    format!("c{}", hex::encode(random))
+}

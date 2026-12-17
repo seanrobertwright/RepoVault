@@ -21,3 +21,23 @@ pub enum HealthStatus {
     Ok,
     Unavailable,
 }
+
+/// The signed-in user, from `GET /api/auth/session`, which answers `null` without one.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Session {
+    /// When the session ends unless it's used again, as ISO text in UTC.
+    pub expires: String,
+    pub user: SessionUser,
+    /// GitHub refused the stored token, so features that need GitHub fail with
+    /// `github_reauth_required` until the user signs in with GitHub again.
+    pub github_reauth_required: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct SessionUser {
+    pub id: String,
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub image: Option<String>,
+}
