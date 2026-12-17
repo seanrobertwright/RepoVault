@@ -5,7 +5,9 @@
 use serde::Serialize;
 use specta::Type;
 
-use crate::{Database, Error, date::Timestamp, new_id};
+use crate::{
+    Database, Error, database::is_unique_violation, date::Timestamp, new_id, repos::owns_repo,
+};
 
 /// The colour of a tag made without one.
 const DEFAULT_COLOR: &str = "#ff00ff";
@@ -237,25 +239,4 @@ impl Database {
         transaction.commit().await?;
         Ok(Untagging::Done)
     }
-}
-
-/// Whether the user saved a repo with this ID.
-pub(crate) async fn owns_repo(
-    connection: &mut sqlx::SqliteConnection,
-    user_id: &str,
-    repo_id: &str,
-) -> Result<bool, Error> {
-    let found: Option<i64> = sqlx::query_scalar("SELECT 1 FROM Repo WHERE id = ? AND userId = ?")
-        .bind(repo_id)
-        .bind(user_id)
-        .fetch_optional(connection)
-        .await?;
-    Ok(found.is_some())
-}
-
-/// Whether a write failed because a unique index already has the value.
-pub(crate) fn is_unique_violation(error: &sqlx::Error) -> bool {
-    error
-        .as_database_error()
-        .is_some_and(|error| error.is_unique_violation())
 }

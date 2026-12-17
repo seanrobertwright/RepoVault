@@ -3,7 +3,7 @@
 use serde::Serialize;
 use specta::Type;
 
-use crate::date::Timestamp;
+use crate::{Error, date::Timestamp};
 
 /// What GitHub itself shows of a repo. A repo saved by another user can be in the
 /// user's collections, projects and comparisons, and they see only this of it.
@@ -86,4 +86,18 @@ impl SavedRepo {
             format!("github:{}", self.public.full_name)
         }
     }
+}
+
+/// Whether the user saved a repo with this ID.
+pub(crate) async fn owns_repo(
+    connection: &mut sqlx::SqliteConnection,
+    user_id: &str,
+    repo_id: &str,
+) -> Result<bool, Error> {
+    let found: Option<i64> = sqlx::query_scalar("SELECT 1 FROM Repo WHERE id = ? AND userId = ?")
+        .bind(repo_id)
+        .bind(user_id)
+        .fetch_optional(connection)
+        .await?;
+    Ok(found.is_some())
 }

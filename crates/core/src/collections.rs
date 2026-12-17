@@ -11,10 +11,11 @@ use specta::Type;
 
 use crate::{
     Database, Error,
+    database::is_unique_violation,
     date::Timestamp,
     new_id,
-    repos::{PublicRepo, SAVED_REPO_COLUMNS, SavedRepo},
-    tags::{RepoTag, Tag, is_unique_violation, owns_repo},
+    repos::{PublicRepo, SAVED_REPO_COLUMNS, SavedRepo, owns_repo},
+    tags::{RepoTag, Tag},
 };
 
 /// The colour of a collection made without one.
