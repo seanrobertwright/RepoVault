@@ -1,5 +1,6 @@
 //! RepoVault's domain logic and database. The web server and the desktop app share them.
 
+mod ai;
 mod allowlist;
 mod backup;
 mod collections;
@@ -15,6 +16,7 @@ mod schema;
 mod sessions;
 mod tags;
 
+pub use ai::{AiSettings, UsageRange, UsageRecord, UsageStats, UsageTotals};
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use collections::{
     AddedRepo, Change, Collection, CollectionCard, CollectionChanges, CollectionDetail,

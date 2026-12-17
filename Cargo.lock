@@ -3322,6 +3322,7 @@ dependencies = [
  "hkdf",
  "secrecy",
  "serde",
+ "serde_json",
  "sha2",
  "specta",
  "sqlx",

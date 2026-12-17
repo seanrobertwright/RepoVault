@@ -66,6 +66,21 @@ impl Database {
                     .await?;
             }
         }
+        // A sole user's copy of the old key, from migration 0005.
+        let rows: Vec<(String, String)> =
+            sqlx::query_as("SELECT user_id, api_key FROM ai_settings WHERE api_key <> ''")
+                .fetch_all(&self.pool)
+                .await?;
+        for (user_id, stored) in rows {
+            if let Some(stored_again) = old_key.re_encrypt(&stored, key) {
+                sqlx::query("UPDATE ai_settings SET api_key = ? WHERE user_id = ? AND api_key = ?")
+                    .bind(stored_again)
+                    .bind(user_id)
+                    .bind(stored)
+                    .execute(&self.pool)
+                    .await?;
+            }
+        }
         Ok(())
     }
 
