@@ -3,6 +3,7 @@ import { createClient } from "@libsql/client";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { authCases } from "./cases/auth";
 import { collectionCases } from "./cases/collections";
+import { instanceCases } from "./cases/instance";
 import { pageCases } from "./cases/pages";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
@@ -21,6 +22,7 @@ import intendedDifferences from "./intended-differences.json";
 const AREAS: Record<string, ContractCase[]> = {
   auth: authCases,
   collections: collectionCases,
+  instance: instanceCases,
   pages: pageCases,
   security: securityCases,
   tags: tagCases,

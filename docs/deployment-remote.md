@@ -73,7 +73,7 @@ Do not expose the app until every one of these is set:
 
 | Variable | Value / Notes |
 | --- | --- |
-| `AUTH_ALLOWED_GITHUB_LOGINS` | **REQUIRED.** Comma-separated GitHub logins or numeric IDs allowed to sign in. The Rust server refuses to start without it unless it listens on loopback — **without it, any GitHub account can sign in** to your instance. |
+| `AUTH_ALLOWED_GITHUB_LOGINS` | **REQUIRED.** Comma-separated GitHub logins or numeric IDs allowed to sign in. When set, it replaces the list saved on Settings → Instance at each start. The Rust server refuses to start when neither names anyone, unless it listens on loopback — **with an empty allowlist, any GitHub account can sign in** to your instance. |
 | `NEXTAUTH_SECRET` | Random secret (`openssl rand -base64 32`). |
 | `NEXTAUTH_URL` | `https://<domain>` — the public HTTPS URL served by the proxy. |
 | `AUTH_TRUST_HOST` | `true` (app sits behind a reverse proxy). |

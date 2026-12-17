@@ -1,0 +1,55 @@
+{
+  "handler": "GET /api/settings/instance",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/settings/instance",
+  "status": 200,
+  "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "base-uri 'self'; connect-src 'self'; default-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self' data: https:; object-src 'none'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "editable": false,
+    "readOnly": {
+      "reason": "everyone_allowed",
+      "message": "The allowlist is empty, so anyone may sign in. These settings can be changed here only when exactly one person is on the allowlist. Until then, set them with environment variables."
+    },
+    "searxngUrl": {
+      "value": "http://searxng.contract.test:8080",
+      "setByEnvironment": true
+    },
+    "claudePath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "codexPath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "ghPath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfuseBaseUrl": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfusePublicKey": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfuseSecretKey": {
+      "isSet": false,
+      "setByEnvironment": false
+    },
+    "allowlist": {
+      "entries": [],
+      "setByEnvironment": false
+    }
+  },
+  "database": {}
+}

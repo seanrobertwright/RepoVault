@@ -3,6 +3,7 @@
   "routes": [
     { "prefix": "/api/auth/", "backend": "rust" },
     { "prefix": "/healthz", "backend": "rust" },
+    { "prefix": "/api/settings/instance", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

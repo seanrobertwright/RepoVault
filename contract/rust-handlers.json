@@ -2,5 +2,7 @@
   "GET /api/auth/callback/github",
   "GET /api/auth/session",
   "GET /api/auth/signin/github",
+  "GET /api/settings/instance",
+  "PATCH /api/settings/instance",
   "POST /api/auth/signout"
 ]
