@@ -430,6 +430,20 @@ export const pageCases: ContractCase[] = [
   },
   {
     handler: "GET /api/pages/collections/[id]",
+    kind: "other-user",
+    name: "only public details of another user's repo in it",
+    path: "/api/pages/collections/collection-older",
+  },
+  {
+    handler: "GET /api/pages/collections/[id]",
+    kind: "other-user",
+    name: "only the user's own tags on a repo in it",
+    // An earlier import put Bob's tag on a repo that Ada saved first.
+    sql: ["INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-alpha-bob', 'repo-alpha', 'tag-bob')"],
+    path: "/api/pages/collections/collection-work",
+  },
+  {
+    handler: "GET /api/pages/collections/[id]",
     kind: "bad-input",
     name: "unknown ID",
     path: "/api/pages/collections/missing",
