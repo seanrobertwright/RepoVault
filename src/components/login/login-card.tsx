@@ -49,7 +49,7 @@ function DesktopSignIn({ page }: { page: string }) {
     <>
       {state.step !== "idle" && (
         <p role="status" className="text-center font-sans text-xs text-muted-foreground">
-          Finish signing in in your browser. RepoVault waits for up to five minutes.
+          Finish signing in in your browser.
         </p>
       )}
       <LoginButton onClick={() => void start()} loading={state.step !== "idle"} />
