@@ -161,6 +161,21 @@ export const pageCases: ContractCase[] = [
   },
   {
     handler: "GET /api/pages/viewer/overview",
+    kind: "other-user",
+    name: "a repo that GitHub refuses to show the user",
+    as: "user-bob",
+    path: `/api/pages/viewer/overview?${GADGET}`,
+    upstream: [
+      {
+        method: "GET",
+        url: "https://api.github.com/repos/acme/gadget",
+        reply: { status: 403, json: { message: "Resource not accessible by integration" } },
+      },
+      hidden("/repos/acme/gadget/readme"),
+    ],
+  },
+  {
+    handler: "GET /api/pages/viewer/overview",
     kind: "bad-input",
     name: "no repo",
     path: "/api/pages/viewer/overview?owner=acme",

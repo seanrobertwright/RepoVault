@@ -1,0 +1,38 @@
+{
+  "handler": "GET /api/github/repo",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/repo?fullName=acme%2Fgadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "github:acme/gadget",
+    "name": "gadget",
+    "owner": "acme",
+    "fullName": "acme/gadget",
+    "description": "A useful gadget",
+    "language": "Rust",
+    "stargazersCount": 1200,
+    "forksCount": 34,
+    "openIssuesCount": 3,
+    "isArchived": false,
+    "isFork": false,
+    "parentFullName": null,
+    "defaultBranch": "trunk",
+    "behindBy": null,
+    "source": "github",
+    "url": "https://github.com/acme/gadget",
+    "homepage": "https://gadget.example",
+    "lastActivityAt": "2026-01-02T09:00:00Z",
+    "latestRelease": null,
+    "latestReleaseAt": null,
+    "createdAt": "2025-01-01T09:00:00Z"
+  },
+  "database": {}
+}
