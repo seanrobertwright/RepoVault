@@ -5,7 +5,10 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Health, Session,
+    AddedRepo, Collection, CollectionChanges, CollectionDetail, CollectionDetailPage,
+    CollectionSummary, CollectionWithCount, CollectionsPage, DesktopSignInCompletion,
+    DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Health, NewCollection, NewCollectionRepo,
+    NewRepoCollection, NewRepoTag, NewTag, RepoTag, Session, Success, TagWithCount,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -26,7 +29,23 @@ fn generate() -> String {
         .register::<DesktopSignInStatus>()
         .register::<ErrorBody>()
         .register::<Health>()
-        .register::<Session>();
+        .register::<Session>()
+        .register::<Success>()
+        .register::<NewTag>()
+        .register::<TagWithCount>()
+        .register::<NewRepoTag>()
+        .register::<RepoTag>()
+        .register::<CollectionWithCount>()
+        .register::<NewCollection>()
+        .register::<Collection>()
+        .register::<CollectionDetail>()
+        .register::<CollectionChanges>()
+        .register::<NewCollectionRepo>()
+        .register::<AddedRepo>()
+        .register::<CollectionSummary>()
+        .register::<NewRepoCollection>()
+        .register::<CollectionsPage>()
+        .register::<CollectionDetailPage>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

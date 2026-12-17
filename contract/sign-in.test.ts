@@ -27,6 +27,9 @@ interface Answer {
   body: string;
 }
 
+/** A route that Next.js still serves, which needs a session. Move it to another as routes move to Rust. */
+const NEXT_ROUTE = "/api/projects";
+
 /** Sends a request to the Rust server, or to Next.js with `next`, as a browser on RepoVault's page. */
 async function send(path: string, cookie = "", init: RequestInit & { next?: boolean } = {}): Promise<Answer> {
   const base = init.next ? servers.next : servers.rust;
@@ -100,8 +103,7 @@ describe("signing in with GitHub", () => {
 
     const signedIn = JSON.parse((await send("/api/auth/session", session)).body);
     expect(signedIn).toMatchObject({ user: { id: "user-ada", name: "Ada" }, githubReauthRequired: false });
-    const tags = await send("/api/tags", session, { next: true });
-    expect(tags.status).toBe(200);
+    expect((await send(NEXT_ROUTE, session, { next: true })).status).toBe(200);
   });
 
   it("accepts a code only once", async () => {
@@ -133,13 +135,13 @@ describe("signing in with GitHub", () => {
 describe("signing out", () => {
   it("ends the session on both backends, so a copy of the cookie stops working", async () => {
     const { cookie } = await signIn(client, "user-ada");
-    expect((await send("/api/tags", cookie, { next: true })).status).toBe(200);
+    expect((await send(NEXT_ROUTE, cookie, { next: true })).status).toBe(200);
 
     const answer = await send("/api/auth/signout", cookie, { method: "POST" });
     expect(answer.status).toBe(204);
     expect(answer.cookies[SESSION_COOKIE]).toBe("");
 
-    expect((await send("/api/tags", cookie, { next: true })).status).toBe(401);
+    expect((await send(NEXT_ROUTE, cookie, { next: true })).status).toBe(401);
     expect((await send("/api/auth/session", cookie)).body).toBe("null");
   });
 });
@@ -165,7 +167,7 @@ describe("a GitHub token that GitHub refuses", () => {
     expect(await tokenOf("user-ada")).toBeNull();
 
     // Still signed in, so local data stays available.
-    expect((await send("/api/tags", cookie, { next: true })).status).toBe(200);
+    expect((await send(NEXT_ROUTE, cookie, { next: true })).status).toBe(200);
     expect(JSON.parse((await send("/api/auth/session", cookie)).body)).toMatchObject({
       githubReauthRequired: true,
     });

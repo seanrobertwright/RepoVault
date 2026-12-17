@@ -31,14 +31,6 @@ export const PUBLIC_REPO = {
   topics: true,
 } as const satisfies Prisma.RepoSelect;
 
-export type PublicRepo = Pick<Repo, keyof typeof PUBLIC_REPO>;
-
-/** The public GitHub details of a saved repo, for anyone but its owner. */
-export function publicDetails(repo: PublicRepo): PublicRepo {
-  const columns = Object.keys(PUBLIC_REPO) as (keyof PublicRepo)[];
-  return Object.fromEntries(columns.map((column) => [column, repo[column]])) as PublicRepo;
-}
-
 /**
  * The repo at this GitHub API address, as the user's own token sees it. Null when
  * GitHub doesn't show it to them, or can't be reached.

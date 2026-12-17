@@ -1,0 +1,45 @@
+{
+  "handler": "GET /api/pages/collections/[id]",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "GET /api/pages/collections/collection-older",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "collectionId": "<id:collection-older>",
+    "collection": {
+      "name": "Older",
+      "description": null,
+      "color": "#00ffff",
+      "icon": null,
+      "repoCount": 1,
+      "updatedAt": "<time:earlier>"
+    },
+    "repos": [
+      {
+        "id": "<id:repo-bob>",
+        "viewerId": "github:bobs/gamma",
+        "name": "gamma",
+        "owner": "bobs",
+        "fullName": "bobs/gamma",
+        "description": "About gamma",
+        "language": "Rust",
+        "stargazersCount": 12,
+        "forksCount": 0,
+        "source": "manual",
+        "lastActivityAt": "<time:earlier>",
+        "latestRelease": null,
+        "url": "https://github.com/bobs/gamma",
+        "topics": null,
+        "tags": []
+      }
+    ]
+  },
+  "database": {}
+}

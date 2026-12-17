@@ -5,6 +5,7 @@ import { X, Plus, Loader2, Search } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { useDragDropContext } from "./drag-drop-provider";
 import type { RepoDragData, DropTarget } from "./types";
+import type { NewCollection, NewRepoCollection } from "@/generated/api-types";
 
 interface ListItem {
   id: string;
@@ -91,7 +92,7 @@ function DropPicker({
           const res = await fetch(`/api/repos/${repoId}/collections`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ collectionId: target.id }),
+            body: JSON.stringify({ collectionId: target.id } satisfies NewRepoCollection),
           });
           if (res.status === 409) {
             showToast({ type: "info", message: `${repo.name} already in ${target.name ?? "collection"}` });
@@ -156,7 +157,8 @@ function DropPicker({
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newName.trim() }),
+        // Both endpoints take a name.
+        body: JSON.stringify({ name: newName.trim() } satisfies NewCollection),
       });
       if (!res.ok) throw new Error();
       const created = await res.json();

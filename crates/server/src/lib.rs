@@ -1,6 +1,7 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
 pub mod api;
+mod collections;
 mod cookies;
 mod desktop_sign_in;
 mod failure;
@@ -8,7 +9,9 @@ mod github;
 mod health;
 mod security;
 mod sign_in;
+mod tags;
 mod ui;
+mod vault;
 
 use std::sync::Arc;
 
@@ -52,6 +55,38 @@ pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignInFl
         .route("/api", any(unknown_api))
         .route("/api/", any(unknown_api))
         .route("/api/{*path}", any(unknown_api))
+        .route(
+            "/api/collections",
+            get(collections::list)
+                .post(collections::create)
+                .delete(collections::delete_by_query),
+        )
+        .route(
+            "/api/collections/{id}",
+            get(collections::detail)
+                .patch(collections::update)
+                .delete(collections::delete),
+        )
+        .route(
+            "/api/collections/{id}/repos",
+            post(collections::add_repo).delete(collections::remove_repo),
+        )
+        .route(
+            "/api/repos/{id}/collections",
+            get(collections::of_repo)
+                .post(collections::add_to_repo)
+                .delete(collections::remove_from_repo),
+        )
+        .route("/api/pages/collections", get(collections::list_page))
+        .route("/api/pages/collections/{id}", get(collections::detail_page))
+        .route(
+            "/api/tags",
+            get(tags::list).post(tags::create).delete(tags::delete),
+        )
+        .route(
+            "/api/repos/{id}/tags",
+            post(tags::add_to_repo).delete(tags::remove_from_repo),
+        )
         .with_state(database.clone());
     let mut origin = match build {
         Build::Web => None,

@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, sync::Arc};
+use std::{collections::BTreeMap, fmt, sync::Arc};
 
 use axum::{
     Json,
@@ -10,7 +10,10 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
-use serde::Deserialize;
+use serde::{
+    Deserialize, Deserializer,
+    de::{MapAccess, Visitor},
+};
 
 use crate::{api::ErrorBody, sign_in::CALLBACK_PATH};
 
@@ -24,8 +27,33 @@ pub enum Build {
     Desktop,
 }
 
-/// The sources that each rule of a Content Security Policy allows.
-type Policy = BTreeMap<String, Vec<String>>;
+/// The sources that each rule of a Content Security Policy allows, in the order of the
+/// checked-in file, which is the order the UI's own server writes them in.
+struct Policy(Vec<(String, Vec<String>)>);
+
+impl<'de> Deserialize<'de> for Policy {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Rules;
+
+        impl<'de> Visitor<'de> for Rules {
+            type Value = Policy;
+
+            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                formatter.write_str("the sources of each rule")
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Policy, A::Error> {
+                let mut rules = Vec::new();
+                while let Some(rule) = map.next_entry()? {
+                    rules.push(rule);
+                }
+                Ok(Policy(rules))
+            }
+        }
+
+        deserializer.deserialize_map(Rules)
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -45,11 +73,15 @@ fn headers(build: Build) -> HeaderMap {
         headers,
     } = serde_json::from_str(HEADERS).expect("security-headers.json holds headers");
     if build == Build::Desktop {
-        for (rule, sources) in desktop_policy {
-            policy.entry(rule).or_default().extend(sources);
+        for (rule, sources) in desktop_policy.0 {
+            match policy.0.iter_mut().find(|(name, _)| *name == rule) {
+                Some((_, existing)) => existing.extend(sources),
+                None => policy.0.push((rule, sources)),
+            }
         }
     }
     let policy = policy
+        .0
         .iter()
         .map(|(rule, sources)| format!("{rule} {}", sources.join(" ")))
         .collect::<Vec<_>>()

@@ -32,8 +32,8 @@ export interface RepoCardData {
   name: string;
   owner: string;
   fullName: string;
-  description: string | null;
-  language: string | null;
+  description?: string | null;
+  language?: string | null;
   stargazersCount: number;
   forksCount: number;
   source: string;
@@ -43,8 +43,8 @@ export interface RepoCardData {
   aheadBy?: number | null;
   forkCheckedAt?: string | null;
   forkStalenessThreshold?: number;
-  lastActivityAt: string | null;
-  latestRelease: string | null;
+  lastActivityAt?: string | null;
+  latestRelease?: string | null;
   url: string;
   tags?: { id: string; name: string; color: string }[];
 }
