@@ -2,7 +2,7 @@
 
 Proves that the API behaves the same on any backend. The suite sends HTTP requests to running servers, and reads and resets their database file. It never imports app code, and a lint rule enforces that.
 
-While the API moves to Rust, the suite starts both backends on one database and sends each request to the one that owns its route in `backends.json`. The Rust server starts first, because it brings the database up to date.
+While the API moves to Rust, the suite starts both backends on one database and sends each request to the one that owns its route in `backends.json`. The Rust server starts first, because it brings the database up to date. The steps for moving a group of routes are in `docs/moving-a-route-area-to-rust.md`.
 
 ## Run it
 
