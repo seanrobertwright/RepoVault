@@ -203,9 +203,9 @@ pub(crate) async fn change(
             let (code, message) = match warning {
                 Warning::SignsYouOut => (
                     RefusalCode::SignsYouOut,
-                    "The new allowlist doesn't name your GitHub account by its numeric ID, so \
-                     saving it signs you out. You can sign in again only if one of its logins \
-                     is yours.",
+                    "The new allowlist doesn't let your GitHub account in, so saving it signs \
+                     you out. A login added to the list counts only from its first sign-in, so \
+                     you can sign in again only if one of its logins is yours.",
                 ),
                 Warning::MakesSettingsReadOnly => (
                     RefusalCode::MakesSettingsReadOnly,
