@@ -1,5 +1,6 @@
 import { createClient } from "@libsql/client";
 import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { originHeader } from "./harness/browser";
 import { connect } from "./harness/database";
 import { GITHUB_CLIENT_ID } from "./harness/rust-backend";
 import { SEED } from "./harness/seed";
@@ -32,7 +33,7 @@ async function send(path: string, cookie = "", init: RequestInit & { next?: bool
   const response = await fetch(`${base}${path}`, {
     redirect: "manual",
     ...init,
-    headers: { cookie, ...(init.method === "POST" && { origin: base }) },
+    headers: { cookie, ...originHeader(init.method ?? "GET", base) },
   });
   const cookies = Object.fromEntries(
     response.headers.getSetCookie().map((header) => {

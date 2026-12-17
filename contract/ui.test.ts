@@ -1,4 +1,5 @@
 import { expect, inject, it } from "vitest";
+import { originHeader } from "./harness/browser";
 
 // How the server that answers the API also serves the built UI.
 
@@ -6,8 +7,8 @@ import { expect, inject, it } from "vitest";
 const { next: baseUrl } = inject("contract").servers;
 
 const send = async (path: string, init?: RequestInit) => {
-  // Browsers send the page's origin with every request that changes something.
-  const headers: Record<string, string> = (init?.method ?? "GET") === "GET" ? {} : { origin: baseUrl };
+  const headers = new Headers(originHeader(init?.method ?? "GET", baseUrl));
+  new Headers(init?.headers).forEach((value, name) => headers.set(name, value));
   const response = await fetch(baseUrl + path, { redirect: "manual", ...init, headers });
   return { status: response.status, headers: response.headers, body: await response.text() };
 };

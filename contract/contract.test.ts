@@ -8,6 +8,7 @@ import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
 import { ownerOf, urlFor } from "./harness/backends";
+import { originHeader } from "./harness/browser";
 import { type ContractCase, goldenName, servesPath } from "./harness/case";
 import { connect, diff } from "./harness/database";
 import { createGolden } from "./harness/golden";
@@ -71,8 +72,8 @@ const withoutServers = (value: Json): Json =>
     ),
   ) as Json;
 
-/** The headers without those a case leaves out. */
-const withoutLeftOut = (headers: Record<string, string | null>): Record<string, string> =>
+/** The headers without those a case leaves out by setting them to `null`. */
+const dropNullHeaders = (headers: Record<string, string | null>): Record<string, string> =>
   Object.fromEntries(
     Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== null),
   );
@@ -89,10 +90,9 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
   const response = await fetch(urlFor(servers, path), {
     method,
     redirect: "manual",
-    headers: withoutLeftOut({
+    headers: dropNullHeaders({
       ...session,
-      // Browsers send it with every request that changes something.
-      ...(method !== "GET" && { origin: servers[ownerOf(path)] }),
+      ...originHeader(method, servers[ownerOf(path)]),
       ...((json !== undefined || text !== undefined) && { "content-type": "application/json" }),
       ...rest.headers,
     }),
