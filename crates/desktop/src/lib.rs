@@ -76,8 +76,9 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
 fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     let folder = data_folder(app, env::var_os(DATA_DIR))?;
     let data_dir = DataDir::open(&folder)?;
-    // Nothing needs the key until there is something to encrypt or sign (#77). Making it
-    // now means that a problem with it shows at the first start.
+    // Nothing needs the key yet: signing in keeps its state in memory, with no cookie to
+    // sign, and stored credentials aren't encrypted yet. Making it now means that a problem
+    // with it shows at the first start.
     master_key(&app.config().identifier)?;
     let database = block_on(Database::open(data_dir))?;
     let ui = Ui::open(&ui_folder(&app.path().resource_dir()?))?;

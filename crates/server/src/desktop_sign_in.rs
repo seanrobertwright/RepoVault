@@ -103,12 +103,28 @@ impl DesktopSignIn {
         self.current.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Records how the sign-in `login_id` ended, unless another one replaced it.
+    /// Records how the sign-in `login_id` ended, unless another one replaced it or it
+    /// already ended.
     fn end(&self, login_id: &str, status: DesktopSignInStatus) {
         let mut current = self.current();
-        if let Some(login) = current.as_mut().filter(|login| login.id == login_id) {
+        if let Some(login) = current
+            .as_mut()
+            .filter(|login| login.id == login_id && login.status == DesktopSignInStatus::Waiting)
+        {
             login.status = status;
             login.stop = None;
+        }
+    }
+
+    /// Stops listening for the sign-in `login_id`, unless another one replaced it.
+    fn stop(&self, login_id: &str) {
+        let stop = self
+            .current()
+            .as_mut()
+            .filter(|login| login.id == login_id)
+            .and_then(|login| login.stop.take());
+        if let Some(stop) = stop {
+            stop.send(()).ok();
         }
     }
 }
@@ -221,13 +237,7 @@ pub(crate) async fn start(State(state): State<DesktopState>) -> Response {
 
     if let Err(error) = service.window.open_in_browser(&github) {
         tracing::error!(error, "Signing in can't open the browser");
-        let stop = service
-            .current()
-            .as_mut()
-            .and_then(|login| login.stop.take());
-        if let Some(stop) = stop {
-            stop.send(()).ok();
-        }
+        service.stop(&login_id);
         service.end(&login_id, Failure::NoBrowser.status());
         return refused(Failure::NoBrowser);
     }

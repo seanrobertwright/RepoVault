@@ -50,7 +50,7 @@ pub struct DesktopSignInStarted {
 }
 
 /// From `GET /api/auth/desktop/status/{loginId}`.
-#[derive(Clone, Debug, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize, Type)]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum DesktopSignInStatus {
     /// GitHub hasn't sent the browser back yet.

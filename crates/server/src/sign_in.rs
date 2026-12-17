@@ -391,7 +391,7 @@ pub(crate) fn same_text(given: &str, expected: &str) -> bool {
 }
 
 pub(crate) fn server_error(error: &repovault_core::Error) -> Response {
-    tracing::error!(%error, "The session couldn't be read");
+    tracing::error!(%error, "A session couldn't be read or written");
     let body = ErrorBody {
         error: "Internal server error".to_owned(),
     };
