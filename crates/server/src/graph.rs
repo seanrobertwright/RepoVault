@@ -20,10 +20,7 @@ pub(crate) async fn of_repo(
     User(user): User,
     Path((owner, name)): Path<(String, String)>,
 ) -> Answer {
-    match database.graph(&user, &owner, &name).await.or_500()? {
-        Some(graph) => Ok(Json(graph).into_response()),
-        None => Err(error(StatusCode::NOT_FOUND, NO_REPO)),
-    }
+    graph(&database, &user, &owner, &name, NO_REPO).await
 }
 
 #[derive(Deserialize)]
@@ -50,8 +47,14 @@ pub(crate) async fn page(
             &format!("Missing {}", missing.join(", ")),
         ));
     };
-    match database.graph(&user, owner, repo).await.or_500()? {
+    graph(&database, &user, owner, repo, "Not found").await
+}
+
+/// The user's graph of `owner/name`, or a 404 that says `missing`. Each endpoint words
+/// its 404 as Next.js did.
+async fn graph(database: &Database, user: &str, owner: &str, name: &str, missing: &str) -> Answer {
+    match database.graph(user, owner, name).await.or_500()? {
         Some(graph) => Ok(Json(graph).into_response()),
-        None => Err(error(StatusCode::NOT_FOUND, "Not found")),
+        None => Err(error(StatusCode::NOT_FOUND, missing)),
     }
 }
