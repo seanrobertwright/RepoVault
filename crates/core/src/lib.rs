@@ -1,5 +1,6 @@
 //! RepoVault's domain logic and database. The web server and the desktop app share them.
 
+mod allowlist;
 mod backup;
 mod collections;
 mod data_dir;
@@ -14,6 +15,7 @@ mod schema;
 mod sessions;
 mod tags;
 
+pub use allowlist::{Allowlist, InvalidEntry};
 pub use collections::{
     AddedRepo, Change, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionDraft, CollectionHeading, CollectionLink, CollectionPageRepo,

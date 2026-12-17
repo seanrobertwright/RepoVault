@@ -22,6 +22,20 @@ export const collectionCases: ContractCase[] = [
     name: "ignores a parameter asking for another user",
     path: "/api/collections?userId=user-bob",
   },
+  {
+    handler: "GET /api/collections",
+    kind: "success",
+    name: "sent by a page of RepoVault",
+    path: "/api/collections",
+    headers: { "sec-fetch-site": "same-origin" },
+  },
+  {
+    handler: "GET /api/collections",
+    kind: "bad-input",
+    name: "sent by a page of another site",
+    path: "/api/collections",
+    headers: { "sec-fetch-site": "cross-site" },
+  },
 
   {
     handler: "POST /api/collections",
@@ -36,6 +50,30 @@ export const collectionCases: ContractCase[] = [
     name: "with only a name",
     path: "/api/collections",
     json: { name: "Plain" },
+  },
+  {
+    handler: "POST /api/collections",
+    kind: "bad-input",
+    name: "from a page of another site",
+    path: "/api/collections",
+    json: { name: "Planted" },
+    headers: { origin: "https://evil.example" },
+  },
+  {
+    handler: "POST /api/collections",
+    kind: "bad-input",
+    name: "from a sandboxed page, whose origin is null",
+    path: "/api/collections",
+    json: { name: "Planted" },
+    headers: { origin: "null" },
+  },
+  {
+    handler: "POST /api/collections",
+    kind: "bad-input",
+    name: "without an origin",
+    path: "/api/collections",
+    json: { name: "Planted" },
+    headers: { origin: null },
   },
   {
     handler: "POST /api/collections",

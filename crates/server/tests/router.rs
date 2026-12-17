@@ -8,7 +8,7 @@ use axum::{
     http::{Method, Request, StatusCode, header::HeaderMap},
 };
 use repovault_core::{DataDir, Database, MasterKey};
-use repovault_server::{Allowlist, Build, GitHubSignIn, SignIn, Ui};
+use repovault_server::{Build, GitHubSignIn, SignIn, Ui};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -49,7 +49,6 @@ async fn app_for(build: Build) -> App {
                 client_id: "client-id".to_owned(),
                 client_secret: "client-password".to_owned().into(),
                 public_url: ORIGIN.parse().unwrap(),
-                allowlist: Allowlist::default(),
                 upstream: None,
             },
             &MasterKey::generate(),

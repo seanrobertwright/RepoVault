@@ -16,8 +16,8 @@ use axum::{
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use hkdf::Hkdf;
 use hmac::{Hmac, KeyInit, Mac};
-use repovault_core::{DataDir, Database, MasterKey};
-use repovault_server::{Allowlist, Build, GitHubSignIn, SignIn, Ui};
+use repovault_core::{Allowlist, DataDir, Database, MasterKey};
+use repovault_server::{Build, GitHubSignIn, SignIn, Ui};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
@@ -104,12 +104,15 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
     let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
         .await
         .unwrap();
+    database
+        .replace_allowlist(&Allowlist::parse(allowlist).unwrap())
+        .await
+        .unwrap();
     let sign_in = SignIn::new(
         GitHubSignIn {
             client_id: "client-id".to_owned(),
             client_secret: "client-password".to_owned().into(),
             public_url: public_url.parse().unwrap(),
-            allowlist: Allowlist::parse(allowlist),
             upstream: Some(upstream.parse().unwrap()),
         },
         &MasterKey::parse(MASTER_KEY).unwrap(),
@@ -206,6 +209,14 @@ impl App {
         let answer = self.callback(&cookie, &state, "good").await;
         assert_eq!(answer.location(), "/repos");
         answer.cookie_value("repovault_session")
+    }
+
+    /// Signs in as the GitHub account with this ID and login, with a code not used yet.
+    async fn sign_in_as(&self, id: i64, login: &str, code: &str) -> Answer {
+        self.github.lock().unwrap().user =
+            json!({ "id": id, "login": login, "name": login, "email": null, "avatar_url": null });
+        let (cookie, state, _) = self.start("/repos").await;
+        self.callback(&cookie, &state, code).await
     }
 
     async fn db(&self) -> SqliteConnection {
@@ -510,6 +521,60 @@ async fn an_account_off_the_allowlist_is_refused() {
         let app = app_with(ORIGIN, &format!("grace,{allowed}")).await;
         app.sign_in().await;
     }
+}
+
+#[tokio::test]
+async fn a_login_on_the_allowlist_becomes_the_id_of_its_first_sign_in() {
+    let app = app_with(ORIGIN, "ada").await;
+    let first = app.sign_in_as(101, "ada", "first").await;
+    assert_eq!(first.location(), "/repos");
+
+    // Ada renames her account: she keeps her access.
+    let renamed = app.sign_in_as(101, "ada-lovelace", "renamed").await;
+    assert_eq!(renamed.location(), "/repos");
+
+    // Someone else takes the name she left: they don't gain her access.
+    let taken = app.sign_in_as(102, "ada", "taken").await;
+    assert_eq!(
+        taken.location(),
+        "/login?error=not_allowed&callbackUrl=%2Frepos"
+    );
+    assert_eq!(app.rows("SELECT id FROM User").await.len(), 1);
+}
+
+#[tokio::test]
+async fn changing_the_allowlist_ends_the_sessions_of_people_no_longer_on_it() {
+    let app = app_with(ORIGIN, "ada, 102, 103").await;
+    let session = |answer: Answer| answer.cookie_value("repovault_session");
+    let ada = session(app.sign_in_as(101, "ada", "ada").await);
+    let grace = session(app.sign_in_as(102, "grace", "grace").await);
+    let alan = session(app.sign_in_as(103, "alan", "alan").await);
+    let signed_in =
+        async |cookie: &str| app.get("/api/auth/session", Some(cookie)).await.body != "null";
+
+    // Ada stays by the login she signed in with, Grace by her ID. Alan is taken off.
+    let ended = app
+        .database
+        .replace_allowlist(&Allowlist::parse("ADA, 102").unwrap())
+        .await
+        .unwrap();
+    assert_eq!(ended, 1);
+    assert!(signed_in(&ada).await);
+    assert!(signed_in(&grace).await);
+    assert!(!signed_in(&alan).await);
+    assert_eq!(
+        app.sign_in_as(103, "alan", "alan-again").await.location(),
+        "/login?error=not_allowed&callbackUrl=%2Frepos"
+    );
+
+    // An empty list lets everyone in, so it ends nobody's session.
+    let ended = app
+        .database
+        .replace_allowlist(&Allowlist::default())
+        .await
+        .unwrap();
+    assert_eq!(ended, 0);
+    assert!(signed_in(&ada).await);
 }
 
 #[tokio::test]

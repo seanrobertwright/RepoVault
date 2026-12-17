@@ -21,7 +21,7 @@ use axum::{
 use repovault_core::Database;
 
 pub use security::{Build, DESKTOP_HOST};
-pub use sign_in::{Allowlist, CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
+pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};
 
 /// Serves the API and the UI. The web server gives `sign_in`, which the desktop app

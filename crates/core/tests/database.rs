@@ -10,7 +10,7 @@ use sqlx::Connection;
 
 /// Tables that migrations after the Prisma schema add. The TypeScript code doesn't use them
 /// through Prisma.
-const ADDED_LATER: [&str; 1] = ["auth_session"];
+const ADDED_LATER: [&str; 2] = ["auth_session", "allowlist_entry"];
 
 #[tokio::test]
 async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {

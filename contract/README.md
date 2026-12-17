@@ -35,7 +35,7 @@ A case is an entry in `cases/`. For each one, the suite:
 4. Fails if the server sent another service a request that the case doesn't expect.
 5. After a `GET`, fails if a table outside `get-may-change.json` changed. GitHub's sign-in callback is the one `GET` that may change more, because it signs the user in.
 
-A case can add `headers` that replace the suite's own, such as another `cookie` or `origin`, and `sql` to run after the seed.
+A case can add `headers` that replace the suite's own, such as another `cookie` or `origin`, or that leave one out with `null`, and `sql` to run after the seed.
 
 Only the database is reset. The server keeps running, so what it holds in memory carries over to the next case.
 

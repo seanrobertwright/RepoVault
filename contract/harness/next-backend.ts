@@ -70,6 +70,8 @@ export async function startNext(upstreamUrl: string, databaseUrl: string) {
         ...emptySettings(),
         PORT: String(port),
         HOSTNAME: "127.0.0.1",
+        // The origin that requests which change something must come from (src/proxy.ts).
+        REPOVAULT_PUBLIC_URL: baseUrl,
         DATABASE_URL: databaseUrl,
         ANTHROPIC_API_KEY: "",
         OPENAI_API_KEY: "",
