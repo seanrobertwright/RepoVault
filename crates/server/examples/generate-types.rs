@@ -4,7 +4,9 @@
 
 use std::{fs, path::PathBuf};
 
-use repovault_server::api::{ErrorBody, Health, Session};
+use repovault_server::api::{
+    ErrorBody, Health, InstanceSettings, InstanceSettingsChange, InstanceSettingsRefusal, Session,
+};
 use specta::Types;
 use specta_typescript::Typescript;
 
@@ -21,6 +23,9 @@ fn generate() -> String {
     let types = Types::default()
         .register::<ErrorBody>()
         .register::<Health>()
+        .register::<InstanceSettings>()
+        .register::<InstanceSettingsChange>()
+        .register::<InstanceSettingsRefusal>()
         .register::<Session>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")

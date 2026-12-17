@@ -91,7 +91,7 @@ fn expected(setting: InstanceSetting) -> &'static str {
             "an http or https address, such as http://localhost:8888"
         }
         InstanceSetting::ClaudePath | InstanceSetting::CodexPath | InstanceSetting::GhPath => {
-            "the full path of the program, such as /usr/local/bin/claude"
+            "the full path of the program, such as /usr/local/bin/claude or C:\\Tools\\claude.exe"
         }
         InstanceSetting::LangfusePublicKey | InstanceSetting::LangfuseSecretKey => {
             "a key without spaces"

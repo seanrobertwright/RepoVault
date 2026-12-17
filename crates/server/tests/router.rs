@@ -7,8 +7,8 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode, header::HeaderMap},
 };
-use repovault_core::{DataDir, Database, MasterKey};
-use repovault_server::{Build, GitHubSignIn, SignIn, Ui};
+use repovault_core::{DataDir, Database, FieldKey, MasterKey};
+use repovault_server::{Build, Environment, GitHubSignIn, Instance, SignIn, Ui};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -43,6 +43,12 @@ async fn app_for(build: Build) -> App {
     let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
         .await
         .unwrap();
+    let master_key = MasterKey::generate();
+    let instance = (build == Build::Web).then(|| Instance {
+        field_key: FieldKey::new(&master_key),
+        environment: Environment::default(),
+        empty_allowlist_allowed: true,
+    });
     let sign_in = (build == Build::Web).then(|| {
         SignIn::new(
             GitHubSignIn {
@@ -51,7 +57,7 @@ async fn app_for(build: Build) -> App {
                 public_url: ORIGIN.parse().unwrap(),
                 upstream: None,
             },
-            &MasterKey::generate(),
+            &master_key,
         )
     });
     App {
@@ -60,7 +66,7 @@ async fn app_for(build: Build) -> App {
             Ui::open(&ui).unwrap(),
             build,
             sign_in,
-            None,
+            instance,
         ),
         database,
         _folder: folder,
