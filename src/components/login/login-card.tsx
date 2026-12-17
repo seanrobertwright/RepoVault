@@ -2,14 +2,24 @@
 
 import { useSearch } from "@tanstack/react-router";
 import { LoginButton } from "@/components/auth/login-button";
+import { useDesktopSignIn } from "@/shell/desktop-sign-in";
+import { isDesktop } from "@/shell/session";
 
-/** What each error code from the sign-in callback means, for the person signing in. */
+const TOO_LONG = "Signing in took too long. Please try again.";
+
+/** What each error code from signing in means, for the person signing in. */
 const SIGN_IN_ERRORS: Record<string, string> = {
-  sign_in_expired: "Signing in took too long. Please try again.",
+  sign_in_expired: TOO_LONG,
   state_mismatch: "That sign-in didn't start on this page, so it was stopped. Please try again.",
   github_declined: "Sign-in was cancelled on GitHub.",
   github_failed: "GitHub didn't finish signing you in. Please try again.",
   not_allowed: "This GitHub account isn't allowed to sign in to this RepoVault.",
+  // Only the desktop app gives these.
+  not_owner: "This RepoVault belongs to another GitHub account. Sign in with the account that set it up.",
+  port_unavailable: "RepoVault couldn't open a port on this computer for GitHub to come back to.",
+  browser_unavailable: "RepoVault couldn't open your browser.",
+  github_app_missing: "This build of RepoVault can't sign in, because it was built without its GitHub app.",
+  sign_in_code_invalid: TOO_LONG,
 };
 
 function signInError(code: string | undefined): string | null {
@@ -19,8 +29,36 @@ function signInError(code: string | undefined): string | null {
     : "Signing in failed. Please try again.";
 }
 
+const ALERT_CLASS =
+  "w-full rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center font-sans text-xs text-destructive";
+
+/** Signs in through the system browser, and explains a failure with a way to try again. */
+function DesktopSignIn({ page }: { page: string }) {
+  const { state, start } = useDesktopSignIn(page);
+  if (state.step === "failed") {
+    return (
+      <>
+        <p role="alert" className={ALERT_CLASS}>
+          {signInError(state.error)}
+        </p>
+        <LoginButton onClick={() => void start()} label="Try again" />
+      </>
+    );
+  }
+  return (
+    <>
+      {state.step !== "idle" && (
+        <p role="status" className="text-center font-sans text-xs text-muted-foreground">
+          Finish signing in in your browser. RepoVault waits for up to five minutes.
+        </p>
+      )}
+      <LoginButton onClick={() => void start()} loading={state.step !== "idle"} />
+    </>
+  );
+}
+
 export function LoginCard() {
-  const { error } = useSearch({ strict: false }) as { error?: string };
+  const { error, callbackUrl } = useSearch({ strict: false }) as { error?: string; callbackUrl?: string };
   const message = signInError(error);
   return (
     <div className="group/card flex w-full max-w-sm flex-col items-center gap-6 rounded-xl border border-primary/20 bg-secondary p-8 shadow-[var(--glow-muted)] transition-colors duration-300 hover:border-primary/40">
@@ -39,13 +77,13 @@ export function LoginCard() {
       <div className="h-px w-full bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
 
       {message && (
-        <p role="alert" className="w-full rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center font-sans text-xs text-destructive">
+        <p role="alert" className={ALERT_CLASS}>
           {message}
         </p>
       )}
 
       {/* Login button */}
-      <LoginButton />
+      {isDesktop() ? <DesktopSignIn page={callbackUrl ?? "/"} /> : <LoginButton />}
 
       {/* Security info */}
       <div className="flex flex-col items-center gap-1">
