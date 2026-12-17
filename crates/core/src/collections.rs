@@ -575,7 +575,7 @@ impl Database {
         let Some(repo) = repo else {
             return Ok(Change::NoRepo);
         };
-        let id = link(&mut transaction, collection_id, repo_id).await?;
+        let id = link(&mut transaction, user_id, collection_id, repo_id).await?;
         transaction.commit().await?;
         Ok(Change::Done(AddedRepo {
             id,
@@ -661,7 +661,7 @@ impl Database {
         {
             return Ok(Change::NoCollection);
         }
-        link(&mut transaction, collection_id, repo_id).await?;
+        link(&mut transaction, user_id, collection_id, repo_id).await?;
         transaction.commit().await?;
         Ok(Change::Done(()))
     }
@@ -772,26 +772,34 @@ async fn tags_on(
     Ok(tags)
 }
 
-/// Links a repo to a collection unless it is already, and returns the link's ID.
+/// Links one of the user's repos to one of their collections unless it is already, and
+/// returns the link's ID.
 async fn link(
     connection: &mut sqlx::SqliteConnection,
+    user_id: &str,
     collection_id: &str,
     repo_id: &str,
 ) -> Result<String, Error> {
     sqlx::query(
-        "INSERT INTO RepoCollection (id, repoId, collectionId) VALUES (?, ?, ?)
+        "INSERT INTO RepoCollection (id, repoId, collectionId)
+         SELECT ?1, r.id, c.id
+         FROM Repo r JOIN Collection c ON c.id = ?3 AND c.userId = ?4
+         WHERE r.id = ?2 AND r.userId = ?4
          ON CONFLICT (repoId, collectionId) DO NOTHING",
     )
     .bind(new_id())
     .bind(repo_id)
     .bind(collection_id)
+    .bind(user_id)
     .execute(&mut *connection)
     .await?;
-    Ok(
-        sqlx::query_scalar("SELECT id FROM RepoCollection WHERE repoId = ? AND collectionId = ?")
-            .bind(repo_id)
-            .bind(collection_id)
-            .fetch_one(connection)
-            .await?,
+    Ok(sqlx::query_scalar(
+        "SELECT rc.id FROM RepoCollection rc JOIN Collection c ON c.id = rc.collectionId
+         WHERE rc.repoId = ? AND rc.collectionId = ? AND c.userId = ?",
     )
+    .bind(repo_id)
+    .bind(collection_id)
+    .bind(user_id)
+    .fetch_one(connection)
+    .await?)
 }

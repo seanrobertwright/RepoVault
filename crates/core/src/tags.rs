@@ -182,20 +182,27 @@ impl Database {
             return Ok(Tagging::NoTag);
         };
         sqlx::query(
-            "INSERT INTO RepoTag (id, repoId, tagId) VALUES (?, ?, ?)
+            "INSERT INTO RepoTag (id, repoId, tagId)
+             SELECT ?1, r.id, t.id
+             FROM Repo r JOIN Tag t ON t.id = ?3 AND t.userId = ?4
+             WHERE r.id = ?2 AND r.userId = ?4
              ON CONFLICT (repoId, tagId) DO NOTHING",
         )
         .bind(new_id())
         .bind(repo_id)
         .bind(tag_id)
+        .bind(user_id)
         .execute(&mut *transaction)
         .await?;
-        let id: String =
-            sqlx::query_scalar("SELECT id FROM RepoTag WHERE repoId = ? AND tagId = ?")
-                .bind(repo_id)
-                .bind(tag_id)
-                .fetch_one(&mut *transaction)
-                .await?;
+        let id: String = sqlx::query_scalar(
+            "SELECT rt.id FROM RepoTag rt JOIN Tag t ON t.id = rt.tagId
+             WHERE rt.repoId = ? AND rt.tagId = ? AND t.userId = ?",
+        )
+        .bind(repo_id)
+        .bind(tag_id)
+        .bind(user_id)
+        .fetch_one(&mut *transaction)
+        .await?;
         transaction.commit().await?;
         Ok(Tagging::Tagged(RepoTag {
             id,
