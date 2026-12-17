@@ -10,6 +10,51 @@ export type AddedRepo = {
 	collection: Collection,
 };
 
+/**
+ *  What `PUT /api/settings/ai` takes. A field that is left out keeps its value. An empty
+ *  `apiKey` removes the saved key.
+ */
+export type AiSettingsChange = {
+	provider?: string | null,
+	apiKey?: string | null,
+	model?: string | null,
+	endpointUrl?: string | null,
+	features?: { [key in string]: boolean } | null,
+};
+
+/**  What `GET /api/settings/ai` answers. It never holds a key. */
+export type AiSettingsView = {
+	provider: string,
+	model: string,
+	endpointUrl: string,
+	features: { [key in string]: boolean },
+	/**  The provider can answer: it needs no key, or there is one. */
+	isConfigured: boolean,
+	/**  The user saved a key of their own. */
+	hasApiKey: boolean,
+	/**  A key from the environment serves the user's provider at its own address. */
+	hasDefaultKey: boolean,
+	/**  The user was moved from the Gemini CLI provider, and must enter a Gemini key. */
+	movedFromGeminiCli: boolean,
+	/**  Always true: keys are encrypted with the installation's own key. */
+	encryptionConfigured: boolean,
+	availableProviders: ProviderDescriptor[],
+};
+
+/**  What `POST /api/ai/chat` answers. */
+export type Answer = {
+	content: string,
+	model: string,
+	usage: AnswerUsage,
+};
+
+export type AnswerUsage = {
+	inputTokens: number,
+	outputTokens: number,
+};
+
+export type AuthType = "apiKey" | "cli" | "none";
+
 export type Collection = {
 	id: string,
 	name: string,
@@ -135,6 +180,11 @@ export type Health = {
 
 export type HealthStatus = "ok" | "unavailable";
 
+export type Message = {
+	role: Role,
+	content: string,
+};
+
 /**  What `POST /api/collections` takes. */
 export type NewCollection = {
 	name?: string | null,
@@ -166,6 +216,33 @@ export type NewTag = {
 	color?: string | null,
 };
 
+/**  One provider, as the settings page shows it. */
+export type ProviderDescriptor = {
+	/**  What the settings store. */
+	id: string,
+	label: string,
+	/**  For the status indicator. */
+	shortLabel: string,
+	/**
+	 *  Filled in when the user picks the provider. Only for providers whose address the
+	 *  user may change.
+	 */
+	defaultEndpoint?: string | null,
+	/**  Used when the user leaves the model empty. */
+	defaultModel: string,
+	/**  The models to choose from. Without them, the user types a model's name. */
+	models?: string[] | null,
+	authType: AuthType,
+	isCliProvider: boolean,
+	availableInRemote: boolean,
+	requiresApiKey: boolean,
+	/**  The key sent to a provider that needs none, such as a local server. */
+	placeholderKey?: string | null,
+	endpointEditable: boolean,
+	cliDescription?: string | null,
+	cliEnvVar?: string | null,
+};
+
 /**
  *  What GitHub itself shows of a repo. A repo saved by another user can be in the
  *  user's collections, projects and comparisons, and they see only this of it.
@@ -193,6 +270,21 @@ export type PublicRepo = {
 	topics?: string | null,
 };
 
+/**  What `POST /api/ai/chat` takes. */
+export type Question = {
+	/**  The feature asking, which the user can turn off. */
+	feature?: string | null,
+	messages?: Message[] | null,
+	options?: QuestionOptions | null,
+};
+
+export type QuestionOptions = {
+	/**  4,096 when it's left out. */
+	maxTokens?: number | null,
+	/**  0.7 when it's left out. */
+	temperature?: number | null,
+};
+
 /**  How many repos a collection holds, in the form the Next.js version sent it. */
 export type RepoCollectionCount = {
 	repoCollections: number,
@@ -215,6 +307,9 @@ export type RepoTag = {
 export type RepoTagCount = {
 	repoTags: number,
 };
+
+/**  Who wrote a message. */
+export type Role = "system" | "user" | "assistant";
 
 /**  A repo the user saved, with what only they may see. */
 export type SavedRepo = {
@@ -249,6 +344,18 @@ export type SessionUser = {
 	image?: string | null,
 };
 
+/**
+ *  What `GET /api/ai/spend` answers: what the user's AI calls cost in the last day, and
+ *  their daily limit.
+ */
+export type Spend = {
+	/**  In US cents, rounded. */
+	spendCents: number,
+	capCents: number,
+	/**  A day from now, when today's calls stop counting. */
+	resumesAt: Timestamp,
+};
+
 /**  The answer to a change that has nothing else to say. */
 export type Success = {
 	success: boolean,
@@ -280,3 +387,33 @@ export type TagWithCount = {
  *  `2026-03-01T09:30:00.250Z`.
  */
 export type Timestamp = string;
+
+/**  One AI call. */
+export type UsageRecord = {
+	id: number,
+	feature: string,
+	provider: string,
+	model: string,
+	inputTokens: number,
+	outputTokens: number,
+	/**  In US dollars. */
+	costEstimate: number | null,
+	createdAt: Timestamp,
+};
+
+/**
+ *  What `GET /api/settings/ai/usage` answers: the user's latest 100 calls in the range,
+ *  newest first, and the totals of all their calls in the range.
+ */
+export type UsageStats = {
+	records: UsageRecord[],
+	totals: UsageTotals,
+};
+
+export type UsageTotals = {
+	inputTokens: number,
+	outputTokens: number,
+	/**  In US dollars. */
+	totalCost: number | null,
+	requestCount: number,
+};

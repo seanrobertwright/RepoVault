@@ -38,8 +38,8 @@ pub struct UsageTotals {
     pub request_count: i32,
 }
 
-/// What `GET /api/settings/ai/usage` answers: the user's latest calls, newest first,
-/// and the totals of all their calls in the range.
+/// What `GET /api/settings/ai/usage` answers: the user's latest 100 calls in the range,
+/// newest first, and the totals of all their calls in the range.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 pub struct UsageStats {
     pub records: Vec<UsageRecord>,
@@ -84,6 +84,100 @@ impl Database {
                 total_cost,
                 request_count,
             },
+        })
+    }
+}
+
+/// What `GET /api/ai/spend` answers: what the user's AI calls cost in the last day, and
+/// their daily limit.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Spend {
+    /// In US cents, rounded.
+    pub spend_cents: i32,
+    pub cap_cents: i32,
+    /// A day from now, when today's calls stop counting.
+    pub resumes_at: Timestamp,
+}
+
+/// The limit of a user who hasn't set one.
+const DEFAULT_CAP_CENTS: i32 = 500;
+
+/// One AI call, before it's recorded.
+#[derive(Clone, Debug)]
+pub(crate) struct Call<'a> {
+    pub feature: &'a str,
+    pub provider: &'a str,
+    pub model: &'a str,
+    pub input_tokens: i32,
+    pub output_tokens: i32,
+}
+
+/// US dollars for 1,000 input tokens and for 1,000 output tokens, as the Next.js version
+/// estimated them.
+fn rates(model: &str) -> (f64, f64) {
+    match model {
+        "claude-sonnet-4-20250514" => (0.003, 0.015),
+        "claude-haiku-4-20250506" => (0.0008, 0.004),
+        "claude-haiku-4-5-20251001" => (0.001, 0.005),
+        "gpt-4o" => (0.0025, 0.01),
+        "gpt-4o-mini" => (0.00015, 0.0006),
+        _ => (0.001, 0.002),
+    }
+}
+
+/// What a call cost, in US dollars.
+pub(crate) fn estimate_cost(model: &str, input_tokens: i32, output_tokens: i32) -> f64 {
+    let (input, output) = rates(model);
+    f64::from(input_tokens) / 1000.0 * input + f64::from(output_tokens) / 1000.0 * output
+}
+
+impl Database {
+    /// Records a call that the user made, whoever's key it used.
+    pub(crate) async fn record_ai_call(&self, user_id: &str, call: &Call<'_>) -> Result<(), Error> {
+        sqlx::query(
+            "INSERT INTO ai_usage (user_id, feature, provider, model, input_tokens,
+                                   output_tokens, cost_estimate, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(user_id)
+        .bind(call.feature)
+        .bind(call.provider)
+        .bind(call.model)
+        .bind(call.input_tokens)
+        .bind(call.output_tokens)
+        .bind(estimate_cost(
+            call.model,
+            call.input_tokens,
+            call.output_tokens,
+        ))
+        .bind(Timestamp::now())
+        .execute(self.pool())
+        .await?;
+        Ok(())
+    }
+
+    /// What the user's own AI calls cost in the day before `now`, and their daily limit.
+    pub async fn ai_spend(&self, user_id: &str, now: Timestamp) -> Result<Spend, Error> {
+        let day = chrono::TimeDelta::hours(24);
+        let spent: f64 = sqlx::query_scalar(
+            "SELECT coalesce(sum(cost_estimate), 0.0) FROM ai_usage
+             WHERE user_id = ? AND created_at >= ?",
+        )
+        .bind(user_id)
+        .bind(now.plus(-day))
+        .fetch_one(self.pool())
+        .await?;
+        let cap: Option<i32> =
+            sqlx::query_scalar("SELECT aiDailyCapCents FROM UserSettings WHERE userId = ?")
+                .bind(user_id)
+                .fetch_optional(self.pool())
+                .await?;
+        Ok(Spend {
+            // A day's spend is far below the largest i32 in cents.
+            spend_cents: (spent * 100.0).round() as i32,
+            cap_cents: cap.unwrap_or(DEFAULT_CAP_CENTS),
+            resumes_at: now.plus(day),
         })
     }
 }

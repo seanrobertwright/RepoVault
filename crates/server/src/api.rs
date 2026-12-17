@@ -8,6 +8,10 @@ pub use repovault_core::{
     NewRepoCollection, NewRepoTag, NewTag, PublicRepo, RepoCollectionCount, RepoInCollection,
     RepoTag, RepoTagCount, SavedRepo, Tag, TagSummary, TagWithCount,
 };
+pub use repovault_core::{
+    AiSettingsChange, AiSettingsView, Answer, AnswerUsage, AuthType, Message, ProviderDescriptor,
+    Question, QuestionOptions, Role, Spend, UsageRecord, UsageStats, UsageTotals,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 

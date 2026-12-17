@@ -1,14 +1,10 @@
 import type { AIProviderType } from "./types";
 
 /**
- * Single authoritative descriptor for one AI provider (D-05).
- *
- * PROVIDER_REGISTRY below is the ONE source of provider identity; the factory,
- * `isConfigured`, and every UI map read from it instead of keeping their own
- * literal tables. This module is imported by both server (factory/route) and
- * client (settings component) code, so it MUST carry zero secrets and MUST NOT
- * read any environment variable — the `DEPLOYMENT_MODE` read happens server-side
- * in the settings route (Plan 05).
+ * One AI provider, as the TypeScript AI features that still read the shared settings
+ * (Scout chat, AI search and recommendations) construct it. The settings page and the
+ * single-answer route moved to Rust (#68), whose `crates/core/src/ai/providers.rs` is
+ * the list the UI shows. This one goes when those features move too.
  */
 export interface ProviderDescriptor {
   /** Persisted value; stays "github-copilot" per D-00c (no rename, no migration). */
@@ -172,17 +168,6 @@ export const PROVIDER_REGISTRY: ProviderDescriptor[] = [
     cliEnvVar: "GH_TOKEN",
   },
 ];
-
-/**
- * Pure remote-mode gate (D-04). Never reads env — the caller resolves the mode
- * from `DEPLOYMENT_MODE` server-side and passes it in. In "local" mode every
- * descriptor is returned; in "remote" mode CLI providers are excluded.
- */
-export function filterProvidersForMode(
-  mode: "local" | "remote",
-): ProviderDescriptor[] {
-  return PROVIDER_REGISTRY.filter((p) => mode === "local" || p.availableInRemote);
-}
 
 /** Lookup helper consumed by the factory, isConfigured, and the UI. */
 export function getProviderDescriptor(

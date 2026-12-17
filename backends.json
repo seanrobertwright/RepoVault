@@ -8,6 +8,9 @@
     { "prefix": "/api/repos/*/collections", "backend": "rust" },
     { "prefix": "/api/tags", "backend": "rust" },
     { "prefix": "/api/repos/*/tags", "backend": "rust" },
+    { "prefix": "/api/settings/ai", "backend": "rust" },
+    { "prefix": "/api/ai/spend", "backend": "rust" },
+    { "prefix": "/api/ai/chat", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

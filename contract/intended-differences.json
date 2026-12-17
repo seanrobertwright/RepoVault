@@ -17,6 +17,8 @@
     "title": "Bad input gets a 4xx",
     "reason": "Next.js answers 500 when it can't read or use the input. The bar for replacing a handler is a 4xx, set in #23.",
     "cases": [
+      "ai/get-settings-ai-usage/a-start-that-is-not-a-date",
+      "ai/post-ai-chat/malformed-json",
       "collections/patch-collections-id/malformed-json",
       "collections/patch-collections-id/name-already-used",
       "collections/patch-collections-id/order-that-is-not-a-number",
@@ -30,9 +32,55 @@
     ]
   },
   {
+    "title": "A body that isn't JSON gets one message",
+    "reason": "Next.js passes on the message of JSON.parse, which depends on the version of Node. Rust answers \"Invalid request body\", as for every route it serves.",
+    "cases": [
+      "ai/put-settings-ai/malformed-json"
+    ]
+  },
+  {
+    "title": "Gemini by API key replaces the Gemini CLI provider",
+    "reason": "Spec #34, \"AI providers\": Gemini is a new API-key provider at Google's OpenAI-compatible address. Migration 0005 moves people on the Gemini CLI provider to it, and the settings answer asks them for a key (movedFromGeminiCli). The CLI provider can no longer be chosen, and the list of providers has Gemini in its place.",
+    "cases": [
+      "ai/get-settings-ai/moved-from-the-gemini-cli-and-asked-for-a-key",
+      "ai/put-settings-ai/gemini-with-an-api-key",
+      "ai/put-settings-ai/the-gemini-cli-provider-which-is-gone"
+    ]
+  },
+  {
+    "title": "An AI provider's failures get typed answers",
+    "reason": "Next.js answered 500 with the provider's raw error, after the SDK's own retries. Rust makes one request, and answers 429 with Retry-After when the provider limits requests, 504 when it doesn't answer in time, and 502 for other failures, so the UI can say whether to wait or switch. Spec #34, \"AI providers\".",
+    "cases": [
+      "ai/post-ai-chat/the-provider-is-rate-limiting"
+    ]
+  },
+  {
     "title": "Per-user saved repos, AI settings, AI usage, embeddings and GitHub cache",
-    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\".",
-    "cases": []
+    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey).",
+    "cases": [
+      "ai/get-ai-spend/another-users-spend-and-limit",
+      "ai/get-ai-spend/ignores-a-parameter-asking-for-another-user",
+      "ai/get-ai-spend/todays-spend-and-the-users-limit",
+      "ai/get-settings-ai-usage/another-user-sees-only-their-own",
+      "ai/get-settings-ai-usage/between-two-dates",
+      "ai/get-settings-ai-usage/the-users-calls-newest-first-with-totals",
+      "ai/get-settings-ai/a-user-who-saved-nothing-has-no-provider-and-no-key",
+      "ai/get-settings-ai/another-user-sees-only-their-own",
+      "ai/get-settings-ai/ignores-a-parameter-asking-for-another-user",
+      "ai/get-settings-ai/no-key-of-their-own-and-a-default-key-from-the-environment",
+      "ai/get-settings-ai/the-users-own-choices-without-the-key",
+      "ai/post-ai-chat/a-user-who-saved-nothing-has-no-provider",
+      "ai/post-ai-chat/answers-with-the-users-own-address-and-key",
+      "ai/post-ai-chat/answers-with-the-users-own-key-and-records-the-call",
+      "ai/post-ai-chat/the-default-key-from-the-environment-recorded-to-the-caller",
+      "ai/put-settings-ai/a-local-server-on-this-computer",
+      "ai/put-settings-ai/a-user-who-saved-nothing-gets-settings-of-their-own",
+      "ai/put-settings-ai/an-empty-key-removes-the-saved-one",
+      "ai/put-settings-ai/changes-only-the-users-own-settings",
+      "ai/put-settings-ai/ignores-a-field-naming-another-user",
+      "ai/put-settings-ai/keeps-the-saved-key-when-none-is-sent",
+      "ai/put-settings-ai/with-every-field"
+    ]
   },
   {
     "title": "The thumbnail route no longer returns a stack trace",

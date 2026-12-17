@@ -1,5 +1,6 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
+mod ai;
 pub mod api;
 mod collections;
 mod cookies;
@@ -18,7 +19,7 @@ use axum::{
     middleware::{from_fn, from_fn_with_state, map_response},
     routing::{any, get, post},
 };
-use repovault_core::Database;
+use repovault_core::{Ai, Database};
 
 pub use security::{Build, DESKTOP_HOST};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
@@ -26,7 +27,7 @@ pub use ui::{MissingPage, Ui};
 
 /// Serves the API and the UI. The web server gives `sign_in`, which the desktop app
 /// doesn't have yet (#77).
-pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>) -> Router {
+pub fn router(database: Database, ai: Ai, ui: Ui, build: Build, sign_in: Option<SignIn>) -> Router {
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
@@ -64,7 +65,18 @@ pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>)
             "/api/repos/{id}/tags",
             post(tags::add_to_repo).delete(tags::remove_from_repo),
         )
-        .with_state(database.clone());
+        .with_state(database.clone())
+        .merge(
+            Router::new()
+                .route("/api/settings/ai", get(ai::settings).put(ai::save))
+                .route("/api/settings/ai/usage", get(ai::usage))
+                .route("/api/ai/spend", get(ai::spend))
+                .route("/api/ai/chat", post(ai::chat))
+                .with_state(ai::AiState {
+                    database: database.clone(),
+                    ai,
+                }),
+        );
     let mut origin = None;
     if let Some(sign_in) = sign_in {
         origin = Some(Arc::<str>::from(sign_in.origin()));

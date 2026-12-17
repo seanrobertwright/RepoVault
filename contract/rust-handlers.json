@@ -5,6 +5,7 @@
   "DELETE /api/repos/{id}/collections",
   "DELETE /api/repos/{id}/tags",
   "DELETE /api/tags",
+  "GET /api/ai/spend",
   "GET /api/auth/callback/github",
   "GET /api/auth/session",
   "GET /api/auth/signin/github",
@@ -13,12 +14,16 @@
   "GET /api/pages/collections",
   "GET /api/pages/collections/{id}",
   "GET /api/repos/{id}/collections",
+  "GET /api/settings/ai",
+  "GET /api/settings/ai/usage",
   "GET /api/tags",
   "PATCH /api/collections/{id}",
+  "POST /api/ai/chat",
   "POST /api/auth/signout",
   "POST /api/collections",
   "POST /api/collections/{id}/repos",
   "POST /api/repos/{id}/collections",
   "POST /api/repos/{id}/tags",
-  "POST /api/tags"
+  "POST /api/tags",
+  "PUT /api/settings/ai"
 ]

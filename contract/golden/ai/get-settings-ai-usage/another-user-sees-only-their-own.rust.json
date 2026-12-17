@@ -1,0 +1,35 @@
+{
+  "handler": "GET /api/settings/ai/usage",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "GET /api/settings/ai/usage",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "records": [
+      {
+        "id": 3,
+        "feature": "prSummary",
+        "provider": "openai-compat",
+        "model": "gpt-4o-mini",
+        "inputTokens": 2000,
+        "outputTokens": 400,
+        "costEstimate": 0.25,
+        "createdAt": "<time:earlier>"
+      }
+    ],
+    "totals": {
+      "inputTokens": 2000,
+      "outputTokens": 400,
+      "totalCost": 0.25,
+      "requestCount": 1
+    }
+  },
+  "database": {}
+}

@@ -18,7 +18,7 @@ use std::{
 };
 
 use axum::Router;
-use repovault_core::{DataDir, Database};
+use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey};
 use repovault_server::{Build, Ui};
 use rfd::{MessageDialog, MessageLevel};
 use tauri::{AppHandle, Builder, Context, Manager, Runtime, async_runtime::block_on};
@@ -73,13 +73,23 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
 fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     let folder = data_folder(app, env::var_os(DATA_DIR))?;
     let data_dir = DataDir::open(&folder)?;
-    // Nothing needs the key until there is something to encrypt or sign (#77). Making it
-    // now means that a problem with it shows at the first start.
-    master_key(&app.config().identifier)?;
+    let master_key = master_key(&app.config().identifier)?;
     let database = block_on(Database::open(data_dir))?;
     let ui = Ui::open(&ui_folder(&app.path().resource_dir()?))?;
+    // The desktop app runs on the user's own computer, and has no environment of keys.
+    let ai = Ai::new(
+        database.clone(),
+        FieldKey::new(&master_key),
+        AiConfig::default(),
+    );
 
-    app.manage(repovault_server::router(database, ui, Build::Desktop, None));
+    app.manage(repovault_server::router(
+        database,
+        ai,
+        ui,
+        Build::Desktop,
+        None,
+    ));
     app.manage(Downloads::new(app.path().download_dir()?));
     window::open(app, &folder)?;
     Ok(())

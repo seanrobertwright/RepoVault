@@ -243,6 +243,14 @@ export const aiCases: ContractCase[] = [
   },
 
   { handler: "GET /api/ai/spend", kind: "success", name: "today's spend and the user's limit", path: "/api/ai/spend" },
+  {
+    handler: "GET /api/ai/spend",
+    kind: "success",
+    name: "no calls today and the default limit",
+    as: "user-bob",
+    sql: ["DELETE FROM UserSettings WHERE userId = 'user-bob'", "DELETE FROM ai_usage WHERE user_id = 'user-bob'"],
+    path: "/api/ai/spend",
+  },
   { handler: "GET /api/ai/spend", kind: "signed-out", name: "signed out", path: "/api/ai/spend" },
   {
     handler: "GET /api/ai/spend",

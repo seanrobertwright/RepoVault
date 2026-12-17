@@ -5,10 +5,10 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, Collection, CollectionChanges, CollectionDetail, CollectionDetailPage,
-    CollectionSummary, CollectionWithCount, CollectionsPage, ErrorBody, Health, NewCollection,
-    NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag, RepoTag, Session, Success,
-    TagWithCount,
+    AddedRepo, AiSettingsChange, AiSettingsView, Answer, Collection, CollectionChanges,
+    CollectionDetail, CollectionDetailPage, CollectionSummary, CollectionWithCount,
+    CollectionsPage, ErrorBody, Health, NewCollection, NewCollectionRepo, NewRepoCollection,
+    NewRepoTag, NewTag, Question, RepoTag, Session, Spend, Success, TagWithCount, UsageStats,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -42,7 +42,13 @@ fn generate() -> String {
         .register::<CollectionSummary>()
         .register::<NewRepoCollection>()
         .register::<CollectionsPage>()
-        .register::<CollectionDetailPage>();
+        .register::<CollectionDetailPage>()
+        .register::<AiSettingsView>()
+        .register::<AiSettingsChange>()
+        .register::<UsageStats>()
+        .register::<Spend>()
+        .register::<Question>()
+        .register::<Answer>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)
