@@ -6,7 +6,7 @@ use chrono::{Duration, TimeDelta};
 use secrecy::{ExposeSecret, SecretString};
 use sha2::{Digest, Sha256};
 
-use crate::{Database, Error, date::Timestamp};
+use crate::{Database, Error, date::Timestamp, new_id};
 
 /// How long a session lasts after it was started or last renewed.
 pub const SESSION_LIFETIME: TimeDelta = Duration::days(30);
@@ -134,6 +134,19 @@ impl Database {
         }))
     }
 
+    /// The ID of the user that a token signs in, if its session hasn't ended. Only reads,
+    /// so that a `GET` changes nothing: `GET /api/auth/session` renews sessions.
+    pub async fn signed_in_user(&self, token: &str) -> Result<Option<String>, Error> {
+        let found: Option<(String, Timestamp)> =
+            sqlx::query_as("SELECT user_id, expires_at FROM auth_session WHERE token_hash = ?")
+                .bind(SessionToken::hash(token))
+                .fetch_optional(self.pool())
+                .await?;
+        Ok(found
+            .filter(|(_, expires_at)| *expires_at > Timestamp::now())
+            .map(|(user_id, _)| user_id))
+    }
+
     /// Ends a session. A token without one changes nothing.
     pub async fn end_session(&self, token: &str) -> Result<(), Error> {
         sqlx::query("DELETE FROM auth_session WHERE token_hash = ?")
@@ -242,11 +255,4 @@ struct SessionRow {
     email: Option<String>,
     image: Option<String>,
     reauth: bool,
-}
-
-/// An opaque ID for a new row. The Prisma schema leaves IDs to the program.
-fn new_id() -> String {
-    let mut random = [0; 16];
-    getrandom::fill(&mut random).expect("the system has random numbers");
-    format!("c{}", hex::encode(random))
 }

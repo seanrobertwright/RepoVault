@@ -1,6 +1,11 @@
 [
+  "DELETE /api/repos/{id}/tags",
+  "DELETE /api/tags",
   "GET /api/auth/callback/github",
   "GET /api/auth/session",
   "GET /api/auth/signin/github",
-  "POST /api/auth/signout"
+  "GET /api/tags",
+  "POST /api/auth/signout",
+  "POST /api/repos/{id}/tags",
+  "POST /api/tags"
 ]

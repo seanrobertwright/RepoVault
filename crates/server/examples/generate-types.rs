@@ -4,7 +4,9 @@
 
 use std::{fs, path::PathBuf};
 
-use repovault_server::api::{ErrorBody, Health, Session};
+use repovault_server::api::{
+    ErrorBody, Health, NewRepoTag, NewTag, RepoTag, Session, Success, TagWithCount,
+};
 use specta::Types;
 use specta_typescript::Typescript;
 
@@ -21,7 +23,12 @@ fn generate() -> String {
     let types = Types::default()
         .register::<ErrorBody>()
         .register::<Health>()
-        .register::<Session>();
+        .register::<Session>()
+        .register::<Success>()
+        .register::<NewTag>()
+        .register::<TagWithCount>()
+        .register::<NewRepoTag>()
+        .register::<RepoTag>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

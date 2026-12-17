@@ -12,6 +12,30 @@ export type Health = {
 
 export type HealthStatus = "ok" | "unavailable";
 
+/**  What `POST /api/repos/{id}/tags` takes. */
+export type NewRepoTag = {
+	tagId?: string | null,
+};
+
+/**  What `POST /api/tags` takes. */
+export type NewTag = {
+	name?: string | null,
+	/**  `#ff00ff` when it's left out or empty. */
+	color?: string | null,
+};
+
+/**  A tag on a repo. */
+export type RepoTag = {
+	id: string,
+	repoId: string,
+	tagId: string,
+	tag: Tag,
+};
+
+export type RepoTagCount = {
+	repoTags: number,
+};
+
 /**  The signed-in user, from `GET /api/auth/session`, which answers `null` without one. */
 export type Session = {
 	/**  When the session ends unless it's used again, as ISO text in UTC. */
@@ -30,3 +54,29 @@ export type SessionUser = {
 	email?: string | null,
 	image?: string | null,
 };
+
+/**  The answer to a change that has nothing else to say. */
+export type Success = {
+	success: boolean,
+};
+
+export type Tag = {
+	id: string,
+	name: string,
+	color: string,
+	userId: string,
+	createdAt: Timestamp,
+};
+
+/**  A tag in the list, with how many of the user's repos have it. */
+export type TagWithCount = {
+	/**  The same number as `repoCount`, in the form the Next.js version sent it. */
+	_count: RepoTagCount,
+	repoCount: number,
+} & Tag;
+
+/**
+ *  A moment in UTC, to the millisecond. The API sends it as ISO text, such as
+ *  `2026-03-01T09:30:00.250Z`.
+ */
+export type Timestamp = string;

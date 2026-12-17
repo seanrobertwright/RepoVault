@@ -5,7 +5,9 @@ mod cookies;
 mod health;
 mod security;
 mod sign_in;
+mod tags;
 mod ui;
+mod vault;
 
 use std::sync::Arc;
 
@@ -29,6 +31,14 @@ pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>)
         .route("/api", any(unknown_api))
         .route("/api/", any(unknown_api))
         .route("/api/{*path}", any(unknown_api))
+        .route(
+            "/api/tags",
+            get(tags::list).post(tags::create).delete(tags::delete),
+        )
+        .route(
+            "/api/repos/{id}/tags",
+            post(tags::add_to_repo).delete(tags::remove_from_repo),
+        )
         .with_state(database.clone());
     let mut origin = None;
     if let Some(sign_in) = sign_in {

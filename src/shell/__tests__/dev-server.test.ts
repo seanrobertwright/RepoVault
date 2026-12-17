@@ -98,7 +98,10 @@ describe("development server", () => {
   it.each([
     ["/api/auth/callback/github?code=1", "rust"],
     ["/healthz", "rust"],
-    ["/api/tags", "next"],
+    ["/api/tags?id=1", "rust"],
+    ["/api/repos/r1/tags", "rust"],
+    ["/api/repos/r1", "next"],
+    ["/api/tagsets", "next"],
     ["/api/authors", "next"],
   ])("sends %s to the backend that backends.json names", async (path, backend) => {
     const response = await fetch(`${origin}${path}`);

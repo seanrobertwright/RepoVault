@@ -1,8 +1,10 @@
 {
-  "description": "Which backend owns each address while the API moves from Next.js to Rust. The first prefix that an address starts with decides. The Vite development server and the contract suite send each request to its owner. A route moves to Rust in the same commit that deletes its TypeScript handler.",
+  "description": "Which backend owns each address while the API moves from Next.js to Rust. The first prefix that an address matches decides. A prefix matches whole parts of an address, and a * stands for one part, such as an ID (see backends.mjs). The Vite development server and the contract suite send each request to its owner. A route moves to Rust in the same commit that deletes its TypeScript handler.",
   "routes": [
     { "prefix": "/api/auth/", "backend": "rust" },
     { "prefix": "/healthz", "backend": "rust" },
+    { "prefix": "/api/tags", "backend": "rust" },
+    { "prefix": "/api/repos/*/tags", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

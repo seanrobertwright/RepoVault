@@ -213,6 +213,31 @@ async fn every_response_has_the_security_headers() {
     }
 }
 
+/// The UI's own server, and Next.js before, write the rules in the order of the file.
+#[tokio::test]
+async fn the_policy_has_its_rules_in_the_order_of_the_checked_in_file() {
+    let (_, headers, _) = app().await.get("/healthz").await;
+    let policy = headers["content-security-policy"].to_str().unwrap();
+    let rules: Vec<_> = policy
+        .split("; ")
+        .map(|rule| rule.split(' ').next().unwrap())
+        .collect();
+    assert_eq!(
+        rules,
+        [
+            "default-src",
+            "script-src",
+            "style-src",
+            "img-src",
+            "font-src",
+            "connect-src",
+            "frame-ancestors",
+            "object-src",
+            "base-uri"
+        ]
+    );
+}
+
 #[tokio::test]
 async fn the_desktop_policy_only_adds_the_addresses_of_tauris_ipc() {
     let mut policies = Vec::new();
@@ -346,10 +371,21 @@ async fn every_handler_the_contract_suite_lists_is_served() {
     let handlers: Vec<String> = serde_json::from_str(RUST_HANDLERS).unwrap();
     assert!(!handlers.is_empty());
     for handler in handlers {
-        let (method, path) = handler.split_once(' ').unwrap();
-        assert!(!path.contains('{'), "give {handler} an example path here");
+        let (method, route) = handler.split_once(' ').unwrap();
+        // Signed out, every handler of the user's data answers 401 whatever the ID.
+        let path = route
+            .split('/')
+            .map(|part| {
+                if part.starts_with('{') {
+                    "example"
+                } else {
+                    part
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("/");
         let method = Method::from_bytes(method.as_bytes()).unwrap();
-        let (status, _, body) = app.send_with(method, path, &[("origin", ORIGIN)]).await;
+        let (status, _, body) = app.send_with(method, &path, &[("origin", ORIGIN)]).await;
         assert!(
             status != StatusCode::NOT_FOUND && status != StatusCode::METHOD_NOT_ALLOWED,
             "{handler}: {status} {body}"

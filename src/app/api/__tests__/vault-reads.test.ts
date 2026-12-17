@@ -11,7 +11,6 @@ import * as projectRoute from "../projects/[id]/route";
 import * as projectsRoute from "../projects/route";
 import * as repoCollectionsRoute from "../repos/[id]/collections/route";
 import * as reposRoute from "../repos/route";
-import * as tagsRoute from "../tags/route";
 
 const incoming = vi.hoisted(() => {
   return { headers: new Headers() };
@@ -161,11 +160,5 @@ describe("reading a vault that is linked to another user's items", () => {
         repoCollections: [{ collectionId: mine.collection }],
       },
     ]);
-  });
-
-  it("counts only the user's repos in the tag list", async () => {
-    const body = await (await tagsRoute.GET(request())).json();
-
-    expect(body).toMatchObject([{ id: mine.tag, repoCount: 1 }]);
   });
 });
