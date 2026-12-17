@@ -1,5 +1,5 @@
 import { COMMIT_TYPES, type CommitType } from "@/lib/graph/classifier/types";
-import type { GraphEdge as Edge } from "@/generated/api-types";
+import type { GraphEdge } from "@/generated/api-types";
 import { BADGE_COLORS as BADGE_COLOR_NUMBERS } from "./scene/badge-palette";
 
 /**
@@ -63,7 +63,7 @@ export function parseClassification(
  * Parent shas of `sha`, ordered by `parentIndex` ([0] = first parent / trunk).
  * Filters `edges` to those whose `childSha === sha` (DRAWER-02).
  */
-export function deriveParents(edges: Edge[], sha: string | null): string[] {
+export function deriveParents(edges: GraphEdge[], sha: string | null): string[] {
   if (!sha) return [];
   return edges
     .filter((e) => e.childSha === sha)

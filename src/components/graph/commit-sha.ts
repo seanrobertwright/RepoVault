@@ -1,4 +1,4 @@
-import type { GraphPosition as Position } from "@/generated/api-types";
+import type { GraphPosition } from "@/generated/api-types";
 
 /**
  * Validate + resolve the `?c={sha}` deep-link param (DRAWER-06 / T-24-06-01).
@@ -40,7 +40,7 @@ export function isValidShaParam(raw: string): boolean {
  */
 export function resolveCommitSha(
   raw: string | null,
-  positions: Position[]
+  positions: GraphPosition[]
 ): string | null {
   if (raw == null || !isValidShaParam(raw)) return null;
   const candidate = raw.toLowerCase();
