@@ -3,6 +3,7 @@
 pub mod api;
 mod cookies;
 mod desktop_sign_in;
+mod failure;
 mod github;
 mod health;
 mod security;

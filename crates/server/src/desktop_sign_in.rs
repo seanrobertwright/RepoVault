@@ -34,6 +34,7 @@ use url::Url;
 
 use crate::{
     api::{DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody},
+    failure::Failure,
     github::GitHubApp,
     sign_in::{CALLBACK_PATH, SessionCookies, same_text, server_error},
 };
@@ -137,45 +138,10 @@ struct Login {
     stop: Option<oneshot::Sender<()>>,
 }
 
-/// Why a desktop sign-in failed, as the UI explains it.
-#[derive(Clone, Copy, Debug)]
-enum Failure {
-    /// GitHub didn't send the browser back within the time limit.
-    Expired,
-    /// The browser came back with a state that this sign-in didn't give.
-    WrongState,
-    Declined,
-    GitHub,
-    /// The account isn't the one that owns the app.
-    NotOwner,
-    /// No port on `127.0.0.1` could be opened.
-    PortUnavailable,
-    /// The browser couldn't be opened.
-    NoBrowser,
-    /// The program was built without the desktop GitHub OAuth App's credentials.
-    NoGitHubApp,
-    Server,
-}
-
-impl Failure {
-    fn code(self) -> &'static str {
-        match self {
-            Self::Expired => "sign_in_expired",
-            Self::WrongState => "state_mismatch",
-            Self::Declined => "github_declined",
-            Self::GitHub => "github_failed",
-            Self::NotOwner => "not_owner",
-            Self::PortUnavailable => "port_unavailable",
-            Self::NoBrowser => "browser_unavailable",
-            Self::NoGitHubApp => "github_app_missing",
-            Self::Server => "server_error",
-        }
-    }
-
-    fn status(self) -> DesktopSignInStatus {
-        DesktopSignInStatus::Failed {
-            error: self.code().to_owned(),
-        }
+/// A failed sign-in, as the UI polls for it.
+fn failed(failure: Failure) -> DesktopSignInStatus {
+    DesktopSignInStatus::Failed {
+        error: failure.code().to_owned(),
     }
 }
 
@@ -238,7 +204,7 @@ pub(crate) async fn start(State(state): State<DesktopState>) -> Response {
     if let Err(error) = service.window.open_in_browser(&github) {
         tracing::error!(error, "Signing in can't open the browser");
         service.stop(&login_id);
-        service.end(&login_id, Failure::NoBrowser.status());
+        service.end(&login_id, failed(Failure::NoBrowser));
         return refused(Failure::NoBrowser);
     }
     Json(DesktopSignInStarted { login_id }).into_response()
@@ -291,7 +257,7 @@ async fn listen(
     }
     if *timed_out.lock().unwrap_or_else(PoisonError::into_inner) {
         tracing::warn!("Signing in timed out, because GitHub didn't send the browser back in time");
-        service.end(&login_id, Failure::Expired.status());
+        service.end(&login_id, failed(Failure::Expired));
     }
 }
 
@@ -323,7 +289,7 @@ async fn returned_from_github(
     let service = &state.service;
     let status = match sign_in(&state, &pending, &query).await {
         Ok(code) => DesktopSignInStatus::Ready { code },
-        Err(failure) => failure.status(),
+        Err(failure) => failed(failure),
     };
     let signed_in = matches!(status, DesktopSignInStatus::Ready { .. });
     service.end(&pending.login_id, status);

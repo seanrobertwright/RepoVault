@@ -21,6 +21,7 @@ use url::Url;
 use crate::{
     api::{ErrorBody, Session, SessionUser},
     cookies::{self, Attributes, Signer},
+    failure::Failure,
     github::GitHubApp,
 };
 
@@ -206,35 +207,6 @@ pub(crate) struct CallbackQuery {
     error: Option<String>,
 }
 
-/// Why signing in failed, as the login page shows it.
-#[derive(Clone, Copy, Debug)]
-enum Failure {
-    /// The ten minutes ran out, or the browser has no state cookie.
-    Expired,
-    /// The state isn't the one this browser was given.
-    WrongState,
-    /// The user declined at GitHub.
-    Declined,
-    /// GitHub didn't give a token or a user, for example for a code used before.
-    GitHub,
-    /// The account isn't on the allowlist.
-    NotAllowed,
-    Server,
-}
-
-impl Failure {
-    fn code(self) -> &'static str {
-        match self {
-            Self::Expired => "sign_in_expired",
-            Self::WrongState => "state_mismatch",
-            Self::Declined => "github_declined",
-            Self::GitHub => "github_failed",
-            Self::NotAllowed => "not_allowed",
-            Self::Server => "server_error",
-        }
-    }
-}
-
 /// `GET /api/auth/callback/github`: finishes signing in, and sends the browser to the
 /// page it asked for, or to the login page with an error code.
 pub(crate) async fn callback(
@@ -398,7 +370,7 @@ pub(crate) fn server_error(error: &repovault_core::Error) -> Response {
     (StatusCode::INTERNAL_SERVER_ERROR, Json(body)).into_response()
 }
 
-pub(crate) fn redirect<const N: usize>(location: &str, cookies: [HeaderValue; N]) -> Response {
+fn redirect<const N: usize>(location: &str, cookies: [HeaderValue; N]) -> Response {
     let mut response = (
         StatusCode::FOUND,
         [
