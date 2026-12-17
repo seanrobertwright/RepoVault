@@ -115,6 +115,22 @@ describe("fake upstream server", () => {
     20_000,
   );
 
+  it("matches a stub only when the request has the headers it names", async () => {
+    const answer = (who: string): Stub => ({
+      method: "POST",
+      url: "https://api.anthropic.com/v1/messages",
+      headers: { "x-api-key": `key-${who}` },
+      reply: { json: who },
+    });
+    await client.stub([answer("ada"), answer("bob")]);
+    const send = (key: string) =>
+      `(await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "X-Api-Key": "${key}" } })).json()`;
+    expect(
+      await withPreload(`console.log(JSON.stringify([await ${send("key-bob")}, await ${send("key-ada")}, await ${send("key-eve")}]));`),
+    ).toEqual(["bob", "ada", { message: "The contract case doesn't expect POST https://api.anthropic.com/v1/messages" }]);
+    expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, true, false]);
+  }, 20_000);
+
   it("serves a tarball, following GitHub's redirect to its download server", async () => {
     const archive = Buffer.from([0x1f, 0x8b, 0, 255]);
     await client.stub([

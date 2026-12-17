@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { createClient } from "@libsql/client";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { aiCases } from "./cases/ai";
 import { authCases } from "./cases/auth";
 import { collectionCases } from "./cases/collections";
 import { pageCases } from "./cases/pages";
@@ -19,6 +20,7 @@ import { upstreamClient } from "./harness/upstream";
 import intendedDifferences from "./intended-differences.json";
 
 const AREAS: Record<string, ContractCase[]> = {
+  ai: aiCases,
   auth: authCases,
   collections: collectionCases,
   pages: pageCases,

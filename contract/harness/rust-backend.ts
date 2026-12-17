@@ -10,6 +10,9 @@ const LOG = resolve("contract/rust-server.log");
 /** The installation's key. The suite signs sign-in state cookies with keys made from it. */
 export const MASTER_KEY = "c0ffee5ac0ffee5ac0ffee5ac0ffee5ac0ffee5ac0ffee5ac0ffee5ac0ffee5a"; // gitleaks:allow
 
+/** The OpenRouter key the server offers everyone, from `OPENROUTER_API_KEY`. */
+export const DEFAULT_OPENROUTER_KEY = "default-openrouter-key";
+
 /** The GitHub OAuth App the server is set up with. */
 export const GITHUB_CLIENT_ID = "contract-client";
 
@@ -23,7 +26,8 @@ export async function freePort(): Promise<number> {
 
 /** The environment without the settings the server reads, so a developer's own don't reach it. */
 function withoutSettings(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const read = /^(REPOVAULT_|GITHUB_|NEXTAUTH_URL$|AUTH_ALLOWED_GITHUB_LOGINS$|AI_ENCRYPTION_KEY$|LOG_LEVEL$)/i;
+  const read =
+    /^(REPOVAULT_|GITHUB_|NEXTAUTH_URL$|AUTH_ALLOWED_GITHUB_LOGINS$|AI_ENCRYPTION_KEY$|LOG_LEVEL$|DEPLOYMENT_MODE$|ANTHROPIC_API_KEY$|OPENAI_API_KEY$|OPENROUTER_API_KEY$|GEMINI_API_KEY$|GOOGLE_GENERATIVE_AI_API_KEY$)/i;
   const left = { ...env };
   for (const name of Object.keys(left)) if (read.test(name)) delete left[name];
   return left;
@@ -61,6 +65,8 @@ export async function startRust(
       GITHUB_CLIENT_ID,
       GITHUB_CLIENT_SECRET: "contract-password",
       LOG_LEVEL: "debug",
+      // A key for everyone who has none of their own.
+      OPENROUTER_API_KEY: DEFAULT_OPENROUTER_KEY,
     },
     stdio: ["ignore", log, log],
   });
