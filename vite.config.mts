@@ -3,6 +3,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type ProxyOptions } from "vite";
 import backends from "./backends.json";
+import { prefixPattern } from "./backends.mjs";
 import { THEME_SCRIPT } from "./src/lib/appearance";
 import { aboutRepoVault } from "./src/shell/about-repovault";
 import { noServerCode } from "./src/shell/no-server-code";
@@ -15,10 +16,9 @@ const about = aboutRepoVault();
 
 /** Sends each address to the backend that backends.json says owns it, first match first. */
 function proxyByOwner(): Record<string, ProxyOptions> {
-  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   return Object.fromEntries(
     backends.routes.map(({ prefix, backend }) => [
-      `^${escape(prefix)}`,
+      prefixPattern(prefix),
       {
         target: `http://localhost:${backends.devPorts[backend as keyof typeof backends.devPorts]}`,
         // Both build addresses from the Host header, so keep the browser's.

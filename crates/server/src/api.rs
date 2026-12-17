@@ -1,6 +1,13 @@
 //! The requests and responses of the API. The UI's types in `src/generated/api-types.ts`
 //! are generated from these, so list each new one in `examples/generate-types.rs`.
 
+pub use repovault_core::{
+    AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
+    CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
+    CollectionSummary, CollectionWithCount, CollectionsPage, NewCollection, NewCollectionRepo,
+    NewRepoCollection, NewRepoTag, NewTag, PublicRepo, RepoCollectionCount, RepoInCollection,
+    RepoTag, RepoTagCount, SavedRepo, Tag, TagSummary, TagWithCount,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -8,6 +15,12 @@ use specta::Type;
 #[derive(Debug, Deserialize, Serialize, Type)]
 pub struct ErrorBody {
     pub error: String,
+}
+
+/// The answer to a change that has nothing else to say.
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct Success {
+    pub success: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Type)]

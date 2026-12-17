@@ -1,0 +1,127 @@
+{
+  "handler": "GET /api/collections/[id]",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "GET /api/collections/collection-work",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:collection-work>",
+    "name": "Work",
+    "description": "For the day job",
+    "icon": "briefcase",
+    "color": "#123456",
+    "sortOrder": 1,
+    "userId": "<id:user-ada>",
+    "createdAt": "<time:earlier>",
+    "updatedAt": "<time:earlier>",
+    "repoCollections": [
+      {
+        "id": "<id:link-alpha-work>",
+        "repoId": "<id:repo-alpha>",
+        "collectionId": "<id:collection-work>",
+        "repo": {
+          "id": "<id:repo-alpha>",
+          "githubId": 1001,
+          "fullName": "acme/alpha",
+          "name": "alpha",
+          "owner": "acme",
+          "description": "About alpha",
+          "url": "https://github.com/acme/alpha",
+          "homepage": null,
+          "language": "Rust",
+          "stargazersCount": 12,
+          "forksCount": 0,
+          "openIssuesCount": 0,
+          "isArchived": false,
+          "isFork": false,
+          "source": "star",
+          "lastActivityAt": "<time:earlier>",
+          "latestRelease": null,
+          "latestReleaseAt": null,
+          "notes": null,
+          "thumbnailUrl": null,
+          "parentFullName": null,
+          "behindBy": null,
+          "aheadBy": null,
+          "forkCheckedAt": null,
+          "userId": "<id:user-ada>",
+          "topics": null,
+          "createdAt": "<time:earlier>",
+          "updatedAt": "<time:earlier>",
+          "repoTags": [
+            {
+              "id": "<id:label-alpha-rust>",
+              "repoId": "<id:repo-alpha>",
+              "tagId": "<id:tag-rust>",
+              "tag": {
+                "id": "<id:tag-rust>",
+                "name": "rust",
+                "color": "#ff8800",
+                "userId": "<id:user-ada>",
+                "createdAt": "<time:earlier>"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "_count": {
+      "repoCollections": 1
+    },
+    "repoCount": 1,
+    "repos": [
+      {
+        "id": "<id:repo-alpha>",
+        "githubId": 1001,
+        "fullName": "acme/alpha",
+        "name": "alpha",
+        "owner": "acme",
+        "description": "About alpha",
+        "url": "https://github.com/acme/alpha",
+        "homepage": null,
+        "language": "Rust",
+        "stargazersCount": 12,
+        "forksCount": 0,
+        "openIssuesCount": 0,
+        "isArchived": false,
+        "isFork": false,
+        "source": "star",
+        "lastActivityAt": "<time:earlier>",
+        "latestRelease": null,
+        "latestReleaseAt": null,
+        "notes": null,
+        "thumbnailUrl": null,
+        "parentFullName": null,
+        "behindBy": null,
+        "aheadBy": null,
+        "forkCheckedAt": null,
+        "userId": "<id:user-ada>",
+        "topics": null,
+        "createdAt": "<time:earlier>",
+        "updatedAt": "<time:earlier>",
+        "repoTags": [
+          {
+            "id": "<id:label-alpha-rust>",
+            "repoId": "<id:repo-alpha>",
+            "tagId": "<id:tag-rust>",
+            "tag": {
+              "id": "<id:tag-rust>",
+              "name": "rust",
+              "color": "#ff8800",
+              "userId": "<id:user-ada>",
+              "createdAt": "<time:earlier>"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "database": {}
+}

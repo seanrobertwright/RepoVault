@@ -42,6 +42,10 @@ describe("mask", () => {
     expect(mask()({ testId: "secrets" }, "response")).toEqual({ testId: "secrets" });
   });
 
+  it("keeps an ID that names a repo on GitHub, which is the same on every run", () => {
+    expect(mask()({ viewerId: "github:bobs/gamma" }, "response")).toEqual({ viewerId: "github:bobs/gamma" });
+  });
+
   it("keeps everything else, including numeric IDs and nulls", () => {
     const body = { githubId: 1001, name: "tag", description: null, ok: true };
     expect(mask()(body, "response")).toEqual(body);

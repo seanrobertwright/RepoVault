@@ -14,26 +14,12 @@ import { useDashboardStore } from "@/stores/dashboard-store";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { focusOnMount } from "@/lib/a11y";
-
-interface CollectionInfo {
-  name: string;
-  description: string | null;
-  color: string;
-  icon: string | null;
-  repoCount: number;
-  updatedAt: string;
-}
-
-interface CollectionRepoData extends RepoCardData {
-  topics?: string | null;
-}
-
-/** The props of a collection's page, which `GET /api/pages/collections/[id]` returns. */
-export interface CollectionDetailPageData {
-  collectionId: string;
-  collection: CollectionInfo;
-  repos: CollectionRepoData[];
-}
+import type {
+  CollectionChanges,
+  CollectionDetailPage,
+  CollectionPageRepo,
+  NewCollectionRepo,
+} from "@/generated/api-types";
 
 // --- Inline Edit ---
 
@@ -103,7 +89,7 @@ function InlineEdit({
 
 // --- Main Export ---
 
-export function CollectionDetailClient(props: CollectionDetailPageData) {
+export function CollectionDetailClient(props: CollectionDetailPage) {
   return (
     <ToastProvider>
       <CollectionDetailClientInner {...props} />
@@ -115,8 +101,8 @@ function CollectionDetailClientInner({
   collectionId,
   collection,
   repos: initialRepos,
-}: CollectionDetailPageData) {
-  const [repos, setRepos] = useLoadedState<CollectionRepoData[]>(initialRepos);
+}: CollectionDetailPage) {
+  const [repos, setRepos] = useLoadedState<CollectionPageRepo[]>(initialRepos);
   const [name, setName] = useState(collection.name);
   const [description, setDescription] = useState(collection.description ?? "");
   const [selectedRepo, setSelectedRepo] = useState<RepoCardData | null>(null);
@@ -201,7 +187,7 @@ function CollectionDetailClientInner({
         const res = await fetch(`/api/collections/${collectionId}/repos`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ repoId }),
+          body: JSON.stringify({ repoId } satisfies NewCollectionRepo),
         });
         if (res.ok) {
           setShowAddRepos(false);
@@ -240,7 +226,7 @@ function CollectionDetailClientInner({
             const res = await fetch(`/api/collections/${collectionId}/repos`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ repoId }),
+              body: JSON.stringify({ repoId } satisfies NewCollectionRepo),
             });
             // Another user's entry can be in here, but can't be added again.
             if (!res.ok) {
@@ -261,7 +247,7 @@ function CollectionDetailClientInner({
       await fetch(`/api/collections/${collectionId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newName }),
+        body: JSON.stringify({ name: newName } satisfies CollectionChanges),
       });
     },
     [collectionId]
@@ -273,7 +259,7 @@ function CollectionDetailClientInner({
       await fetch(`/api/collections/${collectionId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: newDesc || null }),
+        body: JSON.stringify({ description: newDesc || null } satisfies CollectionChanges),
       });
     },
     [collectionId]

@@ -16,6 +16,15 @@ import { TagManager } from "@/components/tags/tag-manager";
 import { CollectionManager } from "@/components/collections/collection-manager";
 import { SyncForkButton } from "@/components/github-viewer/sync-fork-button";
 import { useLoadedState } from "@/hooks/use-loaded-state";
+import type {
+  Collection,
+  ErrorBody,
+  NewCollection,
+  NewRepoCollection,
+  NewRepoTag,
+  NewTag,
+  Tag,
+} from "@/generated/api-types";
 import { errorMessage } from "@/lib/errors";
 
 interface RepoTag {
@@ -96,7 +105,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
     try {
       const res = await fetch(`/api/repos/${repo.id}/tags`, {
         method: "POST",
-        body: JSON.stringify({ tagId }),
+        body: JSON.stringify({ tagId } satisfies NewRepoTag),
       });
       if (!res.ok) {
         throw new Error("Failed to add tag");
@@ -137,15 +146,15 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       // 1. Create the new global tag
       const res = await fetch("/api/tags", {
         method: "POST",
-        body: JSON.stringify({ name, color }),
+        body: JSON.stringify({ name, color } satisfies NewTag),
       });
       
       if (!res.ok) {
-        const data = await res.json();
+        const data: Partial<ErrorBody> = await res.json();
         throw new Error(data.error || "Failed to create tag");
       }
       
-      const tag = await res.json();
+      const tag: Tag = await res.json();
       
       // Optimsitic UI update for the repo
       setTags((prev) => [...prev, tag]);
@@ -153,7 +162,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       // 2. Add it to the repo
       const linkRes = await fetch(`/api/repos/${repo.id}/tags`, {
         method: "POST",
-        body: JSON.stringify({ tagId: tag.id }),
+        body: JSON.stringify({ tagId: tag.id } satisfies NewRepoTag),
       });
 
       if (!linkRes.ok) {
@@ -178,7 +187,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
     try {
       const res = await fetch(`/api/repos/${repo.id}/collections`, {
         method: "POST",
-        body: JSON.stringify({ collectionId }),
+        body: JSON.stringify({ collectionId } satisfies NewRepoCollection),
       });
       if (!res.ok) {
         throw new Error("Failed to add collection");
@@ -221,15 +230,15 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       // 1. Create the new global collection
       const res = await fetch("/api/collections", {
         method: "POST",
-        body: JSON.stringify({ name, color }),
+        body: JSON.stringify({ name, color } satisfies NewCollection),
       });
       
       if (!res.ok) {
-        const data = await res.json();
+        const data: Partial<ErrorBody> = await res.json();
         throw new Error(data.error || "Failed to create collection");
       }
       
-      const col = await res.json();
+      const col: Collection = await res.json();
       
       // Optimsitic UI update for the repo
       setCollections((prev) => [...prev, col]);
@@ -237,7 +246,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
       // 2. Add it to the repo
       const linkRes = await fetch(`/api/repos/${repo.id}/collections`, {
         method: "POST",
-        body: JSON.stringify({ collectionId: col.id }),
+        body: JSON.stringify({ collectionId: col.id } satisfies NewRepoCollection),
       });
 
       if (!linkRes.ok) {

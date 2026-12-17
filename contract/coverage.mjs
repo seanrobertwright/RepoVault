@@ -16,6 +16,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import ts from "typescript";
+import { ownerOf as ownerOfPath } from "../backends.mjs";
 import { KINDS } from "./harness/kinds.mjs";
 
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
@@ -112,10 +113,7 @@ report("Live in both backends", inBoth, inBoth.length > 0);
 
 // The development proxy and the suite send each route to the backend that backends.json names.
 const owners = readJson("backends.json").routes;
-const ownerOf = (handler) => {
-  const path = handler.slice(handler.indexOf(" ") + 1);
-  return owners.find(({ prefix }) => path.startsWith(prefix))?.backend;
-};
+const ownerOf = (handler) => ownerOfPath(owners, handler.slice(handler.indexOf(" ") + 1));
 report(
   "backends.json sends these handlers' routes to the other backend",
   [

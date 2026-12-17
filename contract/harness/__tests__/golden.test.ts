@@ -37,6 +37,24 @@ describe("golden files", () => {
     expect(() => golden("rust", true).expected("tags/unknown", { status: 200 })).toThrow(/Next\.js/);
   });
 
+  it("uses the Rust file of a listed case that Rust answers while both backends run", () => {
+    golden("next", true).expected("tags/listed", { status: 200 });
+    golden("next", true).expected("tags/same", { status: 200 });
+
+    expect(golden("next", true).expected("tags/listed", { status: 404 }, "rust")).toEqual({ status: 404 });
+    expect(golden("next", false).expected("tags/listed", { status: 1 }, "rust")).toEqual({ status: 404 });
+    expect(golden("next", false).expected("tags/listed", { status: 1 }, "next")).toEqual({ status: 200 });
+    expect(golden("next", false).expected("tags/same", { status: 1 }, "rust")).toEqual({ status: 200 });
+  });
+
+  it("never lets Rust rewrite what Next.js recorded, but lets it record a route that only it has", () => {
+    golden("next", true).expected("tags/same", { status: 200 });
+
+    expect(golden("next", true).expected("tags/same", { status: 404 }, "rust")).toEqual({ status: 200 });
+    expect(golden("next", true).expected("auth/new", { status: 302 }, "rust")).toEqual({ status: 302 });
+    expect(golden("next", false).expected("auth/new", { status: 1 }, "rust")).toEqual({ status: 302 });
+  });
+
   it("finds files that belong to no case, and removes them only with the update flag", () => {
     for (const name of ["tags/gone", "tags/listed", "tags/same"]) golden("next", true).expected(name, 1);
     golden("rust", true).expected("tags/listed", 2);

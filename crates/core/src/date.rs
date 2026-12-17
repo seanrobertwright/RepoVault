@@ -12,9 +12,17 @@ use sqlx::{
 
 use crate::Error;
 
-/// A moment in UTC, to the millisecond.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// A moment in UTC, to the millisecond. The API sends it as ISO text, such as
+/// `2026-03-01T09:30:00.250Z`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, specta::Type)]
+#[specta(type = String)]
 pub struct Timestamp(DateTime<Utc>);
+
+impl serde::Serialize for Timestamp {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.iso_utc())
+    }
+}
 
 impl FromStr for Timestamp {
     type Err = Error;

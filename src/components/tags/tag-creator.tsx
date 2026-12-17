@@ -4,16 +4,12 @@ import { useState, useRef, useCallback } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { TagBadge } from "./tag-badge";
 import { RadioTiles } from "@/components/ui/radio-tiles";
+import type { ErrorBody, NewTag, Tag as SavedTag, TagWithCount } from "@/generated/api-types";
 import { useRouter } from "@/shell/navigation";
 
 const QUICK_COLORS = ["#00f0ff", "#ff2d95", "#b44dff", "#00ff88", "#ff6e27", "#f0c000", "#ff00ff", "#4488ff"];
 
-interface Tag {
-  id: string;
-  name: string;
-  color: string;
-  repoCount: number;
-}
+type Tag = Pick<TagWithCount, "id" | "name" | "color" | "repoCount">;
 
 export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
   const [tags, setTags] = useState<Tag[]>(initialTags);
@@ -35,14 +31,14 @@ export function TagCreator({ initialTags }: { initialTags: Tag[] }) {
       const res = await fetch("/api/tags", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmed, color }),
+        body: JSON.stringify({ name: trimmed, color } satisfies NewTag),
       });
       if (!res.ok) {
-        const data = await res.json();
+        const data: Partial<ErrorBody> = await res.json();
         setError(data.error || "Failed to create tag");
         return;
       }
-      const tag = await res.json();
+      const tag: SavedTag = await res.json();
       setTags((prev) =>
         [...prev, { id: tag.id, name: tag.name, color: tag.color, repoCount: 0 }].sort(
           (a, b) => b.repoCount - a.repoCount
