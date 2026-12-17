@@ -60,6 +60,17 @@
     ]
   },
   {
+    "title": "The allowlist matches GitHub IDs, so a renamed account neither gains nor loses access",
+    "reason": "Next.js 1.x compared each sign-in's login with the list, so renaming an account lost its access and whoever took the old login gained it. A login now stands for the account that first signs in with it. Spec #34, \"Sign-in and sessions\". Since #51 a change to the list also ends the sessions of people it no longer lets in; the list changes only when the server starts, which no HTTP case can do, so the Rust tests in crates/server/tests cover that.",
+    "cases": [
+      "auth/get-auth-callback-github/a-login-on-the-allowlist-becomes-the-github-id-of-its-first-sign-in",
+      "auth/get-auth-callback-github/a-renamed-account-keeps-the-access-its-old-login-gave-it",
+      "auth/get-auth-callback-github/an-account-that-is-not-on-the-allowlist",
+      "auth/get-auth-callback-github/an-account-that-took-a-login-the-allowlist-gave-to-another-account",
+      "auth/get-auth-callback-github/an-account-whose-github-id-is-on-the-allowlist"
+    ]
+  },
+  {
     "title": "A GitHub 401 becomes github_reauth_required",
     "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\".",
     "cases": []
