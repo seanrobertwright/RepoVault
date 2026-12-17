@@ -117,3 +117,69 @@ fn a_long_chain_does_not_overflow_the_stack() {
     assert_eq!(result.lane_count, 1);
     assert_eq!(result.positions.last().unwrap().row, 19_999);
 }
+
+fn commit(sha: &str, committer_date: i64, parent_shas: &[&str]) -> LayoutCommit {
+    LayoutCommit {
+        sha: sha.to_owned(),
+        committer_date,
+        parent_shas: parent_shas.iter().map(|&sha| sha.to_owned()).collect(),
+        unreachable: false,
+    }
+}
+
+#[test]
+fn a_child_dated_before_its_parents_still_sits_above_them() {
+    // Clock skew or a rebase: both parents are newer than the merge that has them.
+    let commits = [
+        commit("old-parent", 2000, &[]),
+        commit("mid", 1500, &["old-parent"]),
+        commit("new-parent", 1800, &["old-parent"]),
+        commit("child", 1000, &["mid", "new-parent"]),
+    ];
+    let result = layout(&commits, &HashMap::new()).unwrap();
+    let row = |sha: &str| {
+        result
+            .positions
+            .iter()
+            .find(|position| position.sha == sha)
+            .unwrap()
+            .row
+    };
+    assert_eq!(row("child"), 3);
+    assert!(row("mid") > row("old-parent"));
+    assert!(row("new-parent") > row("old-parent"));
+    assert_eq!(row("old-parent"), 0);
+}
+
+#[test]
+fn stored_positions_give_the_same_layout_every_time() {
+    let first = [
+        commit("c1", 0, &[]),
+        commit("c2", 1, &["c1"]),
+        commit("c3", 2, &["c2"]),
+        commit("s1", 3, &["c2"]),
+    ];
+    let stored = || -> HashMap<String, FrozenPosition> {
+        layout(&first, &HashMap::new())
+            .unwrap()
+            .positions
+            .into_iter()
+            .map(|position| {
+                (
+                    position.sha,
+                    FrozenPosition {
+                        lane_idx: position.lane_idx,
+                        row: position.row,
+                    },
+                )
+            })
+            .collect()
+    };
+    let mut appended = first.to_vec();
+    appended.push(commit("t4", 4, &["c3"]));
+    // Each map hashes with a seed of its own, so its iteration order differs.
+    let expected = layout(&appended, &stored()).unwrap();
+    for _ in 0..20 {
+        assert_eq!(layout(&appended, &stored()).unwrap(), expected);
+    }
+}
