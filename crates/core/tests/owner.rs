@@ -1,11 +1,21 @@
 //! The desktop app's owner: the first GitHub account that signs in to it.
 
-mod common;
+use std::path::Path;
 
-use common::{connect, folder};
 use repovault_core::{DataDir, Database, GitHubUser};
 use secrecy::SecretString;
-use sqlx::Connection;
+use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
+use tempfile::TempDir;
+
+fn folder() -> TempDir {
+    tempfile::tempdir().unwrap()
+}
+
+/// Opens the database file the way another program would.
+async fn connect(file: &Path) -> SqliteConnection {
+    let options = SqliteConnectOptions::new().filename(file);
+    SqliteConnection::connect_with(&options).await.unwrap()
+}
 
 fn account(id: i64, login: &str) -> GitHubUser {
     GitHubUser {
@@ -17,7 +27,7 @@ fn account(id: i64, login: &str) -> GitHubUser {
     }
 }
 
-async fn open(folder: &tempfile::TempDir) -> Database {
+async fn open(folder: &TempDir) -> Database {
     Database::open(DataDir::open(folder.path()).unwrap())
         .await
         .unwrap()

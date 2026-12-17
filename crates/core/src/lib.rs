@@ -18,4 +18,6 @@ pub use database::Database;
 pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
 pub use keys::MasterKey;
-pub use sessions::{GitHubUser, SESSION_LIFETIME, SessionToken, SignedIn, random_text};
+pub use sessions::{
+    GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
+};

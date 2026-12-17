@@ -18,6 +18,9 @@ pub const SESSION_LIFETIME: TimeDelta = Duration::days(30);
 /// A session is renewed at most this often, so that it isn't written on every request.
 const RENEW_AFTER: TimeDelta = Duration::days(1);
 
+/// How long the code that finishes a desktop sign-in works.
+pub const SIGN_IN_CODE_LIFETIME: TimeDelta = Duration::seconds(60);
+
 /// The value of a session cookie.
 #[derive(Debug)]
 pub struct SessionToken(SecretString);
@@ -79,22 +82,62 @@ impl Database {
         &self,
         user_id: &str,
     ) -> Result<Option<(SessionToken, Timestamp)>, Error> {
-        let token = SessionToken::generate();
-        let now = Timestamp::now();
-        let expires = now.plus(SESSION_LIFETIME);
-        let started = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
-             SELECT ?2, ?1, ?3, ?4 WHERE {}",
-            allows_user("?1")
-        )))
+        start_session(&mut *self.pool().acquire().await?, user_id).await
+    }
+
+    /// Makes the one-time code that finishes the desktop sign-in `login_id` for the user,
+    /// and forgets the codes of every other sign-in. The code works for
+    /// [`SIGN_IN_CODE_LIFETIME`].
+    pub async fn issue_sign_in_code(
+        &self,
+        login_id: &str,
+        user_id: &str,
+    ) -> Result<SessionToken, Error> {
+        let code = SessionToken::generate();
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        sqlx::query("DELETE FROM desktop_sign_in_code")
+            .execute(&mut *transaction)
+            .await?;
+        sqlx::query(
+            "INSERT INTO desktop_sign_in_code (code_hash, login_id, user_id, expires_at)
+             VALUES (?, ?, ?, ?)",
+        )
+        .bind(SessionToken::hash(code.expose()))
+        .bind(login_id)
         .bind(user_id)
-        .bind(SessionToken::hash(token.expose()))
-        .bind(expires)
-        .bind(now)
-        .execute(self.pool())
-        .await?
-        .rows_affected();
-        Ok((started == 1).then_some((token, expires)))
+        .bind(Timestamp::now().plus(SIGN_IN_CODE_LIFETIME))
+        .execute(&mut *transaction)
+        .await?;
+        transaction.commit().await?;
+        Ok(code)
+    }
+
+    /// Exchanges a code from [`Database::issue_sign_in_code`] for a session, as
+    /// [`Database::start_session`] starts one. Returns `None` for a code that isn't the
+    /// one of the sign-in `login_id`, has expired, or was used before. The code is deleted
+    /// in the same transaction, so it works once.
+    pub async fn start_session_with_code(
+        &self,
+        login_id: &str,
+        code: &str,
+    ) -> Result<Option<(SessionToken, Timestamp)>, Error> {
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        let found: Option<(String, Timestamp)> = sqlx::query_as(
+            "DELETE FROM desktop_sign_in_code WHERE code_hash = ? AND login_id = ?
+             RETURNING user_id, expires_at",
+        )
+        .bind(SessionToken::hash(code))
+        .bind(login_id)
+        .fetch_optional(&mut *transaction)
+        .await?;
+        let started = match found {
+            Some((user_id, expires)) if Timestamp::now() < expires => {
+                start_session(&mut transaction, &user_id).await?
+            }
+            _ => None,
+        };
+        transaction.commit().await?;
+        Ok(started)
     }
 
     /// Finds the user that a token signs in, and renews the session if it was last
@@ -294,6 +337,29 @@ async fn link_github_account(
     .execute(&mut *connection)
     .await?;
     Ok(user_id)
+}
+
+/// Starts a session for the user, unless the allowlist doesn't let them in.
+async fn start_session(
+    connection: &mut sqlx::SqliteConnection,
+    user_id: &str,
+) -> Result<Option<(SessionToken, Timestamp)>, Error> {
+    let token = SessionToken::generate();
+    let now = Timestamp::now();
+    let expires = now.plus(SESSION_LIFETIME);
+    let started = sqlx::query(sqlx::AssertSqlSafe(format!(
+        "INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
+         SELECT ?2, ?1, ?3, ?4 WHERE {}",
+        allows_user("?1")
+    )))
+    .bind(user_id)
+    .bind(SessionToken::hash(token.expose()))
+    .bind(expires)
+    .bind(now)
+    .execute(&mut *connection)
+    .await?
+    .rows_affected();
+    Ok((started == 1).then_some((token, expires)))
 }
 
 #[derive(sqlx::FromRow)]

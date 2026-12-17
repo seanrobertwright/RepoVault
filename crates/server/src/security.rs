@@ -69,6 +69,10 @@ fn headers(build: Build) -> HeaderMap {
 /// The only host that the desktop app answers for.
 pub const DESKTOP_HOST: &str = "localhost";
 
+/// The origin of the desktop app's pages, which WebView2 sends in `Origin`. On Windows, a
+/// page under `app://localhost` has `http://app.localhost` instead.
+pub const DESKTOP_ORIGIN: &str = "http://app.localhost";
+
 /// Answers only requests for the desktop app. The window sends every address under the
 /// app's scheme here, whatever its host, and without a `Host` header.
 pub async fn refuse_other_hosts(request: Request, next: Next) -> Response {

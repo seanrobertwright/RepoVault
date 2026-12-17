@@ -122,7 +122,7 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
             database.clone(),
             Ui::open(&ui).unwrap(),
             Build::Web,
-            Some(sign_in),
+            Some(sign_in.into()),
         ),
         database,
         github,

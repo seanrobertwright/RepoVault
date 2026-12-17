@@ -4,7 +4,9 @@
 
 use std::{fs, path::PathBuf};
 
-use repovault_server::api::{ErrorBody, Health, Session};
+use repovault_server::api::{
+    DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Health, Session,
+};
 use specta::Types;
 use specta_typescript::Typescript;
 
@@ -19,6 +21,9 @@ fn file() -> PathBuf {
 /// Types that these use are included too.
 fn generate() -> String {
     let types = Types::default()
+        .register::<DesktopSignInCompletion>()
+        .register::<DesktopSignInStarted>()
+        .register::<DesktopSignInStatus>()
         .register::<ErrorBody>()
         .register::<Health>()
         .register::<Session>();

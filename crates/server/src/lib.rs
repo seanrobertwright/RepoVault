@@ -2,6 +2,8 @@
 
 pub mod api;
 mod cookies;
+mod desktop_sign_in;
+mod github;
 mod health;
 mod security;
 mod sign_in;
@@ -17,52 +19,108 @@ use axum::{
 };
 use repovault_core::Database;
 
-pub use security::{Build, DESKTOP_HOST};
+pub use desktop_sign_in::{DesktopGitHubApp, DesktopSignIn, DesktopWindow, TIME_LIMIT};
+pub use security::{Build, DESKTOP_HOST, DESKTOP_ORIGIN};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};
 
-/// Serves the API and the UI. The web server gives `sign_in`, which the desktop app
-/// doesn't have yet (#77).
-pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>) -> Router {
+/// How people sign in: on the web with GitHub's redirect, and in the desktop app through
+/// the system browser.
+pub enum SignInFlow {
+    Web(SignIn),
+    Desktop(DesktopSignIn),
+}
+
+impl From<SignIn> for SignInFlow {
+    fn from(sign_in: SignIn) -> Self {
+        Self::Web(sign_in)
+    }
+}
+
+impl From<DesktopSignIn> for SignInFlow {
+    fn from(sign_in: DesktopSignIn) -> Self {
+        Self::Desktop(sign_in)
+    }
+}
+
+/// Serves the API and the UI. Without `sign_in`, nobody can sign in.
+pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignInFlow>) -> Router {
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
         .route("/api/", any(unknown_api))
         .route("/api/{*path}", any(unknown_api))
         .with_state(database.clone());
-    let mut origin = None;
-    if let Some(sign_in) = sign_in {
-        origin = Some(Arc::<str>::from(sign_in.origin()));
-        let state = sign_in::AuthState {
-            database,
-            service: Arc::new(sign_in),
-        };
-        router = router.merge(
-            Router::new()
-                .route("/api/auth/signin/github", get(sign_in::start))
-                .route(CALLBACK_PATH, get(sign_in::callback))
-                .route("/api/auth/session", get(sign_in::session))
-                .route("/api/auth/signout", post(sign_in::sign_out))
-                .with_state(state),
-        );
-    }
-    let router = router.merge(ui.routes());
-    let router = match build {
-        Build::Web => match origin {
-            Some(origin) => router.layer(from_fn_with_state(origin, security::refuse_forgery)),
-            None => router,
-        },
-        Build::Desktop => router
-            .route("/api/auth/session", get(no_session))
-            .layer(from_fn(security::refuse_other_hosts)),
+    let mut origin = match build {
+        Build::Web => None,
+        Build::Desktop => Some(Arc::<str>::from(DESKTOP_ORIGIN)),
     };
+    match sign_in {
+        Some(SignInFlow::Web(sign_in)) => {
+            origin = Some(Arc::<str>::from(sign_in.origin()));
+            let sessions = sign_in::Sessions {
+                database: database.clone(),
+                cookies: sign_in.session_cookies(),
+            };
+            let state = sign_in::AuthState {
+                database,
+                service: Arc::new(sign_in),
+            };
+            router = router
+                .merge(
+                    Router::new()
+                        .route("/api/auth/signin/github", get(sign_in::start))
+                        .route(CALLBACK_PATH, get(sign_in::callback))
+                        .with_state(state),
+                )
+                .merge(session_routes(sessions));
+        }
+        Some(SignInFlow::Desktop(sign_in)) => {
+            // The window's address is `http://app.localhost`, which browsers count as
+            // secure.
+            let cookies = sign_in::SessionCookies::new(true);
+            let sessions = sign_in::Sessions {
+                database: database.clone(),
+                cookies: cookies.clone(),
+            };
+            let state = desktop_sign_in::DesktopState {
+                database,
+                service: Arc::new(sign_in),
+                cookies,
+            };
+            router = router
+                .merge(
+                    Router::new()
+                        .route("/api/auth/desktop/start", post(desktop_sign_in::start))
+                        .route(
+                            "/api/auth/desktop/status/{login_id}",
+                            get(desktop_sign_in::status),
+                        )
+                        .route(
+                            "/api/auth/desktop/complete",
+                            post(desktop_sign_in::complete),
+                        )
+                        .with_state(state),
+                )
+                .merge(session_routes(sessions));
+        }
+        None => {}
+    }
+    let mut router = router.merge(ui.routes());
+    if let Some(origin) = origin {
+        router = router.layer(from_fn_with_state(origin, security::refuse_forgery));
+    }
+    if build == Build::Desktop {
+        router = router.layer(from_fn(security::refuse_other_hosts));
+    }
     router.layer(map_response(security::add_headers(build)))
 }
 
-/// The desktop app has no sign-in yet (#77), so nobody has a session. The UI shows its
-/// sign-in page when it gets this answer, and an error page when it gets none.
-async fn no_session() -> Json<()> {
-    Json(())
+fn session_routes(sessions: sign_in::Sessions) -> Router {
+    Router::new()
+        .route("/api/auth/session", get(sign_in::session))
+        .route("/api/auth/signout", post(sign_in::sign_out))
+        .with_state(sessions)
 }
 
 async fn unknown_api() -> (StatusCode, Json<api::ErrorBody>) {
