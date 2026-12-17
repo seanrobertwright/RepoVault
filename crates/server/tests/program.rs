@@ -269,6 +269,79 @@ async fn reads_the_github_credentials_under_their_old_names() {
     assert!(location.contains("client_id=old-id"), "{location}");
 }
 
+#[tokio::test]
+async fn a_changed_allowlist_ends_the_sessions_of_people_no_longer_on_it_when_it_starts() {
+    let folder = folder();
+    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
+        .await
+        .unwrap();
+    database.close().await;
+    drop(database);
+    sqlx::raw_sql(
+        r#"INSERT INTO "User" (id, githubId) VALUES ('ada', '101'), ('grace', '102');
+           INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at) VALUES
+               ('hash-ada', 'ada', '2999-01-01T00:00:00.000+00:00', '2026-12-01T00:00:00.000+00:00'),
+               ('hash-grace', 'grace', '2999-01-01T00:00:00.000+00:00', '2026-12-01T00:00:00.000+00:00');"#,
+    )
+    .execute(&mut connect(folder.path()).await)
+    .await
+    .unwrap();
+
+    for (allowlist, left) in [("101, 102", ["ada", "grace"].as_slice()), ("101", &["ada"])] {
+        let port = free_port();
+        let mut command = repovault(folder.path(), &port);
+        command.env("AUTH_ALLOWED_GITHUB_LOGINS", allowlist);
+        drop(Server::start(&mut command, folder.path(), &port));
+        let sessions: Vec<String> =
+            sqlx::query_scalar("SELECT user_id FROM auth_session ORDER BY user_id")
+                .fetch_all(&mut connect(folder.path()).await)
+                .await
+                .unwrap();
+        assert_eq!(sessions, left, "{allowlist}");
+    }
+}
+
+#[test]
+fn an_empty_allowlist_stops_it_unless_it_listens_on_loopback() {
+    for (name, value) in [
+        ("REPOVAULT_BIND_ADDRESS", "0.0.0.0"),
+        ("REPOVAULT_BIND_ADDRESS", "::"),
+        ("--bind-address", "192.168.1.5"),
+    ] {
+        for allowlist in [None, Some(" , ")] {
+            let message = refusal(|command, _| {
+                if name.starts_with("--") {
+                    command.args([name, value]);
+                } else {
+                    command.env(name, value);
+                }
+                if let Some(allowlist) = allowlist {
+                    command.env("AUTH_ALLOWED_GITHUB_LOGINS", allowlist);
+                }
+            });
+            assert!(
+                message.contains("AUTH_ALLOWED_GITHUB_LOGINS is empty"),
+                "{message}"
+            );
+            assert!(
+                message.contains(name) && message.contains(value),
+                "{message}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_allowlist_entry_that_is_not_a_github_account_stops_it() {
+    for entry in ["@ada", "ada lovelace", "-1", "99999999999999999999"] {
+        let message = refusal(|command, _| {
+            command.env("AUTH_ALLOWED_GITHUB_LOGINS", format!("grace, {entry}"));
+        });
+        assert!(message.contains("AUTH_ALLOWED_GITHUB_LOGINS"), "{message}");
+        assert!(message.contains(entry), "{message}");
+    }
+}
+
 #[test]
 fn a_test_upstream_elsewhere_is_refused() {
     let message = refusal(|command, _| {

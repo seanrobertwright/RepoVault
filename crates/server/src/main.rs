@@ -81,12 +81,18 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
     if let Some(old_key) = old_field_key {
         database.re_encrypt_fields(&old_key, &field_key).await?;
     }
+    let ended = database.replace_allowlist(&allowlist).await?;
+    if ended > 0 {
+        tracing::info!(
+            ended,
+            "Ended the sessions of people no longer on the allowlist"
+        );
+    }
     let sign_in = SignIn::new(
         GitHubSignIn {
             client_id: github_client_id,
             client_secret: github_client_secret,
             public_url: public_url.parse()?,
-            allowlist,
             upstream: test_upstream,
         },
         &master_key,

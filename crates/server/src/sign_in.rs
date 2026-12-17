@@ -42,36 +42,12 @@ const STATE_LIFETIME: TimeDelta = TimeDelta::minutes(10);
 
 const GITHUB_LIMIT: Duration = Duration::from_secs(30);
 
-/// Who may sign in: GitHub logins and numeric IDs, compared without case. An empty list
-/// lets everyone in.
-#[derive(Clone, Debug, Default)]
-pub struct Allowlist(Vec<String>);
-
-impl Allowlist {
-    /// Reads a list separated by commas.
-    pub fn parse(text: &str) -> Self {
-        Self(
-            text.split(',')
-                .map(|entry| entry.trim().to_lowercase())
-                .filter(|entry| !entry.is_empty())
-                .collect(),
-        )
-    }
-
-    fn allows(&self, user: &GitHubUser) -> bool {
-        self.0.is_empty()
-            || self.0.contains(&user.login.to_lowercase())
-            || self.0.contains(&user.id.to_string())
-    }
-}
-
 /// What signing in with GitHub on the web needs.
 pub struct GitHubSignIn {
     pub client_id: String,
     pub client_secret: SecretString,
     /// The scheme, host and port that people open, without a path.
     pub public_url: Url,
-    pub allowlist: Allowlist,
     /// For tests only: sends each request for `https://<host>/<path>` to
     /// `<upstream>/<host>/<path>` instead.
     pub upstream: Option<Url>,
@@ -414,26 +390,29 @@ pub(crate) async fn callback(
             return fail(Failure::GitHub, return_to);
         }
     };
-    if !service.settings.allowlist.allows(&user) {
-        tracing::warn!(
-            login = user.login,
-            id = user.id,
-            "Refused a sign-in that isn't on the allowlist"
-        );
-        return fail(Failure::NotAllowed, return_to);
-    }
     let started = async {
-        let user_id = state
+        let Some(user_id) = state
             .database
             .sign_in_with_github(&user, &token.access_token, &token.scope)
-            .await?;
+            .await?
+        else {
+            return Ok(None);
+        };
         state.database.start_session(&user_id).await
     };
     match started.await {
-        Ok((session, expires)) => redirect(
+        Ok(Some((session, expires))) => redirect(
             &saved.return_to,
             [cleared, service.session_cookie(session.expose(), expires)],
         ),
+        Ok(None) => {
+            tracing::warn!(
+                login = user.login,
+                id = user.id,
+                "Refused a sign-in that isn't on the allowlist"
+            );
+            fail(Failure::NotAllowed, return_to)
+        }
         Err(error) => {
             tracing::error!(%error, "Signing in failed");
             fail(Failure::Server, return_to)
