@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Link } from "@/shell/link";
-import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass, Shield, Tags, GitFork, Clock } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Check, TrendingUp, Compass, Shield, Tags, GitFork, Clock, Server } from "lucide-react";
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { TagCreator } from "@/components/tags/tag-creator";
@@ -195,6 +195,27 @@ export function SettingsClient() {
               </div>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Instance Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Server className="w-5 h-5" aria-hidden="true" />
+            Instance
+          </CardTitle>
+          <CardDescription>
+            Web search, AI command-line tools, Langfuse and who may sign in, for everyone who uses this installation.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link
+            href="/settings/instance"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all"
+          >
+            Instance settings
+          </Link>
         </CardContent>
       </Card>
 

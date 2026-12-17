@@ -36,6 +36,7 @@ import { Route as DashboardReposIdRouteImport } from "./routes/_dashboard/repos/
 import { Route as DashboardSecurityIndexRouteImport } from "./routes/_dashboard/security/index";
 import { Route as DashboardSettingsIndexRouteImport } from "./routes/_dashboard/settings/index";
 import { Route as DashboardSettingsAiRouteImport } from "./routes/_dashboard/settings/ai";
+import { Route as DashboardSettingsInstanceRouteImport } from "./routes/_dashboard/settings/instance";
 import { Route as OwnerRepoActionsIndexRouteImport } from "./routes/$owner.$repo/actions/index";
 import { Route as OwnerRepoActionsSettingsRouteImport } from "./routes/$owner.$repo/actions/settings";
 import { Route as OwnerRepoBlobSplatRouteImport } from "./routes/$owner.$repo/blob.$";
@@ -186,6 +187,12 @@ const DashboardSettingsAiRoute = DashboardSettingsAiRouteImport.update({
   path: "/settings/ai",
   getParentRoute: () => DashboardRoute,
 } as any);
+const DashboardSettingsInstanceRoute =
+  DashboardSettingsInstanceRouteImport.update({
+    id: "/settings/instance",
+    path: "/settings/instance",
+    getParentRoute: () => DashboardRoute,
+  } as any);
 const OwnerRepoActionsIndexRoute = OwnerRepoActionsIndexRouteImport.update({
   id: "/actions/",
   path: "/actions/",
@@ -283,6 +290,7 @@ export interface FileRoutesByFullPath {
   "/projects/$id": typeof DashboardProjectsIdRoute;
   "/repos/$id": typeof DashboardReposIdRoute;
   "/settings/ai": typeof DashboardSettingsAiRoute;
+  "/settings/instance": typeof DashboardSettingsInstanceRoute;
   "/$owner/$repo/": typeof OwnerRepoIndexRoute;
   "/collections/": typeof DashboardCollectionsIndexRoute;
   "/projects/": typeof DashboardProjectsIndexRoute;
@@ -324,6 +332,7 @@ export interface FileRoutesByTo {
   "/projects/$id": typeof DashboardProjectsIdRoute;
   "/repos/$id": typeof DashboardReposIdRoute;
   "/settings/ai": typeof DashboardSettingsAiRoute;
+  "/settings/instance": typeof DashboardSettingsInstanceRoute;
   "/$owner/$repo": typeof OwnerRepoIndexRoute;
   "/collections": typeof DashboardCollectionsIndexRoute;
   "/projects": typeof DashboardProjectsIndexRoute;
@@ -368,6 +377,7 @@ export interface FileRoutesById {
   "/_dashboard/projects/$id": typeof DashboardProjectsIdRoute;
   "/_dashboard/repos/$id": typeof DashboardReposIdRoute;
   "/_dashboard/settings/ai": typeof DashboardSettingsAiRoute;
+  "/_dashboard/settings/instance": typeof DashboardSettingsInstanceRoute;
   "/$owner/$repo/": typeof OwnerRepoIndexRoute;
   "/_dashboard/collections/": typeof DashboardCollectionsIndexRoute;
   "/_dashboard/projects/": typeof DashboardProjectsIndexRoute;
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | "/projects/$id"
     | "/repos/$id"
     | "/settings/ai"
+    | "/settings/instance"
     | "/$owner/$repo/"
     | "/collections/"
     | "/projects/"
@@ -453,6 +464,7 @@ export interface FileRouteTypes {
     | "/projects/$id"
     | "/repos/$id"
     | "/settings/ai"
+    | "/settings/instance"
     | "/$owner/$repo"
     | "/collections"
     | "/projects"
@@ -496,6 +508,7 @@ export interface FileRouteTypes {
     | "/_dashboard/projects/$id"
     | "/_dashboard/repos/$id"
     | "/_dashboard/settings/ai"
+    | "/_dashboard/settings/instance"
     | "/$owner/$repo/"
     | "/_dashboard/collections/"
     | "/_dashboard/projects/"
@@ -716,6 +729,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardSettingsAiRouteImport;
       parentRoute: typeof DashboardRoute;
     };
+    "/_dashboard/settings/instance": {
+      id: "/_dashboard/settings/instance";
+      path: "/settings/instance";
+      fullPath: "/settings/instance";
+      preLoaderRoute: typeof DashboardSettingsInstanceRouteImport;
+      parentRoute: typeof DashboardRoute;
+    };
     "/$owner/$repo/actions/": {
       id: "/$owner/$repo/actions/";
       path: "/actions";
@@ -832,6 +852,7 @@ interface DashboardRouteChildren {
   DashboardProjectsIdRoute: typeof DashboardProjectsIdRoute;
   DashboardReposIdRoute: typeof DashboardReposIdRoute;
   DashboardSettingsAiRoute: typeof DashboardSettingsAiRoute;
+  DashboardSettingsInstanceRoute: typeof DashboardSettingsInstanceRoute;
   DashboardCollectionsIndexRoute: typeof DashboardCollectionsIndexRoute;
   DashboardProjectsIndexRoute: typeof DashboardProjectsIndexRoute;
   DashboardReposIndexRoute: typeof DashboardReposIndexRoute;
@@ -855,6 +876,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProjectsIdRoute: DashboardProjectsIdRoute,
   DashboardReposIdRoute: DashboardReposIdRoute,
   DashboardSettingsAiRoute: DashboardSettingsAiRoute,
+  DashboardSettingsInstanceRoute: DashboardSettingsInstanceRoute,
   DashboardCollectionsIndexRoute: DashboardCollectionsIndexRoute,
   DashboardProjectsIndexRoute: DashboardProjectsIndexRoute,
   DashboardReposIndexRoute: DashboardReposIndexRoute,
