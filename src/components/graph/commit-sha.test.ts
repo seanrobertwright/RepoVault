@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { isValidShaParam, resolveCommitSha } from "./commit-sha";
-import type { Position } from "@/lib/graph/layout";
+import type { GraphPosition as Position } from "@/generated/api-types";
 
 // T-24-06-01: `commit-sha.ts` is the ONLY interpreter of the attacker-controllable
 // `?c=` value. These pure tests are the security gate — a malformed or foreign sha

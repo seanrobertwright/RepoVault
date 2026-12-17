@@ -41,8 +41,10 @@ pub struct FrozenPosition {
     pub row: i32,
 }
 
+/// A commit's place in the graph. The UI calls it `GraphPosition`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "GraphPosition")]
 pub struct Position {
     pub sha: String,
     pub lane_idx: i32,
@@ -50,9 +52,10 @@ pub struct Position {
     pub unreachable: bool,
 }
 
-/// The line from a commit to one of its parents.
+/// The line from a commit to one of its parents. The UI calls it `GraphEdge`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "GraphEdge")]
 pub struct Edge {
     pub child_sha: String,
     pub parent_sha: String,

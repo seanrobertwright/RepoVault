@@ -1,12 +1,15 @@
 //! The requests and responses of the API. The UI's types in `src/generated/api-types.ts`
 //! are generated from these, so list each new one in `examples/generate-types.rs`.
 
+pub use repovault_core::layout::{Edge as GraphEdge, Position as GraphPosition};
+
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
-    CollectionSummary, CollectionWithCount, CollectionsPage, NewCollection, NewCollectionRepo,
-    NewRepoCollection, NewRepoTag, NewTag, PublicRepo, RepoCollectionCount, RepoInCollection,
-    RepoTag, RepoTagCount, SavedRepo, Tag, TagSummary, TagWithCount,
+    CollectionSummary, CollectionWithCount, CollectionsPage, GraphBranch, GraphCommitMeta,
+    GraphData, GraphTag, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
+    PublicRepo, RepoCollectionCount, RepoInCollection, RepoTag, RepoTagCount, SavedRepo, Tag,
+    TagSummary, TagWithCount,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;

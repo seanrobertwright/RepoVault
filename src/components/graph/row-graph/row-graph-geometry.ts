@@ -17,7 +17,7 @@ import {
   bezierControlPoints,
   defaultBranchDisplayLane,
 } from "@/components/graph/scene/scene-math";
-import type { GraphDataDTO } from "@/lib/graph/graph-data";
+import type { GraphData } from "@/generated/api-types";
 import type { RowItem } from "./row-graph-model";
 
 /** Fixed height of a commit row, in px (matches the approved mockup `--row`). */
@@ -189,7 +189,7 @@ export interface GutterModel {
  */
 export function buildGutterModel(
   placedItems: PlacedRowItem[],
-  data: GraphDataDTO,
+  data: GraphData,
   defaultLane: number,
   laneWidth: number = GUTTER_LANE_WIDTH
 ): GutterModel {

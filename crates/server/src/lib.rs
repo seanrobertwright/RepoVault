@@ -3,6 +3,7 @@
 pub mod api;
 mod collections;
 mod cookies;
+mod graph;
 mod health;
 mod security;
 mod sign_in;
@@ -56,6 +57,8 @@ pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>)
         )
         .route("/api/pages/collections", get(collections::list_page))
         .route("/api/pages/collections/{id}", get(collections::detail_page))
+        .route("/api/pages/viewer/graph", get(graph::page))
+        .route("/api/sync/repo/{owner}/{name}/graph", get(graph::of_repo))
         .route(
             "/api/tags",
             get(tags::list).post(tags::create).delete(tags::delete),

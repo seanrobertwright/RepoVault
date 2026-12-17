@@ -3,11 +3,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { NextRequest } from "next/server";
 import { cleanupUser, ensureReady } from "@/__tests__/helpers/db";
 import { signIn } from "@/__tests__/helpers/session";
-import { prisma } from "@/lib/prisma";
 import * as branchesRoute from "../branches/route";
 import * as commitsRoute from "../commits/route";
 import * as fileRoute from "../file/route";
-import * as graphRoute from "../graph/route";
 import * as overviewRoute from "../overview/route";
 
 // The handlers run against a real session, database and GitHub client. Only what
@@ -331,79 +329,5 @@ describe("GET /api/pages/viewer/commits", () => {
 
   it("answers 404 for a repo GitHub does not have", async () => {
     expect(await commits()).toEqual(NOT_FOUND);
-  });
-});
-
-describe("GET /api/pages/viewer/graph", () => {
-  let bob: { userId: string; headers: Headers };
-
-  const graph = (params: Record<string, string> = BUSY, headers?: Headers) =>
-    load(graphRoute, "graph", params, headers);
-
-  beforeAll(async () => {
-    // Bob never connected GitHub, which the graph does not need.
-    bob = await signIn(null);
-    const author = { authorName: "Ada", authorEmail: "ada@example.com" };
-    const committer = { committerName: "Ada", committerEmail: "ada@example.com" };
-    const at = (hour: number) => new Date(Date.UTC(2026, 11, 7, hour));
-    const { id: repoId } = await prisma.repo.create({
-      data: {
-        userId: bob.userId,
-        githubId: 41000001,
-        owner: "octo",
-        name: "busy",
-        fullName: "octo/busy",
-        url: "https://github.com/octo/busy",
-        commits: {
-          create: [
-            { sha: "a1", ...author, ...committer, authoredAt: at(8), committedAt: at(8), message: "Start" },
-            { sha: "b2", ...author, ...committer, authoredAt: at(9), committedAt: at(9), message: "Go on\n\nMore" },
-          ],
-        },
-        branches: { create: { name: "feature/#1", headSha: "b2", isDefault: true } },
-      },
-    });
-    await prisma.commitParent.create({
-      data: { repoId, childSha: "b2", parentSha: "a1", parentIndex: 0 },
-    });
-  });
-
-  afterAll(() => cleanupUser(bob.userId));
-
-  it("returns the saved repo's commits with their place in the graph", async () => {
-    const { status, body } = await graph(BUSY, bob.headers);
-
-    expect(status).toBe(200);
-    expect(body).toMatchObject({
-      positions: expect.arrayContaining([
-        { sha: "a1", laneIdx: 0, row: expect.any(Number), unreachable: false },
-        { sha: "b2", laneIdx: 0, row: expect.any(Number), unreachable: false },
-      ]),
-      edges: [{ childSha: "b2", parentSha: "a1", parentIndex: 0, fromLane: 0, toLane: 0 }],
-      laneCount: 1,
-      defaultBranchHeadSha: "b2",
-      branches: [{ name: "feature/#1", headSha: "b2", isDefault: true }],
-      tags: [],
-      lastSyncedAt: null,
-      aiExplanationsEnabled: false,
-    });
-    expect(githubRequests).toEqual([]);
-  });
-
-  it("refuses a signed-out request", async () => {
-    expect(await graph(BUSY, SIGNED_OUT)).toEqual(UNAUTHORIZED);
-  });
-
-  it("answers for another user's repo as for one that is not saved", async () => {
-    expect(await graph(BUSY, ada.headers)).toEqual(NOT_FOUND);
-    expect(await graph({ owner: "octo", repo: "missing" }, bob.headers)).toEqual(NOT_FOUND);
-  });
-
-  it("asks for an owner and a repo", async () => {
-    expect(await graph({ owner: "octo", repo: "" }, bob.headers)).toEqual({
-      status: 400,
-      body: { error: "Missing repo" },
-    });
-    expect((await graph({}, SIGNED_OUT)).status).toBe(401);
   });
 });

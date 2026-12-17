@@ -1,5 +1,5 @@
 import { COMMIT_TYPES, type CommitType } from "@/lib/graph/classifier/types";
-import type { Edge } from "@/lib/graph/layout";
+import type { GraphEdge as Edge } from "@/generated/api-types";
 import { BADGE_COLORS as BADGE_COLOR_NUMBERS } from "./scene/badge-palette";
 
 /**

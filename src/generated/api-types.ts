@@ -129,6 +129,79 @@ export type ErrorBody = {
 	error: string,
 };
 
+/**  A branch, for its chip in the graph. */
+export type GraphBranch = {
+	name: string,
+	headSha: string,
+	isDefault: boolean,
+};
+
+/**  What the graph shows of a commit besides its place. */
+export type GraphCommitMeta = {
+	sha: string,
+	authorLogin?: string | null,
+	authorName: string,
+	/**
+	 *  The classification's types, as the JSON text of a list, or `null` when the commit
+	 *  isn't classified.
+	 */
+	types?: string | null,
+	/**  The classification's domains, as the JSON text of a list, or `null`. */
+	domains?: string | null,
+	explanation?: string | null,
+	/**  The first line of the message. */
+	subject: string,
+	/**  The first line after it that isn't blank, without spaces at either end, or `""`. */
+	description: string,
+	/**
+	 *  Milliseconds since 1970. The TypeScript type is `number`, which holds it exactly,
+	 *  and is what specta writes for an `i32`. An `f64` would also allow `null`.
+	 */
+	committedAt: number,
+};
+
+/**  What `GET /api/sync/repo/{owner}/{name}/graph` and `GET /api/pages/viewer/graph` send. */
+export type GraphData = {
+	/**  By commit SHA. */
+	positions: GraphPosition[],
+	/**  By child SHA, then parent SHA. Only those whose commits both have a position. */
+	edges: GraphEdge[],
+	laneCount: number,
+	/**  The head of the default branch, which the graph shows in the leftmost lane. */
+	defaultBranchHeadSha?: string | null,
+	branches: GraphBranch[],
+	tags: GraphTag[],
+	/**  By commit SHA. */
+	commitMeta: GraphCommitMeta[],
+	/**  When the repo was last synced, in milliseconds since 1970, or `null` if never. */
+	lastSyncedAt?: number | null,
+	/**  Whether the user chose to see AI explanations of commits. */
+	aiExplanationsEnabled: boolean,
+};
+
+/**  The line from a commit to one of its parents. The UI calls it `GraphEdge`. */
+export type GraphEdge = {
+	childSha: string,
+	parentSha: string,
+	parentIndex: number,
+	fromLane: number,
+	toLane: number,
+};
+
+/**  A commit's place in the graph. The UI calls it `GraphPosition`. */
+export type GraphPosition = {
+	sha: string,
+	laneIdx: number,
+	row: number,
+	unreachable: boolean,
+};
+
+/**  A tag, for its chip in the graph. */
+export type GraphTag = {
+	name: string,
+	targetSha: string,
+};
+
 export type Health = {
 	status: HealthStatus,
 };

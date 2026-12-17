@@ -57,6 +57,11 @@ impl Timestamp {
         self.0.timestamp()
     }
 
+    /// Milliseconds since 1970, which the commit graph sends dates in.
+    pub fn unix_millis(&self) -> i64 {
+        self.0.timestamp_millis()
+    }
+
     /// `2026-03-01T09-30-00-250Z`, for the names of files. They sort by time.
     pub(crate) fn file_name(&self) -> String {
         self.0.format("%Y-%m-%dT%H-%M-%S-%3fZ").to_string()

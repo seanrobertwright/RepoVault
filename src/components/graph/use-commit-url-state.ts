@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "@/shell/navigation";
-import type { Position } from "@/lib/graph/layout";
+import type { GraphPosition as Position } from "@/generated/api-types";
 import { resolveCommitSha } from "./commit-sha";
 
 /**

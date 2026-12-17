@@ -1,4 +1,4 @@
-import type { Position } from "@/lib/graph/layout";
+import type { GraphPosition as Position } from "@/generated/api-types";
 
 /**
  * Validate + resolve the `?c={sha}` deep-link param (DRAWER-06 / T-24-06-01).

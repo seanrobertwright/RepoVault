@@ -19,12 +19,12 @@ import {
   buildGutterModel,
 } from "./row-graph-geometry";
 import { buildRowItems } from "./row-graph-model";
-import type { GraphDataDTO } from "@/lib/graph/graph-data";
+import type { GraphData } from "@/generated/api-types";
 
 const NOW = new Date("2026-07-10T12:00:00").getTime();
 const dayMs = 86_400_000;
 
-function dto(partial: Partial<GraphDataDTO>): GraphDataDTO {
+function dto(partial: Partial<GraphData>): GraphData {
   return {
     positions: [],
     edges: [],
@@ -53,7 +53,7 @@ function metaFor(shas: string[], committedAt = NOW) {
   }));
 }
 
-function placedFrom(data: GraphDataDTO, defaultLane = 0) {
+function placedFrom(data: GraphData, defaultLane = 0) {
   const items = buildRowItems(data, { showUnreachable: true, now: NOW });
   const { placed, totalHeight } = layoutRowItems(items);
   const model = buildGutterModel(placed, data, defaultLane);
