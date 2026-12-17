@@ -252,19 +252,12 @@ pub(crate) async fn callback(
         return fail(Failure::GitHub, return_to);
     };
 
-    let exchanged = service
+    let signed_in = service
         .github
-        .exchange(code, &saved.verifier, &service.callback_url())
+        .sign_in(code, &saved.verifier, &service.callback_url())
         .await;
-    let token = match exchanged {
-        Ok(token) => token,
-        Err(error) => {
-            tracing::warn!(error, "GitHub sign-in failed");
-            return fail(Failure::GitHub, return_to);
-        }
-    };
-    let user = match service.github.user(&token.access_token).await {
-        Ok(user) => user,
+    let (token, user) = match signed_in {
+        Ok(signed_in) => signed_in,
         Err(error) => {
             tracing::warn!(error, "GitHub sign-in failed");
             return fail(Failure::GitHub, return_to);

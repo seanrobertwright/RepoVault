@@ -81,9 +81,21 @@ impl GitHubApp {
         )
     }
 
-    /// Exchanges the code that GitHub sent to `callback` for a token. GitHub's own words
-    /// are in the error, which only the log gets.
-    pub async fn exchange(
+    /// Exchanges the code that GitHub sent to `callback` for a token, and asks GitHub whose
+    /// token it is. GitHub's own words are in the error, which only the log gets.
+    pub async fn sign_in(
+        &self,
+        code: &str,
+        verifier: &str,
+        callback: &str,
+    ) -> Result<(TokenReply, GitHubUser), String> {
+        let token = self.exchange(code, verifier, callback).await?;
+        let user = self.user(&token.access_token).await?;
+        Ok((token, user))
+    }
+
+    /// Exchanges the code that GitHub sent to `callback` for a token.
+    async fn exchange(
         &self,
         code: &str,
         verifier: &str,
@@ -125,7 +137,7 @@ impl GitHubApp {
     }
 
     /// The GitHub account that the token belongs to.
-    pub async fn user(&self, token: &SecretString) -> Result<GitHubUser, String> {
+    async fn user(&self, token: &SecretString) -> Result<GitHubUser, String> {
         let reply = self
             .http
             .get(self.address("https://api.github.com/user"))

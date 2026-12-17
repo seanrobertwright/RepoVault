@@ -322,17 +322,13 @@ async fn sign_in(
     let Some(code) = query.code.as_deref().filter(|code| !code.is_empty()) else {
         return Err(Failure::GitHub);
     };
-    let token = github
-        .exchange(code, &pending.verifier, &pending.callback)
+    let (token, user) = github
+        .sign_in(code, &pending.verifier, &pending.callback)
         .await
         .map_err(|error| {
             tracing::warn!(error, "GitHub sign-in failed");
             Failure::GitHub
         })?;
-    let user = github.user(&token.access_token).await.map_err(|error| {
-        tracing::warn!(error, "GitHub sign-in failed");
-        Failure::GitHub
-    })?;
     let issued = async {
         let Some(user_id) = state
             .database
