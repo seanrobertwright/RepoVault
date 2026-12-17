@@ -27,3 +27,9 @@ fn only_the_apps_own_pages_open_in_the_window_and_only_web_and_mail_links_outsid
         assert_eq!(Destination::of(&url), expected, "{address}");
     }
 }
+
+#[test]
+fn the_origin_the_api_accepts_is_the_windows_own() {
+    let origin = repovault_server::DESKTOP_ORIGIN.parse().unwrap();
+    assert_eq!(Destination::of(&origin), App);
+}

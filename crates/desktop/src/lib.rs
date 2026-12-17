@@ -3,6 +3,7 @@
 
 mod commands;
 mod downloads;
+mod github_app;
 mod key;
 mod links;
 mod transport;
@@ -14,16 +15,18 @@ use std::{
     error::Error,
     ffi::OsString,
     path::{Path, PathBuf},
+    sync::Arc,
     thread,
 };
 
 use axum::Router;
 use repovault_core::{DataDir, Database};
-use repovault_server::{Build, Ui};
+use repovault_server::{Build, DesktopSignIn, DesktopWindow, Ui};
 use rfd::{MessageDialog, MessageLevel};
-use tauri::{AppHandle, Builder, Context, Manager, Runtime, async_runtime::block_on};
+use tauri::{AppHandle, Builder, Context, Manager, Runtime, Url, async_runtime::block_on};
 
 pub use downloads::Downloads;
+pub use github_app::{BuiltIn, github_app};
 pub use key::{KeyError, master_key};
 pub use links::Destination;
 pub use transport::answer;
@@ -78,11 +81,44 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     master_key(&app.config().identifier)?;
     let database = block_on(Database::open(data_dir))?;
     let ui = Ui::open(&ui_folder(&app.path().resource_dir()?))?;
+    let github = github_app(
+        BuiltIn::this_build(),
+        |name| env::var(name).ok(),
+        cfg!(debug_assertions),
+    );
+    if github.is_none() {
+        tracing::error!(
+            "This build has no GitHub OAuth App, so nobody can sign in. Build it with {} and \
+             {} set",
+            github_app::CLIENT_ID,
+            github_app::CLIENT_SECRET
+        );
+    }
+    let sign_in = DesktopSignIn::new(github, Arc::new(Window(app.clone())));
 
-    app.manage(repovault_server::router(database, ui, Build::Desktop, None));
+    app.manage(repovault_server::router(
+        database,
+        ui,
+        Build::Desktop,
+        Some(sign_in.into()),
+    ));
     app.manage(Downloads::new(app.path().download_dir()?));
     window::open(app, &folder)?;
     Ok(())
+}
+
+/// What signing in asks of the app: to open GitHub in the browser, and to come to the
+/// front when the browser is done.
+struct Window<R: Runtime>(AppHandle<R>);
+
+impl<R: Runtime> DesktopWindow for Window<R> {
+    fn open_in_browser(&self, address: &Url) -> Result<(), String> {
+        open::that_detached(address.as_str()).map_err(|error| error.to_string())
+    }
+
+    fn bring_to_front(&self) {
+        window::bring_to_front(&self.0);
+    }
 }
 
 #[derive(Debug, thiserror::Error)]

@@ -62,7 +62,8 @@ pub trait DesktopWindow: Send + Sync + 'static {
 
 /// Signing in to the desktop app, ready to serve.
 pub struct DesktopSignIn {
-    github: GitHubApp,
+    /// A build made without the app's credentials has none.
+    github: Option<GitHubApp>,
     window: Arc<dyn DesktopWindow>,
     time_limit: Duration,
     port: u16,
@@ -71,9 +72,12 @@ pub struct DesktopSignIn {
 }
 
 impl DesktopSignIn {
-    pub fn new(github: DesktopGitHubApp, window: Arc<dyn DesktopWindow>) -> Self {
+    /// Without `github`, starting to sign in fails with `github_app_missing`.
+    pub fn new(github: Option<DesktopGitHubApp>, window: Arc<dyn DesktopWindow>) -> Self {
         Self {
-            github: GitHubApp::new(github.client_id, github.client_secret, github.upstream),
+            github: github.map(|github| {
+                GitHubApp::new(github.client_id, github.client_secret, github.upstream)
+            }),
             window,
             time_limit: TIME_LIMIT,
             port: 0,
@@ -132,6 +136,8 @@ enum Failure {
     PortUnavailable,
     /// The browser couldn't be opened.
     NoBrowser,
+    /// The program was built without the desktop GitHub OAuth App's credentials.
+    NoGitHubApp,
     Server,
 }
 
@@ -145,6 +151,7 @@ impl Failure {
             Self::NotOwner => "not_owner",
             Self::PortUnavailable => "port_unavailable",
             Self::NoBrowser => "browser_unavailable",
+            Self::NoGitHubApp => "github_app_missing",
             Self::Server => "server_error",
         }
     }
@@ -167,6 +174,12 @@ pub(crate) struct DesktopState {
 /// `POST /api/auth/desktop/start`
 pub(crate) async fn start(State(state): State<DesktopState>) -> Response {
     let service = &state.service;
+    let Some(github) = &service.github else {
+        tracing::error!(
+            "Signing in needs the desktop GitHub OAuth App, which this build doesn't have"
+        );
+        return refused(Failure::NoGitHubApp);
+    };
     let listener = match TcpListener::bind((Ipv4Addr::LOCALHOST, service.port)).await {
         Ok(listener) => listener,
         Err(error) => {
@@ -191,9 +204,7 @@ pub(crate) async fn start(State(state): State<DesktopState>) -> Response {
         verifier: random_text(32),
         callback,
     };
-    let github = service
-        .github
-        .authorize_url(&pending.callback, &pending.state, &pending.verifier);
+    let github = github.authorize_url(&pending.callback, &pending.state, &pending.verifier);
 
     let (stop, stopped) = oneshot::channel();
     let earlier = service.current().replace(Login {
@@ -319,7 +330,7 @@ async fn sign_in(
     pending: &Pending,
     query: &CallbackQuery,
 ) -> Result<String, Failure> {
-    let service = &state.service;
+    let github = state.service.github.as_ref().ok_or(Failure::NoGitHubApp)?;
     let same_state = query
         .state
         .as_deref()
@@ -335,22 +346,17 @@ async fn sign_in(
     let Some(code) = query.code.as_deref().filter(|code| !code.is_empty()) else {
         return Err(Failure::GitHub);
     };
-    let token = service
-        .github
+    let token = github
         .exchange(code, &pending.verifier, &pending.callback)
         .await
         .map_err(|error| {
             tracing::warn!(error, "GitHub sign-in failed");
             Failure::GitHub
         })?;
-    let user = service
-        .github
-        .user(&token.access_token)
-        .await
-        .map_err(|error| {
-            tracing::warn!(error, "GitHub sign-in failed");
-            Failure::GitHub
-        })?;
+    let user = github.user(&token.access_token).await.map_err(|error| {
+        tracing::warn!(error, "GitHub sign-in failed");
+        Failure::GitHub
+    })?;
     let issued = async {
         let Some(user_id) = state
             .database

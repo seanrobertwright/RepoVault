@@ -163,14 +163,12 @@ impl App {
         let database = Database::open(DataDir::open(&self.folder.path().join("data")).unwrap())
             .await
             .unwrap();
-        let sign_in = DesktopSignIn::new(
-            DesktopGitHubApp {
-                client_id: "desktop-client-id".to_owned(),
-                client_secret: "desktop-client-secret".to_owned().into(),
-                upstream: Some(self.upstream.clone()),
-            },
-            self.window.clone(),
-        );
+        let github = DesktopGitHubApp {
+            client_id: "desktop-client-id".to_owned(),
+            client_secret: "desktop-client-secret".to_owned().into(),
+            upstream: Some(self.upstream.clone()),
+        };
+        let sign_in = DesktopSignIn::new(Some(github), self.window.clone());
         repovault_server::router(
             database,
             Ui::open(&ui).unwrap(),
@@ -708,4 +706,23 @@ async fn requests_need_the_apps_own_origin() {
     assert!(app.window.opened.lock().unwrap().is_empty());
     // The app's own pages are let through.
     app.start().await;
+}
+
+#[tokio::test]
+async fn a_build_without_a_github_app_says_so() {
+    let app = app_with(
+        |_| DesktopSignIn::new(None, Arc::new(Window::default())),
+        Window::default(),
+    )
+    .await;
+    let answer = app
+        .send(Method::POST, "/api/auth/desktop/start", None, Value::Null)
+        .await;
+    assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(answer.json(), json!({ "error": "github_app_missing" }));
+    // Nobody is signed in, and the UI can still say so.
+    let session = app
+        .send(Method::GET, "/api/auth/session", None, Value::Null)
+        .await;
+    assert_eq!(session.body, "null");
 }
