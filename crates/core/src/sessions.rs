@@ -173,66 +173,36 @@ impl Database {
             transaction.rollback().await?;
             return Ok(None);
         }
-        let existing: Option<String> = sqlx::query_scalar(
-            r#"SELECT id FROM "User" WHERE githubId = ?1
-               UNION ALL
-               SELECT userId FROM Account WHERE provider = 'github' AND providerAccountId = ?1
-               LIMIT 1"#,
-        )
-        .bind(&github_id)
-        .fetch_optional(&mut *transaction)
-        .await?;
+        let user_id = link_github_account(&mut transaction, github, access_token, scope).await?;
+        transaction.commit().await?;
+        Ok(Some(user_id))
+    }
 
-        let user_id = match existing {
-            Some(id) => {
-                // Fills an ID that Auth.js left empty, unless another user has it.
-                sqlx::query(
-                    r#"UPDATE "User" SET githubId = ?1
-                       WHERE id = ?2 AND githubId IS NULL
-                         AND NOT EXISTS (SELECT 1 FROM "User" WHERE githubId = ?1)"#,
-                )
-                .bind(&github_id)
-                .bind(&id)
-                .execute(&mut *transaction)
-                .await?;
-                id
-            }
-            None => {
-                let id = new_id();
-                // The email column is unique. An address that another user already has
-                // is left out rather than refusing the sign-in.
-                sqlx::query(
-                    r#"INSERT INTO "User" (id, name, email, image, githubId)
-                       VALUES (?1, ?2,
-                               CASE WHEN EXISTS (SELECT 1 FROM "User" WHERE email = ?3)
-                                    THEN NULL ELSE ?3 END,
-                               ?4, ?5)"#,
-                )
-                .bind(&id)
-                .bind(github.name.as_deref().unwrap_or(&github.login))
-                .bind(&github.email)
-                .bind(&github.avatar_url)
-                .bind(&github_id)
-                .execute(&mut *transaction)
-                .await?;
-                id
-            }
-        };
-
-        sqlx::query(
-            r#"INSERT INTO Account (id, userId, type, provider, providerAccountId, access_token,
-                                    token_type, scope)
-               VALUES (?1, ?2, 'oauth', 'github', ?3, ?4, 'bearer', ?5)
-               ON CONFLICT (provider, providerAccountId)
-               DO UPDATE SET access_token = excluded.access_token, scope = excluded.scope"#,
-        )
-        .bind(new_id())
-        .bind(&user_id)
-        .bind(&github_id)
-        .bind(access_token.expose_secret())
-        .bind(scope)
-        .execute(&mut *transaction)
-        .await?;
+    /// Signs in to the desktop app, which belongs to the first GitHub account that signs
+    /// in to it. Finds or creates the user as [`Database::sign_in_with_github`] does, and
+    /// returns their ID, or `None` for any account other than the owner, which then
+    /// changes nothing. `desktop_owner` holds one row at most, so two accounts that sign
+    /// in at the same time can't both become the owner.
+    pub async fn sign_in_owner(
+        &self,
+        github: &GitHubUser,
+        access_token: &SecretString,
+        scope: &str,
+    ) -> Result<Option<String>, Error> {
+        let github_id = github.id.to_string();
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        sqlx::query("INSERT INTO desktop_owner (github_id) VALUES (?) ON CONFLICT DO NOTHING")
+            .bind(&github_id)
+            .execute(&mut *transaction)
+            .await?;
+        let owner: String = sqlx::query_scalar("SELECT github_id FROM desktop_owner")
+            .fetch_one(&mut *transaction)
+            .await?;
+        if owner != github_id {
+            transaction.rollback().await?;
+            return Ok(None);
+        }
+        let user_id = link_github_account(&mut transaction, github, access_token, scope).await?;
         transaction.commit().await?;
         Ok(Some(user_id))
     }
@@ -248,6 +218,82 @@ impl Database {
         .await?;
         Ok(())
     }
+}
+
+/// Finds the user with this GitHub account, or creates one, and stores the token and
+/// scopes that GitHub just gave, inside a transaction that signs the account in. Returns
+/// the user's ID.
+///
+/// An existing user is found by their numeric GitHub ID, in `User.githubId` or in their
+/// linked account, so that a renamed GitHub account keeps its data.
+async fn link_github_account(
+    connection: &mut sqlx::SqliteConnection,
+    github: &GitHubUser,
+    access_token: &SecretString,
+    scope: &str,
+) -> Result<String, Error> {
+    let github_id = github.id.to_string();
+    let existing: Option<String> = sqlx::query_scalar(
+        r#"SELECT id FROM "User" WHERE githubId = ?1
+               UNION ALL
+               SELECT userId FROM Account WHERE provider = 'github' AND providerAccountId = ?1
+               LIMIT 1"#,
+    )
+    .bind(&github_id)
+    .fetch_optional(&mut *connection)
+    .await?;
+
+    let user_id = match existing {
+        Some(id) => {
+            // Fills an ID that Auth.js left empty, unless another user has it.
+            sqlx::query(
+                r#"UPDATE "User" SET githubId = ?1
+                       WHERE id = ?2 AND githubId IS NULL
+                         AND NOT EXISTS (SELECT 1 FROM "User" WHERE githubId = ?1)"#,
+            )
+            .bind(&github_id)
+            .bind(&id)
+            .execute(&mut *connection)
+            .await?;
+            id
+        }
+        None => {
+            let id = new_id();
+            // The email column is unique. An address that another user already has
+            // is left out rather than refusing the sign-in.
+            sqlx::query(
+                r#"INSERT INTO "User" (id, name, email, image, githubId)
+                       VALUES (?1, ?2,
+                               CASE WHEN EXISTS (SELECT 1 FROM "User" WHERE email = ?3)
+                                    THEN NULL ELSE ?3 END,
+                               ?4, ?5)"#,
+            )
+            .bind(&id)
+            .bind(github.name.as_deref().unwrap_or(&github.login))
+            .bind(&github.email)
+            .bind(&github.avatar_url)
+            .bind(&github_id)
+            .execute(&mut *connection)
+            .await?;
+            id
+        }
+    };
+
+    sqlx::query(
+        r#"INSERT INTO Account (id, userId, type, provider, providerAccountId, access_token,
+                                    token_type, scope)
+               VALUES (?1, ?2, 'oauth', 'github', ?3, ?4, 'bearer', ?5)
+               ON CONFLICT (provider, providerAccountId)
+               DO UPDATE SET access_token = excluded.access_token, scope = excluded.scope"#,
+    )
+    .bind(new_id())
+    .bind(&user_id)
+    .bind(&github_id)
+    .bind(access_token.expose_secret())
+    .bind(scope)
+    .execute(&mut *connection)
+    .await?;
+    Ok(user_id)
 }
 
 #[derive(sqlx::FromRow)]
