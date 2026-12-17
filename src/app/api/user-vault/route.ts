@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, githubReauthRequired, type SessionWithToken } from "@/lib/auth";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 const GITHUB_API = "https://api.github.com";
 
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
   }
   const accessToken = await getGitHubAccessToken(session.user.id);
   if (!accessToken) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return githubReauthRequired();
   }
 
   try {
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
 
     // Follow on GitHub via direct API call
     try {
-      const res = await fetch(
+      const res = await fetchFromGitHub(
         `${GITHUB_API}/user/following/${encodeURIComponent(login)}`,
         { method: "PUT", headers: githubHeaders(accessToken) }
       );
@@ -103,7 +104,7 @@ export async function DELETE(request: NextRequest) {
   }
   const accessToken = await getGitHubAccessToken(session.user.id);
   if (!accessToken) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return githubReauthRequired();
   }
 
   try {
@@ -117,7 +118,7 @@ export async function DELETE(request: NextRequest) {
 
     // Unfollow on GitHub via direct API call
     try {
-      const res = await fetch(
+      const res = await fetchFromGitHub(
         `${GITHUB_API}/user/following/${encodeURIComponent(login)}`,
         { method: "DELETE", headers: githubHeaders(accessToken) }
       );

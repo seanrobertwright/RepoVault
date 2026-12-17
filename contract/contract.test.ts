@@ -1,11 +1,13 @@
 import { resolve } from "node:path";
 import { createClient } from "@libsql/client";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { authCases } from "./cases/auth";
 import { collectionCases } from "./cases/collections";
 import { pageCases } from "./cases/pages";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
+import { ownerOf, urlFor } from "./harness/backends";
 import { type ContractCase, goldenName, servesPath } from "./harness/case";
 import { connect, diff } from "./harness/database";
 import { createGolden } from "./harness/golden";
@@ -16,6 +18,7 @@ import { upstreamClient } from "./harness/upstream";
 import intendedDifferences from "./intended-differences.json";
 
 const AREAS: Record<string, ContractCase[]> = {
+  auth: authCases,
   collections: collectionCases,
   pages: pageCases,
   security: securityCases,
@@ -39,7 +42,13 @@ const HEADERS = [
   "x-frame-options",
 ];
 
-const { backend, baseUrl, databaseUrl, upstreamUrl, update } = inject("contract");
+/**
+ * GitHub sends the browser back to this `GET`, which has to sign the user in. It is the
+ * one `GET` that may change the user's own data.
+ */
+const SIGN_IN_CALLBACK = "GET /api/auth/callback/github";
+
+const { backend, servers, databaseUrl, upstreamUrl, update } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -52,22 +61,34 @@ const golden = createGolden({
 
 afterAll(() => client.close());
 
+/** The backends' addresses change on every run, so recordings name them `<server>`. */
+const withoutServers = (value: Json): Json =>
+  JSON.parse(
+    Object.values(servers).reduce(
+      (text, server) =>
+        text.replaceAll(server, "<server>").replaceAll(encodeURIComponent(server), "<server>"),
+      JSON.stringify(value),
+    ),
+  ) as Json;
+
 async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }: ContractCase) {
   await database.reset(SEED);
+  for (const sql of rest.sql ?? []) await client.execute(sql);
   await upstream.stub(rest.upstream ?? []);
   const session = kind === "signed-out" ? {} : await signIn(client, as);
   const before = await database.snapshot();
   const [method] = handler.split(" ");
 
   const startedAt = Date.now();
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetch(urlFor(servers, path), {
     method,
     redirect: "manual",
     headers: {
       ...session,
       // Browsers send it with every request that changes something.
-      ...(method !== "GET" && { origin: baseUrl }),
+      ...(method !== "GET" && { origin: servers[ownerOf(path)] }),
       ...((json !== undefined || text !== undefined) && { "content-type": "application/json" }),
+      ...rest.headers,
     },
     body: json === undefined ? text : JSON.stringify(json),
   });
@@ -94,7 +115,7 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
     method,
     changedTables: Object.keys(changes),
     unexpected: (await upstream.takeRequests()).filter(({ expected }) => !expected),
-    result: scrub(result as unknown as Json),
+    result: withoutServers(scrub(result as unknown as Json)),
   };
 }
 
@@ -105,7 +126,7 @@ describe.each(Object.keys(AREAS))("%s", (area) => {
       const { method, changedTables, unexpected, result } = await run(contractCase);
 
       expect(unexpected, "requests to other services that the case doesn't expect").toEqual([]);
-      if (method === "GET") {
+      if (method === "GET" && contractCase.handler !== SIGN_IN_CALLBACK) {
         const forbidden = changedTables.filter((table) => !Object.hasOwn(getMayChange, table));
         expect(forbidden, "tables a GET must not change").toEqual([]);
       }

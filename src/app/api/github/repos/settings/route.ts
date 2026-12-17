@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, githubReauthRequired, type SessionWithToken } from "@/lib/auth";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const owner = request.nextUrl.searchParams.get("owner");
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = await fetch(
+    const response = await fetchFromGitHub(
       `https://api.github.com/repos/${owner}/${repo}`,
       {
         headers: {
@@ -58,7 +59,7 @@ export async function PATCH(request: NextRequest) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const { owner, repo, ...updates } = await request.json();
@@ -69,7 +70,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const response = await fetch(
+    const response = await fetchFromGitHub(
       `https://api.github.com/repos/${owner}/${repo}`,
       {
         method: "PATCH",
@@ -110,7 +111,7 @@ export async function DELETE(request: NextRequest) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const owner = request.nextUrl.searchParams.get("owner");
@@ -122,7 +123,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const response = await fetch(
+    const response = await fetchFromGitHub(
       `https://api.github.com/repos/${owner}/${repo}`,
       {
         method: "DELETE",

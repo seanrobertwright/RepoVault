@@ -1,4 +1,5 @@
 import type { GitHubRepoDetail, ToolResult } from "./types";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 const GITHUB_API = "https://api.github.com";
 const TIMEOUT_MS = 10_000;
@@ -14,7 +15,7 @@ export async function githubRepoInfo(
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     if (signal) signal.addEventListener("abort", () => controller.abort());
 
-    const res = await fetch(`${GITHUB_API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+    const res = await fetchFromGitHub(`${GITHUB_API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github.v3+json",

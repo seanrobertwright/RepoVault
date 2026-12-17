@@ -52,6 +52,14 @@ describe("contract database", () => {
     expect((await client.execute("SELECT * FROM User")).rows).toHaveLength(1);
   });
 
+  it("wipes a user that a case signed in next to the seeded ones", async () => {
+    await database.reset(SEED);
+    await client.execute("INSERT INTO User VALUES ('signed-in-by-a-case')");
+    await database.reset(SEED);
+    const { rows } = await client.execute("SELECT id FROM User WHERE id = 'signed-in-by-a-case'");
+    expect(rows).toEqual([]);
+  });
+
   it("lists the rows that were added, changed and deleted, and nothing else", async () => {
     await database.reset(SEED);
     const before = await database.snapshot();

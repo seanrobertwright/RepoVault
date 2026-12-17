@@ -18,7 +18,7 @@ import {
   type TestUser,
 } from "../helpers/two-users";
 
-// The handlers run against the real Auth.js and database. Only what Next.js gives
+// The handlers run against a real session and database. Only what Next.js gives
 // a running handler is replaced: the request's headers.
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));

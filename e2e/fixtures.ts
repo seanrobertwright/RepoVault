@@ -10,7 +10,7 @@ export const test = base.extend({
     const domain = new URL(baseURL!).hostname;
     await page.context().addCookies([
       {
-        name: "authjs.session-token",
+        name: "repovault_session",
         value: TEST_SESSION_TOKEN,
         domain,
         path: "/",

@@ -1,17 +1,19 @@
 # Contract suite
 
-Proves that the API behaves the same on any backend. The suite sends HTTP requests to a running server, and reads and resets that server's database file. It never imports app code, and a lint rule enforces that.
+Proves that the API behaves the same on any backend. The suite sends HTTP requests to running servers, and reads and resets their database file. It never imports app code, and a lint rule enforces that.
+
+While the API moves to Rust, the suite starts both backends on one database and sends each request to the one that owns its route in `backends.json`. The Rust server starts first, because it brings the database up to date.
 
 ## Run it
 
 ```bash
-npm run contract              # builds the UI and the Next.js app, starts it, then runs every case
+npm run contract              # builds the UI, the Next.js app and the Rust server, starts both, then runs every case
 npm run contract -- -t tags   # only the cases with "tags" in their name
 npm run contract -- -u        # records the golden files
 npm run contract:coverage     # lists the handlers without cases, and those live in both backends
 ```
 
-`CONTRACT_SKIP_BUILD=1` reuses the last build. What the server printed is in `contract/server.log`.
+`CONTRACT_SKIP_BUILD=1` reuses the last build. What the servers printed is in `contract/server.log` (Next.js) and `contract/rust-server.log`. Building the Rust server needs Cargo.
 
 To test a server that is already running, set all three of these:
 
@@ -21,23 +23,27 @@ To test a server that is already running, set all three of these:
 | `CONTRACT_DATABASE_URL` | Its database, for example `file:/tmp/contract.db`, with the tables already made. **Every case deletes all data in it.** The suite refuses a database with users it didn't create. |
 | `CONTRACT_UPSTREAM_PORT` | The port on `127.0.0.1` where it expects the fake upstream server, which the suite starts |
 
-Set `CONTRACT_BACKEND=rust` as well when that server is the Rust one.
+Set `CONTRACT_BACKEND=rust` as well when that server is the Rust one. Set `CONTRACT_RUST_URL` to send the routes that Rust owns to a second server.
 
 ## What a case checks
 
 A case is an entry in `cases/`. For each one, the suite:
 
 1. Puts the rows of `harness/seed.ts` in the database, and nothing else.
-2. Signs the user in with `harness/sign-in.ts`, the only file that knows how sessions are stored.
+2. Signs the user in with `harness/sign-in.ts`, the only file that knows how sessions are stored. Both backends read the same session table.
 3. Sends the request and compares the status, the headers callers act on, the body and every changed database row with the golden file.
 4. Fails if the server sent another service a request that the case doesn't expect.
-5. After a `GET`, fails if a table outside `get-may-change.json` changed.
+5. After a `GET`, fails if a table outside `get-may-change.json` changed. GitHub's sign-in callback is the one `GET` that may change more, because it signs the user in.
+
+A case can add `headers` that replace the suite's own, such as another `cookie` or `origin`, and `sql` to run after the seed.
 
 Only the database is reset. The server keeps running, so what it holds in memory carries over to the next case.
 
 Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler has no ID or input to get wrong, show that it ignores an attempt, as the list cases do.
 
 Requests that are sent together are in `simultaneous.test.ts`. They have no golden files, because the answers depend on which one is handled first.
+
+Signing in step by step, as a browser does, is in `sign-in.test.ts`. It follows one cookie across both backends. The sign-in cases in `cases/auth.ts` reach the callback with a state cookie that `harness/sign-in.ts` signs with the master key the suite gives the Rust server.
 
 How the server answers every address that isn't a handler's is in `ui.test.ts`: the files of the built UI, its page, and a `404` below `/api`.
 
@@ -50,7 +56,7 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 
 IDs and timestamps inside a column that holds JSON are masked too.
 
-Tokens, cookie values, and email addresses outside `example.com` are removed before a file is written.
+Tokens, cookie values, and email addresses outside `example.com` are removed before a file is written. So are the random state and PKCE challenge in an address that sends the browser to GitHub, and the backends' own addresses, which change on every run.
 
 Golden files change only with `-u`. Read the diff before you commit it, because it's a change to the API.
 
@@ -58,13 +64,13 @@ Golden files change only with `-u`. Read the diff before you commit it, because 
 
 `harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers.
 
-The server for `https://api.github.com/user` is at `http://127.0.0.1:<port>/api.github.com/user`. Next.js is sent there by `harness/preload.mjs`, which covers `fetch` and Node's `http` and `https`. It doesn't cover programs that the server starts, such as `git`.
+The server for `https://api.github.com/user` is at `http://127.0.0.1:<port>/api.github.com/user`. Next.js is sent there by `harness/preload.mjs`, which covers `fetch` and Node's `http` and `https`. It doesn't cover programs that the server starts, such as `git`. The Rust server is sent there by `REPOVAULT_TEST_UPSTREAM_URL`, which only accepts an address on this computer.
 
 ## Checked-in lists
 
 | File | Holds | Rule |
 |---|---|---|
 | `not-covered.json` | Handlers without cases | Only shrinks. CI compares it with the commit before the change. |
-| `rust-handlers.json` | Handlers live in Rust, as `GET /api/tags/{id}` | Must match the Rust router. Generate it from there once Rust has an API handler. |
+| `rust-handlers.json` | Handlers live in Rust, as `GET /api/tags/{id}` | Each one must be on the Rust router, which a test in `crates/server/tests/router.rs` checks. `backends.json` must send its route to Rust, which `coverage.mjs` checks. |
 | `intended-differences.json` | Where Rust behaves differently, and why | Each case it names also gets a `<case>.rust.json`, recorded with `-u` on Rust. Rust can't record any other case. |
-| `get-may-change.json` | Cache, derived-data and usage tables | The only tables a `GET` may change. |
+| `get-may-change.json` | Cache, derived-data, usage and session tables | The only tables a `GET` may change. |

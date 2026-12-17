@@ -70,6 +70,10 @@ blob-report/
 # Database (unanchored so it also matches in git worktrees)
 dev.db
 dev.db-*
+# What the Rust server keeps next to the database in development
+master-key
+repovault.lock
+backups/
 test.db
 test.db-*
 
@@ -115,6 +119,7 @@ dist
 
 # What the server printed in the last contract run
 contract/server.log
+contract/rust-server.log
 
 # Rust build
 target/

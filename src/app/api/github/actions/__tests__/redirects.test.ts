@@ -6,7 +6,7 @@ import { signIn } from "@/__tests__/helpers/session";
 
 // GitHub answers a download with a redirect to a signed address on another site, and
 // a request for a renamed repo with a redirect to the repo's new address.
-// The handlers run against the real Auth.js session and database. Replaced here are
+// The handlers run against a real session and database. Replaced here are
 // the headers Next.js gives a running handler, GitHub and that other site.
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
@@ -26,7 +26,6 @@ function get(path: string) {
 describe("GitHub Actions requests that GitHub redirects", () => {
   beforeEach(async () => {
     vi.resetModules();
-    vi.stubEnv("AUTH_SECRET", "test-auth-secret");
     vi.stubEnv("AUTH_URL", undefined);
     vi.stubEnv("NEXTAUTH_URL", undefined);
     requests = [];

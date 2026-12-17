@@ -2,7 +2,8 @@ import { expect, inject, it } from "vitest";
 
 // How the server that answers the API also serves the built UI.
 
-const { baseUrl } = inject("contract");
+// Next.js serves the UI until the Rust server does (#88).
+const { next: baseUrl } = inject("contract").servers;
 
 const send = async (path: string, init?: RequestInit) => {
   const response = await fetch(baseUrl + path, { redirect: "manual", ...init });

@@ -31,6 +31,12 @@ describe("contract coverage", () => {
 
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "repovault-coverage-"));
+    write("backends.json", {
+      routes: [
+        { prefix: "/api/repos/", backend: "rust" },
+        { prefix: "/api/", backend: "next" },
+      ],
+    });
     write("contract/rust-handlers.json", []);
     write("contract/not-covered.json", []);
     write("src/app/api/tags/route.ts", "export async function GET() {}\nfunction POST() {}");
@@ -102,6 +108,17 @@ describe("contract coverage", () => {
     expect(status).toBe(1);
     expect(output).toContain("Live in both backends (1)");
     expect(output).toContain("GET /api/repos/[id]");
+  });
+
+  it("fails when backends.json sends a handler's route to the other backend", () => {
+    write("src/app/api/repos/[id]/route.ts", "export function GET() {}");
+    cover("GET /api/repos/[id]");
+    write("contract/rust-handlers.json", ["GET /api/tags/{id}"]);
+    write("contract/not-covered.json", ["GET /api/tags/{id}"]);
+    const { status, output } = run();
+    expect(status).toBe(1);
+    expect(output).toContain("Rust: GET /api/tags/{id}");
+    expect(output).toContain("Next.js: GET /api/repos/[id]");
   });
 
   it("keeps a handler's cases when it moves to Rust", () => {

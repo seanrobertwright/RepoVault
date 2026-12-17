@@ -14,7 +14,6 @@ import * as reposRoute from "../repos/route";
 import * as tagsRoute from "../tags/route";
 
 const incoming = vi.hoisted(() => {
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
   return { headers: new Headers() };
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));

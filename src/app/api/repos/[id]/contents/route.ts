@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, githubReauthRequired, type SessionWithToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchGitHub } from "@/lib/github";
 import { logger } from "@/lib/logger";
@@ -17,7 +17,7 @@ export async function GET(
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const { id } = await params;

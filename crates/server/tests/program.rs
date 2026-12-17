@@ -16,7 +16,7 @@ use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 use tempfile::TempDir;
 
 /// Every variable the program reads, so that a developer's own don't reach it.
-const VARIABLES: [&str; 9] = [
+const VARIABLES: [&str; 15] = [
     "REPOVAULT_DATA_DIR",
     "REPOVAULT_UI_DIR",
     "REPOVAULT_BIND_ADDRESS",
@@ -26,6 +26,12 @@ const VARIABLES: [&str; 9] = [
     "LOG_LEVEL",
     "REPOVAULT_MASTER_KEY",
     "AI_ENCRYPTION_KEY",
+    "GITHUB_CLIENT_ID",
+    "GITHUB_ID",
+    "GITHUB_CLIENT_SECRET",
+    "GITHUB_SECRET",
+    "AUTH_ALLOWED_GITHUB_LOGINS",
+    "REPOVAULT_TEST_UPSTREAM_URL",
 ];
 
 const MASTER_KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"; // gitleaks:allow
@@ -57,6 +63,8 @@ fn repovault(folder: &Path, port: &str) -> Command {
         ("REPOVAULT_DATA_DIR", folder.join("data").as_os_str()),
         ("REPOVAULT_UI_DIR", folder.join("ui").as_os_str()),
         ("REPOVAULT_PORT", port.as_ref()),
+        ("GITHUB_CLIENT_ID", "client-id".as_ref()),
+        ("GITHUB_CLIENT_SECRET", "client-password".as_ref()),
     ]);
     command
 }
@@ -220,6 +228,56 @@ fn refusal(setup: impl FnOnce(&mut Command, &Path)) -> String {
 }
 
 #[test]
+fn missing_github_credentials_stop_it() {
+    for missing in ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"] {
+        let message = refusal(|command, _| {
+            command.env_remove(missing);
+        });
+        assert!(message.contains(missing), "{message}");
+        assert!(
+            message.contains("http://localhost:") && message.contains("/api/auth/callback/github"),
+            "{message}"
+        );
+    }
+    let message = refusal(|command, _| {
+        command.env("GITHUB_CLIENT_SECRET", " ");
+    });
+    assert!(message.contains("GITHUB_CLIENT_SECRET"), "{message}");
+}
+
+#[tokio::test]
+async fn reads_the_github_credentials_under_their_old_names() {
+    let folder = folder();
+    let port = free_port();
+    let mut command = repovault(folder.path(), &port);
+    command
+        .env_remove("GITHUB_CLIENT_ID")
+        .env_remove("GITHUB_CLIENT_SECRET")
+        .envs([("GITHUB_ID", "old-id"), ("GITHUB_SECRET", "old-password")]);
+    let _server = Server::start(&mut command, folder.path(), &port);
+
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let response = client
+        .get(format!("http://127.0.0.1:{port}/api/auth/signin/github"))
+        .send()
+        .await
+        .unwrap();
+    let location = response.headers()["location"].to_str().unwrap();
+    assert!(location.contains("client_id=old-id"), "{location}");
+}
+
+#[test]
+fn a_test_upstream_elsewhere_is_refused() {
+    let message = refusal(|command, _| {
+        command.env("REPOVAULT_TEST_UPSTREAM_URL", "http://github.example.com");
+    });
+    assert!(message.contains("REPOVAULT_TEST_UPSTREAM_URL"), "{message}");
+}
+
+#[test]
 fn a_bad_value_stops_it_with_the_name_of_the_setting() {
     for (name, value) in [
         ("REPOVAULT_DATA_DIR", ""),
@@ -339,7 +397,7 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let ui = Ui::open(&folder.path().join("ui")).unwrap();
-    let router = repovault_server::router(database, ui, Build::Web);
+    let router = repovault_server::router(database, ui, Build::Web, None);
     tokio::spawn(async move { axum::serve(listener, router).await });
 
     let output = finish(repovault(folder.path(), &port).arg("healthcheck"));

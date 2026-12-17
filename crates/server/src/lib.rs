@@ -1,32 +1,57 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
 pub mod api;
+mod cookies;
 mod health;
 mod security;
+mod sign_in;
 mod ui;
+
+use std::sync::Arc;
 
 use axum::{
     Json, Router,
     http::StatusCode,
-    middleware::{from_fn, map_response},
-    routing::{any, get},
+    middleware::{from_fn, from_fn_with_state, map_response},
+    routing::{any, get, post},
 };
 use repovault_core::Database;
 
 pub use security::{Build, DESKTOP_HOST};
+pub use sign_in::{Allowlist, CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};
 
-/// Serves the API and the UI.
-pub fn router(database: Database, ui: Ui, build: Build) -> Router {
-    let router = Router::new()
+/// Serves the API and the UI. The web server gives `sign_in`, which the desktop app
+/// doesn't have yet (#77).
+pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignIn>) -> Router {
+    let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
         .route("/api/", any(unknown_api))
         .route("/api/{*path}", any(unknown_api))
-        .with_state(database)
-        .merge(ui.routes());
+        .with_state(database.clone());
+    let mut origin = None;
+    if let Some(sign_in) = sign_in {
+        origin = Some(Arc::<str>::from(sign_in.origin()));
+        let state = sign_in::AuthState {
+            database,
+            service: Arc::new(sign_in),
+        };
+        router = router.merge(
+            Router::new()
+                .route("/api/auth/signin/github", get(sign_in::start))
+                .route(CALLBACK_PATH, get(sign_in::callback))
+                .route("/api/auth/session", get(sign_in::session))
+                .route("/api/auth/signout", post(sign_in::sign_out))
+                .with_state(state),
+        );
+    }
+    let router = router.merge(ui.routes());
     let router = match build {
-        Build::Web => router,
+        Build::Web => match origin {
+            Some(origin) => router.layer(from_fn_with_state(origin, security::refuse_forgery)),
+            None => router,
+        },
         Build::Desktop => router
             .route("/api/auth/session", get(no_session))
             .layer(from_fn(security::refuse_other_hosts)),

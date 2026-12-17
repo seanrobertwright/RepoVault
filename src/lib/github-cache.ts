@@ -11,6 +11,7 @@ import { LRUCache } from "lru-cache";
 import { prisma } from "@/lib/prisma";
 import { userCacheKey } from "@/lib/github-cache-key";
 import { GitHubUnauthorizedError } from "@/lib/graph/types";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 const STALE_MS = 5 * 60 * 1000;
 
@@ -121,7 +122,7 @@ export async function cachedGitHubFetch(
     ...(entry?.etag ? { "If-None-Match": entry.etag } : {}),
   };
 
-  const response = await fetch(url, { headers });
+  const response = await fetchFromGitHub(url, { headers });
 
   const rateLimitRemaining = parseInt(
     response.headers.get("x-ratelimit-remaining") ?? "-1",

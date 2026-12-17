@@ -79,7 +79,7 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     let database = block_on(Database::open(data_dir))?;
     let ui = Ui::open(&ui_folder(&app.path().resource_dir()?))?;
 
-    app.manage(repovault_server::router(database, ui, Build::Desktop));
+    app.manage(repovault_server::router(database, ui, Build::Desktop, None));
     app.manage(Downloads::new(app.path().download_dir()?));
     window::open(app, &folder)?;
     Ok(())

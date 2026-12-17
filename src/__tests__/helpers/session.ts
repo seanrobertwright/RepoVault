@@ -1,16 +1,25 @@
+import { createHash, randomBytes } from "node:crypto";
+import { SESSION_COOKIE } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-export const SESSION_COOKIE = "authjs.session-token";
+export { SESSION_COOKIE };
 
-/** Stores an Auth.js session for the user and returns the cookie that sends it. */
+/**
+ * Stores a session for the user the way the Rust backend does, with only the hash of
+ * its token, and returns the cookie that sends it.
+ */
 export async function storeSession(
   userId: string,
   expires = new Date(Date.now() + 60_000),
 ): Promise<string> {
-  const { sessionToken } = await prisma.session.create({
-    data: { sessionToken: crypto.randomUUID(), userId, expires },
-  });
-  return `${SESSION_COOKIE}=${sessionToken}`;
+  const token = randomBytes(32).toString("base64url");
+  const hash = createHash("sha256").update(token).digest("hex");
+  // The form the Rust backend writes. A test may pass a time in the past.
+  const stored = expires.toISOString().replace("Z", "+00:00");
+  await prisma.$executeRaw`
+    INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
+    VALUES (${hash}, ${userId}, ${stored}, ${stored})`;
+  return `${SESSION_COOKIE}=${token}`;
 }
 
 /**

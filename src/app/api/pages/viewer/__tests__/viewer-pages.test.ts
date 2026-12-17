@@ -10,10 +10,9 @@ import * as fileRoute from "../file/route";
 import * as graphRoute from "../graph/route";
 import * as overviewRoute from "../overview/route";
 
-// The handlers run against the real Auth.js, database and GitHub client. Only what
+// The handlers run against a real session, database and GitHub client. Only what
 // Next.js gives a running handler and GitHub itself are replaced.
 const incoming = vi.hoisted(() => {
-  vi.stubEnv("AUTH_SECRET", "test-auth-secret");
   return { headers: new Headers() };
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));

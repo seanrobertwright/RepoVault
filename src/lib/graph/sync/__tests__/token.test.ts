@@ -5,6 +5,7 @@ const { accountMocks } = vi.hoisted(() => ({
   accountMocks: {
     findFirst: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
   },
 }));
 
@@ -27,6 +28,8 @@ beforeEach(() => {
   accountMocks.findFirst.mockReset();
   accountMocks.update.mockReset();
   accountMocks.update.mockResolvedValue({});
+  accountMocks.updateMany.mockReset();
+  accountMocks.updateMany.mockResolvedValue({ count: 1 });
   delete process.env.GITHUB_CLIENT_ID;
   delete process.env.GITHUB_CLIENT_SECRET;
   process.env.GITHUB_ID = "test-client-id";
@@ -156,6 +159,11 @@ describe("withGitHubToken (SYNC-09)", () => {
         String(c[0]).includes("login/oauth/access_token")
       )
     ).toBe(true);
+    // GitHub refused the old token, so it was forgotten before the refresh replaced it.
+    expect(accountMocks.updateMany).toHaveBeenCalledWith({
+      where: { provider: "github", access_token: "at-1" },
+      data: { access_token: null },
+    });
     // Account row updated with the refreshed token.
     expect(accountMocks.update).toHaveBeenCalledTimes(1);
     expect(accountMocks.update.mock.calls[0][0].data.access_token).toBe("at-2");

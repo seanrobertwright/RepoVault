@@ -12,6 +12,7 @@ vi.mock("@/components/ui/grid-scan", () => ({ default: () => null, GridScan: () 
 export const SESSION = {
   expires: "2999-01-01T00:00:00.000Z",
   user: { id: "u1", name: "Octo Owner", email: "octo@test.local", image: null },
+  githubReauthRequired: false,
 };
 
 export const REPO = {

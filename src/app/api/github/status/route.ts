@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, githubReauthRequired, type SessionWithToken } from "@/lib/auth";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 // GET /api/github/status?repos=owner/repo1,owner/repo2
 // Returns star and fork status for each requested repo
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const reposParam = request.nextUrl.searchParams.get("repos");
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
     const starResults = await Promise.allSettled(
       repos.map(async (fullName) => {
         const url = `https://api.github.com/user/starred/${fullName}`;
-        const response = await fetch(url, { headers });
+        const response = await fetchFromGitHub(url, { headers });
 
         // Check for rate limit
         if (
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
 
     // Fork check — single call to get user's forks
     const forksUrl = `https://api.github.com/user/repos?type=forks&per_page=100&sort=updated`;
-    const forksResponse = await fetch(forksUrl, { headers });
+    const forksResponse = await fetchFromGitHub(forksUrl, { headers });
 
     const forkedSources = new Set<string>();
     if (forksResponse.ok) {

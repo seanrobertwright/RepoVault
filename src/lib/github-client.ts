@@ -31,6 +31,7 @@ export async function fetchFromGitHub(url: string, init: RequestInit = {}): Prom
     let response = await send(url);
     const newAddress = addressOnSameSite(response, url, init.method);
     if (newAddress) response = await send(newAddress);
+    if (response.status === 401) await forgetRefusedToken(init.headers);
     if (REDIRECT_STATUSES.includes(response.status) && init.redirect !== "manual") {
       throw finalError("GitHub redirected the request to an address that isn't allowed");
     }
@@ -41,6 +42,20 @@ export async function fetchFromGitHub(url: string, init: RequestInit = {}): Prom
     }
     throw error;
   }
+}
+
+/**
+ * GitHub answers `401` when the token was revoked or has expired. It is forgotten, so
+ * that the user is asked to sign in with GitHub again. Only the token stops working:
+ * the user stays signed in to RepoVault.
+ */
+async function forgetRefusedToken(headers: RequestInit["headers"]): Promise<void> {
+  const authorization = new Headers(headers).get("authorization");
+  const token = authorization?.replace(/^(token|bearer)\s+/i, "").trim();
+  if (!token) return;
+  // Loaded here, so that code which never meets a 401 doesn't load the database.
+  const { forgetGitHubToken } = await import("@/lib/auth");
+  await forgetGitHubToken(token);
 }
 
 /** Where to send the same request again, if GitHub moved it within its own site. */

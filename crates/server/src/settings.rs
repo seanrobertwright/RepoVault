@@ -9,6 +9,8 @@ use std::{
 
 use clap::Args;
 use repovault_core::{MasterKey, OldFieldKey};
+use repovault_server::{Allowlist, CALLBACK_PATH};
+use secrecy::SecretString;
 use tracing::level_filters::LevelFilter;
 use url::Url;
 
@@ -60,9 +62,16 @@ const LOG_LEVEL: Setting = Setting {
     expected: "error, warn, info or debug",
 };
 
-// These two have no flag, because other users can see a program's flags.
+// These have no flag, because other users can see a program's flags.
 const MASTER_KEY: &str = "REPOVAULT_MASTER_KEY";
 const OLD_FIELD_KEY: &str = "AI_ENCRYPTION_KEY";
+/// The GitHub OAuth App, under its names and the ones the Next.js version read.
+const GITHUB_CLIENT_ID: [&str; 2] = ["GITHUB_CLIENT_ID", "GITHUB_ID"];
+const GITHUB_CLIENT_SECRET: [&str; 2] = ["GITHUB_CLIENT_SECRET", "GITHUB_SECRET"];
+/// GitHub logins and numeric IDs, separated by commas. Empty lets everyone in.
+const ALLOWLIST: &str = "AUTH_ALLOWED_GITHUB_LOGINS";
+/// For tests only: a server on this computer that stands in for GitHub.
+const TEST_UPSTREAM: &str = "REPOVAULT_TEST_UPSTREAM_URL";
 
 // Read as text, so that a bad flag and a bad variable get the same message.
 #[derive(Args)]
@@ -104,6 +113,10 @@ pub struct Settings {
     pub master_key: Option<MasterKey>,
     /// The key of fields that the TypeScript code saved.
     pub old_field_key: Option<OldFieldKey>,
+    pub github_client_id: String,
+    pub github_client_secret: SecretString,
+    pub allowlist: Allowlist,
+    pub test_upstream: Option<Url>,
 }
 
 /// A value, and the setting to name when it turns out not to work.
@@ -128,6 +141,14 @@ pub enum InvalidSetting {
     /// Must not show the value.
     #[error("{MASTER_KEY}: {0}.")]
     MasterKey(repovault_core::Error),
+    #[error(
+        "Signing in needs a GitHub OAuth App. Set {} (or {}) to its client ID and {} (or {}) to \
+         its client secret. Its callback URL must be {callback}.",
+        GITHUB_CLIENT_ID[0], GITHUB_CLIENT_ID[1], GITHUB_CLIENT_SECRET[0], GITHUB_CLIENT_SECRET[1]
+    )]
+    MissingGitHubApp { callback: String },
+    #[error("{TEST_UPSTREAM} is {0:?}, but it must be an http address on 127.0.0.1 or localhost.")]
+    TestUpstream(String),
 }
 
 impl Settings {
@@ -142,18 +163,37 @@ impl Settings {
             default: &public_url,
             ..PUBLIC_URL
         };
+        let public_url = public_url.read(flags.public_url, parse_origin)?.value;
+        let callback = format!("{public_url}{CALLBACK_PATH}");
+        let github = |names: [&str; 2]| -> Result<Option<String>, InvalidSetting> {
+            for name in names {
+                if let Some(value) = variable(name)?.filter(|value| !value.trim().is_empty()) {
+                    return Ok(Some(value.trim().to_owned()));
+                }
+            }
+            Ok(None)
+        };
+        let (Some(github_client_id), Some(github_client_secret)) =
+            (github(GITHUB_CLIENT_ID)?, github(GITHUB_CLIENT_SECRET)?)
+        else {
+            return Err(InvalidSetting::MissingGitHubApp { callback });
+        };
         Ok(Self {
             data_dir: DATA_DIR.read(flags.data_dir, |value| Some(value.into()))?,
             ui_dir: UI_DIR.read(flags.ui_dir, |value| Some(value.into()))?,
             bind_address: BIND_ADDRESS.read(flags.bind_address, |value| value.parse().ok())?,
             port,
-            public_url: public_url.read(flags.public_url, parse_origin)?.value,
+            public_url,
             log_level: LOG_LEVEL.read(flags.log_level, parse_log_level)?.value,
             master_key: read_master_key()?,
             // `.env.example` sets an empty one, and the TypeScript code ignores that.
             old_field_key: variable(OLD_FIELD_KEY)?
                 .filter(|text| !text.is_empty())
                 .map(|text| OldFieldKey::new(&text)),
+            github_client_id,
+            github_client_secret: github_client_secret.into(),
+            allowlist: Allowlist::parse(&variable(ALLOWLIST)?.unwrap_or_default()),
+            test_upstream: read_test_upstream()?,
         })
     }
 
@@ -222,6 +262,21 @@ fn read_master_key() -> Result<Option<MasterKey>, InvalidSetting> {
             .map(Some)
             .map_err(InvalidSetting::MasterKey),
     }
+}
+
+fn read_test_upstream() -> Result<Option<Url>, InvalidSetting> {
+    let Some(text) = variable(TEST_UPSTREAM)? else {
+        return Ok(None);
+    };
+    Url::parse(&text)
+        .ok()
+        .filter(|url| {
+            url.scheme() == "http"
+                && matches!(url.host_str(), Some("127.0.0.1" | "localhost"))
+                && url.path() == "/"
+        })
+        .map(Some)
+        .ok_or(InvalidSetting::TestUpstream(text))
 }
 
 /// Accepts only a scheme, host and port, because the UI and the API are always at the

@@ -69,6 +69,10 @@ impl Database {
         Ok(())
     }
 
+    pub(crate) fn pool(&self) -> &SqlitePool {
+        &self.pool
+    }
+
     /// Finishes running queries and closes the file.
     pub async fn close(&self) {
         self.pool.close().await;

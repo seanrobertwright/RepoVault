@@ -1,7 +1,8 @@
 import path from "node:path";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type ProxyOptions } from "vite";
+import backends from "./backends.json";
 import { THEME_SCRIPT } from "./src/lib/appearance";
 import { aboutRepoVault } from "./src/shell/about-repovault";
 import { noServerCode } from "./src/shell/no-server-code";
@@ -10,6 +11,22 @@ import { securityHeaders } from "./src/shell/headers";
 const fromRepo = (file: string) => path.resolve(import.meta.dirname, file);
 
 const about = aboutRepoVault();
+
+
+/** Sends each address to the backend that backends.json says owns it, first match first. */
+function proxyByOwner(): Record<string, ProxyOptions> {
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  return Object.fromEntries(
+    backends.routes.map(({ prefix, backend }) => [
+      `^${escape(prefix)}`,
+      {
+        target: `http://localhost:${backends.devPorts[backend as keyof typeof backends.devPorts]}`,
+        // Both build addresses from the Host header, so keep the browser's.
+        changeOrigin: false,
+      },
+    ]),
+  );
+}
 
 // The UI (src/shell), built to static files that Next.js serves.
 export default defineConfig({
@@ -39,16 +56,11 @@ export default defineConfig({
   css: { postcss: import.meta.dirname },
   server: {
     // The address that GitHub sign-in comes back to. `npm run dev` starts
-    // Next.js on the port below, and the browser only ever talks to this one.
+    // Next.js and the Rust server on the ports in backends.json, and the browser
+    // only ever talks to this one.
     port: 6809,
     strictPort: true,
-    proxy: {
-      "^/api/": {
-        target: "http://localhost:6810",
-        // Auth.js builds its addresses from the Host header, so keep the browser's.
-        changeOrigin: false,
-      },
-    },
+    proxy: proxyByOwner(),
     // The folder also holds the database, so serve the code and nothing else.
     fs: { allow: [fromRepo("src"), fromRepo("node_modules")] },
   },

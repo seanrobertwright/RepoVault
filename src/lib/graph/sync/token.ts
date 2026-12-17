@@ -1,7 +1,7 @@
 /**
  * withGitHubToken — silent 401 refresh wrapper (SYNC-09).
  *
- * Reads `access_token` from the user's NextAuth `Account` row, invokes the
+ * Reads `access_token` from the user's GitHub `Account` row, invokes the
  * caller-provided `fn`, and — only if `fn` throws `GitHubUnauthorizedError`
  * and a `refresh_token` is available — POSTs to GitHub's OAuth endpoint,
  * updates the Account row, and retries `fn` exactly once with the new token.

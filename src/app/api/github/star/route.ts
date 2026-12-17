@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, getGitHubAccessToken, type SessionWithToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, githubReauthRequired, type SessionWithToken } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/github";
+import { fetchFromGitHub } from "@/lib/github-client";
 
 const GITHUB_HEADERS = (token: string) => ({
   Authorization: `Bearer ${token}`,
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const fullName = request.nextUrl.searchParams.get("fullName");
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     }
 
     const url = `https://api.github.com/user/starred/${fullName}`;
-    const response = await fetch(url, {
+    const response = await fetchFromGitHub(url, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -53,7 +54,7 @@ export async function PUT(request: NextRequest) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const { fullName } = await request.json();
@@ -65,7 +66,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const url = `https://api.github.com/user/starred/${fullName}`;
-    const response = await fetch(url, {
+    const response = await fetchFromGitHub(url, {
       method: "PUT",
       headers: GITHUB_HEADERS(accessToken),
     });
@@ -99,7 +100,7 @@ export async function DELETE(request: NextRequest) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     const { fullName } = await request.json();
@@ -111,7 +112,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const url = `https://api.github.com/user/starred/${fullName}`;
-    const response = await fetch(url, {
+    const response = await fetchFromGitHub(url, {
       method: "DELETE",
       headers: GITHUB_HEADERS(accessToken),
     });

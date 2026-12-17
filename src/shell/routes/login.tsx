@@ -4,11 +4,14 @@ import { literalHref } from "../href";
 import { returnPath } from "../return-path";
 import { sessionQuery } from "../session";
 
-// GitHub sign-in comes back to this page with its address unchanged, so this is
-// also where a user who has just signed in goes on to the page they asked for.
+// A sign-in that fails comes back here with an error code. One that succeeds goes
+// straight to the page it was asked for, and this page sends a user who is already
+// signed in there too.
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { callbackUrl?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { callbackUrl?: string; error?: string } => ({
     callbackUrl: returnPath(search.callbackUrl),
+    // Why the last sign-in failed, as a code that the login card explains.
+    error: typeof search.error === "string" ? search.error : undefined,
   }),
   beforeLoad: async ({ context, search }) => {
     const session = await context.queryClient.ensureQueryData(sessionQuery);

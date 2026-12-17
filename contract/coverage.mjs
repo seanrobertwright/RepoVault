@@ -4,7 +4,8 @@
 // - every handler has all the kinds of case, or is in not-covered.json;
 // - not-covered.json holds only handlers that exist and have no cases;
 // - not-covered.json gained nothing since the commit given with --base;
-// - no handler is live in both backends, and no case is for a missing handler.
+// - no handler is live in both backends, and no case is for a missing handler;
+// - backends.json sends each handler's route to the backend it is in.
 //
 // The cases are read from the golden files. `npm run contract` proves that each
 // golden file has a case.
@@ -108,6 +109,21 @@ function report(title, lines, isProblem) {
 
 report("Handlers with no cases", noCases, false);
 report("Live in both backends", inBoth, inBoth.length > 0);
+
+// The development proxy and the suite send each route to the backend that backends.json names.
+const owners = readJson("backends.json").routes;
+const ownerOf = (handler) => {
+  const path = handler.slice(handler.indexOf(" ") + 1);
+  return owners.find(({ prefix }) => path.startsWith(prefix))?.backend;
+};
+report(
+  "backends.json sends these handlers' routes to the other backend",
+  [
+    ...[...rust.values()].filter((handler) => ownerOf(handler) !== "rust").map((handler) => `Rust: ${handler}`),
+    ...[...typescript.values()].filter((handler) => ownerOf(handler) !== "next").map((handler) => `Next.js: ${handler}`),
+  ],
+  true,
+);
 
 report(
   `Write cases for these. ${NOT_COVERED} is only for handlers older than the suite`,

@@ -10,6 +10,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { ToastProvider } from "@/components/ui/toast";
 import { DragDropProvider } from "@/components/dnd/drag-drop-provider";
+import { GitHubReauthBanner } from "./github-reauth-banner";
 import {
   Tooltip,
   TooltipTrigger,
@@ -48,6 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </TooltipProvider>
               </div>
             </div>
+            <GitHubReauthBanner />
             <div className="p-6 lg:p-8">{children}</div>
             <HelpModal open={helpOpen} onOpenChange={setHelpOpen} />
           </SidebarInset>

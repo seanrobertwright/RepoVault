@@ -1,0 +1,18 @@
+{
+  "handler": "GET /api/auth/signin/github",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "GET /api/auth/signin/github?callbackUrl=https%3A%2F%2Fevil.example%2F",
+  "status": 302,
+  "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "base-uri 'self'; connect-src 'self'; default-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self' data: https:; object-src 'none'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'",
+    "location": "https://github.com/login/oauth/authorize?client_id=contract-client&redirect_uri=<server>%2Fapi%2Fauth%2Fcallback%2Fgithub&scope=read%3Auser+user%3Afollow+repo+read%3Adiscussion+read%3Aorg+workflow&state=<random>&code_challenge=<random>&code_challenge_method=S256",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "repovault_sign_in=<token>; Path=/api/auth/callback/github; Max-Age=600; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": "",
+  "database": {}
+}

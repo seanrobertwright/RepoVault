@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth, getGitHubAccessToken } from "@/lib/auth";
+import { auth, getGitHubAccessToken, githubReauthRequired } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fetchRepoReleases } from "@/lib/github";
 import { SessionWithToken } from "@/lib/auth";
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     }
     const accessToken = await getGitHubAccessToken(session.user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return githubReauthRequired();
     }
 
     // Optional: Accept a list of repo IDs to sync, otherwise sync all of them.

@@ -6,11 +6,7 @@ import { searchGitHubRepos, fetchTrendingByTimeWindow } from "@/lib/github";
 // conversion is the UI's responsibility (RESEARCH Pitfall 2), NOT the lib's.
 const RESET_SECONDS = 1893456000;
 
-/**
- * Minimal Response stand-in matching the surface githubFetch actually touches
- * (`ok`, `status`, `statusText`, `headers.get`, `json`). Avoids depending on a
- * particular global Response implementation across the node/jsdom boundary.
- */
+/** An answer from GitHub. */
 function mockRes({
   status,
   headers = {},
@@ -20,15 +16,10 @@ function mockRes({
   headers?: Record<string, string>;
   body: unknown;
 }): Response {
-  const lower: Record<string, string> = {};
-  for (const [k, v] of Object.entries(headers)) lower[k.toLowerCase()] = v;
-  return {
-    ok: status >= 200 && status < 300,
+  return new Response(JSON.stringify(body), {
     status,
-    statusText: "",
-    headers: { get: (k: string) => lower[k.toLowerCase()] ?? null },
-    json: async () => body,
-  } as unknown as Response;
+    headers: { "content-type": "application/json", ...headers },
+  });
 }
 
 const REPO_FIXTURE = {

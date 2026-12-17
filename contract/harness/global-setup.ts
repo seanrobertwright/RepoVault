@@ -1,13 +1,16 @@
 import type { TestProject } from "vitest/node";
-import { startNext } from "./next-backend";
+import type { Owner } from "./backends";
+import { buildNext, createDataDir, startNext } from "./next-backend";
 import { type Backend, parseOptions } from "./options";
+import { startRust } from "./rust-backend";
 import { startUpstream, upstreamClient } from "./upstream";
 
 declare module "vitest" {
   export interface ProvidedContext {
     contract: {
       backend: Backend;
-      baseUrl: string;
+      /** The address of each backend. backends.json says which one owns a route. */
+      servers: Record<Owner, string>;
       databaseUrl: string;
       upstreamUrl: string;
       /** Whether the run got the flag that records golden files. */
@@ -16,18 +19,45 @@ declare module "vitest" {
   }
 }
 
-/** Starts the fake upstream server, then the backend unless one is already running. */
+/** Starts both backends on one database, unless a server is already running. */
+async function startBackends(upstreamUrl: string, skipBuild: boolean) {
+  const data = createDataDir();
+  if (!skipBuild) buildNext();
+  // The Rust server brings the database up to date, so it starts first.
+  const rust = await startRust(data.dir, upstreamUrl, { skipBuild });
+  const next = await startNext(upstreamUrl, data.databaseUrl).catch(async (error: unknown) => {
+    await rust.stop();
+    throw error;
+  });
+  return {
+    servers: { next: next.baseUrl, rust: rust.baseUrl },
+    databaseUrl: data.databaseUrl,
+    stop: async () => {
+      await Promise.all([next.stop(), rust.stop()]);
+      data.remove();
+    },
+  };
+}
+
+/** Starts the fake upstream server, then the backends unless one is already running. */
 export default async function setup(project: TestProject) {
   const options = parseOptions(process.env);
   const upstream = await startUpstream(options.external?.upstreamPort);
-  const server = options.external
-    ? { ...options.external, stop: async () => {} }
-    : await startNext(upstream.url, options);
+  const running = options.external
+    ? {
+        servers: {
+          next: options.external.baseUrl,
+          rust: options.external.rustUrl ?? options.external.baseUrl,
+        },
+        databaseUrl: options.external.databaseUrl,
+        stop: async () => {},
+      }
+    : await startBackends(upstream.url, options.skipBuild);
 
   project.provide("contract", {
     backend: options.backend,
-    baseUrl: server.baseUrl,
-    databaseUrl: server.databaseUrl,
+    servers: running.servers,
+    databaseUrl: running.databaseUrl,
     upstreamUrl: upstream.url,
     update: project.globalConfig.snapshotOptions.updateSnapshot === "all",
   });
@@ -35,7 +65,7 @@ export default async function setup(project: TestProject) {
   return async () => {
     // Work that outlives its case can still call out after the last one.
     const late = (await upstreamClient(upstream.url).takeRequests()).filter(({ expected }) => !expected);
-    await server.stop();
+    await running.stop();
     await upstream.close();
     if (late.length > 0) {
       throw new Error(`Unexpected upstream requests after the last case: ${JSON.stringify(late)}`);

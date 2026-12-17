@@ -1,15 +1,18 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 use axum::{
     Json,
-    extract::Request,
-    http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header::CONTENT_SECURITY_POLICY},
+    extract::{Request, State},
+    http::{
+        HeaderMap, HeaderName, HeaderValue, Method, StatusCode,
+        header::{CONTENT_SECURITY_POLICY, ORIGIN},
+    },
     middleware::Next,
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
 
-use crate::api::ErrorBody;
+use crate::{api::ErrorBody, sign_in::CALLBACK_PATH};
 
 /// The headers the UI needs, kept with the UI because its inline script is in the policy.
 const HEADERS: &str = include_str!("../../../src/shell/security-headers.json");
@@ -76,6 +79,34 @@ pub async fn refuse_other_hosts(request: Request, next: Next) -> Response {
         error: "This isn't an address of RepoVault".to_owned(),
     };
     (StatusCode::MISDIRECTED_REQUEST, Json(body)).into_response()
+}
+
+/// Refuses requests that another site's page may have made a browser send, without
+/// tokens: a request that can change something needs the `Origin` of RepoVault's own
+/// pages, and the API refuses cross-site requests. GitHub's sign-in callback is a
+/// cross-site link, and it carries its own check.
+pub async fn refuse_forgery(
+    State(origin): State<Arc<str>>,
+    request: Request,
+    next: Next,
+) -> Response {
+    let changes = ![Method::GET, Method::HEAD, Method::OPTIONS].contains(request.method());
+    let headers = request.headers();
+    let from_elsewhere =
+        changes && headers.get(ORIGIN).and_then(|value| value.to_str().ok()) != Some(&*origin);
+    let path = request.uri().path();
+    let cross_site = path.starts_with("/api/")
+        && path != CALLBACK_PATH
+        && headers
+            .get("sec-fetch-site")
+            .is_some_and(|value| value == "cross-site");
+    if from_elsewhere || cross_site {
+        let body = ErrorBody {
+            error: "Forbidden".to_owned(),
+        };
+        return (StatusCode::FORBIDDEN, Json(body)).into_response();
+    }
+    next.run(request).await
 }
 
 /// Returns a function that adds the headers to a response.

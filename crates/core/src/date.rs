@@ -2,7 +2,7 @@
 
 use std::{fmt, str::FromStr};
 
-use chrono::{DateTime, SecondsFormat, SubsecRound, Utc};
+use chrono::{DateTime, SecondsFormat, SubsecRound, TimeDelta, Utc};
 use sqlx::{
     Decode, Encode, Sqlite, Type, TypeInfo,
     encode::IsNull,
@@ -32,6 +32,21 @@ impl FromStr for Timestamp {
 impl Timestamp {
     pub fn now() -> Self {
         Self::from_utc(Utc::now())
+    }
+
+    /// The moment `delta` later.
+    pub fn plus(&self, delta: TimeDelta) -> Self {
+        Self(self.0 + delta)
+    }
+
+    /// `2026-03-01T09:30:00.250Z`, the form the API sends.
+    pub fn iso_utc(&self) -> String {
+        self.0.to_rfc3339_opts(SecondsFormat::Millis, true)
+    }
+
+    /// Seconds since 1970, which cookies and signed values count in.
+    pub fn unix_seconds(&self) -> i64 {
+        self.0.timestamp()
     }
 
     /// `2026-03-01T09-30-00-250Z`, for the names of files. They sort by time.
