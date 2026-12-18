@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileText, Braces, X, Loader2 } from "lucide-react";
+import type { ProjectExport } from "@/generated/api-types";
 
 interface ExportProjectDialogProps {
   projectId: string;
@@ -29,7 +30,7 @@ export function ExportProjectDialog({
 
       let blob: Blob;
       if (format === "json") {
-        const data = await res.json();
+        const data: ProjectExport = await res.json();
         blob = new Blob([JSON.stringify(data, null, 2)], {
           type: "application/json",
         });

@@ -9,17 +9,11 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import type { ErrorBody, NewProject, Project } from "@/generated/api-types";
 import { errorMessage } from "@/lib/errors";
 
 /** The project as `POST /api/projects` returns it. */
-export interface CreatedProject {
-  id: string;
-  name: string;
-  description: string | null;
-  isPinned?: boolean;
-  isArchived?: boolean;
-  updatedAt?: string;
-}
+export type CreatedProject = Project;
 
 interface CreateProjectModalProps {
   open: boolean;
@@ -72,15 +66,15 @@ function ProjectForm({
           body: JSON.stringify({
             name: name.trim(),
             description: quickCreate ? undefined : description.trim() || undefined,
-          }),
+          } satisfies NewProject),
         });
 
         if (!res.ok) {
-          const data = await res.json();
+          const data: ErrorBody = await res.json();
           throw new Error(data.error || "Failed to create project");
         }
 
-        const project = await res.json();
+        const project: Project = await res.json();
         onCreated(project);
         onClose();
       } catch (err) {

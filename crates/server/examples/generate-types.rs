@@ -5,6 +5,12 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
+    AddedProjectRepos, ComparePage, ComparisonDetail, ComparisonList, NewComparison, NewProject,
+    NewProjectRepos, Project, ProjectChanges, ProjectDetail, ProjectDetailPage, ProjectExport,
+    ProjectRepo, ProjectRepoChanges, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos,
+    ProjectsPage, SavedComparison,
+};
+use repovault_server::api::{
     AddedRepo, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
     CommitList, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody,
@@ -62,7 +68,26 @@ fn generate() -> String {
         .register::<RepoOverviewPage>()
         .register::<RepoFilePage>()
         .register::<RepoBranchesPage>()
-        .register::<RepoCommitsPage>();
+        .register::<RepoCommitsPage>()
+        .register::<ProjectWithRepos>()
+        .register::<NewProject>()
+        .register::<Project>()
+        .register::<ProjectDetail>()
+        .register::<ProjectChanges>()
+        .register::<ProjectExport>()
+        .register::<NewProjectRepos>()
+        .register::<ProjectRepo>()
+        .register::<AddedProjectRepos>()
+        .register::<ProjectRepoRemoval>()
+        .register::<ProjectRepoChanges>()
+        .register::<ProjectRepoOrder>()
+        .register::<ProjectsPage>()
+        .register::<ProjectDetailPage>()
+        .register::<ComparisonList>()
+        .register::<NewComparison>()
+        .register::<SavedComparison>()
+        .register::<ComparisonDetail>()
+        .register::<ComparePage>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

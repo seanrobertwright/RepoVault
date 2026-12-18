@@ -8,6 +8,7 @@ mod desktop_sign_in;
 mod failure;
 mod github;
 mod health;
+mod projects;
 mod security;
 mod sign_in;
 mod tags;
@@ -20,7 +21,7 @@ use axum::{
     Json, Router,
     http::StatusCode,
     middleware::{from_fn, from_fn_with_state, map_response},
-    routing::{any, get, post},
+    routing::{any, get, patch, post},
 };
 use repovault_core::{Database, github::GitHub};
 
@@ -58,6 +59,10 @@ pub fn router(
     sign_in: Option<SignInFlow>,
     github: GitHub,
 ) -> Router {
+    let github = code::CodeState {
+        database: database.clone(),
+        github: Arc::new(github),
+    };
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
@@ -95,7 +100,39 @@ pub fn router(
             "/api/repos/{id}/tags",
             post(tags::add_to_repo).delete(tags::remove_from_repo),
         )
+        .route("/api/projects", get(projects::list).post(projects::create))
+        .route(
+            "/api/projects/{id}",
+            get(projects::detail)
+                .patch(projects::update)
+                .delete(projects::delete),
+        )
+        .route("/api/projects/{id}/export", get(projects::export))
+        .route("/api/projects/{id}/repos/reorder", patch(projects::reorder))
+        .route(
+            "/api/projects/{id}/repos/{repo_id}",
+            patch(projects::update_repo),
+        )
+        .route("/api/pages/projects", get(projects::list_page))
+        .route("/api/pages/projects/{id}", get(projects::detail_page))
+        .route(
+            "/api/compare",
+            get(projects::comparisons).post(projects::create_comparison),
+        )
+        .route(
+            "/api/compare/{id}",
+            get(projects::comparison).delete(projects::delete_comparison),
+        )
+        .route("/api/pages/compare", get(projects::compare_page))
         .with_state(database.clone())
+        .merge(
+            Router::new()
+                .route(
+                    "/api/projects/{id}/repos",
+                    post(projects::add_repos).delete(projects::remove_repo),
+                )
+                .with_state(github.clone()),
+        )
         .merge(
             Router::new()
                 .route("/api/github/repo", get(code::repo))
@@ -114,10 +151,7 @@ pub fn router(
                 .route("/api/pages/viewer/file", get(code::file_page))
                 .route("/api/pages/viewer/branches", get(code::branches_page))
                 .route("/api/pages/viewer/commits", get(code::commits_page))
-                .with_state(code::CodeState {
-                    database: database.clone(),
-                    github: Arc::new(github),
-                }),
+                .with_state(github),
         );
     let mut origin = match build {
         Build::Web => None,

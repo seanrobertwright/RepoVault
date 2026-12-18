@@ -8,7 +8,7 @@ interface ActivityTimelineProps {
   repoColors: string[];
 }
 
-function formatDate(dateStr: string | null): string {
+function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "N/A";
   return new Date(dateStr).toLocaleDateString("en-US", {
     year: "numeric",
@@ -17,7 +17,7 @@ function formatDate(dateStr: string | null): string {
   });
 }
 
-function daysAgo(dateStr: string | null): string {
+function daysAgo(dateStr: string | null | undefined): string {
   if (!dateStr) return "N/A";
   const diff = Math.floor(
     (Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24)
@@ -45,7 +45,7 @@ export function ActivityTimeline({
   const maxDate = new Date(); // now
   const totalRange = maxDate.getTime() - minDate.getTime();
 
-  function getPosition(dateStr: string | null): number | null {
+  function getPosition(dateStr: string | null | undefined): number | null {
     if (!dateStr || totalRange === 0) return null;
     const t = new Date(dateStr).getTime() - minDate.getTime();
     return Math.max(0, Math.min(100, (t / totalRange) * 100));

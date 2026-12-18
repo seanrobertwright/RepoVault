@@ -23,6 +23,10 @@
     { "prefix": "/api/pages/viewer/file", "backend": "rust" },
     { "prefix": "/api/pages/viewer/branches", "backend": "rust" },
     { "prefix": "/api/pages/viewer/commits", "backend": "rust" },
+    { "prefix": "/api/projects", "backend": "rust" },
+    { "prefix": "/api/pages/projects", "backend": "rust" },
+    { "prefix": "/api/compare", "backend": "rust" },
+    { "prefix": "/api/pages/compare", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

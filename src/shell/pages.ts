@@ -6,16 +6,16 @@ import {
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
 import type { GraphDataDTO } from "@/lib/graph/graph-data";
-import type { ComparePageData } from "@/components/compare/types";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
-import type { ProjectDetailPageData } from "@/components/projects/project-detail-client";
-import type { ProjectsPageData } from "@/components/projects/projects-client";
 import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
 import type { AllReposPageData } from "@/components/repos/all-repos-client";
 import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
 import type {
   CollectionDetailPage,
   CollectionsPage,
+  ComparePage,
+  ProjectDetailPage,
+  ProjectsPage,
   RepoBranchesPage,
   RepoCommitsPage,
   RepoFilePage,
@@ -76,9 +76,9 @@ export const repoDetailPage = (id: string) => itemQuery<RepoDetailPageData>("rep
 export const collectionsPage = pageQuery<CollectionsPage>("collections");
 export const collectionDetailPage = (id: string) =>
   itemQuery<CollectionDetailPage>("collections", id);
-export const projectsPage = pageQuery<ProjectsPageData>("projects");
-export const projectDetailPage = (id: string) => itemQuery<ProjectDetailPageData>("projects", id);
-export const comparePage = pageQuery<ComparePageData>("compare");
+export const projectsPage = pageQuery<ProjectsPage>("projects");
+export const projectDetailPage = (id: string) => itemQuery<ProjectDetailPage>("projects", id);
+export const comparePage = pageQuery<ComparePage>("compare");
 
 export const newPullRequestPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<NewPullRequestPageData>("viewer/new-pull-request", { owner, repo });

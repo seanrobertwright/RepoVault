@@ -7,6 +7,14 @@
       "collections/delete-repos-id-collections/another-users-repo",
       "collections/post-repos-id-collections/another-users-collection",
       "collections/post-repos-id-collections/another-users-repo",
+      "projects/delete-projects-id-repos/another-users-project",
+      "projects/delete-projects-id/another-users",
+      "projects/get-projects-id-export/another-users",
+      "projects/get-projects-id/another-users",
+      "projects/patch-projects-id-repos-reorder/another-users-project",
+      "projects/patch-projects-id-repos-repoid/another-users-project",
+      "projects/patch-projects-id/another-users",
+      "projects/post-projects-id-repos/another-users-project",
       "tags/delete-repos-id-tags/another-users-repo",
       "tags/delete-tags/another-users",
       "tags/post-repos-id-tags/another-users-repo",
@@ -24,6 +32,20 @@
       "collections/post-collections/malformed-json",
       "collections/post-collections/name-that-is-not-text",
       "collections/post-repos-id-collections/malformed-json",
+      "compare/post-compare/malformed-json",
+      "projects/delete-projects-id-repos/a-repo-not-in-it",
+      "projects/delete-projects-id-repos/malformed-json",
+      "projects/patch-projects-id-repos-reorder/a-repo-that-is-only-in-another-users-project",
+      "projects/patch-projects-id-repos-reorder/malformed-json",
+      "projects/patch-projects-id-repos-repoid/a-repo-not-in-it",
+      "projects/patch-projects-id-repos-repoid/malformed-json",
+      "projects/patch-projects-id/malformed-json",
+      "projects/patch-projects-id/name-already-used",
+      "projects/patch-projects-id/pinned-that-is-not-true-or-false",
+      "projects/post-projects-id-repos/a-repo-already-in-it",
+      "projects/post-projects-id-repos/malformed-json",
+      "projects/post-projects/malformed-json",
+      "projects/post-projects/name-that-is-not-text",
       "tags/post-repos-id-tags/malformed-json",
       "tags/post-tags/malformed-json",
       "tags/post-tags/name-that-is-not-text"
@@ -92,8 +114,10 @@
   },
   {
     "title": "A GitHub 401 becomes github_reauth_required",
-    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for the code browsing routes.",
-    "cases": []
+    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token. A GET may not change Account, so github.test.ts shows that for the code browsing routes; adding a repo to a project by its GitHub name is a POST, so its golden case shows it. Next.js forgot the token there too, but answered as for a repo GitHub doesn't show.",
+    "cases": [
+      "projects/post-projects-id-repos/a-token-that-github-refuses"
+    ]
   },
   {
     "title": "The sign-in endpoints change",

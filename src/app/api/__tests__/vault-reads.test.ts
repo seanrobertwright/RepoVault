@@ -4,9 +4,6 @@ import { NextRequest } from "next/server";
 import { cleanupUser, ensureReady, seedRepo } from "@/__tests__/helpers/db";
 import { signIn } from "@/__tests__/helpers/session";
 import { prisma } from "@/lib/prisma";
-import * as exportRoute from "../projects/[id]/export/route";
-import * as projectRoute from "../projects/[id]/route";
-import * as projectsRoute from "../projects/route";
 import * as reposRoute from "../repos/route";
 
 const incoming = vi.hoisted(() => {
@@ -14,23 +11,20 @@ const incoming = vi.hoisted(() => {
 });
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
-// Two users can't each have an entry for one GitHub repo, so a collection or project can
-// hold a repo that another user saved first. It shows only what GitHub shows of that repo.
-// The database can also link a tag or collection to a repo of another user, which must not show.
+// The database can link a tag or collection to a repo of another user, which must not show.
 describe("reading a vault that is linked to another user's items", () => {
   let userId: string;
   let repoId: string;
   let other: { userId: string; repoId: string };
-  let mine: { collection: string; project: string; tag: string };
-  let theirs: { collection: string; project: string; tag: string };
+  let mine: { collection: string; tag: string };
+  let theirs: { collection: string; tag: string };
 
   const createItems = async (owner: string) => {
-    const [collection, project, tag] = await Promise.all([
+    const [collection, tag] = await Promise.all([
       prisma.collection.create({ data: { userId: owner, name: "Work" } }),
-      prisma.project.create({ data: { userId: owner, name: "Site" } }),
       prisma.tag.create({ data: { userId: owner, name: "rust" } }),
     ]);
-    return { collection: collection.id, project: project.id, tag: tag.id };
+    return { collection: collection.id, tag: tag.id };
   };
 
   beforeAll(async () => {
@@ -61,13 +55,6 @@ describe("reading a vault that is linked to another user's items", () => {
     await prisma.repoTag.createMany({
       data: pairs.map(({ items, repo }) => ({ repoId: repo, tagId: items.tag })),
     });
-    await prisma.projectRepo.createMany({
-      data: pairs.map(({ items, repo }) => ({
-        repoId: repo,
-        projectId: items.project,
-        status: "using",
-      })),
-    });
   });
 
   afterAll(async () => {
@@ -77,39 +64,6 @@ describe("reading a vault that is linked to another user's items", () => {
   });
 
   const request = (query = "") => new NextRequest(`http://localhost:6809/api${query}`);
-  const withId = (id: string) => ({ params: Promise.resolve({ id }) });
-
-  it("counts and previews every repo in the project list", async () => {
-    const body = await (await projectsRoute.GET(request())).json();
-
-    expect(body).toMatchObject([
-      {
-        id: mine.project,
-        repoCount: 2,
-        previewRepos: expect.arrayContaining([expect.objectContaining({ fullName: "ada/busy" })]),
-      },
-    ]);
-    expect(body[0].previewRepos).toHaveLength(2);
-  });
-
-  it("opens a project with the public details of every repo, and counts only the user's projects", async () => {
-    const body = await (await projectRoute.GET(request(), withId(mine.project))).json();
-
-    const repos = new Map(
-      body.projectRepos.map((member: { repoId: string; repo: object }) => [member.repoId, member.repo]),
-    );
-    expect([...repos.keys()].sort()).toEqual([repoId, other.repoId].sort());
-    expect(repos.get(other.repoId)).not.toHaveProperty("notes");
-    expect(repos.get(other.repoId)).not.toHaveProperty("userId");
-    expect(body.projectCounts).toEqual({ [repoId]: 0, [other.repoId]: 0 });
-  });
-
-  it("exports a project with every repo", async () => {
-    const body = await (await exportRoute.GET(request(), withId(mine.project))).json();
-
-    expect(body.repos).toHaveLength(2);
-    expect(body.repos).toContainEqual(expect.objectContaining({ fullName: "ada/busy" }));
-  });
 
   it("lists repos with only the user's tags and collections", async () => {
     const { repos } = await (await reposRoute.GET(request("?limit=10"))).json();
