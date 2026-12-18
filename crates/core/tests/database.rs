@@ -10,7 +10,7 @@ use sqlx::Connection;
 
 /// Tables and triggers that migrations after the Prisma schema add. The TypeScript code
 /// doesn't use them through Prisma.
-const ADDED_LATER: [&str; 8] = [
+const ADDED_LATER: [&str; 9] = [
     "auth_session",
     "allowlist_entry",
     "github_response_cache",
@@ -18,6 +18,7 @@ const ADDED_LATER: [&str; 8] = [
     "desktop_sign_in_code",
     "ai_settings",
     "ai_usage",
+    "ai_embedding",
     "SecurityReport_at_most_two_running",
 ];
 

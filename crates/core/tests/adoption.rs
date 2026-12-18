@@ -82,16 +82,17 @@ async fn texts(file: &Path, query: &str) -> Vec<String> {
 /// Every value in every table RepoVault had before this program, one per line. Leaves out
 /// the GitHub ID of users, which adopting a database fills in, and the tables that later
 /// migrations add, such as the AI tables that adopting fills from the old ones
-/// (`ai_settings.rs` checks those).
+/// (`ai_settings.rs` and `ai_search.rs` check those).
 async fn rows(file: &Path) -> Vec<String> {
     let columns = texts(
         file,
         "SELECT format('SELECT ''%w.%w ['' || rowid || ''] '' || quote(\"%w\") FROM \"%w\"',
                        t.name, c.name, c.name, t.name)
-                || iif(t.name = 'sqlite_sequence', ' WHERE name <> ''ai_usage''', '')
+                || iif(t.name = 'sqlite_sequence', ' WHERE name NOT IN (''ai_usage'', ''ai_embedding'')', '')
          FROM sqlite_schema t JOIN pragma_table_info(t.name) c
          WHERE t.type = 'table' AND t.name NOT IN ('_prisma_migrations', '_sqlx_migrations')
-           AND t.name NOT IN ('auth_session', 'allowlist_entry', 'ai_settings', 'ai_usage')
+           AND t.name NOT IN ('auth_session', 'allowlist_entry', 'ai_settings', 'ai_usage',
+                                'ai_embedding')
            AND t.name || '.' || c.name <> 'User.githubId'
          ORDER BY t.name, c.name",
     )
