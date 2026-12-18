@@ -54,6 +54,9 @@ const COMMIT = {
 
 const GADGET = "owner=acme&repo=gadget";
 
+/** Ada's tag on Bob's repo. Bob must never see it. */
+const ADAS_TAG_ON_BOBS_REPO = "INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')";
+
 /** repo-beta as a fork that a sync checked, with a release. */
 const BETA_IS_A_FORK = "UPDATE Repo SET isFork = 1, source = 'fork', parentFullName = 'upstream/beta', behindBy = 4, aheadBy = 1, forkCheckedAt = '2026-01-03T09:00:00.000+00:00', latestRelease = 'v1.2.0' WHERE id = 'repo-beta'";
 const FILE_PATH = `/api/pages/viewer/file?${GADGET}&branch=feature%2F1&path=docs%2Fa%20%231.md`;
@@ -79,6 +82,14 @@ export const pageCases: ContractCase[] = [
     name: "another user sees only their own",
     as: "user-bob",
     path: "/api/pages/dashboard",
+  },
+  {
+    handler: "GET /api/pages/dashboard",
+    kind: "other-user",
+    name: "its owner sees only their own tags on a repo",
+    as: "user-bob",
+    path: "/api/pages/dashboard",
+    sql: [ADAS_TAG_ON_BOBS_REPO],
   },
   {
     handler: "GET /api/pages/dashboard",
@@ -421,6 +432,14 @@ export const pageCases: ContractCase[] = [
   },
   {
     handler: "GET /api/pages/repos",
+    kind: "other-user",
+    name: "its owner sees only their own tags on a repo",
+    as: "user-bob",
+    path: "/api/pages/repos",
+    sql: [ADAS_TAG_ON_BOBS_REPO],
+  },
+  {
+    handler: "GET /api/pages/repos",
     kind: "bad-input",
     name: "ignores a parameter asking for another user",
     path: "/api/pages/repos?userId=user-bob",
@@ -462,7 +481,7 @@ export const pageCases: ContractCase[] = [
     name: "its owner sees only their own tags and collections on it",
     as: "user-bob",
     path: "/api/pages/repos/repo-bob",
-    sql: ["INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')"],
+    sql: [ADAS_TAG_ON_BOBS_REPO],
   },
   {
     handler: "GET /api/pages/repos/[id]",
