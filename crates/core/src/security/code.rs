@@ -268,7 +268,7 @@ fn at_match(
         .at_line(line, code_snippet(content, line))
 }
 
-/// Each match of each rule in the files below `folder`.
+/// Each match of each rule in the content of `file`.
 fn find_rules(check: Check, rules: &[Rule], content: &str, file: &str) -> Vec<Finding> {
     rules
         .iter()

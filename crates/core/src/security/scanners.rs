@@ -1,6 +1,7 @@
-//! The checks that read the downloaded files: secrets, licence and dependency health.
-//! Each finds what the TypeScript scanner of the same name found, with paths written
-//! with `/`, as on Linux, where Next.js ran.
+//! The checks that read the downloaded files. Secrets, licence and dependency health are
+//! here, the checks of code in `code.rs` and the skill audit in `skills.rs`. Each finds
+//! what the TypeScript scanner of the same name found, with paths written with `/`, as on
+//! Linux, where Next.js ran.
 
 use std::{
     fs, io,
@@ -29,7 +30,7 @@ pub fn scan_folder(check: Check, folder: &Path) -> io::Result<Vec<Finding>> {
         Check::CustomRules => code::custom_rules(folder),
         Check::SkillAudit => skills::audit(folder),
         other => Err(io::Error::other(format!(
-            "the {other} check doesn't run on the downloaded files in this version"
+            "the {other} check asks GitHub, and doesn't read the downloaded files"
         ))),
     }
 }
