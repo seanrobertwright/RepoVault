@@ -1,18 +1,16 @@
 //! The user's GitHub notifications, with their token.
 
 use axum::{
-    Json,
     body::Bytes,
     extract::{Path, Query, State},
     http::StatusCode,
-    response::IntoResponse,
 };
 use repovault_core::notifications::NotificationFilter;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::{
-    code::{CodeState, as_user, bad_request, failed, number},
+    user_github::{GitHubState, as_user, bad_request, failed, json_or_failed, number},
     vault::{Answer, User, error, success},
 };
 
@@ -27,7 +25,7 @@ pub(crate) struct ListQuery {
 /// `GET /api/github/notifications[?all][&participating][&page][&per_page]`: a page of the
 /// user's notifications, the most urgent first.
 pub(crate) async fn list(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<ListQuery>,
 ) -> Answer {
@@ -44,24 +42,18 @@ pub(crate) async fn list(
         page,
         per_page,
     };
-    match github.notifications(filter).await {
-        Ok(list) => Ok(Json(list).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    json_or_failed(github.notifications(filter).await)
 }
 
 /// `GET /api/github/notifications/unread-count`: how many are unread, up to 100.
-pub(crate) async fn unread_count(State(state): State<CodeState>, user: User) -> Answer {
+pub(crate) async fn unread_count(State(state): State<GitHubState>, user: User) -> Answer {
     let github = as_user(&state, &user).await?;
-    match github.unread_count().await {
-        Ok(count) => Ok(Json(count).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    json_or_failed(github.unread_count().await)
 }
 
 /// `PATCH /api/github/notifications/{threadId}/read`: marks one thread read.
 pub(crate) async fn mark_read(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Path(thread_id): Path<String>,
 ) -> Answer {
@@ -69,17 +61,14 @@ pub(crate) async fn mark_read(
     let Some(thread_id) = thread_id.parse::<i64>().ok().filter(|id| *id >= 0) else {
         return Err(bad_request("Invalid thread ID"));
     };
-    match github.mark_thread_read(thread_id).await {
-        Ok(read) => Ok(Json(read).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    json_or_failed(github.mark_thread_read(thread_id).await)
 }
 
 /// `PUT /api/github/notifications/read-all`, with `{ "repo": "owner/name" }` for one repo's
 /// notifications only. A body that isn't JSON marks every notification read, as the
 /// Next.js handler did.
 pub(crate) async fn mark_all_read(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     body: Bytes,
 ) -> Answer {

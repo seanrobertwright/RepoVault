@@ -3,97 +3,36 @@
 //! Each handler first checks that the user has a GitHub token, as the Next.js handlers
 //! did, and then reads its parameters.
 
-use std::sync::Arc;
-
 use axum::{
     Json,
-    extract::{FromRef, Path, Query, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
 use repovault_core::{
-    Database,
     code::{RepoFilePage, SearchEndpoint, WikiPageFound},
-    github::{AsUser, GitHub, GitHubError},
+    github::GitHubError,
 };
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::vault::{Answer, User, error, non_empty, server_error};
-
-#[derive(Clone)]
-pub(crate) struct CodeState {
-    pub database: Database,
-    pub github: Arc<GitHub>,
-}
-
-impl FromRef<CodeState> for Database {
-    fn from_ref(state: &CodeState) -> Self {
-        state.database.clone()
-    }
-}
-
-/// What the UI gets when the user must sign in with GitHub again. They stay signed in.
-pub(crate) fn reauth_required() -> Response {
-    error(StatusCode::UNAUTHORIZED, "github_reauth_required")
-}
-
-/// GitHub as the user sees it, or the answer for a user without a GitHub token.
-pub(crate) async fn as_user<'a>(
-    state: &'a CodeState,
-    user: &'a User,
-) -> Result<AsUser<'a>, Response> {
-    match state.github.as_user(&state.database, &user.0).await {
-        Ok(Some(github)) => Ok(github),
-        Ok(None) => Err(reauth_required()),
-        Err(failure) => Err(server_error(&failure)),
-    }
-}
-
-/// The answer for a failure that the handler doesn't answer itself: GitHub's own status
-/// and message for a `4xx`, and otherwise a `500`.
-pub(crate) fn failed(failure: GitHubError) -> Response {
-    match failure {
-        GitHubError::TokenRefused => reauth_required(),
-        GitHubError::Refused(refusal) if (400..500).contains(&refusal.status) => {
-            let status = StatusCode::from_u16(refusal.status).unwrap_or(StatusCode::BAD_REQUEST);
-            error(status, &refusal.message)
-        }
-        GitHubError::Database(failure) => server_error(&failure),
-        failure => unexpected(&failure),
-    }
-}
+use crate::{
+    user_github::{
+        GitHubState, as_user, bad_request, failed, is_name, json_or_failed, number,
+        reauth_required, unexpected,
+    },
+    vault::{Answer, User, error, non_empty},
+};
 
 /// [`failed`], except that GitHub's `status` gets `message` with the same status, as the
 /// Next.js handler answered it.
-pub(crate) fn failed_with(failure: GitHubError, status: u16, message: &str) -> Response {
+fn failed_with(failure: GitHubError, status: u16, message: &str) -> Response {
     match failure.refusal(status) {
         Some(_) => error(
             StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
             message,
         ),
         None => failed(failure),
-    }
-}
-
-/// A `500` for a failure the user can't do anything about.
-pub(crate) fn unexpected(failure: &GitHubError) -> Response {
-    tracing::error!(%failure, "A request to GitHub failed");
-    error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
-}
-
-pub(crate) fn bad_request(message: &str) -> Response {
-    error(StatusCode::BAD_REQUEST, message)
-}
-
-/// A whole number from `least` to `most`, or `default` when the parameter is missing.
-pub(crate) fn number(text: Option<String>, default: u32, least: u32, most: u32) -> Option<u32> {
-    match non_empty(text) {
-        None => Some(default),
-        Some(text) => text
-            .parse()
-            .ok()
-            .filter(|number| (least..=most).contains(number)),
     }
 }
 
@@ -105,7 +44,7 @@ pub(crate) struct RepoQuery {
 
 /// `GET /api/github/repo?fullName=owner/name`
 pub(crate) async fn repo(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<RepoQuery>,
 ) -> Answer {
@@ -159,7 +98,7 @@ impl CodeQuery {
 
 /// `GET /api/github/tree?owner&repo[&sha]`: every file of a branch or commit.
 pub(crate) async fn tree(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<CodeQuery>,
 ) -> Answer {
@@ -176,7 +115,7 @@ pub(crate) async fn tree(
 
 /// `GET /api/github/blob?owner&repo&path[&ref]`: a file with its text, or a folder.
 pub(crate) async fn blob(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<CodeQuery>,
 ) -> Answer {
@@ -192,7 +131,7 @@ pub(crate) async fn blob(
 
 /// `GET /api/github/content?owner&repo&path[&ref]`: GitHub's own answer for a path.
 pub(crate) async fn content(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<CodeQuery>,
 ) -> Answer {
@@ -231,7 +170,7 @@ fn list_failed(failure: GitHubError) -> Response {
 
 /// `GET /api/github/branches?owner&repo`: the first 100 branches, cached for the user.
 pub(crate) async fn branches(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<CodeQuery>,
 ) -> Answer {
@@ -248,7 +187,7 @@ pub(crate) async fn branches(
 /// `GET /api/github/commits?owner&repo[&page][&per_page]`: a page of commits, cached for
 /// the user.
 pub(crate) async fn commits(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<CodeQuery>,
 ) -> Answer {
@@ -270,7 +209,7 @@ pub(crate) async fn commits(
 
 /// `GET /api/github/commits/{sha}?owner&repo`: one commit with its changes.
 pub(crate) async fn commit(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Path(sha): Path<String>,
     Query(query): Query<CodeQuery>,
@@ -279,15 +218,12 @@ pub(crate) async fn commit(
     let Some((owner, repo)) = query.repo() else {
         return Err(bad_request("owner and repo parameters required"));
     };
-    match github.commit_detail(owner, repo, &sha).await {
-        Ok(detail) => Ok(Json(detail).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    json_or_failed(github.commit_detail(owner, repo, &sha).await)
 }
 
 /// `GET /api/github/checks?owner&repo&ref`: the checks and statuses of a commit.
 pub(crate) async fn checks(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<CodeQuery>,
 ) -> Answer {
@@ -295,15 +231,12 @@ pub(crate) async fn checks(
     let (Some((owner, repo)), Some(git_ref)) = (query.repo(), query.git_ref()) else {
         return Err(bad_request("owner, repo, and ref parameters required"));
     };
-    match github.checks(owner, repo, git_ref).await {
-        Ok(checks) => Ok(Json(checks).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    json_or_failed(github.checks(owner, repo, git_ref).await)
 }
 
 /// `GET /api/github/stats?owner&repo`: a repo's statistics, once GitHub has them.
 pub(crate) async fn stats(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<CodeQuery>,
 ) -> Answer {
@@ -311,15 +244,12 @@ pub(crate) async fn stats(
     let Some((owner, repo)) = query.repo() else {
         return Err(bad_request("owner and repo parameters required"));
     };
-    match github.stats(owner, repo).await {
-        Ok(stats) => Ok(Json(stats).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    json_or_failed(github.stats(owner, repo).await)
 }
 
 /// `GET /api/github/wiki?owner&repo[&page]`: a wiki's pages, or one page.
 pub(crate) async fn wiki(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<CodeQuery>,
 ) -> Answer {
@@ -328,10 +258,7 @@ pub(crate) async fn wiki(
         return Err(bad_request("owner and repo required"));
     };
     let Some(page) = non_empty(query.page.as_deref()) else {
-        return match github.wiki_pages(owner, repo).await {
-            Ok(wiki) => Ok(Json(wiki).into_response()),
-            Err(failure) => Err(failed(failure)),
-        };
+        return json_or_failed(github.wiki_pages(owner, repo).await);
     };
     match github.wiki_page(owner, repo, page).await {
         Ok(WikiPageFound::Page(page)) => Ok(Json(page).into_response()),
@@ -346,18 +273,10 @@ pub(crate) struct StatusQuery {
     repos: Option<String>,
 }
 
-/// GitHub's names: letters, digits, `_`, `.` and `-`.
-pub(crate) fn is_name(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-'))
-}
-
 /// `GET /api/github/status?repos=owner/a,owner/b`: whether the user starred and forked
 /// each repo.
 pub(crate) async fn status(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<StatusQuery>,
 ) -> Answer {
@@ -379,10 +298,7 @@ pub(crate) async fn status(
     if !repos.iter().all(valid) {
         return Err(bad_request("Invalid repo identifier"));
     }
-    match github.stars_and_forks(&repos).await {
-        Ok(statuses) => Ok(Json(statuses).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    json_or_failed(github.stars_and_forks(&repos).await)
 }
 
 #[derive(Deserialize)]
@@ -395,7 +311,7 @@ pub(crate) struct SearchQuery {
 
 /// `GET /api/search?endpoint&q[&page][&per_page]`: searches GitHub.
 pub(crate) async fn search(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<SearchQuery>,
 ) -> Answer {
@@ -480,7 +396,7 @@ fn page_answer<T: serde::Serialize>(page: Result<Option<T>, GitHubError>) -> Ans
 
 /// `GET /api/pages/viewer/overview?owner&repo`: the props of a repo's home page.
 pub(crate) async fn overview_page(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<PageQuery>,
 ) -> Answer {
@@ -491,7 +407,7 @@ pub(crate) async fn overview_page(
 
 /// `GET /api/pages/viewer/file?owner&repo&branch[&path]`: the props of a file's page.
 pub(crate) async fn file_page(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<PageQuery>,
 ) -> Answer {
@@ -506,7 +422,7 @@ pub(crate) async fn file_page(
 
 /// `GET /api/pages/viewer/branches?owner&repo`: the props of a repo's branch list.
 pub(crate) async fn branches_page(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<PageQuery>,
 ) -> Answer {
@@ -517,7 +433,7 @@ pub(crate) async fn branches_page(
 
 /// `GET /api/pages/viewer/commits?owner&repo[&path]`: the props of a repo's commit list.
 pub(crate) async fn commits_page(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<PageQuery>,
 ) -> Answer {

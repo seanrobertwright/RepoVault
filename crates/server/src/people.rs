@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::{
-    code::{CodeState, as_user, bad_request, failed, reauth_required},
+    user_github::{GitHubState, as_user, bad_request, json_or_failed, reauth_required},
     vault::{Answer, OrServerError, User, error, non_empty, success},
 };
 
@@ -27,14 +27,14 @@ fn failed_as(failure: &GitHubError, message: &str) -> Response {
 }
 
 /// `GET /api/user-vault`: the user's saved people, the latest first.
-pub(crate) async fn saved(State(state): State<CodeState>, user: User) -> Answer {
+pub(crate) async fn saved(State(state): State<GitHubState>, user: User) -> Answer {
     let users = state.database.followed_users(&user.0).await.or_500()?;
     Ok(Json(users).into_response())
 }
 
 /// `POST /api/user-vault` with `{ "login": "..." }`: follows someone on GitHub and saves
 /// them. They are saved even when GitHub doesn't follow them, as the Next.js handler did.
-pub(crate) async fn save(State(state): State<CodeState>, user: User, body: Bytes) -> Answer {
+pub(crate) async fn save(State(state): State<GitHubState>, user: User, body: Bytes) -> Answer {
     let github = as_user(&state, &user).await?;
     let Ok(body) = serde_json::from_slice::<Value>(&body) else {
         return Err(bad_request("Invalid request body"));
@@ -65,7 +65,7 @@ pub(crate) struct LoginQuery {
 /// `DELETE /api/user-vault?login=...`: stops following someone on GitHub and takes them
 /// off the saved list.
 pub(crate) async fn forget(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<LoginQuery>,
 ) -> Answer {
@@ -94,7 +94,7 @@ pub(crate) struct UsersQuery {
 /// `GET /api/github/users?search=...`, `?login=...` or `?suggest=true`: searches GitHub's
 /// users, shows someone's profile, or suggests the owners of the user's saved repos.
 pub(crate) async fn users(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Query(query): Query<UsersQuery>,
 ) -> Answer {
@@ -132,17 +132,14 @@ pub(crate) async fn users(
 }
 
 /// `GET /api/github/users/followers`: everyone who follows the user, from every page.
-pub(crate) async fn followers(State(state): State<CodeState>, user: User) -> Answer {
+pub(crate) async fn followers(State(state): State<GitHubState>, user: User) -> Answer {
     let github = as_user(&state, &user).await?;
-    match github.followers().await {
-        Ok(followers) => Ok(Json(followers).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    json_or_failed(github.followers().await)
 }
 
 /// `GET /api/github/users/{login}/contributions`: someone's contribution calendar.
 pub(crate) async fn contributions(
-    State(state): State<CodeState>,
+    State(state): State<GitHubState>,
     user: User,
     Path(login): Path<String>,
 ) -> Answer {

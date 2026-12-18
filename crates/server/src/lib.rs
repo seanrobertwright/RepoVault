@@ -15,6 +15,7 @@ mod security;
 mod sign_in;
 mod tags;
 mod ui;
+mod user_github;
 mod vault;
 
 use std::sync::Arc;
@@ -143,7 +144,7 @@ pub fn router(
                     "/api/github/users/{login}/contributions",
                     get(people::contributions),
                 )
-                .with_state(code::CodeState {
+                .with_state(user_github::GitHubState {
                     database: database.clone(),
                     github: Arc::new(github),
                 }),
