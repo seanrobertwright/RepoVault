@@ -5,14 +5,15 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
-    CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
-    CommitList, Contributions, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus,
-    ErrorBody, FollowedUser, FollowedUsers, Followers, Health, NewCollection, NewCollectionRepo,
-    NewFollowedUser, NewRepoCollection, NewRepoTag, NewTag, NotificationList, ReadAll,
-    RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag,
-    SearchResults, Session, StarsAndForks, Stats, Success, TagWithCount, ThreadRead, Tree,
-    UnreadCount, UserList, UserProfile, Wiki,
+    AddedRepo, Analytics, Blob, BranchList, Checks, Collection, CollectionChanges,
+    CollectionDetail, CollectionDetailPage, CollectionSummary, CollectionWithCount,
+    CollectionsPage, CommitDetail, CommitList, Contributions, DesktopSignInCompletion,
+    DesktopSignInStarted, DesktopSignInStatus, ErrorBody, FollowedUser, FollowedUsers, Followers,
+    Health, NewCollection, NewCollectionRepo, NewFollowedUser, NewRepoCollection, NewRepoTag,
+    NewTag, NotificationList, Projects, ReadAll, RepoBranchesPage, RepoCommitsPage, RepoDetails,
+    RepoFilePage, RepoOverviewPage, RepoTag, SearchResults, SecurityOverview, Session,
+    StarsAndForks, Stats, Success, TagWithCount, ThreadRead, Tree, UnreadCount, UserList,
+    UserProfile, Wiki,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -75,7 +76,10 @@ fn generate() -> String {
         .register::<UserList>()
         .register::<UserProfile>()
         .register::<Followers>()
-        .register::<Contributions>();
+        .register::<Contributions>()
+        .register::<Analytics>()
+        .register::<SecurityOverview>()
+        .register::<Projects>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

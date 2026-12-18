@@ -112,6 +112,8 @@ describe("development server", () => {
     ["/api/user-vault?login=grace", "rust"],
     ["/api/github/users/grace/contributions", "rust"],
     ["/api/import/following", "next"],
+    ["/api/github/security?owner=acme&repo=gadget", "rust"],
+    ["/api/security/reports", "next"],
     ["/api/github/repos/settings?owner=acme&repo=gadget", "next"],
     ["/api/github/labels?owner=acme&repo=gadget", "next"],
     ["/api/pages/viewer/graph?owner=acme&repo=gadget", "next"],

@@ -99,6 +99,23 @@ const ROUTES: Array<[string, string[]]> = [
   ["/api/github/users?login=refused", ["/users/refused"]],
   ["/api/github/users/followers", ["/user/followers?per_page=100", "/user/following?per_page=100"]],
   ["/api/github/users/grace/contributions", ["POST /graphql"]],
+  [
+    "/api/github/analytics?owner=acme&repo=refused",
+    [
+      "/repos/acme/refused/deployments?per_page=100",
+      "/repos/acme/refused/commits?since=<any>&per_page=100",
+      "/repos/acme/refused/pulls?state=closed&sort=updated&direction=desc&per_page=100",
+    ],
+  ],
+  [
+    "/api/github/security?owner=acme&repo=refused",
+    [
+      "/repos/acme/refused/dependabot/alerts?state=open&per_page=100",
+      "/repos/acme/refused/code-scanning/alerts?state=open&per_page=100",
+      "/repos/acme/refused/dependency-graph/sbom",
+    ],
+  ],
+  ["/api/github/projects?owner=acme&repo=refused", ["POST /graphql"]],
 ];
 
 /** GitHub's answer to each path, a GET unless it starts with another method, as in "POST /graphql". */

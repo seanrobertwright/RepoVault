@@ -24,6 +24,7 @@
       "collections/post-collections/malformed-json",
       "collections/post-collections/name-that-is-not-text",
       "collections/post-repos-id-collections/malformed-json",
+      "insights/get-github-analytics/days-that-is-not-a-number",
       "people/post-user-vault/malformed-json",
       "tags/post-repos-id-tags/malformed-json",
       "tags/post-tags/malformed-json",

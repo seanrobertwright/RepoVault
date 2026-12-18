@@ -347,7 +347,7 @@ pub(crate) struct StatusQuery {
 }
 
 /// GitHub's names: letters, digits, `_`, `.` and `-`.
-fn is_name(name: &str) -> bool {
+pub(crate) fn is_name(name: &str) -> bool {
     !name.is_empty()
         && name
             .bytes()

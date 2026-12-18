@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { Project, ProjectItem, Projects } from "@/generated/api-types";
 import {
   LayoutGrid,
   ChevronDown,
@@ -12,31 +13,6 @@ import {
   Circle,
 } from "lucide-react";
 
-interface ProjectItem {
-  id: string;
-  type: string;
-  title: string;
-  number?: number;
-  state?: string;
-  url?: string;
-  status: string;
-}
-
-interface Project {
-  id: string;
-  title: string;
-  description: string | null;
-  url: string;
-  closed: boolean;
-  number: number;
-  items: ProjectItem[];
-}
-
-interface ProjectsResponse {
-  projects: Project[];
-  scopeError: boolean;
-}
-
 interface ProjectsTabProps {
   owner: string;
   name: string;
@@ -44,7 +20,7 @@ interface ProjectsTabProps {
 }
 
 export function ProjectsTab({ owner, name, onRateLimitUpdate }: ProjectsTabProps) {
-  const [data, setData] = useState<ProjectsResponse | null>(null);
+  const [data, setData] = useState<Projects | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,7 +47,7 @@ export function ProjectsTab({ owner, name, onRateLimitUpdate }: ProjectsTabProps
           throw new Error(`Error ${res.status}`);
         }
 
-        const json = await res.json();
+        const json = (await res.json()) as Projects;
         if (!cancelled) {
           setData(json);
         }

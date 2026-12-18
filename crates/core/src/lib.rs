@@ -10,6 +10,7 @@ pub mod date;
 mod error;
 mod fields;
 pub mod github;
+pub mod insights;
 mod keys;
 mod migrations;
 pub mod notifications;

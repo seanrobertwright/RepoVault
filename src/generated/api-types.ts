@@ -10,6 +10,16 @@ export type AddedRepo = {
 	collection: Collection,
 };
 
+/**  From `GET /api/github/analytics`. */
+export type Analytics = {
+	period: Period,
+	deploymentFrequency: DeploymentFrequency,
+	leadTime: LeadTime,
+	changeFailureRate: ChangeFailureRate,
+	busFactor: BusFactor,
+	commits: CommitCount,
+};
+
 /**  A file or folder of a repo, from `GET /api/github/blob`. */
 export type Blob = BlobFile | ({ type: DirKind; 
 /**  GitHub's entries for the folder. */
@@ -40,11 +50,49 @@ export type BranchList = {
 	rateLimitReset: number,
 };
 
+export type BusFactor = {
+	/**  The fewest authors who made half of the period's commits. */
+	factor: number,
+	/**  Up to five, with the most commits first. */
+	topContributors: Contributor[],
+};
+
+export type ChangeFailureRate = {
+	/**  The percentage of the period's deployments whose latest status is a failure. */
+	rate: number,
+	totalDeployments: number,
+	failed: number,
+};
+
 /**  What GitHub's checks and statuses say about a commit, from `GET /api/github/checks`. */
 export type Checks = {
 	/**  GitHub's check runs. */
 	checkRuns: GitHubJson,
 	combinedStatus: CombinedStatus,
+};
+
+export type CodeScanning = {
+	status: FeatureStatus,
+	message?: string | null,
+	/**  The open alerts, up to 100. */
+	total: number,
+	/**  The first 20. */
+	alerts: CodeScanningAlert[],
+};
+
+/**
+ *  A code scanning alert. Each field is GitHub's own, as GitHub sent it, and missing when
+ *  GitHub left it out.
+ */
+export type CodeScanningAlert = {
+	number?: number | null,
+	state?: string | null,
+	/**  The rule's description. */
+	rule?: string | null,
+	severity?: string | null,
+	/**  The name of the tool that found it. */
+	tool?: string | null,
+	url?: string | null,
 };
 
 export type Collection = {
@@ -182,6 +230,12 @@ export type CommitCommitter = {
 	login?: string | null,
 };
 
+export type CommitCount = {
+	/**  Up to the first 100 of the period. */
+	total: number,
+	authors: number,
+};
+
 /**
  *  One commit with its changes, from `GET /api/github/commits/{sha}`. The names are
  *  GitHub's.
@@ -241,6 +295,44 @@ export type Contributions = {
 	weeks: ContributionWeek[],
 };
 
+export type Contributor = {
+	/**  The GitHub login, or the name in the commit, or `unknown`. */
+	name: string,
+	commits: number,
+};
+
+export type Dependabot = {
+	status: FeatureStatus,
+	/**  Why there is no data, when there is none. */
+	message?: string | null,
+	/**  The open alerts, up to 100. */
+	total: number,
+	/**  The open alerts of each severity. Those without one count as `low`. */
+	bySeverity: { [key in string]: number },
+	/**  The first 20. */
+	alerts: DependabotAlert[],
+};
+
+/**
+ *  A Dependabot alert. Each field is GitHub's own, as GitHub sent it, and missing when
+ *  GitHub left it out.
+ */
+export type DependabotAlert = {
+	number?: number | null,
+	state?: string | null,
+	/**  The package's `ecosystem` and `name`. */
+	package?: GitHubJson | null,
+	severity?: string | null,
+	summary?: string | null,
+	url?: string | null,
+};
+
+export type DeploymentFrequency = {
+	/**  Deployments a week, to one decimal place. TypeScript's `number`. */
+	perWeek: number,
+	total: number,
+};
+
 /**  The body of `POST /api/auth/desktop/complete`. */
 export type DesktopSignInCompletion = {
 	loginId: string,
@@ -272,6 +364,9 @@ export type DirectoryKind = "directory";
 export type ErrorBody = {
 	error: string,
 };
+
+/**  Whether GitHub gave a security feature's data, from `GET /api/github/security`. */
+export type FeatureStatus = "ok" | "not_enabled" | "no_access" | "error";
 
 export type FileKind = "file";
 
@@ -319,6 +414,13 @@ export type HealthStatus = "ok" | "unavailable";
 export type Language = {
 	name: string,
 	color?: string | null,
+};
+
+export type LeadTime = {
+	/**  From opening to merging a pull request, to one decimal place. TypeScript's `number`. */
+	avgHours: number,
+	/**  How many merged pull requests it is worked out from. */
+	samples: number,
 };
 
 /**  What `POST /api/collections` takes. */
@@ -390,6 +492,12 @@ export type NotificationRepo = {
 	name: string,
 };
 
+export type Period = {
+	days: number,
+	/**  The start of the period. */
+	since: Timestamp,
+};
+
 export type PinnedRepo = {
 	name: string,
 	description?: string | null,
@@ -399,6 +507,39 @@ export type PinnedRepo = {
 
 /**  How soon a notification needs the user, from its reason. */
 export type Priority = "urgent" | "high" | "normal" | "low";
+
+export type Project = {
+	id: string,
+	title: string,
+	description?: string | null,
+	url: string,
+	closed: boolean,
+	number: number,
+	/**  Up to 50. */
+	items: ProjectItem[],
+};
+
+export type ProjectItem = {
+	id: string,
+	/**  GitHub's kind of item, such as `ISSUE` or `DRAFT_ISSUE`. */
+	type: string,
+	/**  `Untitled` when it has none. */
+	title: string,
+	/**  The issue's or pull request's, missing for a draft. */
+	number?: number | null,
+	state?: string | null,
+	url?: string | null,
+	/**  The value of the project's `Status` field, or `No Status`. */
+	status: string,
+};
+
+/**  From `GET /api/github/projects`. */
+export type Projects = {
+	/**  Up to 10, the latest updated first. */
+	projects: Project[],
+	/**  The user's token may not read projects, so the list is empty. */
+	scopeError: boolean,
+};
 
 /**
  *  What GitHub itself shows of a repo. A repo saved by another user can be in the
@@ -552,6 +693,21 @@ export type SavedRepo = {
 	updatedAt: Timestamp,
 } & PublicRepo;
 
+/**  The repo's software bill of materials. */
+export type Sbom = {
+	status: FeatureStatus,
+	message?: string | null,
+	packages: SbomPackage[],
+};
+
+export type SbomPackage = {
+	name: string,
+	/**  `unknown` when GitHub doesn't say. */
+	version: string,
+	/**  From the package URL, such as `npm`, or `unknown`. */
+	ecosystem: string,
+};
+
 /**  What GitHub found, from `GET /api/search`. */
 export type SearchResults = ({ totalCount: number; incompleteResults: boolean; 
 /**  GitHub's items, whose shape depends on what was searched. */
@@ -560,6 +716,13 @@ items: GitHubJson }) & { rateLimited?: never; resetAt?: never } |
 ({ rateLimited: boolean; 
 /**  When the limit ends, in seconds since 1970, if GitHub said. */
 resetAt?: number | null }) & { incompleteResults?: never; items?: never; totalCount?: never };
+
+/**  From `GET /api/github/security`. */
+export type SecurityOverview = {
+	dependabot: Dependabot,
+	codeScanning: CodeScanning,
+	sbom: Sbom,
+};
 
 /**  The signed-in user, from `GET /api/auth/session`, which answers `null` without one. */
 export type Session = {

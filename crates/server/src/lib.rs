@@ -8,6 +8,7 @@ mod desktop_sign_in;
 mod failure;
 mod github;
 mod health;
+mod insights;
 mod notifications;
 mod people;
 mod security;
@@ -135,6 +136,9 @@ pub fn router(
                 )
                 .route("/api/github/users", get(people::users))
                 .route("/api/github/users/followers", get(people::followers))
+                .route("/api/github/analytics", get(insights::analytics))
+                .route("/api/github/security", get(insights::security))
+                .route("/api/github/projects", get(insights::projects))
                 .route(
                     "/api/github/users/{login}/contributions",
                     get(people::contributions),

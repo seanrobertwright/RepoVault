@@ -5,6 +5,11 @@ pub use repovault_core::code::{
     Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
     RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,
 };
+pub use repovault_core::insights::{
+    Analytics, BusFactor, ChangeFailureRate, CodeScanning, CodeScanningAlert, CommitCount,
+    Contributor, Dependabot, DependabotAlert, DeploymentFrequency, FeatureStatus, LeadTime, Period,
+    Project, ProjectItem, Projects, Sbom, SbomPackage, SecurityOverview,
+};
 pub use repovault_core::notifications::{
     Notification, NotificationList, NotificationRepo, Priority, ReadAll, Subject, ThreadRead,
     UnreadCount,
