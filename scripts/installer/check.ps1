@@ -249,7 +249,10 @@ function Assert-NotInstalled {
 }
 
 function Assert-Deleted {
-    Assert (-not (Test-Path -LiteralPath $Data)) "$Data is still there."
+    # Windows can finish deleting a folder a moment after the uninstaller exits, for
+    # example while a virus scanner still has one of its files open.
+    try { $null = Wait-For "$Data to go" { -not (Test-Path -LiteralPath $Data) } 15 }
+    catch { throw "$Data is still there." }
     Assert ($null -eq [Native]::Secret($Credential)) 'The master key is still there.'
 }
 
