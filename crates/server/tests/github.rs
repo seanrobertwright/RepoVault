@@ -470,3 +470,70 @@ async fn asks_whether_an_older_answer_changed_and_keeps_it_when_it_did_not() {
         .await;
     assert!(app.received().is_empty());
 }
+
+#[tokio::test]
+async fn reads_every_page_of_followers_and_waits_out_a_rate_limit_on_the_way() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    let user = |login: &str| json!({ "login": login, "avatar_url": format!("https://a/{login}") });
+    let next = |path: &str| format!("<https://api.github.com{path}>; rel=\"next\"");
+    // The limit ended a second ago, so the wait is short.
+    let reset = Timestamp::now().unix_seconds() - 1;
+    app.github(
+        "/user/followers?per_page=100",
+        vec![
+            reply(200, json!([user("grace")]))
+                .header("link", next("/user/followers?per_page=100&page=2")),
+        ],
+    );
+    app.github(
+        "/user/followers?per_page=100&page=2",
+        vec![
+            rate_limited(reset),
+            reply(200, json!([user("hopper")]))
+                .header("link", next("/user/followers?per_page=100&page=3")),
+        ],
+    );
+    app.github(
+        "/user/followers?per_page=100&page=3",
+        vec![reply(200, json!([user("linus")]))],
+    );
+    app.github(
+        "/user/following?per_page=100",
+        vec![reply(200, json!([user("linus")]))],
+    );
+
+    let (status, body) = app.get("/api/github/users/followers", &cookie).await;
+    assert_eq!(status, StatusCode::OK);
+    let logins: Vec<(&str, bool)> = body["followers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|follower| {
+            (
+                follower["login"].as_str().unwrap(),
+                follower["followingBack"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        logins,
+        [("grace", false), ("hopper", false), ("linus", true)]
+    );
+    let mut asked: Vec<String> = app
+        .received()
+        .into_iter()
+        .map(|request| request.path)
+        .collect();
+    asked.sort();
+    assert_eq!(
+        asked,
+        [
+            "/api.github.com/user/followers?per_page=100",
+            "/api.github.com/user/followers?per_page=100&page=2",
+            "/api.github.com/user/followers?per_page=100&page=2",
+            "/api.github.com/user/followers?per_page=100&page=3",
+            "/api.github.com/user/following?per_page=100",
+        ]
+    );
+}

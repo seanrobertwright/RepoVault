@@ -13,6 +13,7 @@ pub mod github;
 mod keys;
 mod migrations;
 pub mod notifications;
+pub mod people;
 mod repos;
 mod schema;
 mod sessions;

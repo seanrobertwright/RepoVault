@@ -220,6 +220,27 @@ export type CommitStats = {
 	total: number,
 };
 
+export type ContributionDay = {
+	/**  `YYYY-MM-DD`, as GitHub sends it. */
+	date: string,
+	count: number,
+	/**  The colour GitHub gives the day. */
+	color: string,
+};
+
+export type ContributionWeek = {
+	contributionDays: ContributionDay[],
+};
+
+/**
+ *  A contribution calendar, from `GET /api/github/users/{login}/contributions`. Empty for
+ *  a login that isn't a user's, such as an organisation's.
+ */
+export type Contributions = {
+	totalContributions: number,
+	weeks: ContributionWeek[],
+};
+
 /**  The body of `POST /api/auth/desktop/complete`. */
 export type DesktopSignInCompletion = {
 	loginId: string,
@@ -254,6 +275,35 @@ export type ErrorBody = {
 
 export type FileKind = "file";
 
+/**  Someone on the user's saved list. */
+export type FollowedUser = {
+	id: string,
+	userId: string,
+	/**  Their GitHub login. */
+	login: string,
+	followedAt: Timestamp,
+};
+
+/**  From `GET /api/user-vault`. */
+export type FollowedUsers = {
+	/**  The latest saved first. */
+	users: FollowedUser[],
+};
+
+/**  Someone who follows the user, from `GET /api/github/users/followers`. */
+export type Follower = {
+	login: string,
+	avatar_url: string,
+	/**  Whether the user follows them too. */
+	followingBack: boolean,
+};
+
+/**  From `GET /api/github/users/followers`. */
+export type Followers = {
+	/**  In GitHub's order. */
+	followers: Follower[],
+};
+
 /**
  *  GitHub's own JSON, passed on as GitHub sent it. Only its TypeScript form uses this
  *  type: the fields that hold it are `serde_json::Value`.
@@ -265,6 +315,11 @@ export type Health = {
 };
 
 export type HealthStatus = "ok" | "unavailable";
+
+export type Language = {
+	name: string,
+	color?: string | null,
+};
 
 /**  What `POST /api/collections` takes. */
 export type NewCollection = {
@@ -278,6 +333,11 @@ export type NewCollection = {
 /**  What `POST /api/collections/{id}/repos` takes. */
 export type NewCollectionRepo = {
 	repoId?: string | null,
+};
+
+/**  The body of `POST /api/user-vault`. */
+export type NewFollowedUser = {
+	login: string,
 };
 
 /**  What `POST /api/repos/{id}/collections` takes. */
@@ -328,6 +388,13 @@ export type NotificationRepo = {
 	full_name: string,
 	owner: string,
 	name: string,
+};
+
+export type PinnedRepo = {
+	name: string,
+	description?: string | null,
+	stargazerCount: number,
+	primaryLanguage?: Language | null,
 };
 
 /**  How soon a notification needs the user, from its reason. */
@@ -602,6 +669,37 @@ export type Tree = {
 /**  From `GET /api/github/notifications/unread-count`: up to 100. */
 export type UnreadCount = {
 	count: number,
+};
+
+/**  From `GET /api/github/users?search` and `?suggest`. */
+export type UserList = {
+	users: UserSummary[],
+};
+
+/**  From `GET /api/github/users?login`. */
+export type UserProfile = {
+	login: string,
+	avatar_url: string,
+	name?: string | null,
+	bio?: string | null,
+	public_repos: number,
+	followers: number,
+	following: number,
+	company?: string | null,
+	location?: string | null,
+	blog?: string | null,
+	/**  Up to six, empty when GitHub doesn't give them. */
+	pinnedRepos: PinnedRepo[],
+};
+
+/**  Someone GitHub found, or suggests, from `GET /api/github/users?search` and `?suggest`. */
+export type UserSummary = {
+	login: string,
+	avatar_url: string,
+	name?: string | null,
+	bio?: string | null,
+	public_repos: number,
+	followers: number,
 };
 
 /**  A repo's wiki, from `GET /api/github/wiki`: one page, or the list of pages. */

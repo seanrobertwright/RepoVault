@@ -24,6 +24,8 @@
     { "prefix": "/api/pages/viewer/branches", "backend": "rust" },
     { "prefix": "/api/pages/viewer/commits", "backend": "rust" },
     { "prefix": "/api/github/notifications", "backend": "rust" },
+    { "prefix": "/api/user-vault", "backend": "rust" },
+    { "prefix": "/api/github/users", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

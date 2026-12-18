@@ -9,6 +9,7 @@ mod failure;
 mod github;
 mod health;
 mod notifications;
+mod people;
 mod security;
 mod sign_in;
 mod tags;
@@ -127,6 +128,16 @@ pub fn router(
                 .route(
                     "/api/github/notifications/read-all",
                     put(notifications::mark_all_read),
+                )
+                .route(
+                    "/api/user-vault",
+                    get(people::saved).post(people::save).delete(people::forget),
+                )
+                .route("/api/github/users", get(people::users))
+                .route("/api/github/users/followers", get(people::followers))
+                .route(
+                    "/api/github/users/{login}/contributions",
+                    get(people::contributions),
                 )
                 .with_state(code::CodeState {
                     database: database.clone(),

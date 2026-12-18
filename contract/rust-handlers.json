@@ -5,6 +5,7 @@
   "DELETE /api/repos/{id}/collections",
   "DELETE /api/repos/{id}/tags",
   "DELETE /api/tags",
+  "DELETE /api/user-vault",
   "GET /api/auth/callback/github",
   "GET /api/auth/session",
   "GET /api/auth/signin/github",
@@ -22,6 +23,9 @@
   "GET /api/github/stats",
   "GET /api/github/status",
   "GET /api/github/tree",
+  "GET /api/github/users",
+  "GET /api/github/users/followers",
+  "GET /api/github/users/{login}/contributions",
   "GET /api/github/wiki",
   "GET /api/pages/collections",
   "GET /api/pages/collections/{id}",
@@ -32,6 +36,7 @@
   "GET /api/repos/{id}/collections",
   "GET /api/search",
   "GET /api/tags",
+  "GET /api/user-vault",
   "PATCH /api/collections/{id}",
   "PATCH /api/github/notifications/{threadId}/read",
   "POST /api/auth/signout",
@@ -40,5 +45,6 @@
   "POST /api/repos/{id}/collections",
   "POST /api/repos/{id}/tags",
   "POST /api/tags",
+  "POST /api/user-vault",
   "PUT /api/github/notifications/read-all"
 ]

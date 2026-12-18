@@ -95,15 +95,23 @@ const ROUTES: Array<[string, string[]]> = [
   ["/api/pages/viewer/commits?owner=acme&repo=refused", ["/repos/acme/refused/commits?per_page=30"]],
   ["/api/github/notifications", ["/notifications?all=false&participating=false&page=1&per_page=30"]],
   ["/api/github/notifications/unread-count", ["/notifications?all=false&per_page=100"]],
+  ["/api/github/users?search=refused", ["/search/users?q=refused&per_page=10"]],
+  ["/api/github/users?login=refused", ["/users/refused"]],
+  ["/api/github/users/followers", ["/user/followers?per_page=100", "/user/following?per_page=100"]],
+  ["/api/github/users/grace/contributions", ["POST /graphql"]],
 ];
 
+/** GitHub's answer to each path, a GET unless it starts with another method, as in "POST /graphql". */
 const githubAnswers = (paths: string[], status: number) =>
   upstream.stub(
-    paths.map((path) => ({
-      method: "GET",
-      url: `https://api.github.com${path}`,
-      reply: { status, json: { message: status === 401 ? "Bad credentials" : "Refused" } },
-    })),
+    paths.map((path) => {
+      const [, method = "GET", address] = /^(?:([A-Z]+) )?(.*)$/.exec(path) ?? [];
+      return {
+        method,
+        url: `https://api.github.com${address}`,
+        reply: { status, json: { message: status === 401 ? "Bad credentials" : "Refused" } },
+      };
+    }),
   );
 
 describe.each(ROUTES)("%s, when GitHub refuses the token", (path, githubPaths) => {
