@@ -1,5 +1,6 @@
-//! `/api/settings/ai`, `/api/settings/ai/usage`, `/api/ai/spend` and `/api/ai/chat`: each
-//! user's AI settings, usage and spend, and single answers.
+//! `/api/settings/ai`, `/api/settings/ai/usage`, `/api/ai/spend`, `/api/ai/chat` and
+//! `/api/ai/search`: each user's AI settings, usage and spend, single answers, and AI search
+//! of their own embeddings.
 
 use axum::{
     Json,
@@ -8,8 +9,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use repovault_core::{
-    Ai, AiSettingsChange, AnswerError, Database, ProviderError, Question, SaveError, UsageRange,
-    date::Timestamp,
+    Ai, AiSearch, AiSearchError, AiSettingsChange, AnswerError, Database, ProviderError, Question,
+    SaveError, UsageRange, date::Timestamp,
 };
 use serde::Deserialize;
 
@@ -102,6 +103,23 @@ pub(crate) async fn chat(
         Ok(answer) => Ok(Json(answer).into_response()),
         Err(AnswerError::Database(failure)) => Err(server_error(&failure)),
         Err(AnswerError::Provider(failure)) => Err(provider_failure(failure)),
+        Err(refused) => Err(error(StatusCode::BAD_REQUEST, &refused.to_string())),
+    }
+}
+
+/// `POST /api/ai/search`: the user's own content closest to the query, closest first. The
+/// user's provider makes the query's embedding, and the call is recorded to the user.
+pub(crate) async fn search(
+    State(state): State<AiState>,
+    User(user): User,
+    Body(search): Body<AiSearch>,
+) -> Answer {
+    match state.ai.search(&user, &search).await {
+        Ok(results) => Ok(Json(results).into_response()),
+        Err(AiSearchError::Database(failure)) => Err(server_error(&failure)),
+        Err(AiSearchError::Answer(AnswerError::Provider(failure))) => {
+            Err(provider_failure(failure))
+        }
         Err(refused) => Err(error(StatusCode::BAD_REQUEST, &refused.to_string())),
     }
 }

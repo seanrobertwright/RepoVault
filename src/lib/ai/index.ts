@@ -12,11 +12,3 @@ export { getAISettings } from "./ai-settings";
 export type { AISettingsConfig } from "./ai-settings";
 export { logUsage } from "./usage-tracker";
 export { isEncryptionConfigured } from "./encryption";
-export {
-  cosineSimilarity,
-  generateEmbedding,
-  storeEmbedding,
-  searchByEmbedding,
-  serializeEmbedding,
-  deserializeEmbedding,
-} from "./embeddings";

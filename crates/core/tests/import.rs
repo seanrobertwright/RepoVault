@@ -1,7 +1,5 @@
 //! Importing the database of RepoVault's web version into the desktop app, once.
 
-// Not every helper is needed here.
-#[allow(dead_code)]
 mod common;
 
 use std::{collections::BTreeMap, fs, path::Path};

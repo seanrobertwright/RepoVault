@@ -65,6 +65,11 @@ describe("mask", () => {
     expect(mask()({ testId: "secrets" }, "response")).toEqual({ testId: "secrets" });
   });
 
+  it("keeps the ID of a repo's content for AI search, such as a file path or an issue number", () => {
+    const result = { contentId: "README.md", content_id: "12" };
+    expect(mask()(result, "response")).toEqual(result);
+  });
+
   it("keeps an ID that names a repo on GitHub, which is the same on every run", () => {
     expect(mask()({ viewerId: "github:bobs/gamma" }, "response")).toEqual({ viewerId: "github:bobs/gamma" });
   });

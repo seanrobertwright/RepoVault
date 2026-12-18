@@ -112,7 +112,7 @@ describe("development server", () => {
     ["/api/ai/spend", "rust"],
     ["/api/ai/chat", "rust"],
     ["/api/settings/sync", "next"],
-    ["/api/ai/search", "next"],
+    ["/api/ai/search", "rust"],
     ["/api/ai/cli-status", "next"],
     ["/api/github/repo?fullName=acme%2Fgadget", "rust"],
     ["/api/github/commits/c0ffee?owner=acme&repo=gadget", "rust"],

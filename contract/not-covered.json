@@ -25,7 +25,6 @@
   "PATCH /api/repos/[id]/notes",
   "PATCH /api/settings/claude-login",
   "POST /api/ai/cli-status",
-  "POST /api/ai/search",
   "POST /api/chat",
   "POST /api/chat/[sessionId]/messages/stream",
   "POST /api/chat/save-repo",
