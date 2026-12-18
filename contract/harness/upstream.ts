@@ -9,6 +9,8 @@ export interface Stub {
   url: string;
   /** Text the request body must contain, for example the name of a GraphQL query. */
   bodyIncludes?: string;
+  /** Headers the request must have, with these exact values, such as the key of an AI API. */
+  headers?: Record<string, string>;
   reply: {
     /** Defaults to 200. */
     status?: number;
@@ -86,7 +88,10 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
       (candidate) =>
         candidate.method === method &&
         normalise(candidate.url) === url &&
-        body.includes(candidate.bodyIncludes ?? ""),
+        body.includes(candidate.bodyIncludes ?? "") &&
+        Object.entries(candidate.headers ?? {}).every(
+          ([name, value]) => request.headers[name.toLowerCase()] === value,
+        ),
     );
     requests.push({ method, url, expected: stub !== undefined });
     if (!stub) {

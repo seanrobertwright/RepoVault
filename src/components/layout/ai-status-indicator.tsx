@@ -3,7 +3,6 @@
 import { Link } from "@/shell/link";
 import { Brain, Loader2 } from "lucide-react";
 import { useAISettings } from "@/hooks/use-ai";
-import { getProviderDescriptor } from "@/lib/ai/provider-registry";
 
 export function AIStatusIndicator() {
   const { data, isLoading } = useAISettings();
@@ -24,7 +23,8 @@ export function AIStatusIndicator() {
     );
   }
 
-  const providerLabel = getProviderDescriptor(status.provider)?.shortLabel ?? "";
+  const providerLabel =
+    data?.availableProviders.find(({ id }) => id === status.provider)?.shortLabel ?? "";
   const modelShort = status.model?.split("-")[0] || status.model || "";
 
   return (

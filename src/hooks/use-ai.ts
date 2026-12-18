@@ -1,5 +1,20 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { AiSettingsChange, AiSettingsView, Answer, Question, UsageStats } from "@/generated/api-types";
+
+/** Asks the user's AI provider for one answer. */
+async function ask(question: Question, failure: string): Promise<Answer> {
+  const res = await fetch("/api/ai/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(question satisfies Question),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || failure);
+  }
+  return (await res.json()) as Answer;
+}
 
 export function useAISettings() {
   return useQuery({
@@ -7,7 +22,7 @@ export function useAISettings() {
     queryFn: async () => {
       const res = await fetch("/api/settings/ai");
       if (!res.ok) throw new Error("Failed to fetch AI settings");
-      return res.json();
+      return (await res.json()) as AiSettingsView;
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -16,17 +31,11 @@ export function useAISettings() {
 export function useUpdateAISettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: {
-      provider?: string;
-      apiKey?: string;
-      model?: string;
-      endpointUrl?: string;
-      features?: Record<string, boolean>;
-    }) => {
+    mutationFn: async (data: AiSettingsChange) => {
       const res = await fetch("/api/settings/ai", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data satisfies AiSettingsChange),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -51,7 +60,7 @@ export function useAIUsage(startDate?: string, endDate?: string) {
     queryFn: async () => {
       const res = await fetch(`/api/settings/ai/usage${qs ? `?${qs}` : ""}`);
       if (!res.ok) throw new Error("Failed to fetch usage stats");
-      return res.json();
+      return (await res.json()) as UsageStats;
     },
     staleTime: 60 * 1000,
   });
@@ -64,16 +73,7 @@ export function useAISummary() {
         ...(params.systemPrompt ? [{ role: "system" as const, content: params.systemPrompt }] : []),
         { role: "user" as const, content: params.content },
       ];
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feature: params.feature, messages }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "AI request failed");
-      }
-      return res.json();
+      return ask({ feature: params.feature, messages }, "AI request failed");
     },
   });
 }
@@ -93,16 +93,7 @@ export function useAIReview() {
             : params.diff,
         },
       ];
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feature: "codeReview", messages, options: { temperature: 0.2 } }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "AI review failed");
-      }
-      const data = await res.json();
+      const data = await ask({ feature: "codeReview", messages, options: { temperature: 0.2 } }, "AI review failed");
       try {
         return { annotations: JSON.parse(data.content), model: data.model };
       } catch {
@@ -125,16 +116,7 @@ export function useAITriage() {
           content: `Title: ${params.title}\n\nBody:\n${params.body}\n\nExisting labels: ${params.existingLabels.join(", ")}`,
         },
       ];
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feature: "issueTriage", messages }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "AI triage failed");
-      }
-      const data = await res.json();
+      const data = await ask({ feature: "issueTriage", messages }, "AI triage failed");
       try {
         return { triage: JSON.parse(data.content), model: data.model };
       } catch {
@@ -157,16 +139,7 @@ export function useAIFailureAnalysis() {
           content: `Workflow: ${params.workflowName}\n\nLog (last 200 lines):\n${params.logContent}`,
         },
       ];
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feature: "failureAnalysis", messages }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "AI analysis failed");
-      }
-      return res.json();
+      return ask({ feature: "failureAnalysis", messages }, "AI analysis failed");
     },
   });
 }

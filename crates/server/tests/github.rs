@@ -16,7 +16,10 @@ use axum::{
     http::{HeaderMap, Request, StatusCode, Uri},
     response::{IntoResponse, Response},
 };
-use repovault_core::{DataDir, Database, GitHubUser, date::Timestamp, github::GitHub};
+use repovault_core::{
+    Ai, AiConfig, DataDir, Database, FieldKey, GitHubUser, MasterKey, date::Timestamp,
+    github::GitHub,
+};
 use repovault_server::{Build, SESSION_COOKIE, Ui};
 use serde_json::{Value, json};
 use sqlx::Connection;
@@ -137,6 +140,11 @@ async fn app() -> App {
 fn router(folder: &TempDir, database: &Database, upstream: &str) -> Router {
     repovault_server::router(
         database.clone(),
+        Ai::new(
+            database.clone(),
+            FieldKey::new(&MasterKey::generate()),
+            AiConfig::default(),
+        ),
         Ui::open(&folder.path().join("ui")).unwrap(),
         Build::Web,
         None,

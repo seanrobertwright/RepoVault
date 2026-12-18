@@ -388,7 +388,7 @@ cargo run -- --data-dir ./target/data               # http://localhost:6809
 cargo run -- --data-dir ./target/data healthcheck   # fails unless that server is ready
 ```
 
-Each setting is an environment variable. Most have a flag too, and the flag wins. The server doesn't read `.env`. An empty or invalid value stops it, except that an empty `AI_ENCRYPTION_KEY` counts as none.
+Each setting is an environment variable. Most have a flag too, and the flag wins. The server doesn't read `.env`. An empty or invalid value stops it, except that an empty `AI_ENCRYPTION_KEY`, `DEPLOYMENT_MODE` or default AI key counts as none.
 
 | Variable | Flag | Default | Description |
 |----------|------|---------|-------------|
@@ -400,7 +400,9 @@ Each setting is an environment variable. Most have a flag too, and the flag wins
 | `LOG_LEVEL` | `--log-level` | `info` | `error`, `warn`, `info` or `debug` |
 | `AUTH_ALLOWED_GITHUB_LOGINS` | none | empty | GitHub logins and numeric IDs that may sign in, separated by commas. The server stops when it's empty and the bind address isn't loopback. |
 | `REPOVAULT_MASTER_KEY` | none | the `master-key` file | Key that protects stored credentials, as 64 hexadecimal digits. Make one with `openssl rand -hex 32`. |
-| `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. The first start with it stores the saved AI keys again under the master key, and you can then remove it. The Next.js app can no longer read those keys. |
+| `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. The first start with it stores the saved AI keys again under the master key, and you can then remove it. The Next.js app can no longer read those keys. A database with one user gives that user the saved key; with several, nobody gets it, and each person enters their own. |
+| `DEPLOYMENT_MODE` | none | `local` | `remote` when people reach the server over the internet. It then offers no AI provider that uses the host's own sign-ins, and refuses AI addresses on private networks. |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` | none | none | AI keys for everyone without one of their own. Each is sent only to its provider's own address, and each call counts toward the daily limit of the person who made it. `GOOGLE_GENERATIVE_AI_API_KEY` works for Gemini too. |
 
 Without `REPOVAULT_MASTER_KEY`, the first start makes a random key and keeps it in the file `master-key` in the data folder. On Linux and macOS, only the server's user can read that file. On Windows, the folder's permissions apply. Back the key up with the database: without it, stored credentials count as not set and have to be entered again.
 

@@ -5,12 +5,13 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
-    CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
-    CommitList, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody,
-    GraphData, Health, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
-    RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag,
-    SearchResults, Session, StarsAndForks, Stats, Success, TagWithCount, Tree, Wiki,
+    AddedRepo, AiSettingsChange, AiSettingsView, Answer, Blob, BranchList, Checks, Collection,
+    CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
+    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, DesktopSignInCompletion,
+    DesktopSignInStarted, DesktopSignInStatus, ErrorBody, GraphData, Health, NewCollection,
+    NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag, Question, RepoBranchesPage,
+    RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag, SearchResults, Session,
+    Spend, StarsAndForks, Stats, Success, TagWithCount, Tree, UsageStats, Wiki,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -63,7 +64,13 @@ fn generate() -> String {
         .register::<RepoFilePage>()
         .register::<RepoBranchesPage>()
         .register::<RepoCommitsPage>()
-        .register::<GraphData>();
+        .register::<GraphData>()
+        .register::<AiSettingsView>()
+        .register::<AiSettingsChange>()
+        .register::<UsageStats>()
+        .register::<Spend>()
+        .register::<Question>()
+        .register::<Answer>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

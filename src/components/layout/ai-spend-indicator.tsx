@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Spend } from "@/generated/api-types";
 
-interface SpendData {
-  spendCents: number;
-  capCents: number;
-  resumesAt: string;
-}
+/** What `GET /api/ai/spend` answers: the user's own spend in the last day, and their limit. */
+type SpendData = Spend;
 
 /**
  * AISpendIndicator — sidebar-footer indicator showing rolling-24h AI spend vs

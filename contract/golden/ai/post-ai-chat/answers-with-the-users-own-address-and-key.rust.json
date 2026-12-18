@@ -1,0 +1,56 @@
+{
+  "handler": "POST /api/ai/chat",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "POST /api/ai/chat",
+  "requestBody": {
+    "feature": "connectionTest",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Answer in one sentence."
+      },
+      {
+        "role": "user",
+        "content": "What is acme/alpha?"
+      }
+    ],
+    "options": {
+      "maxTokens": 50,
+      "temperature": 0
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "content": "Bob's server says hi.",
+    "model": "gpt-4o-mini",
+    "usage": {
+      "inputTokens": 50,
+      "outputTokens": 10
+    }
+  },
+  "database": {
+    "ai_usage": {
+      "added": [
+        {
+          "id": 5,
+          "user_id": "<id:user-bob>",
+          "feature": "connectionTest",
+          "provider": "openai-compat",
+          "model": "gpt-4o-mini",
+          "input_tokens": 50,
+          "output_tokens": 10,
+          "cost_estimate": 0.0000135,
+          "created_at": "<time:now>"
+        }
+      ]
+    }
+  }
+}

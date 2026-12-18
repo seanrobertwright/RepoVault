@@ -15,7 +15,6 @@
   "DELETE /api/security/reports/[id]",
   "DELETE /api/user-vault",
   "GET /api/ai/cli-status",
-  "GET /api/ai/spend",
   "GET /api/chat",
   "GET /api/chat/[sessionId]",
   "GET /api/compare",
@@ -66,8 +65,6 @@
   "GET /api/security/reports/[id]",
   "GET /api/security/reports/[id]/export",
   "GET /api/security/reports/[id]/status",
-  "GET /api/settings/ai",
-  "GET /api/settings/ai/usage",
   "GET /api/settings/claude-login",
   "GET /api/settings/sync",
   "GET /api/sync/repo/[owner]/[name]/status",
@@ -84,7 +81,6 @@
   "PATCH /api/projects/[id]/repos/reorder",
   "PATCH /api/repos/[id]/notes",
   "PATCH /api/settings/claude-login",
-  "POST /api/ai/chat",
   "POST /api/ai/cli-status",
   "POST /api/ai/search",
   "POST /api/chat",
@@ -126,6 +122,5 @@
   "PUT /api/github/repos/collaborators",
   "PUT /api/github/repos/contents",
   "PUT /api/github/star",
-  "PUT /api/settings/ai",
   "PUT /api/settings/sync"
 ]

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Sparkles, Check, AlertCircle, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import type { Spend } from "@/generated/api-types";
 
 interface Props {
   initialSettings: {
@@ -11,11 +12,8 @@ interface Props {
   };
 }
 
-interface SpendData {
-  spendCents: number;
-  capCents: number;
-  resumesAt: string;
-}
+/** What `GET /api/ai/spend` answers: the user's own spend in the last day, and their limit. */
+type SpendData = Spend;
 
 /**
  * AIFeaturesCard — Settings card for opting into AI explanations and adjusting

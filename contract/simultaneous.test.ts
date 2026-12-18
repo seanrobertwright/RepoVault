@@ -97,3 +97,14 @@ it("lets only one of two collections take the same new name at once", async () =
   expect(answers.find(({ status }) => status === 400)?.body).toEqual({ error: "Collection already exists" });
   expect(await count("SELECT count(*) AS count FROM Collection WHERE name = 'Twins'")).toBe(1);
 });
+
+it("keeps one row of AI settings for a user whose first saves arrive at once", async () => {
+  await database.reset(SEED);
+  await client.execute("DELETE FROM ai_settings WHERE user_id = 'user-ada'");
+  const paths = Array(20).fill("/api/settings/ai");
+
+  const answers = await sendAtOnce("PUT", paths, (index) => ({ model: `model-${index}` }));
+
+  expect(answers).toEqual(Array(20).fill({ status: 200, body: { success: true } }));
+  expect(await count("SELECT count(*) AS count FROM ai_settings WHERE user_id = 'user-ada'")).toBe(1);
+});

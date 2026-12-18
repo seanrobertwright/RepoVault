@@ -25,6 +25,9 @@
     { "prefix": "/api/pages/viewer/file", "backend": "rust" },
     { "prefix": "/api/pages/viewer/branches", "backend": "rust" },
     { "prefix": "/api/pages/viewer/commits", "backend": "rust" },
+    { "prefix": "/api/settings/ai", "backend": "rust" },
+    { "prefix": "/api/ai/spend", "backend": "rust" },
+    { "prefix": "/api/ai/chat", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

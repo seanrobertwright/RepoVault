@@ -44,44 +44,4 @@ export async function logUsage(params: {
   });
 }
 
-export async function getUsageStats(params?: {
-  startDate?: Date;
-  endDate?: Date;
-}) {
-  const where: Record<string, unknown> = {};
-  if (params?.startDate || params?.endDate) {
-    where.createdAt = {
-      ...(params.startDate ? { gte: params.startDate } : {}),
-      ...(params.endDate ? { lte: params.endDate } : {}),
-    };
-  }
-
-  const [records, totals] = await Promise.all([
-    prisma.aIUsage.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: 100,
-    }),
-    prisma.aIUsage.aggregate({
-      where,
-      _sum: {
-        inputTokens: true,
-        outputTokens: true,
-        costEstimate: true,
-      },
-      _count: true,
-    }),
-  ]);
-
-  return {
-    records,
-    totals: {
-      inputTokens: totals._sum.inputTokens ?? 0,
-      outputTokens: totals._sum.outputTokens ?? 0,
-      totalCost: totals._sum.costEstimate ?? 0,
-      requestCount: totals._count,
-    },
-  };
-}
-
 export const __test__ = { estimateCost };

@@ -20,7 +20,7 @@ use std::{
 };
 
 use axum::Router;
-use repovault_core::{DataDir, Database, github::GitHub};
+use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey, github::GitHub};
 use repovault_server::{Build, DesktopSignIn, DesktopWindow, Ui};
 use rfd::{MessageDialog, MessageLevel};
 use tauri::{AppHandle, Builder, Context, Manager, Runtime, Url, async_runtime::block_on};
@@ -76,10 +76,8 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
 fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     let folder = data_folder(app, env::var_os(DATA_DIR))?;
     let data_dir = DataDir::open(&folder)?;
-    // Nothing needs the key yet: signing in keeps its state in memory, with no cookie to
-    // sign, and stored credentials aren't encrypted yet. Making it now means that a problem
-    // with it shows at the first start.
-    master_key(&app.config().identifier)?;
+    // Stored AI keys are encrypted with it.
+    let master_key = master_key(&app.config().identifier)?;
     let database = block_on(Database::open(data_dir))?;
     let ui = Ui::open(&ui_folder(&app.path().resource_dir()?))?;
     let github = github_app(
@@ -97,8 +95,16 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     }
     let sign_in = DesktopSignIn::new(github, Arc::new(Window(app.clone())));
 
+    // The desktop app runs on the user's own computer, and has no environment of keys.
+    let ai = Ai::new(
+        database.clone(),
+        FieldKey::new(&master_key),
+        AiConfig::default(),
+    );
+
     app.manage(repovault_server::router(
         database,
+        ai,
         ui,
         Build::Desktop,
         Some(sign_in.into()),

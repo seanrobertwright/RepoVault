@@ -1,0 +1,42 @@
+{
+  "handler": "PUT /api/settings/ai",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "PUT /api/settings/ai",
+  "requestBody": {
+    "model": "gpt-4o",
+    "apiKey": "<token>"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "AISettings": {
+      "changed": [
+        {
+          "key": {
+            "id": 1
+          },
+          "from": {
+            "apiKey": "<token>",
+            "model": "claude-sonnet-4-20250514",
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "apiKey": "<token>",
+            "model": "gpt-4o",
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}

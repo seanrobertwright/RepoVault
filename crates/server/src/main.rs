@@ -10,7 +10,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use repovault_core::{DataDir, Database, FieldKey, MasterKey, github::GitHub};
+use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey, MasterKey, github::GitHub};
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, SignIn, Ui};
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
@@ -67,6 +67,8 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         github_client_secret,
         allowlist,
         test_upstream,
+        deployment_mode,
+        default_ai_keys,
         ..
     } = settings;
     let ui = Ui::open(&ui_dir.value).map_err(|error| format!("{}: {error}.", ui_dir.source))?;
@@ -81,6 +83,16 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
     if let Some(old_key) = old_field_key {
         database.re_encrypt_fields(&old_key, &field_key).await?;
     }
+    let ai = Ai::new(
+        database.clone(),
+        field_key,
+        AiConfig {
+            mode: deployment_mode,
+            default_keys: default_ai_keys,
+            upstream: test_upstream.clone(),
+            time_limit: None,
+        },
+    );
     let ended = database.replace_allowlist(&allowlist).await?;
     if ended > 0 {
         tracing::info!(
@@ -112,7 +124,8 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         data_dir = %data_dir.value.display(),
         "RepoVault is ready at {public_url}"
     );
-    let router = repovault_server::router(database, ui, Build::Web, Some(sign_in.into()), github);
+    let router =
+        repovault_server::router(database, ai, ui, Build::Web, Some(sign_in.into()), github);
     axum::serve(listener, router).await?;
     Ok(())
 }
