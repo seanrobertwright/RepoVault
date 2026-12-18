@@ -40,6 +40,20 @@ async fn limited_github() -> String {
     address
 }
 
+/// A GitHub that refuses every token with a `401`. Returns its address.
+async fn refusing_github() -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let answer = || async {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "message": "Bad credentials" })),
+        )
+    };
+    tokio::spawn(async move { axum::serve(listener, Router::new().fallback(answer)).await });
+    address
+}
+
 async fn open(folder: &TempDir) -> Database {
     Database::open(DataDir::open(&folder.path().join("data")).unwrap())
         .await
@@ -247,4 +261,38 @@ async fn the_program_lists_running_work_and_cancels_it() {
     let (status, _) = send(&router, "POST", "/api/sync/repo/acme/gadget", &cookie).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     database.cancel_all_work().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_sync_that_github_refuses_with_401_fails_and_forgets_the_token_without_refreshing_it() {
+    let folder = tempfile::tempdir().unwrap();
+    let database = open(&folder).await;
+    let (user_id, cookie) = sign_in(&database).await;
+    save_repo(&folder, &user_id, "gadget").await;
+    let router = router(&folder, &database, &refusing_github().await);
+
+    let (status, _) = send(&router, "POST", "/api/sync/repo/acme/gadget", &cookie).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    let ended = status_until(&router, "gadget", &cookie, |status| {
+        status["status"] == "failed"
+    })
+    .await;
+    assert_eq!(ended["lastError"], "GitHub request returned 401");
+    let (forgotten,): (bool,) = sqlx::query_as(
+        "SELECT access_token IS NULL FROM Account WHERE userId = ? AND provider = 'github'",
+    )
+    .bind(&user_id)
+    .fetch_one(&mut connect(&folder).await)
+    .await
+    .unwrap();
+    assert!(forgotten);
+
+    // Retry fails at once: no token was refreshed, so the user has to sign in again.
+    let (status, _) = send(&router, "POST", "/api/sync/repo/acme/gadget", &cookie).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    let ended = status_until(&router, "gadget", &cookie, |status| {
+        status["status"] == "failed" && status["lastError"] != "GitHub request returned 401"
+    })
+    .await;
+    assert_eq!(ended["lastError"], "No GitHub account linked");
 }
