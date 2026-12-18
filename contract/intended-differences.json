@@ -60,6 +60,7 @@
     "cases": [
       "ai/get-ai-spend/another-users-spend-and-limit",
       "ai/get-ai-spend/ignores-a-parameter-asking-for-another-user",
+      "ai/get-ai-spend/no-calls-today-and-the-default-limit",
       "ai/get-ai-spend/todays-spend-and-the-users-limit",
       "ai/get-settings-ai-usage/another-user-sees-only-their-own",
       "ai/get-settings-ai-usage/between-two-dates",

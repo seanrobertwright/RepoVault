@@ -12,7 +12,7 @@
     "x-frame-options": "DENY"
   },
   "body": {
-    "spendCents": 0,
+    "spendCents": 40,
     "capCents": 500,
     "resumesAt": "<time:later>"
   },
