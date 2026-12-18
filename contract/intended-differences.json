@@ -102,7 +102,7 @@
   },
   {
     "title": "A GitHub 401 becomes github_reauth_required",
-    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for the code browsing routes.",
+    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for each route it lists. Next.js answered some of them with a 500, an empty list or a feature that is off, such as user search, the analytics and the security overview.",
     "cases": []
   },
   {
