@@ -19,8 +19,49 @@ use crate::{
     new_id, non_empty,
 };
 
-/// What a repo is to a project, in the order the export lists them.
-pub const STATUSES: [&str; 4] = ["using", "evaluating", "planned", "deprecated"];
+/// What a repo is to a project. Requests and the database carry it as its name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RepoStatus {
+    Using,
+    Evaluating,
+    Planned,
+    Deprecated,
+}
+
+impl RepoStatus {
+    /// Every status, in the order the export lists them.
+    pub const ALL: [Self; 4] = [
+        Self::Using,
+        Self::Evaluating,
+        Self::Planned,
+        Self::Deprecated,
+    ];
+
+    /// The status with this name. `None` for any other text.
+    pub fn parse(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|status| status.name() == name)
+    }
+
+    /// The name requests and the database use.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Using => "using",
+            Self::Evaluating => "evaluating",
+            Self::Planned => "planned",
+            Self::Deprecated => "deprecated",
+        }
+    }
+
+    /// The heading of its repos in the Markdown export.
+    fn heading(self) -> &'static str {
+        match self {
+            Self::Using => "[USING] Using",
+            Self::Evaluating => "[EVAL] Evaluating",
+            Self::Planned => "[PLANNED] Planned",
+            Self::Deprecated => "[DEPRECATED] Deprecated",
+        }
+    }
+}
 
 /// How many repos each project in the list shows.
 const PREVIEW_REPOS: i32 = 3;
@@ -344,18 +385,18 @@ pub struct ProjectPageRepo {
     pub viewer_id: String,
 }
 
-/// The result of changing a project.
+/// The result of changing a project: what it is now, or why it didn't change.
+pub type ProjectChange<T> = Result<T, ProjectRefusal>;
+
+/// Why a project didn't change.
 #[derive(Debug, PartialEq, Eq)]
-pub enum ProjectChange<T> {
-    Done(T),
+pub enum ProjectRefusal {
     /// The user has no project with this ID.
     NoProject,
     /// The project doesn't hold the repo, or the user has no repo with this ID.
     NoRepo,
     /// The user has another project with this name.
     NameTaken,
-    /// The project holds the repo already.
-    AlreadyInProject,
 }
 
 /// Why repos couldn't be put in a project.
@@ -441,7 +482,7 @@ pub async fn add_repos_to_project(
             (
                 non_empty(entry.repo_id),
                 non_empty(entry.repo_full_name),
-                entry.status,
+                entry.status.as_deref().and_then(RepoStatus::parse),
             )
         })
         .collect();
@@ -460,18 +501,16 @@ pub async fn add_repos_to_project(
     {
         return Err(AddRefused::Unresolved);
     }
-    if entries.iter().any(|(_, _, status)| {
-        !status
-            .as_deref()
-            .is_some_and(|status| STATUSES.contains(&status))
-    }) {
+    if entries.iter().any(|(_, _, status)| status.is_none()) {
         return Err(AddRefused::BadStatus);
     }
     drop(connection);
 
     let mut resolved = Vec::with_capacity(entries.len());
     for (id, name, status) in entries {
-        let status = status.unwrap_or_default();
+        let Some(status) = status else {
+            return Err(AddRefused::BadStatus);
+        };
         let repo_id = match (id, name) {
             (Some(id), _) => id,
             (None, Some(name)) => resolve_by_name(database, github, user_id, &name).await?,
@@ -480,17 +519,9 @@ pub async fn add_repos_to_project(
         resolved.push((repo_id, status));
     }
 
-    let mut transaction = database
-        .pool()
-        .begin_with("BEGIN IMMEDIATE")
-        .await
-        .map_err(Error::from)?;
-    if find_project(&mut transaction, user_id, project_id)
-        .await?
-        .is_none()
-    {
+    let Some(mut transaction) = database.begin_on_project(user_id, project_id).await? else {
         return Err(AddRefused::NoProject);
-    }
+    };
     let start: i32 = sqlx::query_scalar(
         "SELECT coalesce(max(sortOrder), -1) + 1 FROM ProjectRepo
          WHERE projectId = ? AND projectId IN (SELECT id FROM Project WHERE userId = ?)",
@@ -507,7 +538,7 @@ pub async fn add_repos_to_project(
             id: new_id(),
             project_id: project_id.to_owned(),
             repo_id,
-            status,
+            status: status.name().to_owned(),
             notes: None,
             sort_order,
             created_at: now,
@@ -714,8 +745,8 @@ impl Database {
         .execute(self.pool())
         .await;
         match inserted {
-            Ok(_) => Ok(ProjectChange::Done(project)),
-            Err(error) if is_unique_violation(&error) => Ok(ProjectChange::NameTaken),
+            Ok(_) => Ok(Ok(project)),
+            Err(error) if is_unique_violation(&error) => Ok(Err(ProjectRefusal::NameTaken)),
             Err(error) => Err(error.into()),
         }
     }
@@ -757,9 +788,9 @@ impl Database {
             .fetch_optional(self.pool())
             .await
         {
-            Ok(Some(project)) => Ok(ProjectChange::Done(project)),
-            Ok(None) => Ok(ProjectChange::NoProject),
-            Err(error) if is_unique_violation(&error) => Ok(ProjectChange::NameTaken),
+            Ok(Some(project)) => Ok(Ok(project)),
+            Ok(None) => Ok(Err(ProjectRefusal::NoProject)),
+            Err(error) if is_unique_violation(&error) => Ok(Err(ProjectRefusal::NameTaken)),
             Err(error) => Err(error.into()),
         }
     }
@@ -863,13 +894,9 @@ impl Database {
         project_id: &str,
         repo_id: &str,
     ) -> Result<ProjectChange<()>, Error> {
-        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
-        if find_project(&mut transaction, user_id, project_id)
-            .await?
-            .is_none()
-        {
-            return Ok(ProjectChange::NoProject);
-        }
+        let Some(mut transaction) = self.begin_on_project(user_id, project_id).await? else {
+            return Ok(Err(ProjectRefusal::NoProject));
+        };
         let deleted = sqlx::query(
             "DELETE FROM ProjectRepo
              WHERE projectId = ? AND repoId = ?
@@ -882,33 +909,28 @@ impl Database {
         .await?;
         transaction.commit().await?;
         Ok(if deleted.rows_affected() > 0 {
-            ProjectChange::Done(())
+            Ok(())
         } else {
-            ProjectChange::NoRepo
+            Err(ProjectRefusal::NoRepo)
         })
     }
 
-    /// Changes what a repo is to one of the user's projects, and its update time. The
-    /// status must be checked already.
+    /// Changes what a repo is to one of the user's projects, and its update time.
     pub async fn update_project_repo(
         &self,
         user_id: &str,
         project_id: &str,
         repo_id: &str,
-        status: Option<&str>,
+        status: Option<RepoStatus>,
         notes: Option<Option<&str>>,
     ) -> Result<ProjectChange<ProjectRepo>, Error> {
-        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
-        if find_project(&mut transaction, user_id, project_id)
-            .await?
-            .is_none()
-        {
-            return Ok(ProjectChange::NoProject);
-        }
+        let Some(mut transaction) = self.begin_on_project(user_id, project_id).await? else {
+            return Ok(Err(ProjectRefusal::NoProject));
+        };
         let mut query = sqlx::QueryBuilder::new("UPDATE ProjectRepo SET updatedAt = ");
         query.push_bind(Timestamp::now());
         if let Some(status) = status {
-            query.push(", status = ").push_bind(status);
+            query.push(", status = ").push_bind(status.name());
         }
         if let Some(notes) = notes {
             query.push(", notes = ").push_bind(notes);
@@ -928,8 +950,8 @@ impl Database {
             .await?;
         transaction.commit().await?;
         Ok(match updated {
-            Some(link) => ProjectChange::Done(link),
-            None => ProjectChange::NoRepo,
+            Some(link) => Ok(link),
+            None => Err(ProjectRefusal::NoRepo),
         })
     }
 
@@ -941,13 +963,9 @@ impl Database {
         project_id: &str,
         repo_ids: &[String],
     ) -> Result<ProjectChange<()>, Error> {
-        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
-        if find_project(&mut transaction, user_id, project_id)
-            .await?
-            .is_none()
-        {
-            return Ok(ProjectChange::NoProject);
-        }
+        let Some(mut transaction) = self.begin_on_project(user_id, project_id).await? else {
+            return Ok(Err(ProjectRefusal::NoProject));
+        };
         let now = Timestamp::now();
         for (sort_order, repo_id) in (0_i32..).zip(repo_ids) {
             let updated = sqlx::query(
@@ -964,11 +982,28 @@ impl Database {
             .await?;
             if updated.rows_affected() == 0 {
                 // Dropping the transaction undoes the earlier moves.
-                return Ok(ProjectChange::NoRepo);
+                return Ok(Err(ProjectRefusal::NoRepo));
             }
         }
         transaction.commit().await?;
-        Ok(ProjectChange::Done(()))
+        Ok(Ok(()))
+    }
+
+    /// A write transaction for changing one of the user's projects. `None`, with the
+    /// transaction rolled back, when the user has no project with this ID.
+    async fn begin_on_project(
+        &self,
+        user_id: &str,
+        project_id: &str,
+    ) -> Result<Option<sqlx::Transaction<'static, sqlx::Sqlite>>, Error> {
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        if find_project(&mut transaction, user_id, project_id)
+            .await?
+            .is_none()
+        {
+            return Ok(None);
+        }
+        Ok(Some(transaction))
     }
 }
 
@@ -1052,24 +1087,16 @@ impl ProjectForExport {
         }
         lines.push("## Repositories".to_owned());
         lines.push(String::new());
-        for status in STATUSES {
+        for status in RepoStatus::ALL {
             let repos: Vec<_> = self
                 .repos
                 .iter()
-                .filter(|(link, _)| link.status == status)
+                .filter(|(link, _)| link.status == status.name())
                 .collect();
             if repos.is_empty() {
                 continue;
             }
-            let label = match status {
-                "using" => "[USING]",
-                "evaluating" => "[EVAL]",
-                "planned" => "[PLANNED]",
-                _ => "[DEPRECATED]",
-            };
-            let mut title = status.to_owned();
-            title[..1].make_ascii_uppercase();
-            lines.push(format!("### {label} {title}"));
+            lines.push(format!("### {}", status.heading()));
             lines.push(String::new());
             for (link, repo) in repos {
                 let stars = if repo.stargazers_count == 0 {
@@ -1311,5 +1338,14 @@ mod tests {
         assert_eq!(owner_and_name("gadget"), None);
         assert_eq!(owner_and_name("/new"), None);
         assert_eq!(owner_and_name("acme/"), None);
+    }
+
+    #[test]
+    fn reads_a_status_only_by_its_exact_name() {
+        for status in RepoStatus::ALL {
+            assert_eq!(RepoStatus::parse(status.name()), Some(status));
+        }
+        assert_eq!(RepoStatus::parse("Using"), None);
+        assert_eq!(RepoStatus::parse(""), None);
     }
 }

@@ -1,4 +1,4 @@
-//! `/api/projects`, `/api/compare` and the pages of projects and comparisons.
+//! `/api/projects` and the pages of projects.
 
 use axum::{
     Json,
@@ -7,9 +7,9 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use repovault_core::{
-    AddRefused, Added, AddedProjectRepos, Database, NewComparison, NewProject, NewProjectRepos,
-    ProjectChange, ProjectChanges, ProjectRepoChanges, ProjectRepoOrder, ProjectRepoRemoval,
-    STATUSES, SavedComparison, add_repos_to_project,
+    AddRefused, Added, AddedProjectRepos, Database, NewProject, NewProjectRepos, ProjectChanges,
+    ProjectRefusal, ProjectRepoChanges, ProjectRepoOrder, ProjectRepoRemoval, RepoStatus,
+    add_repos_to_project,
 };
 use serde::Deserialize;
 
@@ -25,18 +25,19 @@ const ALREADY_IN_PROJECT: &str = "Repo is already in this project";
 fn bad_status() -> Response {
     error(
         StatusCode::BAD_REQUEST,
-        &format!("status must be one of: {}", STATUSES.join(", ")),
+        &format!(
+            "status must be one of: {}",
+            RepoStatus::ALL.map(RepoStatus::name).join(", ")
+        ),
     )
 }
 
 /// The answer for a change that didn't happen.
-fn refused<T>(change: ProjectChange<T>) -> Response {
-    match change {
-        ProjectChange::Done(_) => unreachable!("a change that happened isn't refused"),
-        ProjectChange::NoProject => error(StatusCode::NOT_FOUND, NO_PROJECT),
-        ProjectChange::NoRepo => error(StatusCode::NOT_FOUND, NO_REPO),
-        ProjectChange::NameTaken => error(StatusCode::BAD_REQUEST, NAME_TAKEN),
-        ProjectChange::AlreadyInProject => error(StatusCode::CONFLICT, ALREADY_IN_PROJECT),
+fn refused(refusal: ProjectRefusal) -> Response {
+    match refusal {
+        ProjectRefusal::NoProject => error(StatusCode::NOT_FOUND, NO_PROJECT),
+        ProjectRefusal::NoRepo => error(StatusCode::NOT_FOUND, NO_REPO),
+        ProjectRefusal::NameTaken => error(StatusCode::BAD_REQUEST, NAME_TAKEN),
     }
 }
 
@@ -79,8 +80,8 @@ pub(crate) async fn create(
         .await
         .or_500()?
     {
-        ProjectChange::Done(project) => Ok((StatusCode::CREATED, Json(project)).into_response()),
-        refusal => Err(refused(refusal)),
+        Ok(project) => Ok((StatusCode::CREATED, Json(project)).into_response()),
+        Err(refusal) => Err(refused(refusal)),
     }
 }
 
@@ -109,8 +110,8 @@ pub(crate) async fn update(
         .await
         .or_500()?
     {
-        ProjectChange::Done(project) => Ok(Json(project).into_response()),
-        refusal => Err(refused(refusal)),
+        Ok(project) => Ok(Json(project).into_response()),
+        Err(refusal) => Err(refused(refusal)),
     }
 }
 
@@ -213,8 +214,8 @@ pub(crate) async fn remove_repo(
         .await
         .or_500()?
     {
-        ProjectChange::Done(()) => Ok(success()),
-        refusal => Err(refused(refusal)),
+        Ok(()) => Ok(success()),
+        Err(refusal) => Err(refused(refusal)),
     }
 }
 
@@ -228,8 +229,10 @@ pub(crate) async fn update_repo(
 ) -> Answer {
     let status = match &changes.status {
         None => None,
-        Some(Some(status)) if STATUSES.contains(&status.as_str()) => Some(status.as_str()),
-        Some(_) => return Err(bad_status()),
+        Some(status) => match status.as_deref().and_then(RepoStatus::parse) {
+            Some(status) => Some(status),
+            None => return Err(bad_status()),
+        },
     };
     let notes = changes.notes.as_ref().map(Option::as_deref);
     match database
@@ -237,8 +240,8 @@ pub(crate) async fn update_repo(
         .await
         .or_500()?
     {
-        ProjectChange::Done(link) => Ok(Json(link).into_response()),
-        refusal => Err(refused(refusal)),
+        Ok(link) => Ok(Json(link).into_response()),
+        Err(refusal) => Err(refused(refusal)),
     }
 }
 
@@ -265,8 +268,8 @@ pub(crate) async fn reorder(
         .await
         .or_500()?
     {
-        ProjectChange::Done(()) => Ok(success()),
-        refusal => Err(refused(refusal)),
+        Ok(()) => Ok(success()),
+        Err(refusal) => Err(refused(refusal)),
     }
 }
 
@@ -287,78 +290,4 @@ pub(crate) async fn detail_page(
         Some(page) => Ok(Json(page).into_response()),
         None => Err(error(StatusCode::NOT_FOUND, "Not found")),
     }
-}
-
-const NO_COMPARISON: &str = "Not found";
-
-/// `GET /api/compare`: the user's 20 newest comparisons.
-pub(crate) async fn comparisons(State(database): State<Database>, User(user): User) -> Answer {
-    let list = database.comparisons(&user).await.or_500()?;
-    Ok(Json(list).into_response())
-}
-
-/// `POST /api/compare`: saves a comparison of two to four repos, each one the user saved
-/// or `github:owner/name`.
-pub(crate) async fn create_comparison(
-    State(database): State<Database>,
-    User(user): User,
-    Body(new): Body<NewComparison>,
-) -> Answer {
-    let Some(ids) = new
-        .repo_ids
-        .as_ref()
-        .and_then(serde_json::Value::as_array)
-        .filter(|ids| (2..=4).contains(&ids.len()))
-    else {
-        return Err(error(StatusCode::BAD_REQUEST, "Must provide 2-4 repo IDs"));
-    };
-    let Some(ids) = ids
-        .iter()
-        .map(|id| id.as_str().map(str::to_owned))
-        .collect::<Option<Vec<_>>>()
-    else {
-        return Err(error(StatusCode::BAD_REQUEST, "Repo IDs must be text"));
-    };
-    let title = non_empty(new.title.as_deref());
-    match database
-        .create_comparison(&user, &ids, title)
-        .await
-        .or_500()?
-    {
-        Some(comparison) => {
-            Ok((StatusCode::CREATED, Json(SavedComparison { comparison })).into_response())
-        }
-        None => Err(error(StatusCode::NOT_FOUND, NO_REPO)),
-    }
-}
-
-/// `GET /api/compare/{id}`: a comparison with its saved repos.
-pub(crate) async fn comparison(
-    State(database): State<Database>,
-    User(user): User,
-    Path(id): Path<String>,
-) -> Answer {
-    match database.comparison(&user, &id).await.or_500()? {
-        Some(comparison) => Ok(Json(comparison).into_response()),
-        None => Err(error(StatusCode::NOT_FOUND, NO_COMPARISON)),
-    }
-}
-
-/// `DELETE /api/compare/{id}`: deletes a comparison. The repos in it stay saved.
-pub(crate) async fn delete_comparison(
-    State(database): State<Database>,
-    User(user): User,
-    Path(id): Path<String>,
-) -> Answer {
-    if database.delete_comparison(&user, &id).await.or_500()? {
-        Ok(success())
-    } else {
-        Err(error(StatusCode::NOT_FOUND, NO_COMPARISON))
-    }
-}
-
-/// `GET /api/pages/compare`: the props of the compare page.
-pub(crate) async fn compare_page(State(database): State<Database>, User(user): User) -> Answer {
-    let page = database.compare_page(&user).await.or_500()?;
-    Ok(Json(page).into_response())
 }

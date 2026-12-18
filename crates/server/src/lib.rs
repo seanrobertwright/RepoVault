@@ -3,6 +3,7 @@
 pub mod api;
 mod code;
 mod collections;
+mod comparisons;
 mod cookies;
 mod desktop_sign_in;
 mod failure;
@@ -59,7 +60,7 @@ pub fn router(
     sign_in: Option<SignInFlow>,
     github: GitHub,
 ) -> Router {
-    let github = code::CodeState {
+    let code_state = code::CodeState {
         database: database.clone(),
         github: Arc::new(github),
     };
@@ -117,13 +118,13 @@ pub fn router(
         .route("/api/pages/projects/{id}", get(projects::detail_page))
         .route(
             "/api/compare",
-            get(projects::comparisons).post(projects::create_comparison),
+            get(comparisons::list).post(comparisons::create),
         )
         .route(
             "/api/compare/{id}",
-            get(projects::comparison).delete(projects::delete_comparison),
+            get(comparisons::detail).delete(comparisons::delete),
         )
-        .route("/api/pages/compare", get(projects::compare_page))
+        .route("/api/pages/compare", get(comparisons::page))
         .with_state(database.clone())
         .merge(
             Router::new()
@@ -131,7 +132,7 @@ pub fn router(
                     "/api/projects/{id}/repos",
                     post(projects::add_repos).delete(projects::remove_repo),
                 )
-                .with_state(github.clone()),
+                .with_state(code_state.clone()),
         )
         .merge(
             Router::new()
@@ -151,7 +152,7 @@ pub fn router(
                 .route("/api/pages/viewer/file", get(code::file_page))
                 .route("/api/pages/viewer/branches", get(code::branches_page))
                 .route("/api/pages/viewer/commits", get(code::commits_page))
-                .with_state(github),
+                .with_state(code_state),
         );
     let mut origin = match build {
         Build::Web => None,

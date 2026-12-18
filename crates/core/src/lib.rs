@@ -40,9 +40,9 @@ pub use projects::{
     AddRefused, Added, AddedProjectRepos, ExportedRepo, NewProject, NewProjectRepo,
     NewProjectRepos, PreviewLink, PreviewRepo, Project, ProjectCard, ProjectChange, ProjectChanges,
     ProjectDetail, ProjectDetailPage, ProjectExport, ProjectForExport, ProjectHeading, ProjectLink,
-    ProjectPageLink, ProjectPageRepo, ProjectRepo, ProjectRepoChanges, ProjectRepoCount,
-    ProjectRepoDetails, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos, ProjectsPage,
-    STATUSES, add_repos_to_project,
+    ProjectPageLink, ProjectPageRepo, ProjectRefusal, ProjectRepo, ProjectRepoChanges,
+    ProjectRepoCount, ProjectRepoDetails, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos,
+    ProjectsPage, RepoStatus, add_repos_to_project,
 };
 pub use repos::{PublicRepo, SavedRepo};
 pub use sessions::{
