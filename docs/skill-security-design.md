@@ -84,8 +84,8 @@ All findings use `testId: "skill-audit"`.
 - **Test registration**: Add `"skill-audit"` to `ScanTestId` union in `types.ts`
 - **SCAN_TESTS entry**: `{ id: "skill-audit", name: "Skill Security Audit", description: "AI assistant skills: permissions, exfiltration, execution risks", group: "local", icon: "🧩" }`
 - **Full preset**: Append `"skill-audit"` to `full.tests` array
-- **Scanner file**: `src/lib/security/scanners/skill-audit.ts`
-- **Scanner registry**: Since #64, scans run in Rust. A check is listed in `Check` in `crates/core/src/security/checks.rs`, and runs once it has moved there (#65)
+- **Scanner file**: `crates/core/src/security/skills.rs` since #65, which ported `src/lib/security/scanners/skill-audit.ts` and deleted it. It never follows a link out of the folder it audits.
+- **Scanner registry**: Since #64, scans run in Rust. Every check is listed in `Check` in `crates/core/src/security/checks.rs`, and since #65 every one runs there
 
 ### Repo Card Skill Count
 
@@ -219,7 +219,7 @@ User can re-open any auto-dismissed finding by changing its status back to `open
 reviewedScore = 100 - (non-dismissed criticals × 20 + non-dismissed highs × 8 + non-dismissed mediums × 3 + non-dismissed lows × 1)
 ```
 
-Uses the same `calculateScore()` function from `src/lib/security/scoring.ts`, just filtered to exclude `status: "dismissed"` findings.
+Uses the same rules as the scan's own score, just filtered to exclude `status: "dismissed"` findings. A scan computes it in `crates/core/src/security/results.rs`. The review handlers, still in Next.js, compute it in `src/lib/security/review.ts`.
 
 ### UI Changes
 
@@ -277,9 +277,7 @@ All export formats (markdown, PDF, DOCX) include:
 - `src/lib/security/scanners/index.ts` — register skill-audit scanner
 - `src/lib/security/orchestrator.ts` — dismissal persistence logic on scan creation
 - `src/lib/security/scoring.ts` — reviewed score calculation helper
-- `src/lib/security/export/markdown.ts` — include review data
-- `src/lib/security/export/pdf.ts` — include review data
-- `src/lib/security/export/docx.ts` — include review data
+- Exports include review data. Since #66, reports are exported in Rust, by `export` in `crates/core/src/security/export/mod.rs`
 - `src/components/security/report-detail.tsx` — finding review UI, dual score, sign-off
 - `src/components/security/new-report-dialog.tsx` — "Scan My Local Skills" option
 - `src/components/security/security-reports-client.tsx` — local skills button

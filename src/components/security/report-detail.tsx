@@ -21,7 +21,7 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { FindingItem } from "@/components/security/finding-item";
 import { useSignOffReport } from "@/hooks/use-security-reports";
 import { formatDate, formatDateTime } from "@/lib/format";
-import type { Report } from "@/generated/api-types";
+import type { ExportFormat, Report } from "@/generated/api-types";
 import type { Finding, SeverityCounts } from "@/lib/security/types";
 import { MAX_REVIEW_NOTE_LENGTH, SCAN_TESTS } from "@/lib/security/types";
 
@@ -66,13 +66,13 @@ function formatDuration(ms: number | null | undefined): string {
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
-async function downloadExport(reportId: string, format: string, repoName: string) {
-  const res = await fetch(`/api/security/reports/${reportId}/export?format=${format}`);
+async function downloadExport(reportId: string, format: ExportFormat, repoName: string) {
+  const res = await fetch(`/api/security/reports/${reportId}/export?${new URLSearchParams({ format })}`);
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${repoName.replace("/", "-")}-security-report.${format === "md" ? "md" : format}`;
+  a.download = `${repoName.replace("/", "-")}-security-report.${format}`;
   a.click();
   URL.revokeObjectURL(url);
 }

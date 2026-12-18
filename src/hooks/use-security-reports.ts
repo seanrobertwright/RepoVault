@@ -95,6 +95,28 @@ export function useCreateReport() {
   });
 }
 
+/** Scans the skills installed in the server's home folder. A 429 means two scans are running. */
+export function useScanLocalSkills() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/security/scan-local-skills", { method: "POST" });
+      if (!res.ok) throw new ScanNotStarted(res.status);
+      return (await res.json()) as ScanStarted;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["security-reports"] });
+    },
+  });
+}
+
+/** The server didn't start the scan, and answered with this status. */
+export class ScanNotStarted extends Error {
+  constructor(readonly status: number) {
+    super(`The server answered ${status}`);
+  }
+}
+
 export function useDeleteReport() {
   const queryClient = useQueryClient();
   return useMutation({

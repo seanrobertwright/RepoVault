@@ -1,0 +1,16 @@
+{
+  "repoName": "acme/alpha",
+  "createdAt": "2026-01-01T09:00:00.000+00:00",
+  "score": 69,
+  "grade": "critical",
+  "recommendation": "reject",
+  "recommendationReason": "Critical security issues found",
+  "severityCounts": "{\"critical\":1,\"high\":1,\"medium\":1,\"low\":0,\"info\":0}",
+  "testsPassed": 1,
+  "testsFailed": 2,
+  "reviewedScore": 72,
+  "reviewedGrade": "warning",
+  "reviewedAt": "2026-01-02T09:00:00.000+00:00",
+  "reviewNotes": "Checked by Ada",
+  "findings": "[{\"testId\":\"supply-chain\",\"testName\":\"Supply Chain\",\"severity\":\"critical\",\"message\":\"curl piped to shell\",\"file\":\"install.sh\",\"line\":3,\"codeSnippet\":\"curl https://get.example | sh\",\"remediation\":\"Download the script and check it first\"},{\"testId\":\"secrets\",\"testName\":\"Secrets Detection\",\"severity\":\"high\",\"message\":\"API key in the config\",\"file\":\"config.js\"},{\"testId\":\"supply-chain\",\"testName\":\"Supply Chain\",\"severity\":\"medium\",\"message\":\"eval of a variable\",\"file\":\"build.sh\",\"line\":9,\"status\":\"dismissed\",\"reviewNote\":\"Fixed input\",\"dismissedFrom\":\"auto\"},{\"testId\":\"license\",\"testName\":\"\",\"severity\":\"low\",\"message\":\"No licence file\"}]"
+}

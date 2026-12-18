@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseOptions } from "../options";
 
@@ -34,7 +35,13 @@ describe("contract suite options", () => {
     });
   });
 
+  it("knows the running server's home folder when it is given", () => {
+    const home = resolve("contract-home");
+    expect(parseOptions({ ...EXTERNAL, CONTRACT_HOME_DIR: home })).toMatchObject({ external: { homeDir: home } });
+  });
+
   it.each([
+    ["CONTRACT_HOME_DIR", { ...EXTERNAL, CONTRACT_HOME_DIR: "relative/home" }],
     ["CONTRACT_RUST_URL", { ...EXTERNAL, CONTRACT_RUST_URL: "localhost:7002" }],
     ["CONTRACT_BASE_URL", { ...EXTERNAL, CONTRACT_BASE_URL: "" }],
     ["CONTRACT_BASE_URL", { ...EXTERNAL, CONTRACT_BASE_URL: "localhost" }],

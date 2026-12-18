@@ -54,9 +54,15 @@ pub enum Error {
     )]
     DamagedMasterKeyFile(PathBuf),
 
+    #[error("the database wasn't imported, and nothing changed: {0}")]
+    ImportRefused(String),
+
     #[error("the database failed: {0}")]
     Database(#[from] sqlx::Error),
 
     #[error("the database couldn't be migrated, so it was left as it was: {0}")]
     Migration(#[from] sqlx::migrate::MigrateError),
+
+    #[error("the report couldn't be exported: {0}")]
+    Export(String),
 }

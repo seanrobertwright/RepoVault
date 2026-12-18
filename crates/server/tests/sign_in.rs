@@ -277,6 +277,29 @@ fn signed_state(contents: &Value) -> String {
     format!("repovault_sign_in={payload}.{signature}")
 }
 
+/// A session cookie's attributes, with `Max-Age` shown as `MAX_AGE`.
+///
+/// The server counts `Max-Age` down from the session's expiry, so a second can tick
+/// over between making the session and setting the cookie. The value must be the
+/// 30 days of a session, or at most a few seconds less.
+fn session_attributes(cookie: &str) -> Vec<String> {
+    cookie
+        .split("; ")
+        .skip(1)
+        .map(|attribute| match attribute.strip_prefix("Max-Age=") {
+            Some(seconds) => {
+                let seconds: i64 = seconds.parse().unwrap();
+                assert!(
+                    (30 * 24 * 60 * 60 - 5..=30 * 24 * 60 * 60).contains(&seconds),
+                    "Max-Age={seconds} isn't 30 days"
+                );
+                "Max-Age=MAX_AGE".to_owned()
+            }
+            None => attribute.to_owned(),
+        })
+        .collect()
+}
+
 fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -348,8 +371,8 @@ async fn signs_in_returns_to_the_page_asked_for_and_keeps_only_a_hash_of_the_tok
         .unwrap()
         .trim_start_matches("repovault_session=");
     assert_eq!(
-        session.split("; ").skip(1).collect::<Vec<_>>(),
-        ["Path=/", "Max-Age=2592000", "HttpOnly", "SameSite=Lax"]
+        session_attributes(&session),
+        ["Path=/", "Max-Age=MAX_AGE", "HttpOnly", "SameSite=Lax"]
     );
 
     // GitHub got the verifier whose hash it was given.
@@ -613,10 +636,8 @@ async fn a_session_lasts_thirty_days_and_is_renewed_at_most_once_a_day() {
     .await;
     let answer = app.get("/api/auth/session", Some(&cookie)).await;
     assert!(
-        answer
-            .cookie("repovault_session")
-            .unwrap()
-            .contains("Max-Age=2592000")
+        session_attributes(&answer.cookie("repovault_session").unwrap())
+            .contains(&"Max-Age=MAX_AGE".to_owned())
     );
     let expires: Value = serde_json::from_str(&answer.body).unwrap();
     let expires =

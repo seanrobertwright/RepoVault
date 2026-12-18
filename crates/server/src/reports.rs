@@ -1,15 +1,16 @@
-//! `/api/security/reports`: starting a security scan, following it, and listing, opening
-//! and deleting reports.
+//! `/api/security/reports`: starting a security scan, following it, and listing, opening,
+//! exporting and deleting reports. `/api/security/scan-local-skills`: scanning the skills
+//! installed in the home folder.
 
 use axum::{
     Json,
     extract::{FromRef, Path, Query, State},
-    http::StatusCode,
+    http::{HeaderValue, StatusCode, header},
     response::IntoResponse,
 };
 use repovault_core::{
     Database,
-    security::{NewScan, ReportFilters, Scans, Started},
+    security::{ExportFormat, NewScan, ReportFilters, Scans, Started, export},
 };
 use serde::Deserialize;
 
@@ -118,5 +119,73 @@ pub(crate) async fn status(
     {
         Some(progress) => Ok(Json(progress).into_response()),
         None => Err(error(StatusCode::NOT_FOUND, NO_REPORT)),
+    }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ExportQuery {
+    format: Option<String>,
+}
+
+/// `GET /api/security/reports/{id}/export?format=md`: a finished report as a Markdown,
+/// PDF (`pdf`) or Word (`docx`) file to download. No format, or an empty one, is
+/// Markdown.
+pub(crate) async fn export_report(
+    State(state): State<ReportsState>,
+    User(user): User,
+    Path(id): Path<String>,
+    Query(query): Query<ExportQuery>,
+) -> Answer {
+    let Some(report) = state.database.security_report(&user, &id).await.or_500()? else {
+        return Err(error(StatusCode::NOT_FOUND, NO_REPORT));
+    };
+    if report.status != "completed" {
+        return Err(error(
+            StatusCode::BAD_REQUEST,
+            "Report is not yet completed",
+        ));
+    }
+    let Some(format) = ExportFormat::parse(query.format.as_deref()) else {
+        return Err(error(
+            StatusCode::BAD_REQUEST,
+            "Invalid format. Use md, pdf, or docx.",
+        ));
+    };
+    // Laying out a PDF takes a while, so it runs off the async threads.
+    let file = tokio::task::spawn_blocking(move || export(&report, format))
+        .await
+        .map_err(|failure| {
+            tracing::error!(%failure, "An export stopped");
+            error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
+        })?
+        .or_500()?;
+    let disposition = format!("attachment; filename=\"{}\"", file.file_name);
+    let mut response = file.bytes.into_response();
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(file.content_type),
+    );
+    // The name holds only ASCII letters, digits, `-`, `_` and `.`.
+    if let Ok(disposition) = HeaderValue::from_str(&disposition) {
+        headers.insert(header::CONTENT_DISPOSITION, disposition);
+    }
+    Ok(response)
+}
+
+/// `POST /api/security/scan-local-skills`: starts a scan of the skills installed in the
+/// home folder, which runs in the background. It counts towards the user's two running
+/// scans. A body is ignored.
+pub(crate) async fn scan_local_skills(
+    State(state): State<ReportsState>,
+    User(user): User,
+) -> Answer {
+    match state.scans.begin_local_skills(&user).await.or_500()? {
+        Started::Scan(id) => Ok((StatusCode::CREATED, Json(ScanStarted { id })).into_response()),
+        Started::TooMany => Err(error(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Maximum concurrent scans reached. Wait for a scan to finish.",
+        )),
+        Started::Invalid(invalid) => Err(error(StatusCode::BAD_REQUEST, &invalid.to_string())),
     }
 }

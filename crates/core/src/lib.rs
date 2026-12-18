@@ -14,6 +14,7 @@ mod error;
 mod fields;
 pub mod github;
 mod graph;
+mod import;
 pub mod insights;
 pub mod issues;
 mod keys;
@@ -53,6 +54,7 @@ pub use database::Database;
 pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
 pub use graph::{GraphBranch, GraphCommitMeta, GraphData, GraphTag};
+pub use import::PendingImport;
 pub use keys::MasterKey;
 pub use projects::{
     AddRefused, Added, AddedProjectRepos, ExportedRepo, NewProject, NewProjectRepo,

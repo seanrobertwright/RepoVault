@@ -10,6 +10,10 @@
 //! 4. `POST /api/auth/desktop/complete` exchanges the code for the session cookie, which
 //!    scripts can't read. Neither the session token nor the GitHub token reaches the UI.
 //!
+//! While the app has no owner, the sign-in page also offers to import the web version's
+//! database. Then only that database's GitHub account can sign in, unless the import is
+//! discarded with `POST /api/auth/desktop/import/discard`.
+//!
 //! The state and the PKCE verifier never leave the app, so they need no cookie. The port
 //! listens for [`TIME_LIMIT`] at most.
 
@@ -32,7 +36,10 @@ use tokio::{net::TcpListener, sync::oneshot};
 use url::Url;
 
 use crate::{
-    api::{DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody},
+    api::{
+        DesktopImportStatus, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus,
+        ErrorBody, ImportedVault,
+    },
     failure::Failure,
     github::{GitHubApp, GitHubCredentials},
     sign_in::{CALLBACK_PATH, SessionCookies, same_text, server_error},
@@ -340,7 +347,10 @@ async fn sign_in(
                 id = user.id,
                 "Refused a sign-in by an account that doesn't own the app"
             );
-            Err(Failure::NotOwner)
+            match state.database.pending_import().await {
+                Ok(Some(_)) => Err(Failure::NotImportedAccount),
+                _ => Err(Failure::NotOwner),
+            }
         }
         Err(error) => {
             tracing::error!(%error, "Signing in failed");
@@ -430,6 +440,33 @@ pub(crate) async fn complete(
             tracing::warn!("Refused a sign-in code that is wrong, expired or used");
             error(StatusCode::BAD_REQUEST, "sign_in_code_invalid")
         }
+        Err(error) => server_error(&error),
+    }
+}
+
+/// `GET /api/auth/desktop/import`: whether the sign-in page offers the import, and the
+/// import that waits for its GitHub account.
+pub(crate) async fn import_status(State(state): State<DesktopState>) -> Response {
+    let status = async {
+        let offered = !state.database.has_owner().await?;
+        let imported = state.database.pending_import().await?;
+        Ok::<_, repovault_core::Error>(DesktopImportStatus {
+            offered,
+            imported: imported.map(ImportedVault::from),
+        })
+    };
+    match status.await {
+        Ok(status) => ([(header::CACHE_CONTROL, "no-store")], Json(status)).into_response(),
+        Err(error) => server_error(&error),
+    }
+}
+
+/// `POST /api/auth/desktop/import/discard`: deletes an imported database whose GitHub
+/// account hasn't signed in, so that the app starts fresh.
+pub(crate) async fn discard_import(State(state): State<DesktopState>) -> Response {
+    match state.database.discard_import().await {
+        Ok(true) => StatusCode::NO_CONTENT.into_response(),
+        Ok(false) => error(StatusCode::CONFLICT, "no_import"),
         Err(error) => server_error(&error),
     }
 }

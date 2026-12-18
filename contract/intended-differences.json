@@ -137,8 +137,8 @@
     "cases": []
   },
   {
-    "title": "A scan names the checks that haven't moved to Rust yet",
-    "reason": "Only the secrets, licence and dependency checks have moved (#64). Until the others move (#65), choosing one adds an info finding that says it didn't run, and the check counts as failed, as a skipped GitHub check did in Next.js. GitHub's checks of a repo outside the vault are skipped with Next.js's own finding. crates/server/tests/scans.rs says_which_checks_have_not_moved_yet covers it.",
+    "title": "A skill audit never follows a link out of the folder it reads",
+    "reason": "Next.js followed links through stat, so a skill folder, SKILL.md or context file that was a link to a file elsewhere on the machine was read as if it were inside. Rust treats any of them that leads out of the folder being audited (the unpacked repo, or the home folder in a local skills scan) as missing. A link that stays inside is still followed, and directory listings never follow links, as before. No golden case has a link, so the Rust tests the_skill_audit_never_follows_a_link_out_of_the_folder in crates/core/tests/scanners.rs and the_local_skills_scan_never_follows_a_link_out_of_the_home_folder in crates/server/tests/scans.rs cover it.",
     "cases": []
   },
   {
@@ -252,6 +252,16 @@
       "manage/put-github-star/a-token-that-github-no-longer-accepts",
       "projects/post-projects-id-repos/a-token-that-github-refuses"
     ]
+  },
+  {
+    "title": "Text from a scanned repo can't change an exported report's Markdown",
+    "reason": "Next.js wrote a finding's message, file and code as they were, so a repo could start its own heading or list, or leave the code block it was in. Rust escapes Markdown's characters in such text, writes it on one line, and puts code between more backticks than it holds. Text without line breaks or those characters is written as before. Issue #66.",
+    "cases": ["exports/get-security-reports-id-export/text-from-the-repo-cant-change-the-markdowns-structure"]
+  },
+  {
+    "title": "An exported Word file puts the severity table under its heading",
+    "reason": "Next.js appended the severity table after every paragraph, so the \"Findings\" heading came between \"Severity Summary\" and its table. Rust writes the table straight after \"Severity Summary\". The sections, paragraphs and table are otherwise those of today's file. The golden file of a Word export holds only <docx>, so the Rust test the_word_file_holds_the_same_paragraphs_as_today in crates/server/tests/exports.rs covers it. Issue #66.",
+    "cases": []
   },
   {
     "title": "The sign-in endpoints change",
