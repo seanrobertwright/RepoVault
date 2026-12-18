@@ -129,6 +129,7 @@ describe("development server", () => {
     ["/api/github/users/grace/contributions", "rust"],
     ["/api/import/following", "next"],
     ["/api/github/security?owner=acme&repo=gadget", "rust"],
+    ["/api/github/actions/runs/5/jobs?owner=acme&repo=gadget", "rust"],
     ["/api/github/repos/settings?owner=acme&repo=gadget", "next"],
     ["/api/github/labels?owner=acme&repo=gadget", "rust"],
     ["/api/github/issues/12/comments?owner=acme&repo=gadget", "rust"],

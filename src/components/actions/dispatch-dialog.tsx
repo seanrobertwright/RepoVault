@@ -23,12 +23,18 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [workflowInputs, setWorkflowInputs] = useState<WorkflowInput[]>([]);
 
-  const workflows = useMemo(() => workflowsData?.workflows || [], [workflowsData]);
+  const workflows = useMemo(
+    () =>
+      (workflowsData?.workflows ?? []).map((workflow) =>
+        fromGitHub<{ id: number; name: string; path: string }>(workflow),
+      ),
+    [workflowsData],
+  );
 
   // Parse workflow YAML for dispatch inputs when workflow changes
   useEffect(() => {
     if (!selectedWorkflow) return;
-    const wf = workflows.find((w: { id: number }) => w.id === parseInt(selectedWorkflow));
+    const wf = workflows.find((w) => w.id === parseInt(selectedWorkflow));
     if (!wf) return;
 
     // Fetch workflow file content to parse inputs
@@ -85,7 +91,7 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
               className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-white"
             >
               <option value="">Select workflow...</option>
-              {workflows.map((wf: { id: number; name: string }) => (
+              {workflows.map((wf) => (
                 <option key={wf.id} value={wf.id}>{wf.name}</option>
               ))}
             </select>

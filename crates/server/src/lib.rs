@@ -1,5 +1,6 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
+mod actions;
 mod ai;
 pub mod api;
 mod code;
@@ -179,6 +180,47 @@ pub fn router(
                 .route(
                     "/api/github/users/{login}/contributions",
                     get(people::contributions),
+                )
+                .route("/api/github/actions/workflows", get(actions::workflows))
+                .route("/api/github/actions/runs", get(actions::runs))
+                .route(
+                    "/api/github/actions/runs/{run_id}",
+                    get(actions::run).post(actions::change_run),
+                )
+                .route(
+                    "/api/github/actions/runs/{run_id}/jobs",
+                    get(actions::run_jobs),
+                )
+                .route(
+                    "/api/github/actions/runs/{run_id}/artifacts",
+                    get(actions::run_artifacts),
+                )
+                .route(
+                    "/api/github/actions/jobs/{job_id}/logs",
+                    get(actions::job_log),
+                )
+                .route(
+                    "/api/github/actions/artifacts/{artifact_id}",
+                    get(actions::artifact),
+                )
+                .route("/api/github/actions/dispatch", post(actions::dispatch))
+                .route(
+                    "/api/github/actions/environments",
+                    get(actions::environments),
+                )
+                .route("/api/github/actions/runners", get(actions::runners))
+                .route(
+                    "/api/github/actions/secrets",
+                    get(actions::secrets)
+                        .put(actions::save_secret)
+                        .delete(actions::delete_secret),
+                )
+                .route(
+                    "/api/github/actions/variables",
+                    get(actions::variables)
+                        .post(actions::create_variable)
+                        .patch(actions::update_variable)
+                        .delete(actions::delete_variable),
                 )
                 .with_state(github_handler::CodeState {
                     database: database.clone(),

@@ -1,6 +1,11 @@
 //! The requests and responses of the API. The UI's types in `src/generated/api-types.ts`
 //! are generated from these, so list each new one in `examples/generate-types.rs`.
 
+pub use repovault_core::actions::{
+    ActionsValue, ArtifactDownload, ArtifactList, EnvironmentList, JobList, JobLog, RunAction,
+    RunChange, RunnerList, SecretList, VariableList, WorkflowDispatch, WorkflowId, WorkflowList,
+    WorkflowRunList,
+};
 pub use repovault_core::code::{
     Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
     RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,

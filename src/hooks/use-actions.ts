@@ -1,5 +1,24 @@
 "use client";
 import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type {
+  ActionsValue,
+  ArtifactDownload,
+  ArtifactList,
+  EnvironmentList,
+  GitHubJson,
+  JobList,
+  JobLog,
+  RunAction,
+  RunChange,
+  RunnerList,
+  SecretList,
+  Success,
+  VariableList,
+  WorkflowDispatch,
+  WorkflowList,
+  WorkflowRunList,
+} from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 import { apiFetch } from "./use-api";
 
 function actionsUrl(path: string, params: Record<string, string>) {
@@ -12,7 +31,7 @@ function actionsUrl(path: string, params: Record<string, string>) {
 export function useWorkflows(owner: string, repo: string) {
   return useQuery({
     queryKey: ["workflows", owner, repo],
-    queryFn: () => apiFetch(actionsUrl("workflows", { owner, repo })),
+    queryFn: () => apiFetch<WorkflowList>(actionsUrl("workflows", { owner, repo })),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -35,7 +54,7 @@ export function workflowRunsQuery(owner: string, repo: string, opts?: RunFilters
 
   return queryOptions({
     queryKey: ["workflow-runs", owner, repo, opts],
-    queryFn: () => apiFetch(actionsUrl("runs", params)),
+    queryFn: () => apiFetch<WorkflowRunList>(actionsUrl("runs", params)),
     staleTime: 30 * 1000,
   });
 }
@@ -47,7 +66,7 @@ export function useWorkflowRuns(owner: string, repo: string, opts?: RunFilters) 
 export function runQuery(owner: string, repo: string, runId: string) {
   return queryOptions({
     queryKey: ["run", owner, repo, runId],
-    queryFn: () => apiFetch(actionsUrl(`runs/${runId}`, { owner, repo })),
+    queryFn: () => apiFetch<GitHubJson>(actionsUrl(`runs/${runId}`, { owner, repo })),
   });
 }
 
@@ -57,7 +76,8 @@ export function useRun(owner: string, repo: string, runId: string) {
     refetchInterval: (query) => {
       const data = query.state.data;
       if (!data) return false;
-      if ((data as { status: string }).status === "in_progress" || (data as { status: string }).status === "queued") {
+      const { status } = fromGitHub<{ status: string }>(data);
+      if (status === "in_progress" || status === "queued") {
         return document.visibilityState === "hidden" ? 30000 : 5000;
       }
       return false;
@@ -69,7 +89,7 @@ export function useRun(owner: string, repo: string, runId: string) {
 export function runJobsQuery(owner: string, repo: string, runId: string) {
   return {
     queryKey: ["run-jobs", owner, repo, runId],
-    queryFn: () => apiFetch(actionsUrl(`runs/${runId}/jobs`, { owner, repo })),
+    queryFn: () => apiFetch<JobList>(actionsUrl(`runs/${runId}/jobs`, { owner, repo })),
   };
 }
 
@@ -77,7 +97,7 @@ export function useRunJobs(owner: string, repo: string, runId: string) {
   return useQuery({
     ...runJobsQuery(owner, repo, runId),
     refetchInterval: (query) => {
-      const jobs = (query.state.data as { jobs?: Array<{ status: string }> })?.jobs;
+      const jobs = query.state.data?.jobs.map((job) => fromGitHub<{ status: string }>(job));
       if (!jobs) return false;
       const hasRunning = jobs.some((j) => j.status === "in_progress" || j.status === "queued");
       if (hasRunning) return document.visibilityState === "hidden" ? 30000 : 5000;
@@ -93,7 +113,7 @@ export function useJobLogs(owner: string, repo: string, jobId: string, tail?: nu
 
   return useQuery({
     queryKey: ["job-logs", owner, repo, jobId, tail],
-    queryFn: () => apiFetch(actionsUrl(`jobs/${jobId}/logs`, params)),
+    queryFn: () => apiFetch<JobLog>(actionsUrl(`jobs/${jobId}/logs`, params)),
     staleTime: 10 * 1000,
   });
 }
@@ -101,7 +121,7 @@ export function useJobLogs(owner: string, repo: string, jobId: string, tail?: nu
 export function useArtifacts(owner: string, repo: string, runId: string) {
   return useQuery({
     queryKey: ["artifacts", owner, repo, runId],
-    queryFn: () => apiFetch(actionsUrl(`runs/${runId}/artifacts`, { owner, repo })),
+    queryFn: () => apiFetch<ArtifactList>(actionsUrl(`runs/${runId}/artifacts`, { owner, repo })),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -109,28 +129,28 @@ export function useArtifacts(owner: string, repo: string, runId: string) {
 export function useSecrets(owner: string, repo: string) {
   return useQuery({
     queryKey: ["secrets", owner, repo],
-    queryFn: () => apiFetch(actionsUrl("secrets", { owner, repo })),
+    queryFn: () => apiFetch<SecretList>(actionsUrl("secrets", { owner, repo })),
   });
 }
 
 export function useVariables(owner: string, repo: string) {
   return useQuery({
     queryKey: ["variables", owner, repo],
-    queryFn: () => apiFetch(actionsUrl("variables", { owner, repo })),
+    queryFn: () => apiFetch<VariableList>(actionsUrl("variables", { owner, repo })),
   });
 }
 
 export function useEnvironments(owner: string, repo: string) {
   return useQuery({
     queryKey: ["environments", owner, repo],
-    queryFn: () => apiFetch(actionsUrl("environments", { owner, repo })),
+    queryFn: () => apiFetch<EnvironmentList>(actionsUrl("environments", { owner, repo })),
   });
 }
 
 export function useRunners(owner: string, repo: string) {
   return useQuery({
     queryKey: ["runners", owner, repo],
-    queryFn: () => apiFetch(actionsUrl("runners", { owner, repo })),
+    queryFn: () => apiFetch<RunnerList>(actionsUrl("runners", { owner, repo })),
   });
 }
 
@@ -144,15 +164,33 @@ export function useLoadFailedJobLog(owner: string, repo: string, runId: string) 
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const { jobs } = await queryClient.fetchQuery<{
-        jobs: { id: number; conclusion: string | null }[];
-      }>({ ...runJobsQuery(owner, repo, runId), staleTime: 0 });
-      const failedJob = jobs.find((job) => job.conclusion === "failure");
+      const { jobs } = await queryClient.fetchQuery({ ...runJobsQuery(owner, repo, runId), staleTime: 0 });
+      const failedJob = jobs
+        .map((job) => fromGitHub<{ id: number; conclusion: string | null }>(job))
+        .find((job) => job.conclusion === "failure");
       if (!failedJob) return null;
-      const log = await apiFetch<{ content: string }>(
+      const log = await apiFetch<JobLog>(
         actionsUrl(`jobs/${failedJob.id}/logs`, { owner, repo })
       );
       return log.content;
+    },
+  });
+}
+
+/**
+ * Asks for an artifact's signed download address, and opens it, where the browser
+ * downloads the zip from GitHub. Only an https address is opened.
+ */
+export function useDownloadArtifact(owner: string, repo: string) {
+  return useMutation({
+    mutationFn: async (artifactId: number) => {
+      const { downloadUrl } = await apiFetch<ArtifactDownload>(
+        actionsUrl(`artifacts/${artifactId}`, { owner, repo }),
+      );
+      if (new URL(downloadUrl).protocol !== "https:") {
+        throw new Error("GitHub's download address isn't https");
+      }
+      window.open(downloadUrl, "_blank", "noopener");
     },
   });
 }
@@ -161,9 +199,9 @@ export function useDispatchWorkflow(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { workflow_id: string; ref: string; inputs?: Record<string, string> }) =>
-      apiFetch(actionsUrl("dispatch", {}), {
+      apiFetch<Success>(actionsUrl("dispatch", {}), {
         method: "POST",
-        body: JSON.stringify({ owner, repo, ...data }),
+        body: JSON.stringify({ owner, repo, ...data } satisfies WorkflowDispatch),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workflow-runs", owner, repo] });
@@ -174,10 +212,10 @@ export function useDispatchWorkflow(owner: string, repo: string) {
 export function useRerunWorkflow(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { runId: string; action?: "rerun" | "rerun-failed" }) =>
-      apiFetch(actionsUrl(`runs/${data.runId}`, { owner, repo }), {
+    mutationFn: (data: { runId: string; action?: Exclude<RunAction, "cancel"> }) =>
+      apiFetch<Success>(actionsUrl(`runs/${data.runId}`, { owner, repo }), {
         method: "POST",
-        body: JSON.stringify({ action: data.action || "rerun" }),
+        body: JSON.stringify({ action: data.action || "rerun" } satisfies RunChange),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workflow-runs", owner, repo] });
@@ -189,9 +227,9 @@ export function useCancelWorkflowRun(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (runId: string) =>
-      apiFetch(actionsUrl(`runs/${runId}`, { owner, repo }), {
+      apiFetch<Success>(actionsUrl(`runs/${runId}`, { owner, repo }), {
         method: "POST",
-        body: JSON.stringify({ action: "cancel" }),
+        body: JSON.stringify({ action: "cancel" } satisfies RunChange),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workflow-runs", owner, repo] });
@@ -203,9 +241,9 @@ export function useCreateSecret(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { name: string; value: string }) =>
-      apiFetch(actionsUrl("secrets", {}), {
+      apiFetch<Success>(actionsUrl("secrets", {}), {
         method: "PUT",
-        body: JSON.stringify({ owner, repo, ...data }),
+        body: JSON.stringify({ owner, repo, ...data } satisfies ActionsValue),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["secrets", owner, repo] });
@@ -217,7 +255,7 @@ export function useDeleteSecret(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (name: string) =>
-      apiFetch(actionsUrl("secrets", { owner, repo, name }), { method: "DELETE" }),
+      apiFetch<Success>(actionsUrl("secrets", { owner, repo, name }), { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["secrets", owner, repo] });
     },
@@ -228,9 +266,9 @@ export function useCreateVariable(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { name: string; value: string }) =>
-      apiFetch(actionsUrl("variables", {}), {
+      apiFetch<Success>(actionsUrl("variables", {}), {
         method: "POST",
-        body: JSON.stringify({ owner, repo, ...data }),
+        body: JSON.stringify({ owner, repo, ...data } satisfies ActionsValue),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["variables", owner, repo] });
@@ -242,9 +280,9 @@ export function useUpdateVariable(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { name: string; value: string }) =>
-      apiFetch(actionsUrl("variables", {}), {
+      apiFetch<Success>(actionsUrl("variables", {}), {
         method: "PATCH",
-        body: JSON.stringify({ owner, repo, ...data }),
+        body: JSON.stringify({ owner, repo, ...data } satisfies ActionsValue),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["variables", owner, repo] });
@@ -256,7 +294,7 @@ export function useDeleteVariable(owner: string, repo: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (name: string) =>
-      apiFetch(actionsUrl("variables", { owner, repo, name }), { method: "DELETE" }),
+      apiFetch<Success>(actionsUrl("variables", { owner, repo, name }), { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["variables", owner, repo] });
     },

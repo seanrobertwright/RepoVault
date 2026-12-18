@@ -41,6 +41,7 @@
     { "prefix": "/api/github/analytics", "backend": "rust" },
     { "prefix": "/api/github/security", "backend": "rust" },
     { "prefix": "/api/github/projects", "backend": "rust" },
+    { "prefix": "/api/github/actions", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

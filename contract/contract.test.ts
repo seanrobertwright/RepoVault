@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { createClient } from "@libsql/client";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { actionsCases } from "./cases/actions";
 import { aiCases } from "./cases/ai";
 import { authCases } from "./cases/auth";
 import { codeCases } from "./cases/code";
@@ -27,6 +28,7 @@ import { upstreamClient } from "./harness/upstream";
 import intendedDifferences from "./intended-differences.json";
 
 const AREAS: Record<string, ContractCase[]> = {
+  actions: actionsCases,
   ai: aiCases,
   auth: authCases,
   code: codeCases,
@@ -85,14 +87,20 @@ const golden = createGolden({
 
 afterAll(() => client.close());
 
-/** The backends' addresses change on every run, so recordings name them `<server>`. */
+/**
+ * The backends' addresses change on every run, so recordings name them `<server>`. The
+ * fake upstream server's address stands for the real one it serves, as in a redirect to
+ * a signed download address on another site.
+ */
 const withoutServers = (value: Json): Json =>
   JSON.parse(
-    Object.values(servers).reduce(
-      (text, server) =>
-        text.replaceAll(server, "<server>").replaceAll(encodeURIComponent(server), "<server>"),
-      JSON.stringify(value),
-    ),
+    Object.values(servers)
+      .reduce(
+        (text, server) =>
+          text.replaceAll(server, "<server>").replaceAll(encodeURIComponent(server), "<server>"),
+        JSON.stringify(value),
+      )
+      .replaceAll(`${upstreamUrl}/`, "https://"),
   ) as Json;
 
 /** The headers without those a case leaves out by setting them to `null`. */

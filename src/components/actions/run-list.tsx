@@ -2,6 +2,7 @@
 import { Link } from "@/shell/link";
 import { useWorkflowRuns } from "@/hooks/use-actions";
 import { RunStatusBadge } from "./run-status-badge";
+import { fromGitHub } from "@/lib/github-json";
 
 interface RunListProps {
   owner: string;
@@ -15,16 +16,18 @@ export function RunList({ owner, repo, workflowId }: RunListProps) {
   if (isLoading) return <div className="p-4 text-gray-400">Loading runs...</div>;
   if (error) return <div className="p-4 text-red-400">Failed to load runs</div>;
 
-  const runs = data?.workflow_runs || [];
+  const runs = (data?.workflow_runs ?? []).map((run) =>
+    fromGitHub<{
+      id: number; name: string; status: string; conclusion: string | null;
+      head_branch: string; event: string; created_at: string;
+      run_number: number; actor: { login: string; avatar_url: string };
+      head_commit?: { message: string };
+    }>(run),
+  );
 
   return (
     <div className="divide-y divide-gray-800">
-      {runs.map((run: {
-        id: number; name: string; status: string; conclusion: string | null;
-        head_branch: string; event: string; created_at: string;
-        run_number: number; actor: { login: string; avatar_url: string };
-        head_commit?: { message: string };
-      }) => (
+      {runs.map((run) => (
         <Link
           key={run.id}
           href={`/${owner}/${repo}/actions/runs/${run.id}`}

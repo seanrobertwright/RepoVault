@@ -5,17 +5,18 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, AiSettingsChange, AiSettingsView, Analytics, Answer, Blob, BranchList, Checks,
-    Collection, CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
-    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, Contributions,
-    DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Finding,
-    FollowedUser, FollowedUsers, Followers, GraphData, Health, IssueList, IssueUpdate,
-    NewCollection, NewCollectionRepo, NewComment, NewFollowedUser, NewIssue, NewRepoCollection,
-    NewRepoTag, NewScan, NewTag, NotificationList, Projects, Question, ReadAll, RepoBranchesPage,
-    RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag, Report, ReportProgress,
-    ReportSummary, ScanStarted, SearchResults, SecurityOverview, Session, Spend, StarsAndForks,
-    Stats, Success, TagWithCount, ThreadRead, Tree, UnreadCount, UsageStats, UserList, UserProfile,
-    Wiki,
+    ActionsValue, AddedRepo, AiSettingsChange, AiSettingsView, Analytics, Answer, ArtifactDownload,
+    ArtifactList, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
+    CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
+    CommitList, Contributions, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus,
+    EnvironmentList, ErrorBody, Finding, FollowedUser, FollowedUsers, Followers, GraphData, Health,
+    IssueList, IssueUpdate, JobList, JobLog, NewCollection, NewCollectionRepo, NewComment,
+    NewFollowedUser, NewIssue, NewRepoCollection, NewRepoTag, NewScan, NewTag, NotificationList,
+    Projects, Question, ReadAll, RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage,
+    RepoOverviewPage, RepoTag, Report, ReportProgress, ReportSummary, RunChange, RunnerList,
+    ScanStarted, SearchResults, SecretList, SecurityOverview, Session, Spend, StarsAndForks, Stats,
+    Success, TagWithCount, ThreadRead, Tree, UnreadCount, UsageStats, UserList, UserProfile,
+    VariableList, Wiki, WorkflowDispatch, WorkflowList, WorkflowRunList,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -98,7 +99,20 @@ fn generate() -> String {
         .register::<Contributions>()
         .register::<Analytics>()
         .register::<SecurityOverview>()
-        .register::<Projects>();
+        .register::<Projects>()
+        .register::<WorkflowList>()
+        .register::<WorkflowRunList>()
+        .register::<RunChange>()
+        .register::<JobList>()
+        .register::<ArtifactList>()
+        .register::<JobLog>()
+        .register::<ArtifactDownload>()
+        .register::<WorkflowDispatch>()
+        .register::<EnvironmentList>()
+        .register::<RunnerList>()
+        .register::<SecretList>()
+        .register::<ActionsValue>()
+        .register::<VariableList>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

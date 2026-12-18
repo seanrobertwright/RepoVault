@@ -21,6 +21,41 @@ import {
 } from "@/hooks/use-actions";
 import { RunStatusBadge } from "@/components/actions/run-status-badge";
 import { timeAgo } from "@/lib/format";
+import { fromGitHub } from "@/lib/github-json";
+
+/** A workflow run, as GitHub describes it. */
+interface WorkflowRun {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  head_branch: string;
+  event: string;
+  created_at: string;
+  run_number: number;
+  run_started_at?: string;
+  updated_at?: string;
+  actor: { login: string; avatar_url: string };
+  head_commit?: { message: string };
+}
+
+/** A job of a run, as GitHub describes it. */
+interface Job {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  started_at: string;
+  completed_at: string | null;
+  steps?: {
+    name: string;
+    status: string;
+    conclusion: string | null;
+    number: number;
+    started_at: string | null;
+    completed_at: string | null;
+  }[];
+}
 
 interface ActionsTabProps {
   owner: string;
@@ -95,13 +130,15 @@ function RunsListView({
     workflowId,
   });
 
-  const workflows = workflowsData?.workflows || [];
-  const runs = runsData?.workflow_runs || [];
+  const workflows = (workflowsData?.workflows ?? []).map((workflow) =>
+    fromGitHub<{ id: number; name: string; state: string }>(workflow),
+  );
+  const runs = (runsData?.workflow_runs ?? []).map((run) => fromGitHub<WorkflowRun>(run));
   const isLoading = wfLoading || runsLoading;
 
   // Check if any runs are active for auto-refresh indication
   const hasActiveRuns = runs.some(
-    (r: { status: string }) => r.status === "in_progress" || r.status === "queued"
+    (r) => r.status === "in_progress" || r.status === "queued"
   );
 
   if (isLoading) {
@@ -137,7 +174,7 @@ function RunsListView({
             All
           </button>
           {workflows.map(
-            (wf: { id: number; name: string; state: string }) => (
+            (wf) => (
               <button
                 key={wf.id}
                 onClick={() => onFilterWorkflow(wf.id.toString())}
@@ -165,20 +202,7 @@ function RunsListView({
       {/* Runs list */}
       <div className="divide-y divide-border">
         {runs.map(
-          (run: {
-            id: number;
-            name: string;
-            status: string;
-            conclusion: string | null;
-            head_branch: string;
-            event: string;
-            created_at: string;
-            run_number: number;
-            run_started_at?: string;
-            updated_at?: string;
-            actor: { login: string; avatar_url: string };
-            head_commit?: { message: string };
-          }) => (
+          (run) => (
             <button
               key={run.id}
               onClick={() => onSelectRun(run.id)}
@@ -252,7 +276,8 @@ function RunDetailView({
   onBack: () => void;
   onSelectJob: (jobId: number) => void;
 }) {
-  const { data: run, isLoading: runLoading } = useRun(owner, repo, runId);
+  const { data: runAnswer, isLoading: runLoading } = useRun(owner, repo, runId);
+  const run = runAnswer === undefined ? undefined : fromGitHub<WorkflowRun>(runAnswer);
   const { data: jobsData, isLoading: jobsLoading } = useRunJobs(owner, repo, runId);
   const rerun = useRerunWorkflow(owner, repo);
   const cancel = useCancelWorkflowRun(owner, repo);
@@ -280,7 +305,7 @@ function RunDetailView({
     );
   }
 
-  const jobs = jobsData?.jobs || [];
+  const jobs = (jobsData?.jobs ?? []).map((job) => fromGitHub<Job>(job));
   const isActive = run.status === "in_progress" || run.status === "queued";
 
   return (
@@ -310,7 +335,7 @@ function RunDetailView({
               {run.run_started_at && (
                 <span className="inline-flex items-center gap-1">
                   <Clock className="w-3 h-3" />
-                  {formatDuration(run.run_started_at, run.status === "completed" ? run.updated_at : null)}
+                  {formatDuration(run.run_started_at, run.status === "completed" ? run.updated_at ?? null : null)}
                 </span>
               )}
             </div>
@@ -357,14 +382,7 @@ function RunDetailView({
         </h4>
         <div className="space-y-2">
           {jobs.map(
-            (job: {
-              id: number;
-              name: string;
-              status: string;
-              conclusion: string | null;
-              started_at: string;
-              completed_at: string | null;
-            }) => (
+            (job) => (
               <button
                 key={job.id}
                 onClick={() => onSelectJob(job.id)}
@@ -421,9 +439,9 @@ function JobDetailView({
   );
   const [logSearch, setLogSearch] = useState("");
 
-  const job = jobsData?.jobs?.find(
-    (j: { id: number }) => j.id === parseInt(jobId)
-  );
+  const job = jobsData?.jobs
+    .map((answer) => fromGitHub<Job>(answer))
+    .find((j) => j.id === parseInt(jobId));
   const steps = job?.steps || [];
 
   const logContent = logsData?.content;
@@ -487,14 +505,7 @@ function JobDetailView({
           </div>
           <div className="divide-y divide-border">
             {steps.map(
-              (step: {
-                name: string;
-                status: string;
-                conclusion: string | null;
-                number: number;
-                started_at: string | null;
-                completed_at: string | null;
-              }) => (
+              (step) => (
                 <div
                   key={step.number}
                   className="flex items-center gap-3 px-4 py-2"
