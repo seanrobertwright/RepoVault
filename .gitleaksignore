@@ -29,3 +29,10 @@ cb606f5327cc76f822df761efa290ccbc7eebd60:src/lib/ai/__tests__/encryption.test.ts
 fc9eeb42087b9b39172e3f2c2bdf04a600a30cc0:contract/cases/actions.ts:generic-api-key:40
 # the crate name crypto_secretbox
 14218637d810514b136e3bc76660eabef604ebac:Cargo.lock:generic-api-key:913
+
+# #65, checked by hand: a made-up AWS key id (AKIA then the letters A to P) in the
+# secret-scan fixture, which tests that the scanner reports it
+99dcd8ac182cc0c1c55cf32d673b40d1a5645db7:crates/core/tests/fixtures/scan-repos.json:aws-access-token:1577
+99dcd8ac182cc0c1c55cf32d673b40d1a5645db7:crates/core/tests/fixtures/scan-repos.json:aws-access-token:1597
+99dcd8ac182cc0c1c55cf32d673b40d1a5645db7:crates/core/tests/fixtures/scan-repos.json:aws-access-token:1607
+99dcd8ac182cc0c1c55cf32d673b40d1a5645db7:crates/core/tests/fixtures/scan-repos.json:aws-access-token:1617

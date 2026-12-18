@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { createClient } from "@libsql/client";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { actionsCases } from "./cases/actions";
@@ -15,7 +16,7 @@ import { notificationCases } from "./cases/notifications";
 import { pageCases } from "./cases/pages";
 import { peopleCases } from "./cases/people";
 import { projectCases } from "./cases/projects";
-import { scanCases } from "./cases/scans";
+import { localSkillCases, scanCases } from "./cases/scans";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
@@ -40,6 +41,7 @@ const AREAS: Record<string, ContractCase[]> = {
   graph: graphCases,
   insights: insightCases,
   issues: issueCases,
+  "local-skills": localSkillCases,
   manage: manageCases,
   notifications: notificationCases,
   pages: pageCases,
@@ -80,7 +82,7 @@ const SIGN_IN_CALLBACK = "GET /api/auth/callback/github";
  */
 const CACHES = new Set(["GithubCache", "github_response_cache"]);
 
-const { backend, servers, databaseUrl, upstreamUrl, update } = inject("contract");
+const { backend, servers, databaseUrl, upstreamUrl, homeDir, update } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -108,6 +110,32 @@ const withoutServers = (value: Json): Json =>
       )
       .replaceAll(`${upstreamUrl}/`, "https://"),
   ) as Json;
+
+/**
+ * The servers' home folder changes on every run, so recordings name it `<home>`, also
+ * where JSON text holds it with its backslashes escaped.
+ */
+const withoutHome = (value: Json): Json => {
+  if (homeDir === null) return value;
+  const escaped = JSON.stringify(homeDir).slice(1, -1);
+  const inJsonText = JSON.stringify(escaped).slice(1, -1);
+  return JSON.parse(
+    JSON.stringify(value).replaceAll(inJsonText, "<home>").replaceAll(escaped, "<home>"),
+  ) as Json;
+};
+
+/** Empties the servers' home folder, then writes the case's files in it. */
+function prepareHome(files: Record<string, string> | undefined) {
+  if (homeDir === null) {
+    if (files) throw new Error("The case puts files in the server's home folder. Set CONTRACT_HOME_DIR.");
+    return;
+  }
+  for (const entry of readdirSync(homeDir)) rmSync(join(homeDir, entry), { recursive: true, force: true });
+  for (const [path, content] of Object.entries(files ?? {})) {
+    mkdirSync(dirname(join(homeDir, path)), { recursive: true });
+    writeFileSync(join(homeDir, path), content);
+  }
+}
 
 /** The headers without those a case leaves out by setting them to `null`. */
 const dropNullHeaders = (headers: Record<string, string | null>): Record<string, string> =>
@@ -146,6 +174,7 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
   await database.reset(SEED);
   for (const sql of rest.sql ?? []) await client.execute(sql);
   await upstream.stub(rest.upstream ?? []);
+  prepareHome(rest.home);
   const session = kind === "signed-out" ? {} : await signIn(client, as);
   const before = await database.snapshot();
   const [method] = handler.split(" ");
@@ -189,7 +218,7 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
     method,
     changedTables: Object.keys(changes),
     unexpected: (await upstream.takeRequests()).filter(({ expected }) => !expected),
-    result: withoutServers(scrub(result as unknown as Json)),
+    result: withoutHome(withoutServers(scrub(result as unknown as Json))),
   };
 }
 

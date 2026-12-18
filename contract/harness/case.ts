@@ -33,6 +33,11 @@ export interface ContractCase {
   settled?: string;
   /** Columns whose values differ on every run, such as how long a scan took. */
   varies?: string[];
+  /**
+   * Files in the servers' home folder, by their paths in it, for the local skills scan.
+   * The folder is emptied before every case.
+   */
+  home?: Record<string, string>;
 }
 
 /** The path of the case's golden file, without its extension. */

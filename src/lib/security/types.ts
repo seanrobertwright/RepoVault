@@ -43,8 +43,6 @@ export interface SeverityCounts {
 }
 
 export type ReportGrade = "critical" | "warning" | "healthy";
-export type ReportRecommendation = "reject" | "review" | "approve";
-export type ReportStatus = "pending" | "running" | "completed" | "failed";
 
 export type ScanTestId =
   | "secrets"
@@ -89,8 +87,6 @@ export const SCAN_PRESETS: Record<string, ScanPreset> = {
   quick: { label: "Quick Scan", tests: ["secrets", "license", "dependabot"], icon: "⚡" },
   full: { label: "Full Scan", tests: SCAN_TESTS.map((t) => t.id), icon: "🔒" },
 };
-
-export const MAX_FINDINGS = 500;
 
 /** The longest note on a finding or a sign-off, in UTF-16 code units, like `maxLength` in HTML. */
 export const MAX_REVIEW_NOTE_LENGTH = 2000;
