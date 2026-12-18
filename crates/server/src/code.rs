@@ -57,11 +57,26 @@ fn failed(failure: GitHubError) -> Response {
             error(status, &refusal.message)
         }
         GitHubError::Database(failure) => server_error(&failure),
-        failure => {
-            tracing::error!(%failure, "A request to GitHub failed");
-            error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
-        }
+        failure => unexpected(&failure),
     }
+}
+
+/// [`failed`], except that GitHub's `status` gets `message` with the same status, as the
+/// Next.js handler answered it.
+fn failed_with(failure: GitHubError, status: u16, message: &str) -> Response {
+    match failure.refusal(status) {
+        Some(_) => error(
+            StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+            message,
+        ),
+        None => failed(failure),
+    }
+}
+
+/// A `500` for a failure the user can't do anything about.
+fn unexpected(failure: &GitHubError) -> Response {
+    tracing::error!(%failure, "A request to GitHub failed");
+    error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
 }
 
 fn bad_request(message: &str) -> Response {
@@ -104,13 +119,10 @@ pub(crate) async fn repo(
     }
     match github.repo_details(owner, name).await {
         Ok(details) => Ok(Json(details).into_response()),
-        Err(failure) if failure.refusal(404).is_some() => {
-            Err(error(StatusCode::NOT_FOUND, "Repository not found"))
-        }
         Err(failure) if failure.refusal(403).is_some() => {
             Err(error(StatusCode::TOO_MANY_REQUESTS, "Rate limit exceeded"))
         }
-        Err(failure) => Err(failed(failure)),
+        Err(failure) => Err(failed_with(failure, 404, "Repository not found")),
     }
 }
 
@@ -128,19 +140,17 @@ pub(crate) struct CodeQuery {
 
 impl CodeQuery {
     fn repo(&self) -> Option<(&str, &str)> {
-        let owner = self.owner.as_deref().filter(|owner| !owner.is_empty())?;
-        let repo = self.repo.as_deref().filter(|repo| !repo.is_empty())?;
+        let owner = non_empty(self.owner.as_deref())?;
+        let repo = non_empty(self.repo.as_deref())?;
         Some((owner, repo))
     }
 
     fn path(&self) -> Option<&str> {
-        self.path.as_deref().filter(|path| !path.is_empty())
+        non_empty(self.path.as_deref())
     }
 
     fn git_ref(&self) -> Option<&str> {
-        self.git_ref
-            .as_deref()
-            .filter(|git_ref| !git_ref.is_empty())
+        non_empty(self.git_ref.as_deref())
     }
 }
 
@@ -154,17 +164,10 @@ pub(crate) async fn tree(
     let Some((owner, repo)) = query.repo() else {
         return Err(bad_request("owner and repo required"));
     };
-    let sha = query
-        .sha
-        .as_deref()
-        .filter(|sha| !sha.is_empty())
-        .unwrap_or("HEAD");
+    let sha = non_empty(query.sha.as_deref()).unwrap_or("HEAD");
     match github.tree(owner, repo, sha).await {
         Ok(tree) => Ok(Json(tree).into_response()),
-        Err(failure) if failure.refusal(404).is_some() => {
-            Err(error(StatusCode::NOT_FOUND, "Tree not found"))
-        }
-        Err(failure) => Err(failed(failure)),
+        Err(failure) => Err(failed_with(failure, 404, "Tree not found")),
     }
 }
 
@@ -180,10 +183,7 @@ pub(crate) async fn blob(
     };
     match github.blob(owner, repo, path, query.git_ref()).await {
         Ok(blob) => Ok(Json(blob).into_response()),
-        Err(failure) if failure.refusal(404).is_some() => {
-            Err(error(StatusCode::NOT_FOUND, "File not found"))
-        }
-        Err(failure) => Err(failed(failure)),
+        Err(failure) => Err(failed_with(failure, 404, "File not found")),
     }
 }
 
@@ -222,10 +222,7 @@ fn list_failed(failure: GitHubError) -> Response {
         GitHubError::Refused(refusal) if refusal.is_rate_limit() => {
             error(StatusCode::TOO_MANY_REQUESTS, "Rate limit exceeded")
         }
-        _ => {
-            tracing::error!(%failure, "A list couldn't be fetched from GitHub");
-            error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
-        }
+        _ => unexpected(&failure),
     }
 }
 
@@ -327,7 +324,7 @@ pub(crate) async fn wiki(
     let Some((owner, repo)) = query.repo() else {
         return Err(bad_request("owner and repo required"));
     };
-    let Some(page) = query.page.as_deref().filter(|page| !page.is_empty()) else {
+    let Some(page) = non_empty(query.page.as_deref()) else {
         return match github.wiki_pages(owner, repo).await {
             Ok(wiki) => Ok(Json(wiki).into_response()),
             Err(failure) => Err(failed(failure)),
@@ -422,11 +419,7 @@ pub(crate) async fn search(
     };
     match github.search(endpoint, &q, page, per_page).await {
         Ok(results) => Ok(Json(results).into_response()),
-        Err(failure) if failure.refusal(422).is_some() => Err(error(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "Invalid search query",
-        )),
-        Err(failure) => Err(failed(failure)),
+        Err(failure) => Err(failed_with(failure, 422, "Invalid search query")),
     }
 }
 

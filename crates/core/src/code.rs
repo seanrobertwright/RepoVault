@@ -16,7 +16,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
 
-use crate::github::{Address, AsUser, GitHubError};
+use crate::{
+    github::{Address, AsUser, GitHubError},
+    non_empty,
+};
 
 /// GitHub's own JSON, passed on as GitHub sent it. Only its TypeScript form uses this
 /// type: the fields that hold it are `serde_json::Value`.
@@ -48,11 +51,6 @@ fn from_base64(text: &str) -> Option<String> {
     let compact: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
     let bytes = LENIENT.decode(compact.trim_end_matches('=')).ok()?;
     Some(String::from_utf8_lossy(&bytes).into_owned())
-}
-
-/// Text that is missing when it is empty, as `||` treats it in JavaScript.
-fn non_empty(text: Option<String>) -> Option<String> {
-    text.filter(|text| !text.is_empty())
 }
 
 #[derive(Default, Deserialize)]
@@ -1201,7 +1199,7 @@ impl AsUser<'_> {
     ) -> Result<Option<RepoCommitsPage>, GitHubError> {
         let address = repo_address(owner, repo)
             .and("commits")
-            .with_some("path", Some(path).filter(|path| !path.is_empty()))
+            .with_some("path", non_empty(Some(path)))
             .with("per_page", 30);
         let Some(commits) = unless_missing(self.get_json::<Vec<GitHubCommit>>(&address).await)?
         else {

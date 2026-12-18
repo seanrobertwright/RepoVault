@@ -9,7 +9,7 @@ use chrono::TimeDelta;
 use serde_json::Value;
 
 use super::{AsUser, GitHubError, Refusal};
-use crate::{Database, Error, date::Timestamp};
+use crate::{Database, Error, date::Timestamp, non_empty};
 
 /// How long an answer is used without asking GitHub.
 const FRESH: TimeDelta = TimeDelta::minutes(5);
@@ -129,10 +129,7 @@ pub(super) async fn get(user: &AsUser<'_>, url: &str) -> Result<Cached, GitHubEr
         _ => {
             let link = answer.header("link").map(str::to_owned);
             Entry {
-                etag: answer
-                    .header("etag")
-                    .map(str::to_owned)
-                    .filter(|etag| !etag.is_empty()),
+                etag: non_empty(answer.header("etag").map(str::to_owned)),
                 fetched_at: Timestamp::now(),
                 answer: Cached {
                     data: answer.json()?,

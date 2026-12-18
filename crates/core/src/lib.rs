@@ -33,6 +33,12 @@ pub use repos::{PublicRepo, SavedRepo};
 pub use sessions::{GitHubUser, SESSION_LIFETIME, SessionToken, SignedIn, random_text};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
 
+/// Text that is missing when it is empty, as `||` treats it in JavaScript and as the
+/// Next.js handlers treated their parameters.
+pub fn non_empty<T: AsRef<str>>(text: Option<T>) -> Option<T> {
+    text.filter(|text| !text.as_ref().is_empty())
+}
+
 /// An opaque ID for a new row. The Prisma schema leaves IDs to the program.
 pub(crate) fn new_id() -> String {
     let mut random = [0; 16];
