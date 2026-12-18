@@ -1,6 +1,6 @@
 import type { TestProject } from "vitest/node";
 import type { Owner } from "./backends";
-import { buildNext, createDataDir, startNext } from "./next-backend";
+import { buildNext, createDataDir, createHomeDir, startNext } from "./next-backend";
 import { type Backend, parseOptions } from "./options";
 import { startRust } from "./rust-backend";
 import { startUpstream, upstreamClient } from "./upstream";
@@ -13,6 +13,8 @@ declare module "vitest" {
       servers: Record<Owner, string>;
       databaseUrl: string;
       upstreamUrl: string;
+      /** The servers' home folder, or null when the suite doesn't know it. */
+      homeDir: string | null;
       /** Whether the run got the flag that records golden files. */
       update: boolean;
     };
@@ -22,19 +24,22 @@ declare module "vitest" {
 /** Starts both backends on one database, unless a server is already running. */
 async function startBackends(upstreamUrl: string, skipBuild: boolean) {
   const data = createDataDir();
+  const home = createHomeDir();
   if (!skipBuild) buildNext();
   // The Rust server brings the database up to date, so it starts first.
-  const rust = await startRust(data.dir, upstreamUrl, { skipBuild });
-  const next = await startNext(upstreamUrl, data.databaseUrl).catch(async (error: unknown) => {
+  const rust = await startRust(data.dir, upstreamUrl, { skipBuild, homeDir: home.dir });
+  const next = await startNext(upstreamUrl, data.databaseUrl, home.dir).catch(async (error: unknown) => {
     await rust.stop();
     throw error;
   });
   return {
     servers: { next: next.baseUrl, rust: rust.baseUrl },
     databaseUrl: data.databaseUrl,
+    homeDir: home.dir,
     stop: async () => {
       await Promise.all([next.stop(), rust.stop()]);
       data.remove();
+      home.remove();
     },
   };
 }
@@ -50,6 +55,7 @@ export default async function setup(project: TestProject) {
           rust: options.external.rustUrl ?? options.external.baseUrl,
         },
         databaseUrl: options.external.databaseUrl,
+        homeDir: options.external.homeDir ?? null,
         stop: async () => {},
       }
     : await startBackends(upstream.url, options.skipBuild);
@@ -59,6 +65,7 @@ export default async function setup(project: TestProject) {
     servers: running.servers,
     databaseUrl: running.databaseUrl,
     upstreamUrl: upstream.url,
+    homeDir: running.homeDir,
     update: project.globalConfig.snapshotOptions.updateSnapshot === "all",
   });
 
