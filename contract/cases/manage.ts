@@ -217,6 +217,14 @@ const settingsCases: ContractCase[] = [
   {
     handler: "PATCH /api/github/repos/settings",
     kind: "bad-input",
+    name: "a setting that the settings forms don't send",
+    path: "/api/github/repos/settings",
+    json: { owner: "acme", repo: "gadget", visibility: "internal" },
+    upstream: [github("PATCH", "/repos/acme/gadget", json({ ...SETTINGS, visibility: "internal" }), { visibility: "internal" })],
+  },
+  {
+    handler: "PATCH /api/github/repos/settings",
+    kind: "bad-input",
     name: "a token that GitHub no longer accepts",
     path: "/api/github/repos/settings",
     json: { owner: "acme", repo: "gadget", archived: true },
