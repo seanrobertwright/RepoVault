@@ -24,9 +24,7 @@ use tokio::task::AbortHandle;
 use super::{
     checks::{Check, Finding, Group, Severity},
     reports::{NewReport, ScanResult},
-    results::{
-        SeverityCounts, apply_dismissals, capped, recommendation, reviewed_score, top_concern,
-    },
+    results::{SeverityCounts, apply_dismissals, capped, reviewed_score, top_concern},
     scanners::scan_folder,
     tarball::{MAX_SIZE, unpack},
 };
@@ -496,7 +494,7 @@ async fn scan_repo(
     let counts = SeverityCounts::of(&progress.findings);
     let score = counts.score();
     let grade = counts.grade();
-    let (recommendation, recommendation_reason) = recommendation(grade);
+    let (recommendation, recommendation_reason) = grade.recommendation();
     let findings = carry_forward(database, scan, capped(progress.findings)).await;
     let reviewed = reviewed_score(&findings);
     let count = |passed: bool| {
@@ -509,7 +507,7 @@ async fn scan_repo(
     };
     let result = ScanResult {
         score,
-        grade,
+        grade: grade.as_str(),
         recommendation,
         recommendation_reason,
         top_concern: top_concern(&findings),
@@ -520,7 +518,7 @@ async fn scan_repo(
         duration: milliseconds(started),
         findings: serde_json::to_string(&findings).expect("findings are JSON"),
         reviewed_score: reviewed.map(|(score, _)| score),
-        reviewed_grade: reviewed.map(|(_, grade)| grade),
+        reviewed_grade: reviewed.map(|(_, grade)| grade.as_str()),
     };
     database.complete_security_scan(user_id, id, &result).await
 }

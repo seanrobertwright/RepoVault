@@ -43,35 +43,54 @@ impl SeverityCounts {
         (100 - deductions).max(0)
     }
 
-    pub(crate) fn grade(&self) -> &'static str {
+    pub(crate) fn grade(&self) -> Grade {
         let score = self.score();
         if score < 50 || self.critical > 0 {
-            "critical"
+            Grade::Critical
         } else if score < 80 || self.high > 0 || self.medium >= 5 {
-            "warning"
+            Grade::Warning
         } else {
-            "healthy"
+            Grade::Healthy
         }
     }
 }
 
-/// The recommendation for a grade, and why.
-pub(crate) fn recommendation(grade: &str) -> (&'static str, &'static str) {
-    match grade {
-        "critical" => (
-            "reject",
-            "Critical security issues found — immediate action required",
-        ),
-        "warning" => (
-            "review",
-            "Security concerns detected — manual review recommended",
-        ),
-        _ => ("approve", "No significant security issues detected"),
+/// How a report's findings rate as a whole.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Grade {
+    Critical,
+    Warning,
+    Healthy,
+}
+
+impl Grade {
+    /// The text the database and the API keep for the grade.
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Critical => "critical",
+            Self::Warning => "warning",
+            Self::Healthy => "healthy",
+        }
+    }
+
+    /// The recommendation for the grade, and why.
+    pub(crate) fn recommendation(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Critical => (
+                "reject",
+                "Critical security issues found — immediate action required",
+            ),
+            Self::Warning => (
+                "review",
+                "Security concerns detected — manual review recommended",
+            ),
+            Self::Healthy => ("approve", "No significant security issues detected"),
+        }
     }
 }
 
 /// The score and grade without dismissed findings, once the user has reviewed any.
-pub(crate) fn reviewed_score(findings: &[Finding]) -> Option<(i32, &'static str)> {
+pub(crate) fn reviewed_score(findings: &[Finding]) -> Option<(i32, Grade)> {
     let reviewed = findings.iter().any(|finding| {
         matches!(
             finding.status,
