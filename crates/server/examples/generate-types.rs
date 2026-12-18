@@ -5,18 +5,26 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, AiSettingsChange, AiSettingsView, Analytics, Answer, Blob, BranchList, Checks,
-    Collection, CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
-    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, Contributions,
-    DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Finding,
-    FollowedUser, FollowedUsers, Followers, GraphData, Health, InstanceSettings,
-    InstanceSettingsChange, InstanceSettingsRefusal, IssueList, IssueUpdate, NewCollection,
-    NewCollectionRepo, NewComment, NewFollowedUser, NewIssue, NewRepoCollection, NewRepoTag,
-    NewScan, NewTag, NotificationList, Projects, Question, ReadAll, RepoBranchesPage,
-    RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag, Report, ReportProgress,
-    ReportSummary, ScanStarted, SearchResults, SecurityOverview, Session, Spend, StarsAndForks,
-    Stats, Success, TagWithCount, ThreadRead, Tree, UnreadCount, UsageStats, UserList, UserProfile,
-    Wiki,
+    ActionsValue, AddedProjectRepos, AddedRepo, AiSettingsChange, AiSettingsView, Analytics,
+    Answer, ArtifactDownload, ArtifactList, Blob, BranchList, BranchProtection, Checks,
+    CollaboratorAdded, CollaboratorChange, Collaborators, Collection, CollectionChanges,
+    CollectionDetail, CollectionDetailPage, CollectionSummary, CollectionWithCount,
+    CollectionsPage, CommitDetail, CommitList, ComparePage, ComparisonDetail, ComparisonList,
+    Contributions, CreatedBranch, DeletedFile, DesktopSignInCompletion, DesktopSignInStarted,
+    DesktopSignInStatus, EnvironmentList, ErrorBody, FileChange, FileDeletion, Finding,
+    FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced, GitHubProjects,
+    GitHubRepoName, GraphData, Health, InstanceSettings, InstanceSettingsChange,
+    InstanceSettingsRefusal, IssueList, IssueUpdate, JobList, JobLog, NewBranch, NewCollection,
+    NewCollectionRepo, NewComment, NewComparison, NewFollowedUser, NewIssue, NewProject,
+    NewProjectRepos, NewRepoCollection, NewRepoTag, NewScan, NewTag, NotificationList,
+    PermissionNeeded, Project, ProjectChanges, ProjectDetail, ProjectDetailPage, ProjectExport,
+    ProjectRepo, ProjectRepoChanges, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos,
+    ProjectsPage, Question, RateLimited, ReadAll, RepoBranchesPage, RepoCommitsPage, RepoDetails,
+    RepoFilePage, RepoOverviewPage, RepoSettingsChange, RepoTag, Report, ReportProgress,
+    ReportSummary, RunChange, RunnerList, SavedComparison, SavedFile, ScanStarted, SearchResults,
+    SecretList, SecurityOverview, Session, Spend, Starred, StarsAndForks, Stats, Success,
+    TagWithCount, ThreadRead, Tree, UnreadCount, UsageStats, UserList, UserProfile, VariableList,
+    Wiki, WorkflowDispatch, WorkflowList, WorkflowRunList,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -102,7 +110,57 @@ fn generate() -> String {
         .register::<Contributions>()
         .register::<Analytics>()
         .register::<SecurityOverview>()
-        .register::<Projects>();
+        .register::<GitHubProjects>()
+        .register::<WorkflowList>()
+        .register::<WorkflowRunList>()
+        .register::<RunChange>()
+        .register::<JobList>()
+        .register::<ArtifactList>()
+        .register::<JobLog>()
+        .register::<ArtifactDownload>()
+        .register::<WorkflowDispatch>()
+        .register::<EnvironmentList>()
+        .register::<RunnerList>()
+        .register::<SecretList>()
+        .register::<ActionsValue>()
+        .register::<VariableList>()
+        .register::<RateLimited>()
+        .register::<PermissionNeeded>()
+        .register::<RepoSettingsChange>()
+        .register::<Collaborators>()
+        .register::<CollaboratorChange>()
+        .register::<CollaboratorAdded>()
+        .register::<BranchProtection>()
+        .register::<NewBranch>()
+        .register::<CreatedBranch>()
+        .register::<FileChange>()
+        .register::<SavedFile>()
+        .register::<FileDeletion>()
+        .register::<DeletedFile>()
+        .register::<GitHubRepoName>()
+        .register::<Fork>()
+        .register::<ForkSync>()
+        .register::<ForkSynced>()
+        .register::<Starred>()
+        .register::<ProjectWithRepos>()
+        .register::<NewProject>()
+        .register::<Project>()
+        .register::<ProjectDetail>()
+        .register::<ProjectChanges>()
+        .register::<ProjectExport>()
+        .register::<NewProjectRepos>()
+        .register::<ProjectRepo>()
+        .register::<AddedProjectRepos>()
+        .register::<ProjectRepoRemoval>()
+        .register::<ProjectRepoChanges>()
+        .register::<ProjectRepoOrder>()
+        .register::<ProjectsPage>()
+        .register::<ProjectDetailPage>()
+        .register::<ComparisonList>()
+        .register::<NewComparison>()
+        .register::<SavedComparison>()
+        .register::<ComparisonDetail>()
+        .register::<ComparePage>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

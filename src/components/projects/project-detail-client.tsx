@@ -37,22 +37,14 @@ import { useLoadedState } from "@/hooks/use-loaded-state";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { focusOnMount } from "@/lib/a11y";
-
-interface ProjectInfo {
-  id: string;
-  name: string;
-  description: string | null;
-  repoCount: number;
-  updatedAt: string;
-  isArchived: boolean;
-}
-
-/** The props of a project's page, which `GET /api/pages/projects/[id]` returns. */
-export interface ProjectDetailPageData {
-  project: ProjectInfo;
-  projectRepos: ProjectRepoData[];
-  projectCounts: Record<string, number>;
-}
+import type {
+  NewProjectRepos,
+  ProjectChanges,
+  ProjectDetailPage,
+  ProjectRepoChanges,
+  ProjectRepoOrder,
+  ProjectRepoRemoval,
+} from "@/generated/api-types";
 
 function InlineEdit({
   value,
@@ -135,7 +127,7 @@ function InlineEdit({
   );
 }
 
-export function ProjectDetailClient(props: ProjectDetailPageData) {
+export function ProjectDetailClient(props: ProjectDetailPage) {
   return (
     <ToastProvider>
       <ProjectDetailClientInner {...props} />
@@ -147,7 +139,7 @@ function ProjectDetailClientInner({
   project,
   projectRepos: initialRepos,
   projectCounts,
-}: ProjectDetailPageData) {
+}: ProjectDetailPage) {
   const [repos, setRepos] = useLoadedState<ProjectRepoData[]>(initialRepos);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? "");
@@ -259,7 +251,7 @@ function ProjectDetailClientInner({
         const res = await fetch(`/api/projects/${project.id}/repos`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ repoId, status }),
+          body: JSON.stringify({ repoId, status } satisfies NewProjectRepos),
         });
         if (res.ok) {
           setShowAddRepos(false);
@@ -280,7 +272,7 @@ function ProjectDetailClientInner({
       await fetch(`/api/projects/${project.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newName }),
+        body: JSON.stringify({ name: newName } satisfies ProjectChanges),
       });
     },
     [project.id]
@@ -292,7 +284,7 @@ function ProjectDetailClientInner({
       await fetch(`/api/projects/${project.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: newDesc || null }),
+        body: JSON.stringify({ description: newDesc || null } satisfies ProjectChanges),
       });
     },
     [project.id]
@@ -308,7 +300,7 @@ function ProjectDetailClientInner({
       await fetch(`/api/projects/${project.id}/repos/${repoId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({ status: newStatus } satisfies ProjectRepoChanges),
       });
     },
     [setRepos, project.id]
@@ -343,7 +335,7 @@ function ProjectDetailClientInner({
       await fetch(`/api/projects/${project.id}/repos`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repoId }),
+        body: JSON.stringify({ repoId } satisfies ProjectRepoRemoval),
       });
 
       // Show undo toast
@@ -360,7 +352,7 @@ function ProjectDetailClientInner({
               body: JSON.stringify({
                 repoId,
                 status: previousStatus,
-              }),
+              } satisfies NewProjectRepos),
             });
             // Another user's entry can be in here, but can't be added again by ID.
             if (!res.ok) {
@@ -425,7 +417,7 @@ function ProjectDetailClientInner({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             repoIds: reordered.map((r) => r.repo.id),
-          }),
+          } satisfies ProjectRepoOrder),
         });
       } catch {
         // Revert on failure
@@ -499,13 +491,13 @@ function ProjectDetailClientInner({
                   {!isArchived && (
                     <div className="px-3 py-2 bg-secondary border-t border-primary/10 rounded-b-xl">
                       <ProjectNotesEditor
-                        notes={pr.notes}
+                        notes={pr.notes ?? null}
                         onSave={async (notes) => {
                           handleNotesSave(pr.repo.id, notes);
                           await fetch(`/api/projects/${project.id}/repos/${pr.repo.id}`, {
                             method: "PATCH",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ notes }),
+                            body: JSON.stringify({ notes } satisfies ProjectRepoChanges),
                           });
                         }}
                       />
@@ -589,7 +581,7 @@ function ProjectDetailClientInner({
                     await fetch(`/api/projects/${project.id}`, {
                       method: "PATCH",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ isArchived: !isArchived }),
+                      body: JSON.stringify({ isArchived: !isArchived } satisfies ProjectChanges),
                     });
                     window.dispatchEvent(new Event("projects-changed"));
                     router.refresh();

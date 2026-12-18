@@ -6,6 +6,7 @@ import { Link } from "@/shell/link";
 import { useToast } from "@/components/ui/toast";
 import { signInAddress } from "@/shell/session";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { GitHubRepoName, PermissionNeeded, RateLimited } from "@/generated/api-types";
 
 interface TrendingActionButtonsProps {
   fullName: string;
@@ -72,11 +73,11 @@ export function TrendingActionButtons({
       const res = await fetch("/api/github/star", {
         method: wasStarred ? "DELETE" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName }),
+        body: JSON.stringify({ fullName } satisfies GitHubRepoName),
       });
 
       if (!res.ok) {
-        const data = await res.json();
+        const data: Partial<RateLimited> = await res.json();
         if (data.rateLimitReset) {
           onRateLimitHit(data.rateLimitReset);
         }
@@ -117,7 +118,7 @@ export function TrendingActionButtons({
       const res = await fetch("/api/github/fork", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName }),
+        body: JSON.stringify({ fullName } satisfies GitHubRepoName),
       });
 
       if (res.ok) {
@@ -128,7 +129,7 @@ export function TrendingActionButtons({
           message: `Successfully forked ${fullName} to your account.`,
         });
       } else {
-        const data = await res.json();
+        const data: Partial<RateLimited & PermissionNeeded> = await res.json();
         if (data.rateLimitReset) {
           onRateLimitHit(data.rateLimitReset);
         } else if (data.reauth) {

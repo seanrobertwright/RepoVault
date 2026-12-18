@@ -1,0 +1,50 @@
+{
+  "handler": "GET /api/github/actions/runs/[runId]/jobs",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/actions/runs/5/jobs?owner=acme&repo=gadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "total_count": 2,
+    "jobs": [
+      {
+        "id": 11,
+        "run_id": 5,
+        "name": "build",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "run_id": 5,
+        "name": "test",
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          }
+        ]
+      }
+    ]
+  },
+  "database": {}
+}

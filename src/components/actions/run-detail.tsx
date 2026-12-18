@@ -3,17 +3,29 @@ import { Link } from "@/shell/link";
 import { useRun, useRunJobs, useRerunWorkflow, useLoadFailedJobLog } from "@/hooks/use-actions";
 import { RunStatusBadge } from "./run-status-badge";
 import { AIFailureAnalysis } from "@/components/ai/ai-failure-analysis";
+import { fromGitHub } from "@/lib/github-json";
 
 export function RunDetail({ owner, repo, runId }: { owner: string; repo: string; runId: string }) {
-  const { data: run, isLoading: runLoading } = useRun(owner, repo, runId);
+  const { data: runAnswer, isLoading: runLoading } = useRun(owner, repo, runId);
   const { data: jobsData, isLoading: jobsLoading } = useRunJobs(owner, repo, runId);
   const rerun = useRerunWorkflow(owner, repo);
   const loadLog = useLoadFailedJobLog(owner, repo, runId);
 
   if (runLoading || jobsLoading) return <div className="p-4 text-gray-400">Loading run...</div>;
-  if (!run) return <div className="p-4 text-red-400">Run not found</div>;
+  if (!runAnswer) return <div className="p-4 text-red-400">Run not found</div>;
 
-  const jobs = jobsData?.jobs || [];
+  const run = fromGitHub<{
+    name: string | null; status: string; conclusion: string | null; run_number: number;
+    event: string; head_branch: string; updated_at: string; run_started_at?: string;
+    actor?: { login: string }; head_commit?: { message?: string } | null;
+  }>(runAnswer);
+  const jobs = (jobsData?.jobs ?? []).map((job) =>
+    fromGitHub<{
+      id: number; name: string; status: string; conclusion: string | null;
+      started_at: string; completed_at: string | null;
+      steps?: { name: string; status: string; conclusion: string | null; number: number }[];
+    }>(job),
+  );
 
   function formatDuration(start: string, end: string | null) {
     if (!end) return "running...";
@@ -66,11 +78,7 @@ export function RunDetail({ owner, repo, runId }: { owner: string; repo: string;
       <div className="p-4">
         <h3 className="text-sm font-medium text-gray-400 mb-3">Jobs</h3>
         <div className="space-y-2">
-          {jobs.map((job: {
-            id: number; name: string; status: string; conclusion: string | null;
-            started_at: string; completed_at: string | null;
-            steps?: { name: string; status: string; conclusion: string | null; number: number }[];
-          }) => (
+          {jobs.map((job) => (
             <Link
               key={job.id}
               href={`/${owner}/${repo}/actions/runs/${runId}/jobs/${job.id}`}

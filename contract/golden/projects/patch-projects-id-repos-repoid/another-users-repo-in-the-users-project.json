@@ -1,0 +1,49 @@
+{
+  "handler": "PATCH /api/projects/[id]/repos/[repoId]",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "PATCH /api/projects/project-site/repos/repo-bob",
+  "requestBody": {
+    "status": "evaluating",
+    "notes": "Bob's fork"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>",
+    "projectId": "<id:project-site>",
+    "repoId": "<id:repo-bob>",
+    "status": "evaluating",
+    "notes": "Bob's fork",
+    "sortOrder": 2,
+    "createdAt": "<time:earlier>",
+    "updatedAt": "<time:now>"
+  },
+  "database": {
+    "ProjectRepo": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:new-1>"
+          },
+          "from": {
+            "status": "deprecated",
+            "notes": null,
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "status": "evaluating",
+            "notes": "Bob's fork",
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}

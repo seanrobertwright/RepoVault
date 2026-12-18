@@ -20,7 +20,7 @@ import { timeAgo, formatCount } from "@/lib/format";
 interface ComparisonTableProps {
   repos: CompareRepoData[];
   repoColors: string[];
-  dataAsOf: string | null;
+  dataAsOf?: string | null;
 }
 
 function formatFreshness(isoDate: string): string {

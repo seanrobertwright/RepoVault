@@ -1,9 +1,11 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
+mod actions;
 mod ai;
 pub mod api;
 mod code;
 mod collections;
+mod comparisons;
 mod cookies;
 mod desktop_sign_in;
 mod failure;
@@ -14,8 +16,10 @@ mod health;
 mod insights;
 mod instance;
 mod issues;
+mod manage;
 mod notifications;
 mod people;
+mod projects;
 mod reports;
 mod security;
 mod sign_in;
@@ -118,6 +122,30 @@ pub fn router(
             "/api/repos/{id}/tags",
             post(tags::add_to_repo).delete(tags::remove_from_repo),
         )
+        .route("/api/projects", get(projects::list).post(projects::create))
+        .route(
+            "/api/projects/{id}",
+            get(projects::detail)
+                .patch(projects::update)
+                .delete(projects::delete),
+        )
+        .route("/api/projects/{id}/export", get(projects::export))
+        .route("/api/projects/{id}/repos/reorder", patch(projects::reorder))
+        .route(
+            "/api/projects/{id}/repos/{repo_id}",
+            patch(projects::update_repo),
+        )
+        .route("/api/pages/projects", get(projects::list_page))
+        .route("/api/pages/projects/{id}", get(projects::detail_page))
+        .route(
+            "/api/compare",
+            get(comparisons::list).post(comparisons::create),
+        )
+        .route(
+            "/api/compare/{id}",
+            get(comparisons::detail).delete(comparisons::delete),
+        )
+        .route("/api/pages/compare", get(comparisons::page))
         .with_state(database.clone())
         .merge(
             Router::new()
@@ -190,6 +218,82 @@ pub fn router(
                 .route(
                     "/api/github/users/{login}/contributions",
                     get(people::contributions),
+                )
+                .route("/api/github/actions/workflows", get(actions::workflows))
+                .route("/api/github/actions/runs", get(actions::runs))
+                .route(
+                    "/api/github/actions/runs/{run_id}",
+                    get(actions::run).post(actions::change_run),
+                )
+                .route(
+                    "/api/github/actions/runs/{run_id}/jobs",
+                    get(actions::run_jobs),
+                )
+                .route(
+                    "/api/github/actions/runs/{run_id}/artifacts",
+                    get(actions::run_artifacts),
+                )
+                .route(
+                    "/api/github/actions/jobs/{job_id}/logs",
+                    get(actions::job_log),
+                )
+                .route(
+                    "/api/github/actions/artifacts/{artifact_id}",
+                    get(actions::artifact),
+                )
+                .route("/api/github/actions/dispatch", post(actions::dispatch))
+                .route(
+                    "/api/github/actions/environments",
+                    get(actions::environments),
+                )
+                .route("/api/github/actions/runners", get(actions::runners))
+                .route(
+                    "/api/github/actions/secrets",
+                    get(actions::secrets)
+                        .put(actions::save_secret)
+                        .delete(actions::delete_secret),
+                )
+                .route(
+                    "/api/github/actions/variables",
+                    get(actions::variables)
+                        .post(actions::create_variable)
+                        .patch(actions::update_variable)
+                        .delete(actions::delete_variable),
+                )
+                .route(
+                    "/api/github/repos/settings",
+                    get(manage::settings)
+                        .patch(manage::change_settings)
+                        .delete(manage::delete_repo),
+                )
+                .route(
+                    "/api/github/repos/collaborators",
+                    get(manage::collaborators)
+                        .put(manage::add_collaborator)
+                        .delete(manage::remove_collaborator),
+                )
+                .route(
+                    "/api/github/repos/branch-protection",
+                    get(manage::branch_protection)
+                        .put(manage::protect_branch)
+                        .delete(manage::unprotect_branch),
+                )
+                .route("/api/github/repos/branches", post(manage::create_branch))
+                .route(
+                    "/api/github/repos/contents",
+                    put(manage::save_file).delete(manage::delete_file),
+                )
+                .route("/api/github/fork", post(manage::fork))
+                .route("/api/github/sync-fork", post(manage::sync_fork))
+                .route(
+                    "/api/github/star",
+                    get(manage::is_starred)
+                        .put(manage::star)
+                        .delete(manage::unstar),
+                )
+                .route(
+                    "/api/projects/{id}/repos",
+                    post(projects::add_repos).delete(projects::remove_repo),
                 )
                 .with_state(github_handler::CodeState {
                     database: database.clone(),

@@ -36,6 +36,9 @@ use crate::{Database, Error, date::Timestamp};
 const REQUEST_LIMIT: Duration = Duration::from_secs(30);
 /// How long a download, such as a repo's tarball, may take in all.
 const DOWNLOAD_LIMIT: Duration = Duration::from_secs(10 * 60);
+/// How long a download read into memory, such as a job's log, may take in all, as the
+/// Next.js version allowed a job's log.
+const READ_LIMIT: Duration = Duration::from_secs(60);
 /// The longest wait for a rate limit to end. A longer one fails at once, so that a page
 /// doesn't wait for an hour; the answer says when the limit ends.
 const LONGEST_WAIT: Duration = Duration::from_secs(60);
@@ -144,6 +147,46 @@ impl GitHub {
         };
         format!("{}/{rest}", upstream.as_str().trim_end_matches('/'))
     }
+
+    /// The real address that `sent`, an address from [`Self::address`], stands for.
+    fn real(&self, sent: &str) -> String {
+        let Some(upstream) = &self.upstream else {
+            return sent.to_owned();
+        };
+        let prefix = format!("{}/", upstream.as_str().trim_end_matches('/'));
+        let Some(rest) = sent.strip_prefix(&prefix) else {
+            return sent.to_owned();
+        };
+        let host = rest.split(['/', '?']).next().unwrap_or_default();
+        let local = host.starts_with("localhost") || host.starts_with("127.0.0.1");
+        format!("{}://{rest}", if local { "http" } else { "https" })
+    }
+
+    /// Reads the file at `url`, an address that GitHub sent, such as a job's log, without
+    /// a token. `None` when it answers with an error status.
+    pub async fn download_bytes(&self, url: &Url) -> Result<Option<Vec<u8>>, GitHubError> {
+        let failed = |error: reqwest::Error| {
+            GitHubError::Failed(if error.is_timeout() {
+                format!(
+                    "The download didn't finish within {} seconds",
+                    READ_LIMIT.as_secs()
+                )
+            } else {
+                format!("The download failed: {error}")
+            })
+        };
+        let response = self
+            .downloads
+            .get(self.address(url.as_str()))
+            .timeout(READ_LIMIT)
+            .send()
+            .await
+            .map_err(failed)?;
+        if !response.status().is_success() {
+            return Ok(None);
+        }
+        Ok(Some(response.bytes().await.map_err(failed)?.to_vec()))
+    }
 }
 
 /// GitHub's REST API with one user's token.
@@ -160,6 +203,8 @@ pub struct Answer {
     pub status: u16,
     headers: HeaderMap,
     body: Vec<u8>,
+    /// For a redirect that was kept, the real address it leads to.
+    moved_to: Option<String>,
 }
 
 impl Answer {
@@ -228,6 +273,9 @@ pub struct Refusal {
     pub status: u16,
     /// GitHub's message, written as Octokit writes it.
     pub message: String,
+    /// The `message` of GitHub's error body as GitHub wrote it, without the documentation
+    /// link and errors that [`Self::message`] adds.
+    pub github_message: Option<String>,
     remaining: Option<String>,
     reset: Option<i64>,
     retry_after: Option<String>,
@@ -241,9 +289,13 @@ impl Refusal {
                 .and_then(|value| value.to_str().ok())
                 .map(str::to_owned)
         };
+        let github_message = serde_json::from_slice::<Value>(body)
+            .ok()
+            .and_then(|data| data.get("message")?.as_str().map(str::to_owned));
         Self {
             status,
             message: error_message(body),
+            github_message,
             remaining: text("x-ratelimit-remaining"),
             reset: text("x-ratelimit-reset").and_then(|reset| reset.trim().parse().ok()),
             retry_after: text("retry-after"),
@@ -395,6 +447,11 @@ fn next_link(link: &str) -> Option<String> {
 }
 
 impl AsUser<'_> {
+    /// The client this one belongs to, as for a download that must not get the token.
+    pub fn github(&self) -> &GitHub {
+        self.github
+    }
+
     /// Asks for `address`, and fails unless GitHub answers with a status from 200 to 299.
     pub async fn get(&self, address: &Address) -> Result<Answer, GitHubError> {
         self.get_url(&self.checked(address)?).await
@@ -407,19 +464,42 @@ impl AsUser<'_> {
 
     /// Every page of a list, following GitHub's links to the end.
     pub async fn get_all_pages(&self, address: &Address) -> Result<Vec<Value>, GitHubError> {
+        self.all_pages(address, None).await
+    }
+
+    /// Every page of a list that GitHub sends in the field `field` of an object, such as
+    /// a run's `jobs`, following GitHub's links to the end.
+    pub async fn get_all_pages_of(
+        &self,
+        address: &Address,
+        field: &str,
+    ) -> Result<Vec<Value>, GitHubError> {
+        self.all_pages(address, Some(field)).await
+    }
+
+    async fn all_pages(
+        &self,
+        address: &Address,
+        field: Option<&str>,
+    ) -> Result<Vec<Value>, GitHubError> {
         let mut items = Vec::new();
         let mut url = self.checked(address)?;
         let mut seen = vec![url.clone()];
         loop {
             let answer = self.get_url(&url).await?;
-            match answer.json()? {
-                Value::Array(page) => items.extend(page),
+            let page = match (answer.json()?, field) {
+                (Value::Array(page), None) => page,
+                (Value::Object(mut object), Some(field)) => match object.remove(field) {
+                    Some(Value::Array(page)) => page,
+                    _ => Vec::new(),
+                },
                 _ => {
                     return Err(GitHubError::Failed(
                         "GitHub's answer isn't a list".to_owned(),
                     ));
                 }
-            }
+            };
+            items.extend(page);
             // Only GitHub's own API, and never the same page twice.
             match answer.next_page() {
                 Some(next)
@@ -439,10 +519,12 @@ impl AsUser<'_> {
         &self,
         method: Method,
         address: &Address,
-        body: Option<&Value>,
+        body: Option<&impl Serialize>,
     ) -> Result<Answer, GitHubError> {
         let url = self.checked(address)?;
-        let body = body.map(|body| body.to_string().into_bytes());
+        let body = body.map(serde_json::to_vec).transpose().map_err(|error| {
+            GitHubError::Failed(format!("The request can't be written: {error}"))
+        })?;
         let answer = self
             .send_request(&method, &url, None, body.as_deref(), false)
             .await?;
@@ -482,45 +564,39 @@ impl AsUser<'_> {
         address: &Address,
         body: &impl Serialize,
     ) -> Result<T, GitHubError> {
-        let url = self.checked(address)?;
-        let body = serde_json::to_vec(body).map_err(|error| {
-            GitHubError::Failed(format!("The request can't be written: {error}"))
-        })?;
-        let answer = self
-            .send_request(&method, &url, None, Some(&body), false)
-            .await?;
-        refused_unless_ok(answer)?.json()
+        self.change(method, address, Some(body)).await?.json()
     }
 
     /// Asks for `address`, which GitHub answers with a redirect to a file elsewhere, such
-    /// as a repo's tarball, and returns where the file is. Only an `https` address is
-    /// accepted. The token isn't sent there: [`GitHub::download`] fetches it.
-    pub async fn download_address(&self, address: &Address) -> Result<Url, GitHubError> {
+    /// as a repo's tarball or a job's log, and returns where the file is. `None` when
+    /// GitHub answered without a redirect. Only an `https` address is accepted. The token
+    /// isn't sent there: [`GitHub::download`] or [`GitHub::download_bytes`] fetches it.
+    pub async fn redirect(&self, address: &Address) -> Result<Option<Url>, GitHubError> {
         let url = self.checked(address)?;
         let answer = self
             .send_request(&Method::GET, &url, None, None, true)
             .await?;
         if !is_redirect(answer.status) {
-            if (200..300).contains(&answer.status) {
-                return Err(GitHubError::Failed(
-                    "GitHub didn't send the address of the download".to_owned(),
-                ));
-            }
-            return Err(GitHubError::Refused(Refusal::from_answer(
-                answer.status,
-                &answer.headers,
-                &answer.body,
-            )));
+            return refused_unless_ok(answer).map(|_| None);
         }
         answer
-            .header("location")
-            .and_then(|location| Url::parse(&url).ok()?.join(location).ok())
+            .moved_to
+            .as_deref()
+            .and_then(|target| Url::parse(target).ok())
             .filter(|target| target.scheme() == "https")
+            .map(Some)
             .ok_or_else(|| {
                 GitHubError::Failed(
                     "GitHub sent the download to an address that isn't allowed".to_owned(),
                 )
             })
+    }
+
+    /// [`Self::redirect`], failing when GitHub sent no address.
+    pub async fn download_address(&self, address: &Address) -> Result<Url, GitHubError> {
+        self.redirect(address).await?.ok_or_else(|| {
+            GitHubError::Failed("GitHub didn't send the address of the download".to_owned())
+        })
     }
 
     fn checked(&self, address: &Address) -> Result<String, GitHubError> {
@@ -529,6 +605,7 @@ impl AsUser<'_> {
             return Err(GitHubError::Refused(Refusal {
                 status: 404,
                 message: "Not Found".to_owned(),
+                github_message: Some("Not Found".to_owned()),
                 remaining: None,
                 reset: None,
                 retry_after: None,
@@ -597,21 +674,41 @@ impl AsUser<'_> {
         body: Option<&[u8]>,
         keep_redirects: bool,
     ) -> Result<Answer, GitHubError> {
-        let sent = self.github.address(url);
-        let mut answer = self.request(method, &sent, etag, body).await?;
-        // A test's fake GitHub may name GitHub's own address or its own.
-        let next = same_site_redirect(&answer, method, url)
-            .map(|next| self.github.address(&next))
-            .or_else(|| same_site_redirect(&answer, method, &sent));
-        if let Some(next) = next {
-            answer = self.request(method, &next, etag, body).await?;
+        let mut url = url.to_owned();
+        let mut answer = self
+            .request(method, &self.github.address(&url), etag, body)
+            .await?;
+        let repeats =
+            matches!(*method, Method::GET | Method::HEAD) || matches!(answer.status, 307 | 308);
+        if let Some(target) = self.redirect_target(&answer, &url)
+            && repeats
+            && same_site(&target, &url)
+        {
+            url = target;
+            answer = self
+                .request(method, &self.github.address(&url), etag, body)
+                .await?;
         }
-        if is_redirect(answer.status) && !keep_redirects {
-            return Err(GitHubError::Failed(
-                "GitHub redirected the request to an address that isn't allowed".to_owned(),
-            ));
+        if is_redirect(answer.status) {
+            if !keep_redirects {
+                return Err(GitHubError::Failed(
+                    "GitHub redirected the request to an address that isn't allowed".to_owned(),
+                ));
+            }
+            answer.moved_to = self.redirect_target(&answer, &url);
         }
         Ok(answer)
+    }
+
+    /// The real address that a redirect from the real address `url` leads to. A test's
+    /// fake GitHub may name GitHub's own address or its own.
+    fn redirect_target(&self, answer: &Answer, url: &str) -> Option<String> {
+        if !is_redirect(answer.status) {
+            return None;
+        }
+        let sent = Url::parse(&self.github.address(url)).ok()?;
+        let target = sent.join(answer.header("location")?).ok()?;
+        Some(self.github.real(target.as_str()))
     }
 
     async fn request(
@@ -657,6 +754,7 @@ impl AsUser<'_> {
             status,
             headers,
             body,
+            moved_to: None,
         })
     }
 }
@@ -704,19 +802,12 @@ fn is_redirect(status: u16) -> bool {
     matches!(status, 301 | 302 | 303 | 307 | 308)
 }
 
-/// Where to send the same request again, if GitHub moved it within the site it was sent
-/// to. Only `307` and `308` say that a write may be sent again unchanged.
-fn same_site_redirect(answer: &Answer, method: &Method, sent: &str) -> Option<String> {
-    if !is_redirect(answer.status) {
-        return None;
+/// Whether two real addresses are on the same site.
+fn same_site(a: &str, b: &str) -> bool {
+    match (Url::parse(a), Url::parse(b)) {
+        (Ok(a), Ok(b)) => a.origin() == b.origin(),
+        _ => false,
     }
-    let is_read = matches!(*method, Method::GET | Method::HEAD);
-    if !is_read && !matches!(answer.status, 307 | 308) {
-        return None;
-    }
-    let sent = Url::parse(sent).ok()?;
-    let target = sent.join(answer.header("location")?).ok()?;
-    (target.origin() == sent.origin()).then(|| target.to_string())
 }
 
 #[cfg(test)]

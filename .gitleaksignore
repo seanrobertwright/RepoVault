@@ -21,3 +21,11 @@ cb606f5327cc76f822df761efa290ccbc7eebd60:src/lib/ai/__tests__/encryption.test.ts
 86a44b2240a0c335151d27868c45a37a51806eb3:docs/superpowers/plans/2026-03-20-phase3a-foundations.md:generic-api-key:938
 7643127d6545334319fdcb6c187155a6ebfcb9da:docs/superpowers/plans/2026-03-20-phase3a-foundations.md:generic-api-key:86
 7643127d6545334319fdcb6c187155a6ebfcb9da:docs/superpowers/plans/2026-03-20-phase3a-foundations.md:generic-api-key:938
+
+# Merge train 1 (#54, #56, #58, #60, #61, #64, #68), checked by hand:
+# a security report fixture whose snippet is only a PEM header line, with no key
+360ef3e66b74535fbb11e8b89cf0d08f4f0dc1de:crates/core/tests/fixtures/scan-repos.json:private-key:147
+# a repo's public key for Actions secrets, which GitHub hands out by design
+fc9eeb42087b9b39172e3f2c2bdf04a600a30cc0:contract/cases/actions.ts:generic-api-key:40
+# the crate name crypto_secretbox
+14218637d810514b136e3bc76660eabef604ebac:Cargo.lock:generic-api-key:913

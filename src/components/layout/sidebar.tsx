@@ -63,7 +63,12 @@ import { AISpendIndicator } from "@/components/layout/ai-spend-indicator";
 import { DroppableSidebarItem } from "@/components/dnd/droppable-sidebar-item";
 import { useDragDropContext } from "@/components/dnd/drag-drop-provider";
 import { DROPPABLE_IDS } from "@/components/dnd/types";
-import type { CollectionChanges, CollectionWithCount } from "@/generated/api-types";
+import type {
+  CollectionChanges,
+  CollectionWithCount,
+  ProjectChanges,
+  ProjectWithRepos,
+} from "@/generated/api-types";
 
 // Nav items before the Projects section
 const navItemsBefore = [
@@ -209,13 +214,12 @@ async function loadProjects(): Promise<SidebarProject[] | null> {
   try {
     const res = await fetch("/api/projects");
     if (!res.ok) return null;
-    const data: Array<SidebarProject & { _count?: { projectRepos?: number } }> =
-      await res.json();
-    return data.map((p, i) => ({
+    const data: ProjectWithRepos[] = await res.json();
+    return data.map((p) => ({
       id: p.id,
       name: p.name,
-      repoCount: p.repoCount ?? p._count?.projectRepos ?? 0,
-      sortOrder: p.sortOrder ?? i,
+      repoCount: p.repoCount,
+      sortOrder: p.sortOrder,
     }));
   } catch {
     return null;
@@ -311,7 +315,7 @@ export function Sidebar() {
             fetch(`/api/projects/${p.id}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ sortOrder: i }),
+              body: JSON.stringify({ sortOrder: i } satisfies ProjectChanges),
             })
           )
         );

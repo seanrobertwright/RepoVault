@@ -1,6 +1,11 @@
 //! The requests and responses of the API. The UI's types in `src/generated/api-types.ts`
 //! are generated from these, so list each new one in `examples/generate-types.rs`.
 
+pub use repovault_core::actions::{
+    ActionsValue, ArtifactDownload, ArtifactList, EnvironmentList, JobList, JobLog, RunAction,
+    RunChange, RunnerList, SecretList, VariableList, WorkflowDispatch, WorkflowId, WorkflowList,
+    WorkflowRunList,
+};
 pub use repovault_core::code::{
     Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
     RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,
@@ -9,11 +14,16 @@ pub use repovault_core::layout::{Edge as GraphEdge, Position as GraphPosition};
 
 pub use repovault_core::insights::{
     Analytics, BusFactor, ChangeFailureRate, CodeScanning, CodeScanningAlert, CommitCount,
-    Contributor, Dependabot, DependabotAlert, DeploymentFrequency, FeatureStatus, LeadTime, Period,
-    Project, ProjectItem, Projects, Sbom, SbomPackage, SecurityOverview,
+    Contributor, Dependabot, DependabotAlert, DeploymentFrequency, FeatureStatus, GitHubProject,
+    GitHubProjectItem, GitHubProjects, LeadTime, Period, Sbom, SbomPackage, SecurityOverview,
 };
 pub use repovault_core::issues::{
     IssueList, IssueUpdate, NewComment, NewIssue, OpenOrClosed, StateReason,
+};
+pub use repovault_core::manage::{
+    BranchProtection, CollaboratorAdded, CollaboratorChange, Collaborators, CreatedBranch,
+    DeletedFile, FileChange, FileCommit, FileDeletion, Fork, ForkSync, ForkSynced, GitHubRepoName,
+    NewBranch, RepoSettingsChange, SavedFile, SavedFileContent, Starred,
 };
 pub use repovault_core::notifications::{
     Notification, NotificationList, NotificationRepo, Priority, ReadAll, Subject, ThreadRead,
@@ -25,6 +35,15 @@ pub use repovault_core::people::{
 };
 pub use repovault_core::security::{
     Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
+};
+pub use repovault_core::{
+    AddedProjectRepos, ComparableRepo, ComparePage, ComparedRepo, ComparedRepoName, Comparison,
+    ComparisonDetail, ComparisonHeading, ComparisonList, ComparisonSummary, ExportedRepo,
+    NewComparison, NewProject, NewProjectRepo, NewProjectRepos, PreviewLink, PreviewRepo, Project,
+    ProjectCard, ProjectChanges, ProjectDetail, ProjectDetailPage, ProjectExport, ProjectHeading,
+    ProjectLink, ProjectPageLink, ProjectPageRepo, ProjectRepo, ProjectRepoChanges,
+    ProjectRepoCount, ProjectRepoDetails, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos,
+    ProjectsPage, SavedComparison,
 };
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
@@ -51,6 +70,25 @@ pub struct ErrorBody {
 #[derive(Debug, Deserialize, Serialize, Type)]
 pub struct ScanStarted {
     pub id: String,
+}
+
+/// The answer when GitHub's rate limit left no requests.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RateLimited {
+    pub error: String,
+    /// When the rate limit ends, in seconds since 1970, if GitHub said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[specta(type = Option<i32>)]
+    pub rate_limit_reset: Option<i64>,
+}
+
+/// The answer when GitHub refused because the user's token lacks a right. Signing in with
+/// GitHub again can grant it. The token is kept, and the user stays signed in to GitHub.
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct PermissionNeeded {
+    pub error: String,
+    pub reauth: bool,
 }
 
 /// The answer to a change that has nothing else to say.

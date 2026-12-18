@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
+import { isDeepStrictEqual } from "node:util";
 import type { Json } from "./mask";
 
 /** A request the fake upstream server expects, and its answer. */
@@ -15,6 +16,11 @@ export interface Stub {
   bodyIncludes?: string;
   /** Headers the request must have, with these exact values, such as the key of an AI API. */
   headers?: Record<string, string>;
+  /**
+   * The JSON the request body must be, exactly, in any key order. Cases of a handler
+   * that changes something at GitHub name it, so that they check what is sent.
+   */
+  body?: Json;
   reply: {
     /** Defaults to 200. */
     status?: number;
@@ -33,6 +39,8 @@ export interface UpstreamRequest {
   url: string;
   /** Whether a stub matched it. */
   expected: boolean;
+  /** What the request sent, as text. */
+  body: string;
 }
 
 /** The suite's own endpoints. No upstream host can have this name. */
@@ -68,6 +76,15 @@ async function readBody(request: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks).toString("utf8");
+}
+
+/** Whether `text` is JSON equal to `expected`, whatever the order of its keys. */
+function sameJson(text: string, expected: Json): boolean {
+  try {
+    return isDeepStrictEqual(JSON.parse(text), expected);
+  } catch {
+    return false;
+  }
 }
 
 function content(reply: Stub["reply"]): { type: string; body: string | Buffer } {
@@ -109,9 +126,10 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
         body.includes(candidate.bodyIncludes ?? "") &&
         Object.entries(candidate.headers ?? {}).every(
           ([name, value]) => request.headers[name.toLowerCase()] === value,
-        ),
+        ) &&
+        (candidate.body === undefined || sameJson(body, candidate.body)),
     );
-    requests.push({ method, url, expected: stub !== undefined });
+    requests.push({ method, url, expected: stub !== undefined, body });
     if (!stub) {
       // Client libraries retry a 5xx, which would only make the case slow to fail.
       response.writeHead(422, { "content-type": "application/json" });

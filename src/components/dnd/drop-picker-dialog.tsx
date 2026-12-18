@@ -5,7 +5,16 @@ import { X, Plus, Loader2, Search } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { useDragDropContext } from "./drag-drop-provider";
 import type { RepoDragData, DropTarget } from "./types";
-import type { NewCollection, NewRepoCollection } from "@/generated/api-types";
+import type {
+  Collection,
+  CollectionWithCount,
+  NewCollection,
+  NewProject,
+  NewProjectRepos,
+  NewRepoCollection,
+  Project,
+  ProjectWithRepos,
+} from "@/generated/api-types";
 
 interface ListItem {
   id: string;
@@ -47,12 +56,8 @@ function DropPicker({
     const endpoint = targetType === "collection" ? "/api/collections" : "/api/projects";
     fetch(endpoint)
       .then((res) => res.json())
-      .then((data) => {
-        // Both endpoints return arrays (or { collections } / { projects })
-        const list = Array.isArray(data)
-          ? data
-          : data.collections ?? data.projects ?? [];
-        setItems(list.map((item: { id: string; name: string }) => ({ id: item.id, name: item.name })));
+      .then((list: CollectionWithCount[] | ProjectWithRepos[]) => {
+        setItems(list.map((item) => ({ id: item.id, name: item.name })));
       })
       .catch(() => {
         setItems([]);
@@ -115,7 +120,7 @@ function DropPicker({
           const res = await fetch(`/api/projects/${target.id}/repos`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ repoId, status: "evaluating" }),
+            body: JSON.stringify({ repoId, status: "evaluating" } satisfies NewProjectRepos),
           });
           if (res.status === 409) {
             showToast({ type: "info", message: `${repo.name} already in ${target.name ?? "project"}` });
@@ -158,10 +163,10 @@ function DropPicker({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Both endpoints take a name.
-        body: JSON.stringify({ name: newName.trim() } satisfies NewCollection),
+        body: JSON.stringify({ name: newName.trim() } satisfies NewCollection & NewProject),
       });
       if (!res.ok) throw new Error();
-      const created = await res.json();
+      const created: Collection | Project = await res.json();
       const itemId = created.id;
       const itemName = created.name ?? newName.trim();
 

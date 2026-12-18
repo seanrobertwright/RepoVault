@@ -452,6 +452,7 @@ The desktop app signs in with its own GitHub OAuth App, not the web server's. It
 - The UI can use only our own commands, and none of Tauri's. To add one, register it in `configure` in `crates/desktop/src/lib.rs`, list it in `build.rs`, and allow it in `capabilities/main.json`. It's refused until all three have it.
 - Links to other sites open in the system browser, and only `http`, `https` and `mailto` ones.
 - Files are saved in the Downloads folder. An API response over 50 MB can't reach the window, so a link to a file from the API needs the `download` attribute. `src/shell/desktop.ts` then saves it with the `save_response` command.
+- A job's log from `GET /api/github/actions/jobs/{jobId}/logs` comes whole, as text in JSON, so a very long log can pass that 50 MB limit. #76 decides how the desktop app handles it. An artifact never passes through the API: its route answers with GitHub's signed address, which opens in the system browser.
 
 #### The installer
 

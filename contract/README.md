@@ -47,6 +47,8 @@ Requests that are sent together are in `simultaneous.test.ts`. They have no gold
 
 A commit graph of 10,000 commits is in `large-graph.test.ts`. It has no golden file, because the answer is too big for one. It checks that a stored layout is read as it is, and not computed again.
 
+That a secret's value is sealed so that GitHub can open it is in `secrets.test.ts`, which opens what the backend sent with libsodium and the private half of the repo's key.
+
 What the handlers that ask GitHub do across requests is in `github.test.ts`: an answer cached for one user is never given to another, and a token that GitHub refuses with a `401` is forgotten.
 
 Signing in step by step, as a browser does, is in `sign-in.test.ts`. It follows one cookie across both backends. The sign-in cases in `cases/auth.ts` reach the callback with a state cookie that `harness/sign-in.ts` signs with the master key the suite gives the Rust server.
@@ -59,9 +61,11 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 
 - `<id:tag-rust>` is a seeded row, and `<id:new-1>` is the first ID the case created.
 - An ID made of a repo's GitHub name, such as `github:acme/gadget`, stays visible, because it is the same on every run.
-- `<time:now>` falls within the request, and `<time:earlier>` before it. A timestamp in another format stays visible, so the case fails.
+- `<time:now>` falls within the request, and `<time:earlier>` before it. A server's clock can run a few milliseconds ahead of the suite's, so `<time:now>` also covers the second after the request. A timestamp in another format stays visible, so the case fails.
 
 IDs and timestamps inside a column that holds JSON are masked too.
+
+The fake upstream server's address is written as the real address it stands for, such as `https://storage.test/...` for a signed download address that a handler passes on.
 
 The rows of the GitHub response caches, `GithubCache` and `github_response_cache`, are left out. They hold whatever GitHub answered and when, and each backend has its own table.
 
@@ -71,7 +75,7 @@ Golden files change only with `-u`. Read the diff before you commit it, because 
 
 ## Fake upstream server
 
-`harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers. A stub can also name headers the request must have, which the AI cases use to show whose API key a call used. A query parameter given as `<any>` matches any value, for a value the backend works out from the clock, such as the `since` of a repo's analytics.
+`harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers. A stub can also name headers the request must have, which the AI cases use to show whose API key a call used. A query parameter given as `<any>` matches any value, for a value the backend works out from the clock, such as the `since` of a repo's analytics. The fake keeps what each request sent, which a test can read with `takeRequests`. A request that changes something at GitHub names the JSON it must send in `body`, which must match exactly, in any key order; any other body makes the request unexpected.
 
 The server for `https://api.github.com/user` is at `http://127.0.0.1:<port>/api.github.com/user`. Next.js is sent there by `harness/preload.mjs`, which covers `fetch` and Node's `http` and `https`. It doesn't cover programs that the server starts, such as `git`. The Rust server is sent there by `REPOVAULT_TEST_UPSTREAM_URL`, which only accepts an address on this computer.
 

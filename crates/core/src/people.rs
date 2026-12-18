@@ -274,13 +274,17 @@ impl AsUser<'_> {
     /// Follows `login` on GitHub.
     pub async fn follow(&self, login: &str) -> Result<(), GitHubError> {
         let address = Address::new(&["user", "following", login]);
-        self.change(Method::PUT, &address, None).await.map(drop)
+        self.change(Method::PUT, &address, None::<&Value>)
+            .await
+            .map(drop)
     }
 
     /// Stops following `login` on GitHub.
     pub async fn unfollow(&self, login: &str) -> Result<(), GitHubError> {
         let address = Address::new(&["user", "following", login]);
-        self.change(Method::DELETE, &address, None).await.map(drop)
+        self.change(Method::DELETE, &address, None::<&Value>)
+            .await
+            .map(drop)
     }
 
     /// The first ten of GitHub's users that match `query`.

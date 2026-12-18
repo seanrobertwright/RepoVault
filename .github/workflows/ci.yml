@@ -13,12 +13,14 @@ concurrency:
 permissions:
   contents: read
 
+# Each job runs on GitHub's hosted runner unless the repository variable LINUX_RUNNER or
+# WINDOWS_RUNNER names a self-hosted runner's label, such as repovault-linux.
 jobs:
   # Decides which heavy jobs this change needs. Documentation-only pull requests
   # skip them, and the Windows job runs only for the files that WINDOWS_INPUT in
   # changed-jobs.mjs names. A push to master always runs everything.
   changes:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       frontend: ${{ steps.jobs.outputs.frontend }}
@@ -48,7 +50,7 @@ jobs:
   frontend:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
@@ -72,7 +74,7 @@ jobs:
   contract:
     needs: changes
     if: needs.changes.outputs.contract == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,7 +101,7 @@ jobs:
   docker:
     needs: changes
     if: needs.changes.outputs.docker == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,7 +117,7 @@ jobs:
   rust:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     env:
       CARGO_ABOUT_VERSION: 0.9.3
@@ -152,7 +154,7 @@ jobs:
   windows:
     needs: changes
     if: needs.changes.outputs.windows == 'true'
-    runs-on: windows-2025
+    runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-2025' }}
     timeout-minutes: 60
     env:
       TAURI_CLI_VERSION: 2.13.0
@@ -184,7 +186,7 @@ jobs:
       - run: npm run test:installer
 
   hygiene:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1
@@ -230,7 +232,7 @@ jobs:
   ci-ok:
     needs: [changes, frontend, contract, docker, rust, windows, hygiene]
     if: ${{ always() }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

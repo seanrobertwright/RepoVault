@@ -110,7 +110,9 @@ describe("fake upstream server", () => {
     async (_name, stub, code, expected) => {
       await client.stub([stub]);
       expect(await withPreload(code)).toEqual(expected);
-      expect(await client.takeRequests()).toEqual([{ method: stub.method, url: stub.url, expected: true }]);
+      expect(await client.takeRequests()).toEqual([
+        { method: stub.method, url: stub.url, expected: true, body: expect.stringContaining(stub.bodyIncludes ?? "") },
+      ]);
     },
     20_000,
   );
@@ -159,8 +161,8 @@ describe("fake upstream server", () => {
         console.log(JSON.stringify([a.status, b.status]));`),
     ).toEqual([422, 422]);
     expect(await client.takeRequests()).toEqual([
-      { method: "DELETE", url: "https://api.github.com/user", expected: false },
-      { method: "POST", url: "https://surprise.test/x", expected: false },
+      { method: "DELETE", url: "https://api.github.com/user", expected: false, body: "" },
+      { method: "POST", url: "https://surprise.test/x", expected: false, body: "y" },
     ]);
     expect(await client.takeRequests()).toEqual([]);
   }, 20_000);
@@ -181,6 +183,28 @@ describe("fake upstream server", () => {
         console.log(JSON.stringify([a.status, b.status, c.status]));`),
     ).toEqual([200, 422, 422]);
     expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, false, false]);
+  }, 20_000);
+
+  it("expects exactly the JSON body a stub names, in any key order", async () => {
+    await client.stub([
+      {
+        method: "PUT",
+        url: "https://api.github.com/repos/acme/alpha/collaborators/bob",
+        body: { permission: "push", note: { a: 1, b: [2] } },
+        reply: { status: 204 },
+      },
+    ]);
+    const send = (body: string) =>
+      `fetch("https://api.github.com/repos/acme/alpha/collaborators/bob", { method: "PUT", body: ${JSON.stringify(body)} }).then((r) => r.status)`;
+    expect(
+      await withPreload(`console.log(JSON.stringify(await Promise.all([
+        ${send('{"note":{"b":[2],"a":1},"permission":"push"}')},
+        ${send('{"permission":"push","note":{"a":1,"b":[2]},"extra":true}')},
+        ${send('{"permission":"admin","note":{"a":1,"b":[2]}}')},
+        ${send("not json")},
+      ])));`),
+    ).toEqual([204, 422, 422, 422]);
+    expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, false, false, false]);
   }, 20_000);
 
   it("leaves the backend's requests to itself alone", async () => {

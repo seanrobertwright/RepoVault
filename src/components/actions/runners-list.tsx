@@ -1,12 +1,15 @@
 "use client";
 import { useRunners } from "@/hooks/use-actions";
 import { Server } from "lucide-react";
+import { fromGitHub } from "@/lib/github-json";
 
 export function RunnersList({ owner, repo }: { owner: string; repo: string }) {
   const { data, isLoading } = useRunners(owner, repo);
   if (isLoading) return <div className="p-4 text-gray-400">Loading...</div>;
 
-  const runners = data?.runners || [];
+  const runners = (data?.runners ?? []).map((runner) =>
+    fromGitHub<{ id: number; name: string; status: string; os: string; labels: { name: string }[] }>(runner),
+  );
   const restricted = Boolean(data?.restricted);
 
   return (
@@ -15,10 +18,7 @@ export function RunnersList({ owner, repo }: { owner: string; repo: string }) {
         <h3 className="text-sm font-medium text-gray-400">Self-hosted Runners</h3>
       </div>
       <div className="divide-y divide-gray-800">
-        {runners.map((r: {
-          id: number; name: string; status: string; os: string;
-          labels: { name: string }[];
-        }) => (
+        {runners.map((r) => (
           <div key={r.id} className="flex items-center gap-3 px-4 py-3">
             <Server className="w-4 h-4 text-gray-400" />
             <div className="flex-1">
