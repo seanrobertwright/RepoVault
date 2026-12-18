@@ -7,6 +7,7 @@
 
 mod client;
 mod providers;
+mod search;
 mod settings;
 mod usage;
 
@@ -22,6 +23,7 @@ pub use providers::{
     AuthType, DeploymentMode, PROVIDERS, ProviderDescriptor, available_providers,
     is_allowed_endpoint,
 };
+pub use search::{EmbeddingSearch, SearchResult};
 pub use settings::{AiSettings, AiSettingsChange};
 pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 
