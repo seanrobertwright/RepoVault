@@ -83,7 +83,11 @@ pub(crate) async fn usage(
 /// `GET /api/ai/spend`: what the user's own AI calls cost in the last day, and their
 /// daily limit.
 pub(crate) async fn spend(State(state): State<AiState>, User(user): User) -> Answer {
-    let spend = state.ai.spend(&user).await.or_500()?;
+    let spend = state
+        .database
+        .ai_spend(&user, Timestamp::now())
+        .await
+        .or_500()?;
     Ok(Json(spend).into_response())
 }
 

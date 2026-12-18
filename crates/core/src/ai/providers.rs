@@ -60,10 +60,6 @@ pub struct ProviderDescriptor {
     pub cli_env_var: Option<&'static str>,
     #[serde(skip)]
     pub(crate) api: Api,
-    /// The environment variable whose key everyone may use, at the provider's own
-    /// address only.
-    #[serde(skip)]
-    pub(crate) default_key_variable: Option<&'static str>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Type)]
@@ -90,8 +86,13 @@ const NONE: ProviderDescriptor = ProviderDescriptor {
     cli_description: None,
     cli_env_var: None,
     api: Api::None,
-    default_key_variable: None,
 };
+
+/// OpenRouter's address.
+const OPENROUTER_ENDPOINT: &str = "https://openrouter.ai/api/v1";
+
+/// Where Ollama listens unless the user gives another address.
+const LOCAL_ENDPOINT: &str = "http://localhost:11434/v1";
 
 /// Google's OpenAI-compatible address for Gemini.
 pub(crate) const GEMINI_ENDPOINT: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
@@ -109,7 +110,6 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
         auth_type: AuthType::ApiKey,
         requires_api_key: true,
         api: Api::Anthropic,
-        default_key_variable: Some("ANTHROPIC_API_KEY"),
         ..NONE
     },
     ProviderDescriptor {
@@ -124,34 +124,32 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
         api: Api::OpenAi {
             default_endpoint: "https://api.openai.com/v1",
         },
-        default_key_variable: Some("OPENAI_API_KEY"),
         ..NONE
     },
     ProviderDescriptor {
         id: "openrouter",
         label: "OpenRouter (API Key)",
         short_label: "OpenRouter",
-        default_endpoint: Some("https://openrouter.ai/api/v1"),
+        default_endpoint: Some(OPENROUTER_ENDPOINT),
         default_model: "openai/gpt-4o-mini",
         auth_type: AuthType::ApiKey,
         requires_api_key: true,
         endpoint_editable: true,
         api: Api::OpenAi {
-            default_endpoint: "https://openrouter.ai/api/v1",
+            default_endpoint: OPENROUTER_ENDPOINT,
         },
-        default_key_variable: Some("OPENROUTER_API_KEY"),
         ..NONE
     },
     ProviderDescriptor {
         id: "local",
         label: "Local AI (Ollama / LM Studio)",
         short_label: "Local AI",
-        default_endpoint: Some("http://localhost:11434/v1"),
+        default_endpoint: Some(LOCAL_ENDPOINT),
         default_model: "llama3.1",
         placeholder_key: Some("ollama"),
         endpoint_editable: true,
         api: Api::OpenAi {
-            default_endpoint: "http://localhost:11434/v1",
+            default_endpoint: LOCAL_ENDPOINT,
         },
         ..NONE
     },
@@ -166,7 +164,6 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
         api: Api::OpenAi {
             default_endpoint: GEMINI_ENDPOINT,
         },
-        default_key_variable: Some("GEMINI_API_KEY"),
         ..NONE
     },
     ProviderDescriptor {

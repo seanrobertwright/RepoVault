@@ -25,7 +25,7 @@ pub use providers::{
 pub use settings::{AiSettings, AiSettingsChange};
 pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 
-use crate::{Database, Error, FieldKey, date::Timestamp};
+use crate::{Database, Error, FieldKey};
 use client::{Http, Prompt};
 use providers::{Api, provider};
 use usage::Call;
@@ -314,11 +314,6 @@ impl Ai {
                 output_tokens: reply.output_tokens,
             },
         })
-    }
-
-    /// What the user's calls cost in the last day, and their limit.
-    pub async fn spend(&self, user_id: &str) -> Result<Spend, Error> {
-        self.0.database.ai_spend(user_id, Timestamp::now()).await
     }
 
     /// The provider and key that answer for these settings, if any can.
