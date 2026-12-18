@@ -110,7 +110,9 @@ describe("fake upstream server", () => {
     async (_name, stub, code, expected) => {
       await client.stub([stub]);
       expect(await withPreload(code)).toEqual(expected);
-      expect(await client.takeRequests()).toEqual([{ method: stub.method, url: stub.url, expected: true }]);
+      expect(await client.takeRequests()).toEqual([
+        { method: stub.method, url: stub.url, expected: true, body: expect.stringContaining(stub.bodyIncludes ?? "") },
+      ]);
     },
     20_000,
   );
@@ -143,8 +145,8 @@ describe("fake upstream server", () => {
         console.log(JSON.stringify([a.status, b.status]));`),
     ).toEqual([422, 422]);
     expect(await client.takeRequests()).toEqual([
-      { method: "DELETE", url: "https://api.github.com/user", expected: false },
-      { method: "POST", url: "https://surprise.test/x", expected: false },
+      { method: "DELETE", url: "https://api.github.com/user", expected: false, body: "" },
+      { method: "POST", url: "https://surprise.test/x", expected: false, body: "y" },
     ]);
     expect(await client.takeRequests()).toEqual([]);
   }, 20_000);

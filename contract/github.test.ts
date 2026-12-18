@@ -93,6 +93,17 @@ const ROUTES: Array<[string, string[]]> = [
   ["/api/pages/viewer/file?owner=acme&repo=refused&branch=main&path=a.md", ["/repos/acme/refused/contents/a.md?ref=main"]],
   ["/api/pages/viewer/branches?owner=acme&repo=refused", ["/repos/acme/refused", "/repos/acme/refused/branches?per_page=100"]],
   ["/api/pages/viewer/commits?owner=acme&repo=refused", ["/repos/acme/refused/commits?per_page=30"]],
+  ["/api/github/actions/workflows?owner=acme&repo=refused", ["/repos/acme/refused/actions/workflows"]],
+  ["/api/github/actions/runs?owner=acme&repo=refused", ["/repos/acme/refused/actions/runs?page=1&per_page=20"]],
+  ["/api/github/actions/runs/5?owner=acme&repo=refused", ["/repos/acme/refused/actions/runs/5"]],
+  ["/api/github/actions/runs/5/jobs?owner=acme&repo=refused", ["/repos/acme/refused/actions/runs/5/jobs?per_page=100"]],
+  ["/api/github/actions/runs/5/artifacts?owner=acme&repo=refused", ["/repos/acme/refused/actions/runs/5/artifacts"]],
+  ["/api/github/actions/jobs/7/logs?owner=acme&repo=refused", ["/repos/acme/refused/actions/jobs/7/logs"]],
+  ["/api/github/actions/artifacts/9?owner=acme&repo=refused", ["/repos/acme/refused/actions/artifacts/9/zip"]],
+  ["/api/github/actions/environments?owner=acme&repo=refused", ["/repos/acme/refused/environments"]],
+  ["/api/github/actions/runners?owner=acme&repo=refused", ["/repos/acme/refused/actions/runners"]],
+  ["/api/github/actions/secrets?owner=acme&repo=refused", ["/repos/acme/refused/actions/secrets"]],
+  ["/api/github/actions/variables?owner=acme&repo=refused", ["/repos/acme/refused/actions/variables"]],
 ];
 
 const githubAnswers = (paths: string[], status: number) =>

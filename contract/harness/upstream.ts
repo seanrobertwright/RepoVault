@@ -25,6 +25,8 @@ export interface UpstreamRequest {
   url: string;
   /** Whether a stub matched it. */
   expected: boolean;
+  /** What the request sent, as text. */
+  body: string;
 }
 
 /** The suite's own endpoints. No upstream host can have this name. */
@@ -88,7 +90,7 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
         normalise(candidate.url) === url &&
         body.includes(candidate.bodyIncludes ?? ""),
     );
-    requests.push({ method, url, expected: stub !== undefined });
+    requests.push({ method, url, expected: stub !== undefined, body });
     if (!stub) {
       // Client libraries retry a 5xx, which would only make the case slow to fail.
       response.writeHead(422, { "content-type": "application/json" });
