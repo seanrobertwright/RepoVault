@@ -51,6 +51,18 @@ pub async fn bring_up_to_date(data_dir: &DataDir) -> Result<(), Error> {
     Ok(())
 }
 
+/// Brings a private copy of a database up to date, as [`bring_up_to_date`] does, but
+/// without a backup, because the copy is one. Opening the copy first undoes a write that
+/// was cut short, and merges the changes that are still in its `-wal` file.
+pub(crate) async fn bring_copy_up_to_date(file: &Path) -> Result<(), Error> {
+    let options = SqliteConnectOptions::new().filename(file);
+    let mut db = SqliteConnection::connect_with(&options).await?;
+    let found = identify(&mut db, file).await;
+    db.close().await?;
+    migrate(file, matches!(found?, Found::Prisma)).await?;
+    Ok(())
+}
+
 /// Reading the database makes SQLite undo a write that a crash or a power cut ended, which
 /// the read-only connection used for the checks can't do. Without one, nothing changes.
 async fn undo_unfinished_write(file: &Path) -> Result<(), sqlx::Error> {

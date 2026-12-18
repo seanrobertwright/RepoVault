@@ -10,10 +10,10 @@ use repovault_server::api::{
     CollaboratorAdded, CollaboratorChange, Collaborators, Collection, CollectionChanges,
     CollectionDetail, CollectionDetailPage, CollectionSummary, CollectionWithCount,
     CollectionsPage, CommitDetail, CommitList, ComparePage, ComparisonDetail, ComparisonList,
-    Contributions, CreatedBranch, DeletedFile, DesktopSignInCompletion, DesktopSignInStarted,
-    DesktopSignInStatus, EnvironmentList, ErrorBody, FileChange, FileDeletion, Finding,
-    FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced, GitHubProjects,
-    GitHubRepoName, GraphData, Health, InstanceSettings, InstanceSettingsChange,
+    Contributions, CreatedBranch, DeletedFile, DesktopImportStatus, DesktopSignInCompletion,
+    DesktopSignInStarted, DesktopSignInStatus, EnvironmentList, ErrorBody, FileChange,
+    FileDeletion, Finding, FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced,
+    GitHubProjects, GitHubRepoName, GraphData, Health, InstanceSettings, InstanceSettingsChange,
     InstanceSettingsRefusal, IssueList, IssueUpdate, JobList, JobLog, NewBranch, NewCollection,
     NewCollectionRepo, NewComment, NewComparison, NewFollowedUser, NewIssue, NewProject,
     NewProjectRepos, NewRepoCollection, NewRepoTag, NewScan, NewTag, NotificationList,
@@ -40,6 +40,7 @@ fn file() -> PathBuf {
 /// Types that these use are included too.
 fn generate() -> String {
     let types = Types::default()
+        .register::<DesktopImportStatus>()
         .register::<DesktopSignInCompletion>()
         .register::<DesktopSignInStarted>()
         .register::<DesktopSignInStatus>()

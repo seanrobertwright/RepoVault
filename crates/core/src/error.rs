@@ -54,6 +54,9 @@ pub enum Error {
     )]
     DamagedMasterKeyFile(PathBuf),
 
+    #[error("the database wasn't imported, and nothing changed: {0}")]
+    ImportRefused(String),
+
     #[error("the database failed: {0}")]
     Database(#[from] sqlx::Error),
 

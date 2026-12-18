@@ -1,4 +1,4 @@
-import type { ErrorBody } from "@/generated/api-types";
+import type { ErrorBody, ImportedVault } from "@/generated/api-types";
 
 declare global {
   interface Window {
@@ -30,4 +30,22 @@ export function saveApiDownloads() {
   };
   document.addEventListener("click", onClick);
   return () => document.removeEventListener("click", onClick);
+}
+
+/**
+ * In the desktop app, asks the user for the web version's database in the system's file
+ * dialog, and imports it. `aiEncryptionKey` is the web version's `AI_ENCRYPTION_KEY`, which
+ * keeps the saved AI keys. Resolves to the imported user, or `null` if the dialog was
+ * closed. Rejects with the reason a file was refused.
+ */
+export async function importWebDatabase(aiEncryptionKey: string): Promise<ImportedVault | null> {
+  const tauri = window.__TAURI_INTERNALS__;
+  if (!tauri) throw new Error("Only the desktop app can import a database.");
+  try {
+    const imported = await tauri.invoke("import_database", { aiEncryptionKey: aiEncryptionKey || null });
+    return (imported as ImportedVault | null) ?? null;
+  } catch (failure) {
+    const error = (failure as Partial<ErrorBody> | undefined)?.error;
+    throw new Error(typeof error === "string" ? error : "The database couldn't be imported.");
+  }
 }

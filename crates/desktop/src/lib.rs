@@ -4,6 +4,7 @@
 mod commands;
 mod downloads;
 mod github_app;
+mod import;
 mod key;
 mod links;
 mod transport;
@@ -27,6 +28,7 @@ use tauri::{AppHandle, Builder, Context, Manager, Runtime, Url, async_runtime::b
 
 pub use downloads::Downloads;
 pub use github_app::{BuiltIn, github_app};
+pub use import::{FilePicker, Import, SystemDialog};
 pub use key::{KeyError, master_key};
 pub use links::Destination;
 pub use transport::answer;
@@ -70,7 +72,10 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
                 responder.respond(answer(router, request).await);
             });
         })
-        .invoke_handler(tauri::generate_handler![commands::save_response])
+        .invoke_handler(tauri::generate_handler![
+            commands::save_response,
+            import::import_database
+        ])
 }
 
 fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
@@ -105,6 +110,11 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         FieldKey::new(&master_key),
         AiConfig::default(),
     );
+    app.manage(Import::new(
+        database.clone(),
+        FieldKey::new(&master_key),
+        Arc::new(SystemDialog),
+    ));
 
     app.manage(repovault_server::router(
         database,

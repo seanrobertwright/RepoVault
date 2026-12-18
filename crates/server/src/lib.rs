@@ -378,6 +378,14 @@ pub fn router(
                             "/api/auth/desktop/complete",
                             post(desktop_sign_in::complete),
                         )
+                        .route(
+                            "/api/auth/desktop/import",
+                            get(desktop_sign_in::import_status),
+                        )
+                        .route(
+                            "/api/auth/desktop/import/discard",
+                            post(desktop_sign_in::discard_import),
+                        )
                         .with_state(state),
                 )
                 .merge(session_routes(sessions));

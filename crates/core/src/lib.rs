@@ -14,6 +14,7 @@ mod error;
 mod fields;
 pub mod github;
 mod graph;
+mod import;
 pub mod insights;
 mod instance_settings;
 pub mod issues;
@@ -54,6 +55,7 @@ pub use database::Database;
 pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
 pub use graph::{GraphBranch, GraphCommitMeta, GraphData, GraphTag};
+pub use import::PendingImport;
 pub use instance_settings::{
     Changed, Editors, InstanceChange, InstanceSetting, ReadOnly, Standing, Warning,
 };

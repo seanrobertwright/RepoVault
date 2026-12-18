@@ -541,6 +541,16 @@ export type DeploymentFrequency = {
 	total: number,
 };
 
+/**
+ *  From `GET /api/auth/desktop/import`: whether the sign-in page offers to import the web
+ *  version's database, and the import that waits for its GitHub account.
+ */
+export type DesktopImportStatus = {
+	/**  Only while no GitHub account owns the app. */
+	offered: boolean,
+	imported?: ImportedVault | null,
+};
+
 /**  The body of `POST /api/auth/desktop/complete`. */
 export type DesktopSignInCompletion = {
 	loginId: string,
@@ -830,6 +840,11 @@ export type Health = {
 };
 
 export type HealthStatus = "ok" | "unavailable";
+
+/**  An imported database's user, whose GitHub account must sign in next. */
+export type ImportedVault = {
+	name?: string | null,
+};
 
 export type InstanceField = "searxngUrl" | "claudePath" | "codexPath" | "ghPath" | "langfuseBaseUrl" | "langfusePublicKey" | "langfuseSecretKey" | "allowlist";
 
