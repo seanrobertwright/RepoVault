@@ -77,7 +77,7 @@ describe("API routes without a valid session", () => {
   });
 
   it("finds the API routes", () => {
-    expect(routes).toContain("settings/sync/route.ts");
+    expect(routes).toContain("chat/route.ts");
     expect(routes).toContain("repos/import-single/route.ts");
   });
 
@@ -100,7 +100,7 @@ describe("API routes without a valid session", () => {
   }, 120_000);
 
   it("refuses an expired session and accepts a current one", async () => {
-    const file = "settings/sync/route.ts";
+    const file = "chat/route.ts";
     const { GET } = (await import(resolve(API_DIR, file))) as { GET: Handler };
     const user = await prisma.user.create({ data: { name: "Session owner" } });
     const status = async (offset: number) => {

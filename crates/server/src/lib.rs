@@ -26,8 +26,10 @@ mod reports;
 mod saved_repos;
 mod security;
 mod sign_in;
+mod sync;
 mod tags;
 mod ui;
+mod user_settings;
 mod vault;
 
 use std::sync::Arc;
@@ -86,6 +88,7 @@ pub fn router(
     github: GitHub,
     scans: Scans,
 ) -> Router {
+    let github = Arc::new(github);
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
@@ -117,6 +120,10 @@ pub fn router(
         .route("/api/pages/collections/{id}", get(collections::detail_page))
         .route("/api/pages/viewer/graph", get(graph::page))
         .route("/api/sync/repo/{owner}/{name}/graph", get(graph::of_repo))
+        .route(
+            "/api/settings/sync",
+            get(user_settings::get).put(user_settings::change),
+        )
         .route(
             "/api/tags",
             get(tags::list).post(tags::create).delete(tags::delete),
@@ -340,9 +347,11 @@ pub fn router(
                     "/api/pages/viewer/new-pull-request",
                     get(pulls::new_pull_request_page),
                 )
+                .route("/api/sync/repo/{owner}/{name}", post(sync::start))
+                .route("/api/sync/repo/{owner}/{name}/status", get(sync::status))
                 .with_state(github_handler::CodeState {
                     database: database.clone(),
-                    github: Arc::new(github),
+                    github,
                 }),
         )
         .merge(

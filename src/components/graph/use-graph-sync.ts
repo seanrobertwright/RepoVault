@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { UserSettings } from "@/generated/api-types";
 import { useRouter } from "@/shell/navigation";
 import {
   useSyncStatus,
@@ -64,7 +65,7 @@ export function useGraphSync({
   const [showSkeleton, setShowSkeleton] = useState(!hasData);
 
   // 24-02 staleness setting; defaults to 5 min on absence/error.
-  const settingsQuery = useQuery<{ graphStalenessMs: number }>({
+  const settingsQuery = useQuery<UserSettings>({
     queryKey: ["settings", "sync"],
     queryFn: async () => {
       const res = await fetch("/api/settings/sync", { credentials: "include" });

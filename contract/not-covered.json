@@ -5,8 +5,6 @@
   "GET /api/chat/[sessionId]",
   "GET /api/security/reports/[id]/export",
   "GET /api/settings/claude-login",
-  "GET /api/settings/sync",
-  "GET /api/sync/repo/[owner]/[name]/status",
   "GET /api/trending",
   "PATCH /api/chat/[sessionId]",
   "PATCH /api/settings/claude-login",
@@ -22,7 +20,5 @@
   "POST /api/import/stars",
   "POST /api/repos/import-single",
   "POST /api/security/scan-local-skills",
-  "POST /api/settings/claude-login",
-  "POST /api/sync/repo/[owner]/[name]",
-  "PUT /api/settings/sync"
+  "POST /api/settings/claude-login"
 ]

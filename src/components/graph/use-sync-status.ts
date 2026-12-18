@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { SyncJobStatus, SyncStatus } from "@/generated/api-types";
 
 /**
  * GitGowen sync-status polling hook + pure helpers (D-05, GRAPH-02).
@@ -21,20 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 export const POLL_INTERVAL_MS = 1500;
 
 /** SyncJob.status plus the synthetic "idle" the status route returns. */
-export type SyncStatusValue =
-  | "idle"
-  | "queued"
-  | "running"
-  | "completed"
-  | "failed";
-
-/** The `{ status, progress, total, lastError }` contract from the status route. */
-export interface SyncStatusData {
-  status: SyncStatusValue;
-  progress: number;
-  total: number | null;
-  lastError: string | null;
-}
+export type SyncStatusValue = SyncJobStatus;
 
 export type SyncErrorKind = "none" | "rate-limit" | "network";
 
@@ -93,7 +81,7 @@ export function classifySyncError(
  * query on; the interval self-stops via `syncPollInterval` once the sync ends.
  */
 export function useSyncStatus(owner: string, name: string, active: boolean) {
-  return useQuery<SyncStatusData>({
+  return useQuery<SyncStatus>({
     queryKey: ["sync-status", owner, name],
     queryFn: async () => {
       const res = await fetch(

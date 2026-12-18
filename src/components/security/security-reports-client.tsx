@@ -10,6 +10,7 @@ import { ReportStatusPoller } from "@/components/security/report-status-poller";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { SeverityCounts } from "@/lib/security/types";
 import type { ReportSummary } from "@/components/security/report-card";
+import type { UserSettings } from "@/generated/api-types";
 
 export function SecurityReportsClient() {
   const [filters, setFilters] = useState({ search: "", status: "", age: "", sort: "worst" });
@@ -52,7 +53,7 @@ export function SecurityReportsClient() {
   useEffect(() => {
     fetch("/api/settings/sync").then(async (res) => {
       if (res.ok) {
-        const data = await res.json();
+        const data: UserSettings = await res.json();
         setStalenessDays(data.securityStalenessDays ?? 30);
         setDefaultPreset(data.securityDefaultPreset ?? "full");
       }

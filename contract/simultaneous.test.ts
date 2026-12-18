@@ -244,3 +244,45 @@ it("saves one entry when Scout's suggestion is saved many times at once", async 
     ),
   ).toBe(1);
 });
+
+it("starts one sync of a repo when many requests ask at once", async () => {
+  await database.reset(SEED);
+  await client.execute(
+    "INSERT INTO Repo (id, githubId, fullName, name, owner, url, userId, createdAt, updatedAt) VALUES " +
+      "('repo-twins', 3001, 'acme/twins', 'twins', 'acme', 'https://github.com/acme/twins', 'user-ada', " +
+      "'2026-01-01T09:00:00.000+00:00', '2026-01-01T09:00:00.000+00:00')",
+  );
+  // GitHub's rate limit lasts a few more seconds, so the sync that starts waits for it and
+  // is still running when the last request arrives. Then GitHub no longer has the repo,
+  // so the sync fails and nothing is left running.
+  const upstream = upstreamClient(upstreamUrl);
+  const url = "https://api.github.com/repos/acme/twins";
+  await upstream.stub([
+    {
+      method: "GET",
+      url,
+      times: 1,
+      reply: {
+        status: 403,
+        headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 2) },
+        json: { message: "API rate limit exceeded" },
+      },
+    },
+    { method: "GET", url, reply: { status: 404, json: { message: "Not Found" } } },
+  ]);
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/sync/repo/acme/twins"), () => ({}));
+
+  const started = answers.filter(({ status }) => status === 202);
+  expect(started).toHaveLength(1);
+  const { jobId } = started[0].body as { jobId: string };
+  expect(answers.filter(({ status }) => status !== 202)).toEqual(
+    Array(19).fill({ status: 409, body: { error: "Sync already in flight", existingJobId: jobId } }),
+  );
+  await expect
+    .poll(async () => (await client.execute("SELECT id, status FROM SyncJob WHERE repoId = 'repo-twins'")).rows, {
+      timeout: 15_000,
+    })
+    .toEqual([expect.objectContaining({ id: jobId, status: "failed" })]);
+  expect((await upstream.takeRequests()).map(({ url: asked }) => asked)).toEqual([url, url]);
+}, 30_000);

@@ -2213,6 +2213,32 @@ export type SessionUser = {
 	image?: string | null,
 };
 
+/**
+ *  What `PUT /api/settings/sync` takes. Each setting that is left out stays as it is,
+ *  and so does one whose value isn't among its choices, except the two that are refused.
+ */
+export type SettingsChange = {
+	syncInterval?: number | null,
+	lastSyncedAt?: Timestamp | null,
+	/**  `off`, `light`, `medium` or `heavy`. */
+	glowLevel?: string | null,
+	/**  5, 10, 15, 20 or 100. */
+	trendingRepoCount?: number | null,
+	/**  5, 10, 15, 20 or 30. */
+	recommendedRepoCount?: number | null,
+	/**  3, 5, 10, 15 or 20. */
+	scoutMinRepos?: number | null,
+	securityStalenessDays?: number | null,
+	securityDefaultPreset?: string | null,
+	/**  5, 10, 20 or 50. */
+	forkStalenessThreshold?: number | null,
+	enableAiExplanations?: boolean | null,
+	/**  A whole number from 0 to 100,000. Anything else is refused. */
+	aiDailyCapCents?: number | null,
+	/**  0, 60000, 300000, 900000 or 3600000. Anything else is refused. */
+	graphStalenessMs?: number | null,
+};
+
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
 /**
@@ -2323,6 +2349,33 @@ export type SuggestedRepo = {
 	forksCount?: number | null,
 	/**  One of the user's collections to put the repo in. Another user's is left alone. */
 	collectionId?: string | null,
+};
+
+/**  The answer to `POST /api/sync/repo/{owner}/{name}` when the repo is already syncing. */
+export type SyncAlreadyRunning = {
+	error: string,
+	/**  The sync that is queued or running. */
+	existingJobId: string,
+};
+
+/**  Where a sync is. A `SyncJob`'s `status` holds every value but `idle`. */
+export type SyncJobStatus = 
+/**  The repo has never been synced. */
+"idle" | "queued" | "running" | "completed" | "failed";
+
+/**  The answer to `POST /api/sync/repo/{owner}/{name}` when the sync started. */
+export type SyncStarted = {
+	jobId: string,
+};
+
+/**  What `GET /api/sync/repo/{owner}/{name}/status` sends: the repo's latest sync. */
+export type SyncStatus = {
+	status: SyncJobStatus,
+	/**  How many commits it has stored. */
+	progress: number,
+	total?: number | null,
+	/**  Why it failed, or `Rate limited, resuming at HH:MM` while it waits for GitHub. */
+	lastError?: string | null,
 };
 
 export type Tag = {
@@ -2439,6 +2492,28 @@ export type UserProfile = {
 	blog?: string | null,
 	/**  Up to six, empty when GitHub doesn't give them. */
 	pinnedRepos: PinnedRepo[],
+};
+
+/**  What `GET` and `PUT /api/settings/sync` send. */
+export type UserSettings = {
+	/**  How often the vault syncs, in milliseconds. */
+	syncInterval: number,
+	glowLevel: string,
+	trendingRepoCount: number,
+	recommendedRepoCount: number,
+	scoutMinRepos: number,
+	securityStalenessDays: number,
+	securityDefaultPreset: string,
+	forkStalenessThreshold: number,
+	enableAiExplanations: boolean,
+	aiDailyCapCents: number,
+	/**
+	 *  How old a commit graph may be before opening it syncs it again, in milliseconds.
+	 *  `0` never syncs it on opening.
+	 */
+	graphStalenessMs: number,
+	/**  When the vault was last synced, or `null` if never. */
+	lastSyncedAt?: Timestamp | null,
 };
 
 /**  Someone GitHub found, or suggests, from `GET /api/github/users?search` and `?suggest`. */

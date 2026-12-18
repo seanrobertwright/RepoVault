@@ -283,5 +283,32 @@
       "pulls/get-github-pulls-number/a-number-that-is-not-a-number",
       "pulls/put-github-pulls-number-merge/a-merge-method-that-github-doesnt-have"
     ]
+  },
+  {
+    "title": "A sync writes the dates of commits in the one form",
+    "reason": "Next.js wrote a commit's author and committer dates as ISO text ending in Z, and left the time it was first seen to SQLite's default, which has no zone. Rust writes every date as ISO text ending in +00:00, through its one date helper, which reads all three. Spec #34, \"Data, keys and configuration\".",
+    "cases": [
+      "sync/post-sync-repo-owner-name/a-first-sync-stores-the-commits-branches-tags-pull-requests-and-layout",
+      "sync/post-sync-repo-owner-name/a-rate-limit-pauses-the-sync-which-then-goes-on-from-the-same-page",
+      "sync/post-sync-repo-owner-name/a-sync-after-a-force-push-adds-the-new-commits-and-marks-those-left-behind"
+    ]
+  },
+  {
+    "title": "A sync links a commit to a parent that GitHub lists on a later page",
+    "reason": "Next.js stored each page of commits with only the links to parents it already had, so a commit whose parent came on the next page was left unlinked, and the graph drew it in a lane of its own. Rust links the parents once every page is in, and still leaves out a parent older than the history it asked for.",
+    "cases": [
+      "sync/post-sync-repo-owner-name/a-first-sync-stores-the-commits-branches-tags-pull-requests-and-layout",
+      "sync/post-sync-repo-owner-name/a-rate-limit-pauses-the-sync-which-then-goes-on-from-the-same-page"
+    ]
+  },
+  {
+    "title": "A sync waits out a rate limit however long it lasts, and pauses only its own job",
+    "reason": "Next.js waited once, then failed the sync at the second rate limit in a row, and wrote the pause into every running sync, other users' too. Rust waits each time, up to ten in a row and an hour each, so a limit doesn't cut the history short, and says so in its own job only. The contract fake's reset is in the past, so no golden case can show a long wait; the unit test waits_as_long_as_the_rate_limit_lasts_up_to_an_hour in crates/core/src/sync/run.rs covers it.",
+    "cases": []
+  },
+  {
+    "title": "A sync that GitHub refuses with 401 forgets the token instead of refreshing it",
+    "reason": "Next.js refreshed the token and tried again when the account had a refresh token, which GitHub OAuth apps don't issue by default; without one the sync failed with GitHub request returned 401 and kept the token. Spec #34, \"Sign-in and sessions\": a 401 from GitHub clears the stored token, and no token refresh is built. Rust fails the sync with the same words and forgets the token, so the next sync fails with No GitHub account linked until the user signs in again. A golden case can't show it, because the fake GitHub would refuse every other case's token too; the Rust test a_sync_that_github_refuses_with_401_fails_and_forgets_the_token_without_refreshing_it in crates/server/tests/sync.rs covers it.",
+    "cases": []
   }
 ]

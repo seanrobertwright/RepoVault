@@ -5,7 +5,7 @@ use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 
-use crate::{DataDir, Error, FieldKey, OldFieldKey, migrations};
+use crate::{DataDir, Error, FieldKey, OldFieldKey, migrations, work::Work};
 
 /// An open database that has every migration.
 #[derive(Clone, Debug)]
@@ -13,6 +13,8 @@ pub struct Database {
     pool: SqlitePool,
     /// Keeps the folder locked for as long as the database can be used.
     _data_dir: Arc<DataDir>,
+    /// The work this process runs in the background, such as syncs.
+    work: Work,
 }
 
 impl Database {
@@ -21,6 +23,9 @@ impl Database {
     /// Prisma made is adopted if it has the expected schema. One with any other schema is
     /// refused, and so is one that a newer version has used. The only change made to a
     /// refused database is to undo a write that a crash or a power cut ended.
+    ///
+    /// Work that a stopped process left running, such as a sync, is marked as failed, so
+    /// that it can be retried.
     pub async fn open(data_dir: DataDir) -> Result<Self, Error> {
         migrations::bring_up_to_date(&data_dir).await?;
         let options = SqliteConnectOptions::new()
@@ -30,10 +35,16 @@ impl Database {
             .synchronous(SqliteSynchronous::Normal)
             .busy_timeout(Duration::from_secs(5));
         let pool = SqlitePoolOptions::new().connect_with(options).await?;
-        Ok(Self {
+        let database = Self {
             pool,
             _data_dir: Arc::new(data_dir),
-        })
+            work: Work::default(),
+        };
+        let ended = database.fail_unfinished_syncs().await?;
+        if ended > 0 {
+            tracing::info!(ended, "Marked syncs that a stopped process left as failed");
+        }
+        Ok(database)
     }
 
     /// Reads from the database file, and fails if that doesn't work.
@@ -91,6 +102,10 @@ impl Database {
     /// Where scans unpack the repos they download.
     pub(crate) fn scans_folder(&self) -> std::path::PathBuf {
         self._data_dir.scans()
+    }
+
+    pub(crate) fn work(&self) -> &Work {
+        &self.work
     }
 
     /// Finishes running queries and closes the file.

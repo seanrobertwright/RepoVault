@@ -587,3 +587,46 @@ async fn undoing_a_write_is_the_only_change_to_a_refused_database() {
     assert!(fs::read(cut.path().join("dev.db")).unwrap() == before);
     assert!(backups(cut.path()).is_empty());
 }
+
+#[tokio::test]
+async fn syncs_that_a_stopped_process_left_are_failed_so_each_repo_has_one_at_most() {
+    let folder = folder();
+    let file = folder.path().join("dev.db");
+    run_sql(&file, DB_PUSH).await;
+    // The Next.js version checked for a running sync in a transaction, so a repo can have
+    // two.
+    let rows = "INSERT INTO User (id) VALUES ('ada');
+        INSERT INTO Repo (id, githubId, fullName, name, owner, url, userId, createdAt, updatedAt)
+        VALUES ('repo', 1, 'acme/gadget', 'gadget', 'acme', 'https://github.com/acme/gadget',
+                'ada', '2026-01-01T09:00:00.000+00:00', '2026-01-01T09:00:00.000+00:00');
+        INSERT INTO SyncJob (id, repoId, kind, status, progress, startedAt) VALUES
+            ('queued', 'repo', 'full', 'queued', 0, '2026-01-01T09:00:00.000+00:00'),
+            ('running', 'repo', 'full', 'running', 0, '2026-01-01T09:00:00.000+00:00'),
+            ('done', 'repo', 'full', 'completed', 9, '2026-01-01T08:00:00.000+00:00');";
+    run_sql(&file, rows).await;
+
+    open(folder.path()).await.unwrap();
+
+    let jobs = texts(
+        &file,
+        "SELECT id || ': ' || status || ', ' || coalesce(lastError, '-') FROM SyncJob ORDER BY id",
+    )
+    .await;
+    assert_eq!(
+        jobs,
+        [
+            "done: completed, -",
+            "queued: failed, server restart",
+            "running: failed, server restart"
+        ]
+    );
+    let mut db = connect(&file).await;
+    let second = sqlx::raw_sql(
+        "INSERT INTO SyncJob (id, repoId, kind, status, progress, startedAt) VALUES
+            ('a', 'repo', 'full', 'queued', 0, '2026-01-02T09:00:00.000+00:00'),
+            ('b', 'repo', 'full', 'running', 0, '2026-01-02T09:00:00.000+00:00')",
+    )
+    .execute(&mut db)
+    .await;
+    assert!(second.is_err(), "a repo took two unfinished syncs");
+}

@@ -9,6 +9,7 @@ import type { RepoCardData } from "@/components/dashboard/repo-card";
 import type { ReposPage } from "@/generated/api-types";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import type { UserSettings } from "@/generated/api-types";
 
 function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
   const byFullName = new Map<string, RepoCardData>();
@@ -47,7 +48,7 @@ export function AllReposClient({ repos }: AllReposPageData) {
   useEffect(() => {
     fetch("/api/settings/sync").then(async (res) => {
       if (res.ok) {
-        const data = await res.json();
+        const data: UserSettings = await res.json();
         setForkThreshold(data.forkStalenessThreshold ?? 10);
       }
     }).catch(() => {});
