@@ -35,6 +35,12 @@
     { "prefix": "/api/security/reports/*/sign-off", "backend": "next" },
     { "prefix": "/api/security/reports/*/export", "backend": "next" },
     { "prefix": "/api/security/reports", "backend": "rust" },
+    { "prefix": "/api/github/notifications", "backend": "rust" },
+    { "prefix": "/api/user-vault", "backend": "rust" },
+    { "prefix": "/api/github/users", "backend": "rust" },
+    { "prefix": "/api/github/analytics", "backend": "rust" },
+    { "prefix": "/api/github/security", "backend": "rust" },
+    { "prefix": "/api/github/projects", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

@@ -6,8 +6,11 @@ import { authCases } from "./cases/auth";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
 import { graphCases } from "./cases/graph";
+import { insightCases } from "./cases/insights";
 import { issueCases } from "./cases/issues";
+import { notificationCases } from "./cases/notifications";
 import { pageCases } from "./cases/pages";
+import { peopleCases } from "./cases/people";
 import { scanCases } from "./cases/scans";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
@@ -29,8 +32,11 @@ const AREAS: Record<string, ContractCase[]> = {
   code: codeCases,
   collections: collectionCases,
   graph: graphCases,
+  insights: insightCases,
   issues: issueCases,
+  notifications: notificationCases,
   pages: pageCases,
+  people: peopleCases,
   scans: scanCases,
   security: securityCases,
   tags: tagCases,

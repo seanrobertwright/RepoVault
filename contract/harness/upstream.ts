@@ -5,7 +5,11 @@ import type { Json } from "./mask";
 /** A request the fake upstream server expects, and its answer. */
 export interface Stub {
   method: string;
-  /** The real URL, for example https://api.github.com/user. Query parameters can be in any order. */
+  /**
+   * The real URL, for example https://api.github.com/user. Query parameters can be in any
+   * order. A parameter whose value is `<any>` matches any value, such as a time the
+   * backend works out from the clock.
+   */
   url: string;
   /** Text the request body must contain, for example the name of a GraphQL query. */
   bodyIncludes?: string;
@@ -46,6 +50,18 @@ function normalise(url: string): string {
   const parsed = new URL(url);
   parsed.searchParams.sort();
   return parsed.href;
+}
+
+const ANY = "<any>";
+
+/** Whether `url`, already normalised, is the stub's URL. */
+function matches(stubUrl: string, url: string): boolean {
+  const wanted = new URL(stubUrl);
+  const got = new URL(url);
+  for (const [name, value] of wanted.searchParams) {
+    if (value === ANY && got.searchParams.has(name)) got.searchParams.set(name, ANY);
+  }
+  return normalise(wanted.href) === normalise(got.href);
 }
 
 async function readBody(request: IncomingMessage): Promise<string> {
@@ -89,7 +105,7 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
     const stub = stubs.find(
       (candidate) =>
         candidate.method === method &&
-        normalise(candidate.url) === url &&
+        matches(candidate.url, url) &&
         body.includes(candidate.bodyIncludes ?? "") &&
         Object.entries(candidate.headers ?? {}).every(
           ([name, value]) => request.headers[name.toLowerCase()] === value,

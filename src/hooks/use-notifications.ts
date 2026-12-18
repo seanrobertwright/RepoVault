@@ -1,5 +1,12 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type {
+  NotificationList,
+  ReadAll,
+  Success,
+  ThreadRead,
+  UnreadCount,
+} from "@/generated/api-types";
 
 export function useUnreadCount() {
   return useQuery({
@@ -7,7 +14,7 @@ export function useUnreadCount() {
     queryFn: async () => {
       const res = await fetch("/api/github/notifications/unread-count");
       if (!res.ok) throw new Error("Failed to fetch unread count");
-      return res.json() as Promise<{ count: number }>;
+      return res.json() as Promise<UnreadCount>;
     },
     refetchInterval: 60 * 1000,
     staleTime: 30 * 1000,
@@ -35,7 +42,7 @@ export function useNotifications(filters: NotificationFilters = {}) {
       });
       const res = await fetch(`/api/github/notifications?${params}`);
       if (!res.ok) throw new Error("Failed to fetch notifications");
-      return res.json();
+      return res.json() as Promise<NotificationList>;
     },
     staleTime: 30 * 1000,
   });
@@ -51,7 +58,7 @@ export function useMarkAsRead() {
         { method: "PATCH" }
       );
       if (!res.ok) throw new Error("Failed to mark as read");
-      return res.json();
+      return res.json() as Promise<ThreadRead>;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -72,10 +79,10 @@ export function useMarkAllRead() {
       const res = await fetch("/api/github/notifications/read-all", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(repo ? { repo } : {}),
+        body: JSON.stringify((repo ? { repo } : {}) satisfies ReadAll),
       });
       if (!res.ok) throw new Error("Failed to mark all as read");
-      return res.json();
+      return res.json() as Promise<Success>;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

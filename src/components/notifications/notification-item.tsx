@@ -7,32 +7,15 @@ import {
   Tag,
   MessageSquare,
 } from "lucide-react";
-import type { NotificationPriority } from "@/lib/notification-priority";
+import type { Notification, Priority } from "@/generated/api-types";
 import { timeAgo } from "@/lib/format";
 
-export interface NotificationItemProps {
-  id: string;
-  reason: string;
-  subject: {
-    title: string;
-    type: string;
-    url: string;
-  };
-  repository: {
-    full_name: string;
-    owner: string;
-    name: string;
-  };
-  unread: boolean;
-  updated_at: string;
-  priority: NotificationPriority;
-  internalUrl: string;
-  isInternalLink: boolean;
+export interface NotificationItemProps extends Notification {
   onMarkAsRead?: (id: string) => void;
   compact?: boolean;
 }
 
-const PRIORITY_COLORS: Record<NotificationPriority, string> = {
+const PRIORITY_COLORS: Record<Priority, string> = {
   urgent: "bg-destructive",
   high: "bg-destructive",
   normal: "bg-primary",

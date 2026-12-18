@@ -1,0 +1,35 @@
+{
+  "handler": "GET /api/github/users",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/users?suggest=true",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "users": [
+      {
+        "login": "acme",
+        "avatar_url": "https://avatars.githubusercontent.com/u/301",
+        "name": "Acme",
+        "bio": "We make things",
+        "public_repos": 12,
+        "followers": 340
+      },
+      {
+        "login": "hopper",
+        "avatar_url": "https://avatars.githubusercontent.com/u/302",
+        "name": "Hopper",
+        "bio": null,
+        "public_repos": 12,
+        "followers": 340
+      }
+    ]
+  },
+  "database": {}
+}

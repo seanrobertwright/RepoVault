@@ -81,6 +81,14 @@ pub(crate) fn number(text: Option<String>, default: u32, least: u32, most: u32) 
     }
 }
 
+/// GitHub's names: letters, digits, `_`, `.` and `-`.
+pub(crate) fn is_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-'))
+}
+
 /// GitHub's answer as JSON, or [`failed`] for its refusal.
 pub(crate) fn answer(result: Result<impl Serialize, GitHubError>) -> Answer {
     match result {
