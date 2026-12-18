@@ -13,6 +13,7 @@ const { servers, databaseUrl, upstreamUrl } = inject("contract");
 const baseUrl = servers.next;
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
+const upstream = upstreamClient(upstreamUrl);
 
 afterAll(() => client.close());
 
@@ -149,3 +150,60 @@ it("lets a user run two scans at most when many start at once", async () => {
   }
   await upstream.takeRequests();
 }, 30_000);
+
+it("makes one project when many requests ask for the same new name at once", async () => {
+  await database.reset(SEED);
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/projects"), () => ({ name: "Twins" }));
+
+  expect(answers.filter(({ status }) => status === 201)).toHaveLength(1);
+  expect(answers.filter(({ status }) => status !== 201)).toEqual(
+    Array(19).fill({ status: 400, body: { error: "Project with this name already exists" } }),
+  );
+  expect(await count("SELECT count(*) AS count FROM Project WHERE name = 'Twins'")).toBe(1);
+});
+
+it("lets only one of two projects take the same new name at once", async () => {
+  await database.reset(SEED);
+  const paths = ["/api/projects/project-site", "/api/projects/project-docs"];
+
+  const answers = await sendAtOnce("PATCH", paths, () => ({ name: "Twins" }));
+
+  expect(answers.map(({ status }) => status).sort()).toEqual([200, 400]);
+  expect(answers.find(({ status }) => status === 400)?.body).toEqual({
+    error: "Project with this name already exists",
+  });
+  expect(await count("SELECT count(*) AS count FROM Project WHERE name = 'Twins'")).toBe(1);
+});
+
+it("saves a repo from GitHub once, and puts it in a project once, when many requests add it at once", async () => {
+  await database.reset(SEED);
+  await upstream.stub([
+    {
+      method: "GET",
+      url: "https://api.github.com/repos/acme/new",
+      reply: {
+        json: {
+          id: 2001,
+          name: "new",
+          full_name: "acme/new",
+          owner: { login: "acme" },
+          html_url: "https://github.com/acme/new",
+        },
+      },
+    },
+  ]);
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/projects/project-pinned/repos"), () => ({
+    repoFullName: "acme/new",
+    status: "using",
+  }));
+  await upstream.takeRequests();
+
+  expect(answers.filter(({ status }) => status === 201)).toHaveLength(1);
+  expect(answers.filter(({ status }) => status !== 201)).toEqual(
+    Array(19).fill({ status: 409, body: { error: "Repo is already in this project" } }),
+  );
+  expect(await count("SELECT count(*) AS count FROM Repo WHERE githubId = 2001")).toBe(1);
+  expect(await count("SELECT count(*) AS count FROM ProjectRepo WHERE projectId = 'project-pinned'")).toBe(1);
+});

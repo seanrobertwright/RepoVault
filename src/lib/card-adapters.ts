@@ -1,26 +1,8 @@
 import type { RepoCardData } from "@/components/dashboard/repo-card";
+import type { ProjectPageLink } from "@/generated/api-types";
 
-/** Full shape of a project repo from the project detail API */
-export interface ProjectRepoData {
-  id: string;
-  repoId: string;
-  status: string;
-  notes: string | null;
-  sortOrder: number;
-  repo: {
-    id: string;
-    /** See `RepoCardData.viewerId`. */
-    viewerId?: string;
-    fullName: string;
-    name: string;
-    owner: string;
-    description: string | null;
-    language: string | null;
-    stargazersCount: number;
-    url: string;
-    topics: string | null;
-  };
-}
+/** A repo on a project's page, from `GET /api/pages/projects/{id}`. */
+export type ProjectRepoData = ProjectPageLink;
 
 /** Shape of a project repo from the project detail API */
 interface ProjectRepoShape {
@@ -31,8 +13,8 @@ interface ProjectRepoShape {
     fullName: string;
     name: string;
     owner: string;
-    description: string | null;
-    language: string | null;
+    description?: string | null;
+    language?: string | null;
     stargazersCount: number;
     url: string;
   };
@@ -61,8 +43,8 @@ export function projectRepoToCardData(pr: ProjectRepoShape): RepoCardData {
     name: pr.repo.name,
     owner: pr.repo.owner,
     fullName: pr.repo.fullName,
-    description: pr.repo.description,
-    language: pr.repo.language,
+    description: pr.repo.description ?? null,
+    language: pr.repo.language ?? null,
     stargazersCount: pr.repo.stargazersCount,
     forksCount: 0,
     source: "manual",

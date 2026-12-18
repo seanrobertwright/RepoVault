@@ -1,20 +1,15 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET as comparePage } from "@/app/api/pages/compare/route";
 import { GET as dashboardPage } from "@/app/api/pages/dashboard/route";
-import { GET as projectPage } from "@/app/api/pages/projects/[id]/route";
-import { GET as projectsPage } from "@/app/api/pages/projects/route";
 import { GET as repoPage } from "@/app/api/pages/repos/[id]/route";
 import { GET as reposPage } from "@/app/api/pages/repos/route";
 import { GET as listRepos } from "@/app/api/repos/route";
 import { prisma } from "@/lib/prisma";
 import {
   PRIVATE_COLLECTION,
-  PRIVATE_NOTES,
   PRIVATE_TAG,
   removeUsers,
-  saveRepo,
   saveRepoWithPrivateData,
   signInTwoUsers,
   type TestUser,
@@ -43,13 +38,6 @@ describe("pages of two users", () => {
   });
 
   afterEach(() => removeUsers(ada, bob));
-
-  /** Nothing that only Bob should see. */
-  const expectNothingOfBobs = (text: string) => {
-    for (const secret of [PRIVATE_NOTES, PRIVATE_TAG, PRIVATE_COLLECTION, bob.userId]) {
-      expect(text).not.toContain(secret);
-    }
-  };
 
   it("shows the owner of a repo only their own tags and collections on it", async () => {
     const { repo: bobsRepo } = await saveRepoWithPrivateData(bob, "gamma");
@@ -81,61 +69,9 @@ describe("pages of two users", () => {
     expect(pages[3]).toContain(PRIVATE_COLLECTION);
   });
 
-  it("shows another user's repo in a project with only its public GitHub details", async () => {
-    const { repo: bobsRepo } = await saveRepoWithPrivateData(bob, "gamma");
-    const link = { projectRepos: { create: { repoId: bobsRepo.id, status: "using" } } };
-    await prisma.project.create({ data: { name: "Bob's project", userId: bob.userId, ...link } });
-    const project = await prisma.project.create({
-      data: { name: "Mine", userId: ada.userId, ...link },
-    });
-
-    const page = await load(projectPage(request, at(project.id)));
-
-    expect(page.projectCounts).toEqual({ [bobsRepo.id]: 0 });
-    expect(page.projectRepos[0].repo).toEqual({
-      id: bobsRepo.id,
-      viewerId: "github:acme/gamma",
-      fullName: "acme/gamma",
-      name: "gamma",
-      owner: "acme",
-      description: "About gamma",
-      language: null,
-      stargazersCount: 0,
-      url: "https://github.com/acme/gamma",
-      topics: null,
-    });
-    expectNothingOfBobs(JSON.stringify(page));
-    expectNothingOfBobs(JSON.stringify(await load(projectsPage())));
-  });
-
-  it("shows another user's repo in an older comparison with only its public GitHub details", async () => {
-    const adasRepo = await saveRepo(ada, "alpha");
-    const { repo: bobsRepo } = await saveRepoWithPrivateData(bob, "gamma");
-    await prisma.comparison.create({
-      data: { userId: ada.userId, repoIds: JSON.stringify([adasRepo.id, bobsRepo.id]) },
-    });
-
-    const page = await load(comparePage());
-
-    expect(page.allRepos.map(({ id }: { id: string }) => id)).toEqual([adasRepo.id]);
-    expect(page.savedComparisons[0].repos).toContainEqual({
-      id: bobsRepo.id,
-      name: "gamma",
-      owner: "acme",
-      fullName: "acme/gamma",
-    });
-    expectNothingOfBobs(JSON.stringify(page));
-  });
-
-  it("shows no page for another user's project or repo", async () => {
+  it("shows no page for another user's repo", async () => {
     const { repo } = await saveRepoWithPrivateData(bob, "gamma");
-    const project = await prisma.project.create({ data: { name: "Bob's", userId: bob.userId } });
 
-    for (const answer of [
-      projectPage(request, at(project.id)),
-      repoPage(request, at(repo.id)),
-    ]) {
-      expect((await answer).status).toBe(404);
-    }
+    expect((await repoPage(request, at(repo.id))).status).toBe(404);
   });
 });

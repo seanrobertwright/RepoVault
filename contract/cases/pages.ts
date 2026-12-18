@@ -506,6 +506,23 @@ export const pageCases: ContractCase[] = [
   },
   {
     handler: "GET /api/pages/projects",
+    kind: "success",
+    name: "at most three repos of each, also another user's",
+    sql: [
+      `INSERT INTO ProjectRepo (id, projectId, repoId, status, sortOrder, createdAt, updatedAt)
+       VALUES ('member-site-bob', 'project-site', 'repo-bob', 'deprecated', 2,
+               '2026-01-01T09:00:00.000+00:00', '2026-01-02T09:00:00.000+00:00')`,
+      `INSERT INTO ProjectRepo (id, projectId, repoId, status, sortOrder, createdAt, updatedAt)
+       VALUES ('member-docs-bob', 'project-docs', 'repo-bob', 'using', 1,
+               '2026-01-01T09:00:00.000+00:00', '2026-01-02T09:00:00.000+00:00')`,
+      `INSERT INTO ProjectRepo (id, projectId, repoId, status, sortOrder, createdAt, updatedAt)
+       VALUES ('member-docs-alpha', 'project-docs', 'repo-alpha', 'planned', 2,
+               '2026-01-01T09:00:00.000+00:00', '2026-01-02T09:00:00.000+00:00')`,
+    ],
+    path: "/api/pages/projects",
+  },
+  {
+    handler: "GET /api/pages/projects",
     kind: "signed-out",
     name: "signed out",
     path: "/api/pages/projects",
@@ -540,6 +557,20 @@ export const pageCases: ContractCase[] = [
     handler: "GET /api/pages/projects/[id]",
     kind: "signed-out",
     name: "signed out",
+    path: "/api/pages/projects/project-site",
+  },
+  {
+    handler: "GET /api/pages/projects/[id]",
+    kind: "other-user",
+    name: "only public details of another user's repo in it, counted in the user's own projects",
+    sql: [
+      `INSERT INTO ProjectRepo (id, projectId, repoId, status, sortOrder, createdAt, updatedAt)
+       VALUES ('member-site-bob', 'project-site', 'repo-bob', 'deprecated', 2,
+               '2026-01-01T09:00:00.000+00:00', '2026-01-02T09:00:00.000+00:00')`,
+      `INSERT INTO ProjectRepo (id, projectId, repoId, status, sortOrder, createdAt, updatedAt)
+       VALUES ('member-docs-bob', 'project-docs', 'repo-bob', 'using', 1,
+               '2026-01-01T09:00:00.000+00:00', '2026-01-02T09:00:00.000+00:00')`,
+    ],
     path: "/api/pages/projects/project-site",
   },
   {

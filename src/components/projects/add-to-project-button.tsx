@@ -6,6 +6,13 @@ import {
   STATUS_CONFIG,
   type RepoStatus,
 } from "@/components/projects/project-status-badge";
+import type {
+  ErrorBody,
+  NewProject,
+  NewProjectRepos,
+  Project as SavedProject,
+  ProjectWithRepos,
+} from "@/generated/api-types";
 
 interface Project {
   id: string;
@@ -54,12 +61,12 @@ export function AddToProjectButton({
     try {
       const res = await fetch("/api/projects");
       if (res.ok) {
-        const data = await res.json();
+        const data: ProjectWithRepos[] = await res.json();
         setProjects(
-          data.map((p: Project & { _count?: { projectRepos?: number } }) => ({
+          data.map((p) => ({
             id: p.id,
             name: p.name,
-            repoCount: p.repoCount ?? p._count?.projectRepos ?? 0,
+            repoCount: p.repoCount,
           }))
         );
       }
@@ -129,10 +136,10 @@ export function AddToProjectButton({
       const res = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newProjectName.trim(), description: "" }),
+        body: JSON.stringify({ name: newProjectName.trim(), description: "" } satisfies NewProject),
       });
       if (res.ok) {
-        const newProject = await res.json();
+        const newProject: SavedProject = await res.json();
         setProjects((prev) => [
           ...prev,
           {
@@ -157,7 +164,7 @@ export function AddToProjectButton({
     if (!selectedProjectId || adding) return;
     setAdding(true);
     try {
-      const body = isBulk
+      const body: NewProjectRepos = isBulk
         ? {
             repos: bulkRepoIds!.map((rid) => ({ repoId: rid, status })),
           }
@@ -178,7 +185,7 @@ export function AddToProjectButton({
         setTimeout(() => setFlash(false), 1000);
         onAdded?.(selectedProjectId);
       } else {
-        const err = await res.json().catch(() => ({}));
+        const err: Partial<ErrorBody> = await res.json().catch(() => ({}));
         console.error("Add to project failed:", err.error || "Unknown error");
       }
     } catch {

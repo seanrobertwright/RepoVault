@@ -6,6 +6,7 @@ import { aiCases } from "./cases/ai";
 import { authCases } from "./cases/auth";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
+import { compareCases } from "./cases/compare";
 import { graphCases } from "./cases/graph";
 import { insightCases } from "./cases/insights";
 import { issueCases } from "./cases/issues";
@@ -13,6 +14,7 @@ import { manageCases } from "./cases/manage";
 import { notificationCases } from "./cases/notifications";
 import { pageCases } from "./cases/pages";
 import { peopleCases } from "./cases/people";
+import { projectCases } from "./cases/projects";
 import { scanCases } from "./cases/scans";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
@@ -34,6 +36,7 @@ const AREAS: Record<string, ContractCase[]> = {
   auth: authCases,
   code: codeCases,
   collections: collectionCases,
+  compare: compareCases,
   graph: graphCases,
   insights: insightCases,
   issues: issueCases,
@@ -41,6 +44,7 @@ const AREAS: Record<string, ContractCase[]> = {
   notifications: notificationCases,
   pages: pageCases,
   people: peopleCases,
+  projects: projectCases,
   scans: scanCases,
   security: securityCases,
   tags: tagCases,

@@ -1,0 +1,47 @@
+{
+  "handler": "PATCH /api/projects/[id]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "PATCH /api/projects/project-site",
+  "requestBody": {
+    "description": null
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:project-site>",
+    "name": "Site",
+    "description": null,
+    "isPinned": false,
+    "isArchived": false,
+    "sortOrder": 1,
+    "userId": "<id:user-ada>",
+    "createdAt": "<time:earlier>",
+    "updatedAt": "<time:now>"
+  },
+  "database": {
+    "Project": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:project-site>"
+          },
+          "from": {
+            "description": "The new site",
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "description": null,
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}

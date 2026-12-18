@@ -1,4 +1,4 @@
-import type { Prisma, Repo } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import type { GitHubRepo } from "@/lib/github";
 import { fetchFromGitHub } from "@/lib/github-client";
 
@@ -44,14 +44,6 @@ export async function fetchVisibleRepo(url: string, token: string | null): Promi
   } catch {
     return null;
   }
-}
-
-/**
- * The ID that opens a saved repo in the viewer. The repo endpoints take a saved
- * repo's own ID only from its owner, and `github:owner/name` from anyone.
- */
-export function viewerRepoId(repo: Pick<Repo, "id" | "userId" | "fullName">, userId: string): string {
-  return repo.userId === userId ? repo.id : `github:${repo.fullName}`;
 }
 
 /** The owner and name in a `github:owner/name` ID. Null for any other ID. */

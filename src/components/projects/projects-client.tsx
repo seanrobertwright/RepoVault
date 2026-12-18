@@ -10,13 +10,9 @@ import {
   CreateProjectModal,
   type CreatedProject,
 } from "@/components/projects/create-project-modal";
+import type { ProjectWithRepos, ProjectsPage } from "@/generated/api-types";
 
-/** The props of the project list, which `GET /api/pages/projects` returns. */
-export interface ProjectsPageData {
-  initialProjects: ProjectCardData[];
-}
-
-export function ProjectsClient({ initialProjects }: ProjectsPageData) {
+export function ProjectsClient({ initialProjects }: ProjectsPage) {
   const [projects, setProjects] = useState<ProjectCardData[]>(initialProjects);
   const [modalOpen, setModalOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -30,16 +26,16 @@ export function ProjectsClient({ initialProjects }: ProjectsPageData) {
         : "/api/projects";
       const res = await fetch(url);
       if (res.ok) {
-        const data = await res.json();
+        const data: ProjectWithRepos[] = await res.json();
         setProjects(
-          data.map((p: ProjectCardData) => ({
+          data.map((p) => ({
             id: p.id,
             name: p.name,
             description: p.description,
             isPinned: p.isPinned,
             isArchived: p.isArchived,
             repoCount: p.repoCount,
-            previewRepos: p.previewRepos || [],
+            previewRepos: p.previewRepos,
             updatedAt: p.updatedAt,
           }))
         );
@@ -63,11 +59,11 @@ export function ProjectsClient({ initialProjects }: ProjectsPageData) {
         id: project.id,
         name: project.name,
         description: project.description,
-        isPinned: project.isPinned ?? false,
-        isArchived: project.isArchived ?? false,
+        isPinned: project.isPinned,
+        isArchived: project.isArchived,
         repoCount: 0,
         previewRepos: [],
-        updatedAt: project.updatedAt || new Date().toISOString(),
+        updatedAt: project.updatedAt,
       },
       ...prev,
     ]);
