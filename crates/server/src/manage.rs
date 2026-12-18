@@ -15,8 +15,8 @@ use axum::{
 use repovault_core::{
     github::{GitHubError, Refusal},
     manage::{
-        CollaboratorChange, FileChange, FileDeletion, FileWrite, ForkSync, GitHubRepoName,
-        NewBranch, RepoSettingsChange, Starred,
+        CollaboratorChange, FileChange, FileDelete, FileDeletion, FileWrite, ForkSync,
+        GitHubRepoName, NewBranch, RepoSettingsChange, Starred,
     },
 };
 use serde::Deserialize;
@@ -41,8 +41,9 @@ fn passed_on(failure: GitHubError) -> Response {
     }
 }
 
-/// [`passed_on`] without GitHub's message.
-fn status_passed_on(failure: GitHubError) -> Response {
+/// GitHub's status with only `GitHub API error: <status>`, dropping GitHub's own
+/// message, as the Next.js handlers that answered a refusal that way did.
+fn status_only(failure: GitHubError) -> Response {
     match failure {
         GitHubError::Refused(refusal) => error(status(&refusal), &api_error(&refusal)),
         failure => failed(failure),
@@ -109,7 +110,7 @@ pub(crate) async fn settings(
     };
     match github.repo_settings(owner, repo).await {
         Ok(settings) => Ok(Json(settings).into_response()),
-        Err(failure) => Err(status_passed_on(failure)),
+        Err(failure) => Err(status_only(failure)),
     }
 }
 
@@ -328,11 +329,12 @@ pub(crate) async fn delete_file(
             "owner, repo, path, sha, and message are required",
         ));
     };
-    let branch = non_empty(deletion.branch.as_deref());
-    match github
-        .delete_file(owner, repo, path, sha, message, branch)
-        .await
-    {
+    let change = FileDelete {
+        sha,
+        message,
+        branch: non_empty(deletion.branch.as_deref()),
+    };
+    match github.delete_file(owner, repo, path, change).await {
         Ok(deleted) => Ok(Json(deleted).into_response()),
         Err(failure) => Err(failed(failure)),
     }
@@ -361,7 +363,7 @@ pub(crate) async fn fork(
                 };
                 return Err((StatusCode::FORBIDDEN, Json(body)).into_response());
             }
-            Err(status_passed_on(failure))
+            Err(status_only(failure))
         }
     }
 }
@@ -421,7 +423,7 @@ pub(crate) async fn star(
     let (owner, repo) = owner_and_name(name.full_name.as_deref())?;
     match github.star(owner, repo).await {
         Ok(()) => Ok(Json(Starred { starred: true }).into_response()),
-        Err(failure) => Err(rate_limited(&failure).unwrap_or_else(|| status_passed_on(failure))),
+        Err(failure) => Err(rate_limited(&failure).unwrap_or_else(|| status_only(failure))),
     }
 }
 
@@ -435,6 +437,6 @@ pub(crate) async fn unstar(
     let (owner, repo) = owner_and_name(name.full_name.as_deref())?;
     match github.unstar(owner, repo).await {
         Ok(()) => Ok(Json(Starred { starred: false }).into_response()),
-        Err(failure) => Err(rate_limited(&failure).unwrap_or_else(|| status_passed_on(failure))),
+        Err(failure) => Err(rate_limited(&failure).unwrap_or_else(|| status_only(failure))),
     }
 }

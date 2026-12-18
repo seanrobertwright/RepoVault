@@ -398,22 +398,21 @@ impl AsUser<'_> {
         })
     }
 
-    /// Deletes the version `sha` of the file at `path`, in one commit with `message`.
+    /// Deletes the file at `path` in one commit. `change` names the version it deletes,
+    /// the commit message, and optionally the branch.
     pub async fn delete_file(
         &self,
         owner: &str,
         name: &str,
         path: &str,
-        sha: &str,
-        message: &str,
-        branch: Option<&str>,
+        change: FileDelete<'_>,
     ) -> Result<DeletedFile, GitHubError> {
         #[derive(Deserialize)]
         struct Deleted {
             commit: FileCommit,
         }
-        let mut body = json!({ "message": message, "sha": sha });
-        put_some(&mut body, "branch", branch);
+        let mut body = json!({ "message": change.message, "sha": change.sha });
+        put_some(&mut body, "branch", change.branch);
         let deleted: Deleted = self
             .change(Method::DELETE, &contents(owner, name, path), Some(&body))
             .await?
@@ -503,6 +502,14 @@ pub struct FileWrite<'a> {
     pub content: &'a str,
     pub message: &'a str,
     pub sha: Option<&'a str>,
+    pub branch: Option<&'a str>,
+}
+
+/// Which version of a file to delete, and how to commit the deletion.
+#[derive(Clone, Copy, Debug)]
+pub struct FileDelete<'a> {
+    pub sha: &'a str,
+    pub message: &'a str,
     pub branch: Option<&'a str>,
 }
 
