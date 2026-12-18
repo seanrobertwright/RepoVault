@@ -9,7 +9,8 @@ import {
   Check,
   X,
 } from "lucide-react";
-import type { BranchProtection, ErrorBody } from "@/generated/api-types";
+import type { BranchProtection } from "@/generated/api-types";
+import { refusalMessage } from "@/lib/request-error";
 import { fromGitHub } from "@/lib/github-json";
 
 interface BranchRulesSettingsProps {
@@ -59,8 +60,7 @@ export function BranchRulesSettings({
           { credentials: "include" }
         );
         if (!res.ok) {
-          const data: Partial<ErrorBody> = await res.json().catch(() => ({}));
-          setError(data.error || `Error ${res.status}`);
+          setError(await refusalMessage(res, `Error ${res.status}`));
           return;
         }
         const data: BranchProtection = await res.json();

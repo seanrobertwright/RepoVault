@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { AlertTriangle, Archive, Trash2, Loader2 } from "lucide-react";
-import type { ErrorBody, RepoSettingsChange } from "@/generated/api-types";
+import type { RepoSettingsChange } from "@/generated/api-types";
+import { refusalMessage } from "@/lib/request-error";
 
 interface DangerZoneSettingsProps {
   owner: string;
@@ -35,8 +36,7 @@ export function DangerZoneSettings({
         body: JSON.stringify({ owner, repo: name, archived: !archived } satisfies RepoSettingsChange),
       });
       if (!res.ok) {
-        const data: Partial<ErrorBody> = await res.json().catch(() => ({}));
-        setError(data.error || `Error ${res.status}`);
+        setError(await refusalMessage(res, `Error ${res.status}`));
         return;
       }
       setArchived(!archived);
@@ -57,8 +57,7 @@ export function DangerZoneSettings({
         { method: "DELETE", credentials: "include" }
       );
       if (!res.ok) {
-        const data: Partial<ErrorBody> = await res.json().catch(() => ({}));
-        setError(data.error || `Error ${res.status}`);
+        setError(await refusalMessage(res, `Error ${res.status}`));
         return;
       }
       onRepoDeleted?.();

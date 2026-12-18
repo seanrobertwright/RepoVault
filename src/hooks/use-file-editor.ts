@@ -3,17 +3,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
   CreatedBranch,
   DeletedFile,
-  ErrorBody,
   FileChange,
   FileDeletion,
   NewBranch,
   SavedFile,
 } from "@/generated/api-types";
+import { refusalMessage } from "@/lib/request-error";
 
 /** The body of a request that failed, read as the API's error answer. */
 async function failure(res: Response, fallback: string): Promise<Error> {
-  const err: Partial<ErrorBody> = await res.json();
-  return new Error(err.error || fallback);
+  return new Error(await refusalMessage(res, fallback));
 }
 
 export function useCommitFile() {
