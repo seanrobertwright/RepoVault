@@ -183,6 +183,18 @@ export const pageCases: ContractCase[] = [
   {
     handler: "GET /api/pages/viewer/overview",
     kind: "bad-input",
+    name: "a name with a space",
+    path: "/api/pages/viewer/overview?owner=acme&repo=gad%20get",
+  },
+  {
+    handler: "GET /api/pages/viewer/overview",
+    kind: "bad-input",
+    name: "a name with a slash",
+    path: "/api/pages/viewer/overview?owner=acme&repo=gadget%2Fissues",
+  },
+  {
+    handler: "GET /api/pages/viewer/overview",
+    kind: "bad-input",
     name: "a name that no repo can have",
     path: "/api/pages/viewer/overview?owner=acme&repo=..",
   },
@@ -207,6 +219,28 @@ export const pageCases: ContractCase[] = [
     name: "a folder",
     path: `/api/pages/viewer/file?${GADGET}&branch=main&path=docs`,
     upstream: [github("/repos/acme/gadget/contents/docs?ref=main", [FILE])],
+  },
+  {
+    handler: "GET /api/pages/viewer/file",
+    kind: "success",
+    name: "a name with percent, accents and question marks, on a branch with a hash",
+    path: `/api/pages/viewer/file?${GADGET}&branch=feature%2F%231&path=${encodeURIComponent("docs/100% café #?.md")}`,
+    upstream: [
+      github("/repos/acme/gadget/contents/docs%2F100%25%20caf%C3%A9%20%23%3F.md?ref=feature%2F%231", {
+        ...FILE,
+        name: "100% café #?.md",
+        content: base64('const a = "é";\n'),
+      }),
+    ],
+  },
+  {
+    handler: "GET /api/pages/viewer/file",
+    kind: "success",
+    name: "a file of more than 1 MB, without its text",
+    path: `/api/pages/viewer/file?${GADGET}&branch=main&path=big.bin`,
+    upstream: [
+      github("/repos/acme/gadget/contents/big.bin?ref=main", { ...FILE, name: "big.bin", encoding: "none", content: "" }),
+    ],
   },
   {
     handler: "GET /api/pages/viewer/file",
