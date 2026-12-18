@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { X } from "lucide-react";
+import type { RecommendedRepo } from "@/generated/api-types";
 
 interface DismissButtonProps {
   repoFullName: string;
@@ -17,7 +18,7 @@ export function DismissButton({ repoFullName, onDismiss }: DismissButtonProps) {
       await fetch('/api/dismissed', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ repoFullName }),
+        body: JSON.stringify({ repoFullName } satisfies RecommendedRepo),
       });
     } catch {
       // Parent undo toast handles revert via callback

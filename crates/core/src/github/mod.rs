@@ -224,6 +224,11 @@ impl Answer {
         })
     }
 
+    /// This answer as a refusal, to read what it says about rate limits.
+    pub fn as_refusal(&self) -> Refusal {
+        Refusal::from_answer(self.status, &self.headers, &self.body)
+    }
+
     /// Where the next page is, from the `Link` header.
     fn next_page(&self) -> Option<String> {
         next_link(self.header("link")?)
@@ -549,6 +554,14 @@ impl AsUser<'_> {
         })
     }
 
+    /// Sends `method` to `address` without a body, and returns GitHub's answer whatever its
+    /// status, after waiting out rate limits. Only a `401` is an error, and forgets the
+    /// token. A redirect is followed only for a `GET` or `HEAD`, or a `307` or `308`.
+    pub async fn ask(&self, method: Method, address: &Address) -> Result<Answer, GitHubError> {
+        let url = self.checked(address)?;
+        self.send_request(&method, &url, None, None, false).await
+    }
+
     /// Asks for `address`, or uses the user's answer from the last five minutes. An older
     /// answer is sent with its `ETag`, so that GitHub can answer that it hasn't changed.
     pub async fn get_cached(&self, address: &Address) -> Result<Cached, GitHubError> {
@@ -618,7 +631,7 @@ impl AsUser<'_> {
         refused_unless_ok(self.send(url, None).await?)
     }
 
-    /// Sends a `GET` for the real address `url`, waiting out rate limits. Any status but
+    /// Sends `method` to the real address `url`, waiting out rate limits. Any status but
     /// `401` is returned.
     async fn send(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
         self.send_request(&Method::GET, url, etag, None, false)
@@ -725,6 +738,10 @@ impl AsUser<'_> {
             .bearer_auth(self.token.expose_secret())
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
+        if *method != Method::GET {
+            // GitHub wants a length on a PUT without a body, such as starring a repo.
+            request = request.body(Vec::new());
+        }
         if let Some(etag) = etag.and_then(|etag| HeaderValue::from_str(etag).ok()) {
             request = request.header(header::IF_NONE_MATCH, etag);
         }

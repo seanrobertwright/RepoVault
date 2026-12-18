@@ -20,7 +20,9 @@ mod manage;
 mod notifications;
 mod people;
 mod projects;
+mod recommendations;
 mod reports;
+mod saved_repos;
 mod security;
 mod sign_in;
 mod tags;
@@ -146,6 +148,19 @@ pub fn router(
             get(comparisons::detail).delete(comparisons::delete),
         )
         .route("/api/pages/compare", get(comparisons::page))
+        .route("/api/repos", get(saved_repos::list))
+        .route("/api/repos/{id}/notes", patch(saved_repos::set_notes))
+        .route("/api/pages/repos", get(saved_repos::list_page))
+        .route("/api/pages/repos/{id}", get(saved_repos::detail_page))
+        .route("/api/pages/dashboard", get(saved_repos::dashboard_page))
+        .route(
+            "/api/feedback",
+            post(recommendations::give_feedback).delete(recommendations::remove_feedback),
+        )
+        .route(
+            "/api/dismissed",
+            post(recommendations::dismiss).delete(recommendations::undismiss),
+        )
         .with_state(database.clone())
         .merge(
             Router::new()
@@ -295,6 +310,11 @@ pub fn router(
                     "/api/projects/{id}/repos",
                     post(projects::add_repos).delete(projects::remove_repo),
                 )
+                .route("/api/repos/{id}/readme", get(saved_repos::readme))
+                .route("/api/repos/{id}/contents", get(saved_repos::contents))
+                .route("/api/repos/{id}/github-info", get(saved_repos::github_info))
+                .route("/api/repos/{id}/thumbnail", get(saved_repos::thumbnail))
+                .route("/api/chat/save-repo", post(saved_repos::save_suggestion))
                 .with_state(github_handler::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),

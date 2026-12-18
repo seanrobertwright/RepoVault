@@ -55,6 +55,13 @@
     { "prefix": "/api/pages/projects", "backend": "rust" },
     { "prefix": "/api/compare", "backend": "rust" },
     { "prefix": "/api/pages/compare", "backend": "rust" },
+    { "prefix": "/api/repos/import-single", "backend": "next" },
+    { "prefix": "/api/repos", "backend": "rust" },
+    { "prefix": "/api/pages/repos", "backend": "rust" },
+    { "prefix": "/api/pages/dashboard", "backend": "rust" },
+    { "prefix": "/api/feedback", "backend": "rust" },
+    { "prefix": "/api/dismissed", "backend": "rust" },
+    { "prefix": "/api/chat/save-repo", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

@@ -53,6 +53,12 @@ const COMMIT = {
 };
 
 const GADGET = "owner=acme&repo=gadget";
+
+/** Ada's tag on Bob's repo. Bob must never see it. */
+const ADAS_TAG_ON_BOBS_REPO = "INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')";
+
+/** repo-beta as a fork that a sync checked, with a release. */
+const BETA_IS_A_FORK = "UPDATE Repo SET isFork = 1, source = 'fork', parentFullName = 'upstream/beta', behindBy = 4, aheadBy = 1, forkCheckedAt = '2026-01-03T09:00:00.000+00:00', latestRelease = 'v1.2.0' WHERE id = 'repo-beta'";
 const FILE_PATH = `/api/pages/viewer/file?${GADGET}&branch=feature%2F1&path=docs%2Fa%20%231.md`;
 const GITHUB_FILE = "/repos/acme/gadget/contents/docs%2Fa%20%231.md?ref=feature%2F1";
 
@@ -79,9 +85,31 @@ export const pageCases: ContractCase[] = [
   },
   {
     handler: "GET /api/pages/dashboard",
+    kind: "other-user",
+    name: "its owner sees only their own tags on a repo",
+    as: "user-bob",
+    path: "/api/pages/dashboard",
+    sql: [ADAS_TAG_ON_BOBS_REPO],
+  },
+  {
+    handler: "GET /api/pages/dashboard",
     kind: "bad-input",
     name: "ignores a parameter asking for another user",
     path: "/api/pages/dashboard?userId=user-bob",
+  },
+  {
+    handler: "GET /api/pages/dashboard",
+    kind: "success",
+    name: "nothing saved yet",
+    path: "/api/pages/dashboard",
+    sql: ["DELETE FROM Repo WHERE userId = 'user-ada'"],
+  },
+  {
+    handler: "GET /api/pages/dashboard",
+    kind: "success",
+    name: "a fork with how far it is behind and ahead, and its latest release",
+    path: "/api/pages/dashboard",
+    sql: [BETA_IS_A_FORK],
   },
 
   {
@@ -384,6 +412,13 @@ export const pageCases: ContractCase[] = [
   },
   {
     handler: "GET /api/pages/repos",
+    kind: "success",
+    name: "a fork with how far it is behind and ahead, and its latest release",
+    path: "/api/pages/repos",
+    sql: [BETA_IS_A_FORK],
+  },
+  {
+    handler: "GET /api/pages/repos",
     kind: "signed-out",
     name: "signed out",
     path: "/api/pages/repos",
@@ -394,6 +429,14 @@ export const pageCases: ContractCase[] = [
     name: "another user sees only their own",
     as: "user-bob",
     path: "/api/pages/repos",
+  },
+  {
+    handler: "GET /api/pages/repos",
+    kind: "other-user",
+    name: "its owner sees only their own tags on a repo",
+    as: "user-bob",
+    path: "/api/pages/repos",
+    sql: [ADAS_TAG_ON_BOBS_REPO],
   },
   {
     handler: "GET /api/pages/repos",
@@ -410,6 +453,18 @@ export const pageCases: ContractCase[] = [
   },
   {
     handler: "GET /api/pages/repos/[id]",
+    kind: "success",
+    name: "an archived fork with notes, a homepage and its latest release",
+    path: "/api/pages/repos/repo-beta",
+    sql: [
+      BETA_IS_A_FORK,
+      "UPDATE Repo SET isArchived = 1, homepage = 'https://beta.example', openIssuesCount = 2, notes = 'Read the docs first', latestReleaseAt = '2026-01-03T09:00:00.000+00:00' WHERE id = 'repo-beta'",
+      "INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-beta-archive', 'repo-beta', 'tag-archive'), ('label-beta-rust', 'repo-beta', 'tag-rust')",
+      "INSERT INTO RepoCollection (id, repoId, collectionId) VALUES ('link-beta-later', 'repo-beta', 'collection-later')",
+    ],
+  },
+  {
+    handler: "GET /api/pages/repos/[id]",
     kind: "signed-out",
     name: "signed out",
     path: "/api/pages/repos/repo-alpha",
@@ -419,6 +474,14 @@ export const pageCases: ContractCase[] = [
     kind: "other-user",
     name: "another user's",
     path: "/api/pages/repos/repo-bob",
+  },
+  {
+    handler: "GET /api/pages/repos/[id]",
+    kind: "other-user",
+    name: "its owner sees only their own tags and collections on it",
+    as: "user-bob",
+    path: "/api/pages/repos/repo-bob",
+    sql: [ADAS_TAG_ON_BOBS_REPO],
   },
   {
     handler: "GET /api/pages/repos/[id]",

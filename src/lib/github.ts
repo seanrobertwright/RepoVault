@@ -307,69 +307,6 @@ export async function fetchRepoReleases(
 }
 
 /**
- * Fetch the README for a repo, decode its base64 content, and extract the first image URL.
- * Converts relative image URLs into absolute raw.githubusercontent.com URLs.
- */
-export async function fetchRepoReadmeImage(
-  token: string,
-  owner: string,
-  repo: string
-): Promise<string | null> {
-  try {
-    const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/readme`;
-    const response = await githubFetch(url, token);
-    const data = await response.json();
-
-    if (!data.content || data.encoding !== "base64") {
-      return null;
-    }
-
-    // Decode base64 README content
-    const content = Buffer.from(data.content, "base64").toString("utf-8");
-
-    // Regular expressions to find the first image
-    // Markdown: ![alt](url)
-    const mdImageRegex = /!\[[\s\S]*?\]\((.*?)\)/;
-    // HTML: <img src="url" />
-    const htmlImageRegex = /<img[^>]+src=["']([^"']+)["']/i;
-
-    let imageUrl = null;
-
-    const mdMatch = content.match(mdImageRegex);
-    if (mdMatch && mdMatch[1]) {
-      imageUrl = mdMatch[1].trim();
-      // Sometimes markdown links have titles like url "title", split by space
-      imageUrl = imageUrl.split(/\s+/)[0]; 
-    } else {
-      const htmlMatch = content.match(htmlImageRegex);
-      if (htmlMatch && htmlMatch[1]) {
-        imageUrl = htmlMatch[1].trim();
-      }
-    }
-
-    if (!imageUrl) return null;
-
-    // Is it an absolute URL?
-    if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
-      return imageUrl;
-    }
-
-    // Convert relative URL to raw github URL
-    // e.g. /docs/images/logo.png -> https://raw.githubusercontent.com/owner/repo/main/docs/images/logo.png
-    const branchUrl = `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/`;
-    // Clean up relative paths like "./", "/", or normal paths
-    const cleanImagePath = imageUrl.replace(/^\.?\//, ""); 
-
-    return branchUrl + cleanImagePath;
-  } catch (error) {
-    if (error instanceof GitHubApiError && error.status === 404) {
-      return null;
-    }
-    throw error;
-  }
-}
-
-/**
  * Fetch trending repositories from GitHub (created in the last 7 days, sorted by stars).
  */
 export async function fetchTrendingRepos(

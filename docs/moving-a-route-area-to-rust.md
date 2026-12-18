@@ -13,6 +13,7 @@ How to move a group of API routes from Next.js to the Rust server. It follows th
 - Every handler needs the four kinds of case in `contract/harness/kinds.mjs`. `npm run contract:coverage` says which are missing.
 - Read each test that will be deleted, and check that a contract case shows what it shows. Where none does, add one. A case can add rows with `sql`, for example another user's tag on a repo.
 - A handler that changes something at GitHub names, in each of its cases' `upstream` requests, the JSON `body` that GitHub must get, as `contract/cases/manage.ts` does.
+- A `GET` that keeps derived data in a table of the user's own, as the thumbnail handler keeps `Repo.thumbnailUrl`, can't have a golden case for that step, because `get-may-change.json` allows whole tables. Show it in a test file of its own, as `contract/thumbnail.test.ts` does.
 - Record the new cases on Next.js with `npm run contract -- -t "<part of their names>" -u`. Vitest cuts a long case name short, so match its start.
 - Commit the cases and their golden files on their own, before any Rust.
 

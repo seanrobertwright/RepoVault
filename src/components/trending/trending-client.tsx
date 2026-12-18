@@ -19,6 +19,7 @@ import { useDashboardStore } from "@/stores/dashboard-store";
 import { RateLimitNotice } from "@/components/rate-limit-notice";
 import { errorMessage } from "@/lib/errors";
 import type { StarsAndForks } from "@/generated/api-types";
+import type { RecommendedRepo } from "@/generated/api-types";
 
 interface ForYouRepo {
   githubId: number;
@@ -304,7 +305,7 @@ function TrendingClientInner() {
           await fetch('/api/dismissed', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ repoFullName }),
+            body: JSON.stringify({ repoFullName } satisfies RecommendedRepo),
           });
           fetchTrending(timeWindow, language);
         }

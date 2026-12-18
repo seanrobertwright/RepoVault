@@ -41,7 +41,7 @@ fn count(number: i64) -> i32 {
 
 /// Text that GitHub sent in base64, as UTF-8. Line breaks are allowed, and bytes that
 /// aren't UTF-8 become U+FFFD, as Node's `Buffer` reads it.
-fn from_base64(text: &str) -> Option<String> {
+pub(crate) fn from_base64(text: &str) -> Option<String> {
     const LENIENT: GeneralPurpose = GeneralPurpose::new(
         &alphabet::STANDARD,
         GeneralPurposeConfig::new()

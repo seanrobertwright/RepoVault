@@ -147,7 +147,10 @@ describe("development server", () => {
     ["/api/compare/c1", "rust"],
     ["/api/pages/compare", "rust"],
     ["/api/github/projects?owner=acme&repo=gadget", "rust"],
-    ["/api/repos/r1", "next"],
+    ["/api/repos?limit=9999", "rust"],
+    ["/api/repos/r1/readme", "rust"],
+    ["/api/pages/dashboard", "rust"],
+    ["/api/repos/import-single", "next"],
     ["/api/tagsets", "next"],
     ["/api/authors", "next"],
   ])("sends %s to the backend that backends.json names", async (path, backend) => {
