@@ -18,6 +18,8 @@
  *   9. `estimateCommitCount` via Link rel="last" probe → `SyncState.commitCountHint`
  *  10. `releaseSyncLock(status=completed)` — or in the catch block, status=failed
  *
+ * Until commit classification moves to Rust (#73), a finished sync doesn't start it.
+ *
  * Every REST fetcher inside this module is wired to `queueFetch` (Plan 16-03)
  * so all GitHub traffic passes through the shared `PQueue(concurrency=4)`.
  */
@@ -240,10 +242,8 @@ export async function runSync(args: RunSyncArgs): Promise<void> {
       });
 
       // Plan 24-09: auto-trigger the GitGowen layout compute on happy-path
-      // completion only (same gating as the 17-02 classifier trigger below —
-      // NOT on the staleness-skip early return and NOT on the catch/failure
-      // path). Layout depends only on the commit DAG, not on classification, so
-      // the two triggers are independent and their order does not matter.
+      // completion only — NOT on the staleness-skip early return and NOT on the
+      // catch/failure path. Layout depends only on the commit DAG.
       // Dynamic import keeps the layout module graph off the sync hot path;
       // fire-and-forget (never awaited on the HTTP path) with a .catch so a
       // layout failure logs and can never break or slow sync.
@@ -257,18 +257,8 @@ export async function runSync(args: RunSyncArgs): Promise<void> {
           );
       });
 
-      // Plan 17-02: auto-trigger the classifier on happy-path completion
-      // only (NOT on staleness-skip — no new commits — and NOT on failure).
-      // Dynamic import keeps the classifier graph out of the sync hot path.
-      queueMicrotask(() => {
-        import("@/lib/graph/classifier")
-          .then(({ runClassifier }) =>
-            runClassifier({ repoId: args.repoId, userId: args.userId })
-          )
-          .catch((err) =>
-            console.error("classifier auto-trigger error:", err)
-          );
-      });
+      // Until commit classification moves to Rust (#73), a finished sync doesn't
+      // start it. POST /api/classify/repo/[owner]/[name] still does.
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
