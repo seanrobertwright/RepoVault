@@ -12,11 +12,14 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use repovault_core::pulls::{
-    Merge, NewPullRequest, NewReply, NewReviewComment, PullRequestDraft, PullState,
-    ReviewCommentDraft, ReviewEvent, ReviewSubmission, StateChange,
+use repovault_core::{
+    github::GitHubError,
+    pulls::{
+        Merge, NewPullRequest, NewReply, NewReviewComment, PullRequestDraft, PullState,
+        ReviewCommentDraft, ReviewEvent, ReviewSubmission, StateChange,
+    },
 };
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::{
     code::{
@@ -54,6 +57,21 @@ fn pull_number(text: &str) -> Result<u32, Response> {
         .ok()
         .filter(|number| *number >= 1)
         .ok_or_else(|| bad_request("The pull request number must be a whole number from 1"))
+}
+
+/// The owner, repo and pull request number of a handler under `/{number}`, or the
+/// answer for the first that is wrong.
+fn target<'a>(query: &'a PullQuery, number: &str) -> Result<(&'a str, &'a str, u32), Response> {
+    let (owner, repo) = query.repo()?;
+    Ok((owner, repo, pull_number(number)?))
+}
+
+/// GitHub's answer as JSON, or the answer for its failure.
+fn answer<T: Serialize>(result: Result<T, GitHubError>) -> Answer {
+    match result {
+        Ok(value) => Ok(Json(value).into_response()),
+        Err(failure) => Err(failed(failure)),
+    }
 }
 
 /// The body as JSON of this shape, or a `400`.
@@ -98,12 +116,8 @@ pub(crate) async fn detail(
     Query(query): Query<PullQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
-    match github.pull_detail(owner, repo, number).await {
-        Ok(pull) => Ok(Json(pull).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    let (owner, repo, number) = target(&query, &number)?;
+    answer(github.pull_detail(owner, repo, number).await)
 }
 
 /// `GET /api/github/pulls/{number}/files?owner&repo`: the files it changes.
@@ -114,12 +128,8 @@ pub(crate) async fn files(
     Query(query): Query<PullQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
-    match github.pull_files(owner, repo, number).await {
-        Ok(files) => Ok(Json(files).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    let (owner, repo, number) = target(&query, &number)?;
+    answer(github.pull_files(owner, repo, number).await)
 }
 
 /// `GET /api/github/pulls/{number}/comments?owner&repo`: the comments on lines of its diff.
@@ -130,12 +140,8 @@ pub(crate) async fn comments(
     Query(query): Query<PullQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
-    match github.review_comments(owner, repo, number).await {
-        Ok(comments) => Ok(Json(comments).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    let (owner, repo, number) = target(&query, &number)?;
+    answer(github.review_comments(owner, repo, number).await)
 }
 
 /// `GET /api/github/pulls/{number}/reviews?owner&repo`: its reviews.
@@ -146,12 +152,8 @@ pub(crate) async fn reviews(
     Query(query): Query<PullQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
-    match github.reviews(owner, repo, number).await {
-        Ok(reviews) => Ok(Json(reviews).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    let (owner, repo, number) = target(&query, &number)?;
+    answer(github.reviews(owner, repo, number).await)
 }
 
 /// `POST /api/github/pulls/create`: opens a pull request. The owner and repo are in the
@@ -179,10 +181,7 @@ pub(crate) async fn create(State(state): State<CodeState>, user: User, bytes: By
         base,
         draft: new.draft.unwrap_or(false),
     };
-    match github.create_pull_request(&draft).await {
-        Ok(created) => Ok(Json(created).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.create_pull_request(&draft).await)
 }
 
 /// `POST /api/github/pulls/{number}/reviews/comments?owner&repo`: comments on a line.
@@ -194,8 +193,7 @@ pub(crate) async fn create_review_comment(
     bytes: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
+    let (owner, repo, number) = target(&query, &number)?;
     let new: NewReviewComment = body(&bytes)?;
     let (Some(text), Some(path), Some(commit_id)) = (
         non_empty(new.body.as_deref()),
@@ -212,13 +210,11 @@ pub(crate) async fn create_review_comment(
         side: non_empty(new.side.as_deref()).unwrap_or("RIGHT"),
         commit_id,
     };
-    match github
-        .create_review_comment(owner, repo, number, &comment)
-        .await
-    {
-        Ok(created) => Ok(Json(created).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(
+        github
+            .create_review_comment(owner, repo, number, &comment)
+            .await,
+    )
 }
 
 /// `POST /api/github/pulls/{number}/comments/reply?owner&repo`: replies to a thread.
@@ -230,8 +226,7 @@ pub(crate) async fn reply(
     bytes: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
+    let (owner, repo, number) = target(&query, &number)?;
     let new: NewReply = body(&bytes)?;
     let (Some(text), Some(in_reply_to)) = (
         non_empty(new.body.as_deref()),
@@ -239,13 +234,11 @@ pub(crate) async fn reply(
     ) else {
         return Err(bad_request("body and in_reply_to are required"));
     };
-    match github
-        .reply_to_comment(owner, repo, number, in_reply_to, text)
-        .await
-    {
-        Ok(created) => Ok(Json(created).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(
+        github
+            .reply_to_comment(owner, repo, number, in_reply_to, text)
+            .await,
+    )
 }
 
 /// `POST /api/github/pulls/{number}/reviews/submit?owner&repo`: submits a review.
@@ -257,8 +250,7 @@ pub(crate) async fn submit_review(
     bytes: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
+    let (owner, repo, number) = target(&query, &number)?;
     let submission: ReviewSubmission = body(&bytes)?;
     let Some(event) = submission
         .event
@@ -270,13 +262,11 @@ pub(crate) async fn submit_review(
     };
     let text = submission.body.as_deref().unwrap_or_default();
     let comments = submission.comments.unwrap_or_default();
-    match github
-        .submit_review(owner, repo, number, event, text, &comments)
-        .await
-    {
-        Ok(review) => Ok(Json(review).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(
+        github
+            .submit_review(owner, repo, number, event, text, &comments)
+            .await,
+    )
 }
 
 /// `PUT /api/github/pulls/{number}/merge?owner&repo`: merges it.
@@ -288,13 +278,9 @@ pub(crate) async fn merge(
     bytes: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
+    let (owner, repo, number) = target(&query, &number)?;
     let merge: Merge = body(&bytes)?;
-    match github.merge_pull_request(owner, repo, number, &merge).await {
-        Ok(merged) => Ok(Json(merged).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.merge_pull_request(owner, repo, number, &merge).await)
 }
 
 /// `PATCH /api/github/pulls/{number}/state?owner&repo`: closes or reopens it.
@@ -306,21 +292,18 @@ pub(crate) async fn set_state(
     bytes: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (owner, repo) = query.repo()?;
-    let number = pull_number(&number)?;
+    let (owner, repo, number) = target(&query, &number)?;
     let change: StateChange = body(&bytes)?;
     let open = match change.state.as_ref().and_then(|state| state.as_str()) {
         Some("open") => true,
         Some("closed") => false,
         _ => return Err(bad_request("state must be 'open' or 'closed'")),
     };
-    match github
-        .set_pull_request_open(owner, repo, number, open)
-        .await
-    {
-        Ok(changed) => Ok(Json(changed).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(
+        github
+            .set_pull_request_open(owner, repo, number, open)
+            .await,
+    )
 }
 
 /// `GET /api/pages/viewer/new-pull-request?owner&repo`: the props of the page that opens
