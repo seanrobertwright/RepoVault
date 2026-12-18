@@ -5,6 +5,7 @@ import { useSearch } from "@tanstack/react-router";
 import { LoginButton } from "@/components/auth/login-button";
 import { useDesktopSignIn } from "@/shell/desktop-sign-in";
 import { isDesktop } from "@/shell/session";
+import { ALERT_CLASS, NOTE_CLASS } from "./message-classes";
 import { DiscardImport, WebDatabaseImport } from "./web-database-import";
 
 const TOO_LONG = "Signing in took too long. Please try again.";
@@ -33,9 +34,6 @@ function signInError(code: string | undefined): string | null {
     : "Signing in failed. Please try again.";
 }
 
-const ALERT_CLASS =
-  "w-full rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center font-sans text-xs text-destructive";
-
 /** Signs in through the system browser, and explains a failure with a way to try again. */
 function DesktopSignIn({ page }: { page: string }) {
   const { state, start } = useDesktopSignIn(page);
@@ -46,7 +44,7 @@ function DesktopSignIn({ page }: { page: string }) {
     return (
       <>
         {discarded ? (
-          <p role="status" className="text-center font-sans text-xs text-muted-foreground">
+          <p role="status" className={NOTE_CLASS}>
             The import was discarded. Sign in to set RepoVault up afresh.
           </p>
         ) : (
@@ -64,7 +62,7 @@ function DesktopSignIn({ page }: { page: string }) {
   return (
     <>
       {state.step !== "idle" && (
-        <p role="status" className="text-center font-sans text-xs text-muted-foreground">
+        <p role="status" className={NOTE_CLASS}>
           Finish signing in in your browser.
         </p>
       )}

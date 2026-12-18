@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DesktopImportStatus } from "@/generated/api-types";
 import { importWebDatabase } from "@/shell/desktop";
+import { ALERT_CLASS, NOTE_CLASS } from "./message-classes";
 
 const IMPORT_STATUS = ["desktop-import"] as const;
 
@@ -15,10 +16,6 @@ async function importStatus(): Promise<DesktopImportStatus> {
 function useImportStatus() {
   return useQuery({ queryKey: IMPORT_STATUS, queryFn: importStatus, retry: false });
 }
-
-const NOTE_CLASS = "text-center font-sans text-xs text-muted-foreground";
-const ALERT_CLASS =
-  "w-full rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center font-sans text-xs text-destructive";
 
 /**
  * In the desktop app, while no GitHub account owns it: imports the web version's database
