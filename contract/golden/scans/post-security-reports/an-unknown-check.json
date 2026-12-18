@@ -1,0 +1,61 @@
+{
+  "handler": "POST /api/security/reports",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "POST /api/security/reports",
+  "requestBody": {
+    "repoName": "octo/outside",
+    "repoUrl": "https://github.com/octo/outside",
+    "isExternal": true,
+    "preset": "custom",
+    "selectedTests": [
+      "no-such-check"
+    ]
+  },
+  "status": 201,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>"
+  },
+  "database": {
+    "SecurityReport": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "userId": "<id:user-ada>",
+          "repoName": "octo/outside",
+          "repoUrl": "https://github.com/octo/outside",
+          "isExternal": 1,
+          "commitSha": null,
+          "preset": "custom",
+          "selectedTests": "[\"no-such-check\"]",
+          "status": "completed",
+          "completedTests": 1,
+          "totalTests": 1,
+          "score": 92,
+          "grade": "warning",
+          "recommendation": "review",
+          "recommendationReason": "Security concerns detected — manual review recommended",
+          "topConcern": "Unknown scan test \"no-such-check\" — this test does not exist and was not executed",
+          "severityCounts": "{\"critical\":0,\"high\":1,\"medium\":0,\"low\":0,\"info\":0}",
+          "testsPassed": 0,
+          "testsFailed": 1,
+          "duration": "<varies>",
+          "findings": "[{\"testId\":\"no-such-check\",\"testName\":\"no-such-check\",\"severity\":\"high\",\"message\":\"Unknown scan test \\\"no-such-check\\\" — this test does not exist and was not executed\"}]",
+          "createdAt": "<time:now>",
+          "updatedAt": "<time:now>",
+          "reviewNotes": null,
+          "reviewedAt": null,
+          "reviewedGrade": null,
+          "reviewedScore": null
+        }
+      ]
+    }
+  }
+}

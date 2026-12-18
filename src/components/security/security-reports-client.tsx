@@ -43,9 +43,9 @@ export function SecurityReportsClient() {
   }, [newReport, router]);
 
   // Parse severityCounts from JSON strings for each report
-  const reports = (rawReports || []).map((r: Record<string, unknown>) => ({
+  const reports = (rawReports || []).map((r) => ({
     ...r,
-    severityCounts: r.severityCounts ? JSON.parse(r.severityCounts as string) as SeverityCounts : null,
+    severityCounts: r.severityCounts ? (JSON.parse(r.severityCounts) as SeverityCounts) : null,
   }));
 
   // Load settings on mount
@@ -61,8 +61,8 @@ export function SecurityReportsClient() {
 
   // Track in-progress report IDs for polling
   const inProgressIds = reports
-    .filter((r: { status: string }) => r.status === "pending" || r.status === "running")
-    .map((r: { id: string }) => r.id);
+    .filter((r) => r.status === "pending" || r.status === "running")
+    .map((r) => r.id);
 
   const handleReportComplete = useCallback((id: string, repoName: string, success: boolean) => {
     if (success) {
@@ -159,7 +159,7 @@ export function SecurityReportsClient() {
         <ReportStatusPoller
           key={id}
           reportId={id}
-          repoName={reports.find((r: { id: string }) => r.id === id)?.repoName || ""}
+          repoName={reports.find((r) => r.id === id)?.repoName || ""}
           onComplete={handleReportComplete}
         />
       ))}

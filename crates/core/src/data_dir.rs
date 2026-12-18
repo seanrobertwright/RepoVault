@@ -51,4 +51,9 @@ impl DataDir {
     pub(crate) fn backups(&self) -> PathBuf {
         self.path.join("backups")
     }
+
+    /// Where scans unpack the repos they download, each in a folder of its own.
+    pub(crate) fn scans(&self) -> PathBuf {
+        self.path.join("scans")
+    }
 }

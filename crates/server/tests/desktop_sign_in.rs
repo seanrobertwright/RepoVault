@@ -172,7 +172,7 @@ impl App {
         repovault_server::router(
             database.clone(),
             Ai::new(
-                database,
+                database.clone(),
                 FieldKey::new(&MasterKey::generate()),
                 AiConfig::default(),
             ),
@@ -180,6 +180,12 @@ impl App {
             Build::Desktop,
             Some(change(sign_in).into()),
             repovault_core::github::GitHub::new(None),
+            repovault_core::security::Scans::start(
+                database,
+                repovault_core::github::GitHub::new(None),
+            )
+            .await
+            .unwrap(),
         )
     }
 
