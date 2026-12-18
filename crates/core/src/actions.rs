@@ -21,9 +21,14 @@ use crate::{
     github::{Address, AsUser, GitHubError},
 };
 
-/// GitHub's numbers as the API sends them. The generated TypeScript has no 64-bit integers.
-fn count(number: i64) -> i32 {
+/// A GitHub number clamped into `i32`. The generated TypeScript has no 64-bit integers.
+fn clamp_to_i32(number: i64) -> i32 {
     i32::try_from(number).unwrap_or(if number < 0 { i32::MIN } else { i32::MAX })
+}
+
+/// How many items a list holds, clamped into `i32`.
+fn length_as_i32(length: usize) -> i32 {
+    i32::try_from(length).unwrap_or(i32::MAX)
 }
 
 fn repo_address(owner: &str, repo: &str) -> Address {
@@ -50,7 +55,7 @@ impl GitHubList {
             Some(Value::Array(items)) => items,
             _ => Vec::new(),
         };
-        (count(self.total_count), items)
+        (clamp_to_i32(self.total_count), items)
     }
 }
 
@@ -91,6 +96,18 @@ macro_rules! actions_list {
                     total_count: 0,
                     $field: Vec::new(),
                     restricted: Some(true),
+                }
+            }
+
+            /// The list at `address`, or an empty restricted one when GitHub hides it.
+            async fn get_or_restricted(
+                user: &AsUser<'_>,
+                address: &Address,
+            ) -> Result<Self, GitHubError> {
+                match user.get_json(address).await {
+                    Ok(list) => Ok(Self::from_github(list)),
+                    Err(failure) if is_hidden(&failure) => Ok(Self::restricted()),
+                    Err(failure) => Err(failure),
                 }
             }
         }
@@ -283,7 +300,7 @@ pub fn job_log(log: &str, tail: usize) -> JobLog {
     };
     JobLog {
         content,
-        total_lines: count(i64::try_from(lines.len()).unwrap_or(i64::MAX)),
+        total_lines: length_as_i32(lines.len()),
     }
 }
 
@@ -365,7 +382,7 @@ impl AsUser<'_> {
             .with("per_page", 100);
         let jobs = self.get_all_pages_of(&address, "jobs").await?;
         Ok(JobList {
-            total_count: count(i64::try_from(jobs.len()).unwrap_or(i64::MAX)),
+            total_count: length_as_i32(jobs.len()),
             jobs,
             restricted: None,
         })
@@ -460,25 +477,11 @@ impl AsUser<'_> {
     }
 
     pub async fn runners(&self, owner: &str, repo: &str) -> Result<RunnerList, GitHubError> {
-        match self
-            .get_json(&actions_address(owner, repo).and("runners"))
-            .await
-        {
-            Ok(list) => Ok(RunnerList::from_github(list)),
-            Err(failure) if is_hidden(&failure) => Ok(RunnerList::restricted()),
-            Err(failure) => Err(failure),
-        }
+        RunnerList::get_or_restricted(self, &actions_address(owner, repo).and("runners")).await
     }
 
     pub async fn secrets(&self, owner: &str, repo: &str) -> Result<SecretList, GitHubError> {
-        match self
-            .get_json(&actions_address(owner, repo).and("secrets"))
-            .await
-        {
-            Ok(list) => Ok(SecretList::from_github(list)),
-            Err(failure) if is_hidden(&failure) => Ok(SecretList::restricted()),
-            Err(failure) => Err(failure),
-        }
+        SecretList::get_or_restricted(self, &actions_address(owner, repo).and("secrets")).await
     }
 
     /// Saves a secret, sealed with the repo's public key so that only GitHub can open it.
@@ -510,14 +513,7 @@ impl AsUser<'_> {
     }
 
     pub async fn variables(&self, owner: &str, repo: &str) -> Result<VariableList, GitHubError> {
-        match self
-            .get_json(&actions_address(owner, repo).and("variables"))
-            .await
-        {
-            Ok(list) => Ok(VariableList::from_github(list)),
-            Err(failure) if is_hidden(&failure) => Ok(VariableList::restricted()),
-            Err(failure) => Err(failure),
-        }
+        VariableList::get_or_restricted(self, &actions_address(owner, repo).and("variables")).await
     }
 
     pub async fn create_variable(
