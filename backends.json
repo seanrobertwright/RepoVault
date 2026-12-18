@@ -33,7 +33,6 @@
     { "prefix": "/api/github/milestones", "backend": "rust" },
     { "prefix": "/api/security/reports/*/findings", "backend": "next" },
     { "prefix": "/api/security/reports/*/sign-off", "backend": "next" },
-    { "prefix": "/api/security/reports/*/export", "backend": "next" },
     { "prefix": "/api/security/reports", "backend": "rust" },
     { "prefix": "/api/github/notifications", "backend": "rust" },
     { "prefix": "/api/user-vault", "backend": "rust" },

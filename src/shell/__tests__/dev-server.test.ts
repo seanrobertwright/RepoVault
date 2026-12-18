@@ -122,7 +122,7 @@ describe("development server", () => {
     ["/api/security/reports/rep1/status", "rust"],
     ["/api/security/reports/rep1/findings/0", "next"],
     ["/api/security/reports/rep1/sign-off", "next"],
-    ["/api/security/reports/rep1/export?format=md", "next"],
+    ["/api/security/reports/rep1/export?format=md", "rust"],
     ["/api/github/notifications/13942424151/read", "rust"],
     ["/api/github/notificationsettings", "next"],
     ["/api/user-vault?login=grace", "rust"],

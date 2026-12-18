@@ -575,6 +575,9 @@ export type ErrorBody = {
 	error: string,
 };
 
+/**  The kinds of file a report can be exported as. */
+export type ExportFormat = "md" | "pdf" | "docx";
+
 export type ExportedRepo = {
 	fullName: string,
 	name: string,

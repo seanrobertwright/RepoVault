@@ -45,9 +45,12 @@ chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 flate2 = "1.1.11"
 hex = "0.4.3"
 hkdf = "0.13.0"
+pdf-extract = "0.12.1"
+regex = "1.13.2"
 specta-serde.workspace = true
 specta-typescript.workspace = true
 sqlx.workspace = true
 tar = { version = "0.4.47", default-features = false }
 tempfile.workspace = true
 tower.workspace = true
+zip = { version = "8.6.0", default-features = false, features = ["deflate"] }

@@ -11,8 +11,8 @@ use repovault_server::api::{
     CollectionDetail, CollectionDetailPage, CollectionSummary, CollectionWithCount,
     CollectionsPage, CommitDetail, CommitList, ComparePage, ComparisonDetail, ComparisonList,
     Contributions, CreatedBranch, DeletedFile, DesktopSignInCompletion, DesktopSignInStarted,
-    DesktopSignInStatus, EnvironmentList, ErrorBody, FileChange, FileDeletion, Finding,
-    FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced, GitHubProjects,
+    DesktopSignInStatus, EnvironmentList, ErrorBody, ExportFormat, FileChange, FileDeletion,
+    Finding, FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced, GitHubProjects,
     GitHubRepoName, GraphData, Health, IssueList, IssueUpdate, JobList, JobLog, NewBranch,
     NewCollection, NewCollectionRepo, NewComment, NewComparison, NewFollowedUser, NewIssue,
     NewProject, NewProjectRepos, NewRepoCollection, NewRepoTag, NewScan, NewTag, NotificationList,
@@ -92,6 +92,7 @@ fn generate() -> String {
         .register::<ReportSummary>()
         .register::<Report>()
         .register::<ReportProgress>()
+        .register::<ExportFormat>()
         .register::<Finding>()
         .register::<NotificationList>()
         .register::<UnreadCount>()
