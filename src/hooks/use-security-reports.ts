@@ -1,5 +1,14 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type {
+  ErrorBody,
+  NewScan,
+  Report,
+  ReportProgress,
+  ReportSummary,
+  ScanStarted,
+  Success,
+} from "@/generated/api-types";
 import type { Finding, FindingReviewResult, FindingStatus, ReportReview } from "@/lib/security/types";
 
 interface ReportFilters {
@@ -26,7 +35,7 @@ export function useSecurityReports(filters?: ReportFilters) {
     queryFn: async () => {
       const res = await fetch(`/api/security/reports${qs ? `?${qs}` : ""}`);
       if (!res.ok) throw new Error("Failed to fetch reports");
-      return res.json();
+      return (await res.json()) as ReportSummary[];
     },
     // Poll while a scan is running.
     staleTime: (query) => (hasRunningScan(query.state.data) ? 0 : 10_000),
@@ -40,7 +49,7 @@ export function useSecurityReport(id: string) {
     queryFn: async () => {
       const res = await fetch(`/api/security/reports/${id}`);
       if (!res.ok) throw new Error("Failed to fetch report");
-      return res.json();
+      return (await res.json()) as Report;
     },
     enabled: !!id,
   });
@@ -52,7 +61,7 @@ export function useReportStatus(id: string, enabled: boolean) {
     queryFn: async () => {
       const res = await fetch(`/api/security/reports/${id}/status`);
       if (!res.ok) throw new Error("Failed to fetch status");
-      return res.json();
+      return (await res.json()) as ReportProgress;
     },
     enabled,
     refetchInterval: 3_000,
@@ -72,13 +81,13 @@ export function useCreateReport() {
       const res = await fetch("/api/security/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data satisfies NewScan),
       });
       if (!res.ok) {
-        const err = await res.json();
+        const err = (await res.json()) as ErrorBody;
         throw new Error(err.error || "Failed to create report");
       }
-      return res.json();
+      return (await res.json()) as ScanStarted;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["security-reports"] });
@@ -92,7 +101,7 @@ export function useDeleteReport() {
     mutationFn: async (id: string) => {
       const res = await fetch(`/api/security/reports/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to delete report");
-      return res.json();
+      return (await res.json()) as Success;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["security-reports"] });

@@ -4,6 +4,7 @@
   "DELETE /api/collections/{id}/repos",
   "DELETE /api/repos/{id}/collections",
   "DELETE /api/repos/{id}/tags",
+  "DELETE /api/security/reports/{id}",
   "DELETE /api/tags",
   "GET /api/auth/callback/github",
   "GET /api/auth/session",
@@ -29,6 +30,9 @@
   "GET /api/pages/viewer/overview",
   "GET /api/repos/{id}/collections",
   "GET /api/search",
+  "GET /api/security/reports",
+  "GET /api/security/reports/{id}",
+  "GET /api/security/reports/{id}/status",
   "GET /api/tags",
   "PATCH /api/collections/{id}",
   "POST /api/auth/signout",
@@ -36,5 +40,6 @@
   "POST /api/collections/{id}/repos",
   "POST /api/repos/{id}/collections",
   "POST /api/repos/{id}/tags",
+  "POST /api/security/reports",
   "POST /api/tags"
 ]

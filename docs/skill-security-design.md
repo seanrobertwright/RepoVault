@@ -85,7 +85,7 @@ All findings use `testId: "skill-audit"`.
 - **SCAN_TESTS entry**: `{ id: "skill-audit", name: "Skill Security Audit", description: "AI assistant skills: permissions, exfiltration, execution risks", group: "local", icon: "🧩" }`
 - **Full preset**: Append `"skill-audit"` to `full.tests` array
 - **Scanner file**: `src/lib/security/scanners/skill-audit.ts`
-- **Scanner registry**: Register in `src/lib/security/scanners/index.ts`
+- **Scanner registry**: Since #64, scans run in Rust. A check is listed in `Check` in `crates/core/src/security/checks.rs`, and runs once it has moved there (#65)
 
 ### Repo Card Skill Count
 
@@ -96,7 +96,7 @@ When repo data is fetched/synced, detect skill directories and store a count. Di
 - New button on the Security page (alongside "New Report")
 - Creates a special report with `repoName: "Local Skills"` and `isExternal: false`
 - Scans global skill paths listed above
-- Uses the same orchestrator pipeline, just with a different scan target
+- Uses the same scoring and carried-over dismissals as a repo scan, with a different scan target
 
 ---
 

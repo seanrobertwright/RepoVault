@@ -466,11 +466,14 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
         .await
         .unwrap();
+    let scans = repovault_core::security::Scans::start(database.clone(), GitHub::new(None))
+        .await
+        .unwrap();
     database.close().await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let ui = Ui::open(&folder.path().join("ui")).unwrap();
-    let router = repovault_server::router(database, ui, Build::Web, None, GitHub::new(None));
+    let router = repovault_server::router(database, ui, Build::Web, None, GitHub::new(None), scans);
     tokio::spawn(async move { axum::serve(listener, router).await });
 
     let output = finish(repovault(folder.path(), &port).arg("healthcheck"));

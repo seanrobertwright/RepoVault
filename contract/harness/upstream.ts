@@ -13,6 +13,8 @@ export interface Stub {
     /** Defaults to 200. */
     status?: number;
     headers?: Record<string, string>;
+    /** How long to wait before answering, to keep work that waits for it going. */
+    delayMs?: number;
   } & (
     | { json?: Json; text?: never; base64?: never }
     | { text: string; json?: never; base64?: never }
@@ -96,6 +98,7 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
       return;
     }
 
+    if (stub.reply.delayMs) await new Promise((resolve) => setTimeout(resolve, stub.reply.delayMs));
     const { type, body: answer } = content(stub.reply);
     const headers: Record<string, string> = { "content-type": type, ...stub.reply.headers };
     // The client follows a redirect without passing through the preload again.

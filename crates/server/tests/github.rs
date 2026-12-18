@@ -16,7 +16,9 @@ use axum::{
     http::{HeaderMap, Request, StatusCode, Uri},
     response::{IntoResponse, Response},
 };
-use repovault_core::{DataDir, Database, GitHubUser, date::Timestamp, github::GitHub};
+use repovault_core::{
+    DataDir, Database, GitHubUser, date::Timestamp, github::GitHub, security::Scans,
+};
 use repovault_server::{Build, SESSION_COOKIE, Ui};
 use serde_json::{Value, json};
 use sqlx::Connection;
@@ -124,7 +126,7 @@ async fn app() -> App {
     let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
         .await
         .unwrap();
-    let router = router(&folder, &database, &upstream);
+    let router = router(&folder, &database, &upstream).await;
     App {
         folder,
         database,
@@ -134,13 +136,19 @@ async fn app() -> App {
     }
 }
 
-fn router(folder: &TempDir, database: &Database, upstream: &str) -> Router {
+async fn router(folder: &TempDir, database: &Database, upstream: &str) -> Router {
     repovault_server::router(
         database.clone(),
         Ui::open(&folder.path().join("ui")).unwrap(),
         Build::Web,
         None,
         GitHub::new(Some(upstream.parse().unwrap())),
+        Scans::start(
+            database.clone(),
+            GitHub::new(Some(upstream.parse().unwrap())),
+        )
+        .await
+        .unwrap(),
     )
 }
 
@@ -402,7 +410,7 @@ async fn keeps_each_users_answers_in_the_database_for_them_only() {
     app.received();
 
     // A restarted server has nothing in memory, and finds Ada's answer in the database.
-    let restarted = router(&app.folder, &app.database, &app.upstream);
+    let restarted = router(&app.folder, &app.database, &app.upstream).await;
     let (_, body) = get(
         &restarted,
         "/api/github/branches?owner=acme&repo=private",

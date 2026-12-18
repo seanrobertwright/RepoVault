@@ -5,6 +5,9 @@ pub use repovault_core::code::{
     Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
     RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,
 };
+pub use repovault_core::security::{
+    Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
+};
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
@@ -19,6 +22,12 @@ use specta::Type;
 #[derive(Debug, Deserialize, Serialize, Type)]
 pub struct ErrorBody {
     pub error: String,
+}
+
+/// From `POST /api/security/reports`: the report that the scan writes.
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct ScanStarted {
+    pub id: String,
 }
 
 /// The answer to a change that has nothing else to say.

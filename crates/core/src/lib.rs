@@ -14,6 +14,7 @@ mod keys;
 mod migrations;
 mod repos;
 mod schema;
+pub mod security;
 mod sessions;
 mod tags;
 

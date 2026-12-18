@@ -6,11 +6,14 @@
 //! it to end and asks again, as many times as the Next.js version did. A `401` means that
 //! GitHub no longer accepts the token, so it is forgotten and the user is asked to sign in
 //! with GitHub again.
+//!
+//! A download that GitHub sends elsewhere, such as a repo's tarball, is fetched from where
+//! it was sent without the token, by its own client with a longer time limit.
 
 mod address;
 mod cache;
 
-use std::{sync::Mutex, time::Duration};
+use std::{path::Path, sync::Mutex, time::Duration};
 
 use reqwest::{
     StatusCode,
@@ -19,6 +22,7 @@ use reqwest::{
 use secrecy::{ExposeSecret, SecretString};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use tokio::io::AsyncWriteExt;
 use url::Url;
 
 pub use address::Address;
@@ -28,6 +32,8 @@ use crate::{Database, Error, date::Timestamp};
 
 /// How long GitHub has to answer one request, including its whole body.
 const REQUEST_LIMIT: Duration = Duration::from_secs(30);
+/// How long a download, such as a repo's tarball, may take in all.
+const DOWNLOAD_LIMIT: Duration = Duration::from_secs(10 * 60);
 /// The longest wait for a rate limit to end. A longer one fails at once, so that a page
 /// doesn't wait for an hour; the answer says when the limit ends.
 const LONGEST_WAIT: Duration = Duration::from_secs(60);
@@ -41,6 +47,8 @@ const SECONDARY_WAIT: u64 = 60;
 /// Asks GitHub's REST API on behalf of users, and keeps their answers in a cache.
 pub struct GitHub {
     http: reqwest::Client,
+    /// For downloads from the address GitHub sent: never with a token.
+    downloads: reqwest::Client,
     upstream: Option<Url>,
     memory: Mutex<cache::Memory>,
 }
@@ -52,6 +60,13 @@ impl GitHub {
         Self {
             http: reqwest::Client::builder()
                 .timeout(REQUEST_LIMIT)
+                .redirect(reqwest::redirect::Policy::none())
+                .user_agent("RepoVault")
+                .build()
+                .expect("the HTTP client can start"),
+            downloads: reqwest::Client::builder()
+                .connect_timeout(REQUEST_LIMIT)
+                .timeout(DOWNLOAD_LIMIT)
                 .redirect(reqwest::redirect::Policy::none())
                 .user_agent("RepoVault")
                 .build()
@@ -74,6 +89,44 @@ impl GitHub {
             user_id,
             token,
         }))
+    }
+
+    /// Saves the file at `url`, an address that GitHub sent, in `file`, without a token.
+    /// Fails if it is larger than `limit` bytes.
+    pub async fn download(&self, url: &Url, file: &Path, limit: u64) -> Result<(), DownloadError> {
+        let failed = |error: reqwest::Error| {
+            DownloadError::Failed(if error.is_timeout() {
+                format!(
+                    "the download didn't finish within {} minutes",
+                    DOWNLOAD_LIMIT.as_secs() / 60
+                )
+            } else {
+                format!("the download failed: {error}")
+            })
+        };
+        let mut response = self
+            .downloads
+            .get(self.address(url.as_str()))
+            .send()
+            .await
+            .map_err(failed)?;
+        if response.status() != StatusCode::OK {
+            return Err(DownloadError::Failed(format!(
+                "the download answered {}",
+                response.status().as_u16()
+            )));
+        }
+        let mut written = 0;
+        let mut out = tokio::fs::File::create(file).await?;
+        while let Some(chunk) = response.chunk().await.map_err(failed)? {
+            written += chunk.len() as u64;
+            if written > limit {
+                return Err(DownloadError::TooLarge(limit));
+            }
+            out.write_all(&chunk).await?;
+        }
+        out.flush().await?;
+        Ok(())
     }
 
     /// The address to send a request for `real` to.
@@ -128,6 +181,17 @@ impl Answer {
     fn next_page(&self) -> Option<String> {
         next_link(self.header("link")?)
     }
+}
+
+/// Why a download failed.
+#[derive(Debug, thiserror::Error)]
+pub enum DownloadError {
+    #[error("the download is larger than {} MB", .0 / 1024 / 1024)]
+    TooLarge(u64),
+    #[error("{0}")]
+    Failed(String),
+    #[error("the download couldn't be saved: {0}")]
+    Io(#[from] std::io::Error),
 }
 
 /// Why a request to GitHub got no usable answer.
@@ -338,6 +402,35 @@ impl AsUser<'_> {
         cache::get(self, &url).await
     }
 
+    /// Asks for `address`, which GitHub answers with a redirect to a file elsewhere, such
+    /// as a repo's tarball, and returns where the file is. Only an `https` address is
+    /// accepted. The token isn't sent there: [`GitHub::download`] fetches it.
+    pub async fn download_address(&self, address: &Address) -> Result<Url, GitHubError> {
+        let url = self.checked(address)?;
+        let answer = self.send_keeping_redirects(&url, None, true).await?;
+        if !is_redirect(answer.status) {
+            if (200..300).contains(&answer.status) {
+                return Err(GitHubError::Failed(
+                    "GitHub didn't send the address of the download".to_owned(),
+                ));
+            }
+            return Err(GitHubError::Refused(Refusal::from_answer(
+                answer.status,
+                &answer.headers,
+                &answer.body,
+            )));
+        }
+        answer
+            .header("location")
+            .and_then(|location| Url::parse(&url).ok()?.join(location).ok())
+            .filter(|target| target.scheme() == "https")
+            .ok_or_else(|| {
+                GitHubError::Failed(
+                    "GitHub sent the download to an address that isn't allowed".to_owned(),
+                )
+            })
+    }
+
     fn checked(&self, address: &Address) -> Result<String, GitHubError> {
         if address.leaves_path() {
             // As GitHub answers for an address it doesn't have.
@@ -368,9 +461,20 @@ impl AsUser<'_> {
     /// Sends a `GET` for the real address `url`, waiting out rate limits. Any status but
     /// `401` is returned.
     async fn send(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+        self.send_keeping_redirects(url, etag, false).await
+    }
+
+    /// As [`Self::send`]. With `keep_redirects`, a redirect to another site is returned
+    /// as it is, rather than failing.
+    async fn send_keeping_redirects(
+        &self,
+        url: &str,
+        etag: Option<&str>,
+        keep_redirects: bool,
+    ) -> Result<Answer, GitHubError> {
         let mut retries = 0;
         let answer = loop {
-            let answer = self.send_once(url, etag).await?;
+            let answer = self.send_once(url, etag, keep_redirects).await?;
             // Only a refusal's body is read here: a list can be large.
             let wait = matches!(answer.status, 403 | 429)
                 .then(|| Refusal::from_answer(answer.status, &answer.headers, &answer.body))
@@ -395,14 +499,22 @@ impl AsUser<'_> {
     }
 
     /// One request, and the one same-site redirect that GitHub uses for a renamed repo.
-    async fn send_once(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
-        let mut sent = self.github.address(url);
+    async fn send_once(
+        &self,
+        url: &str,
+        etag: Option<&str>,
+        keep_redirects: bool,
+    ) -> Result<Answer, GitHubError> {
+        let sent = self.github.address(url);
         let mut answer = self.request(&sent, etag).await?;
-        if let Some(next) = same_site_redirect(&answer, &sent) {
-            sent = next;
-            answer = self.request(&sent, etag).await?;
+        // A test's fake GitHub may name GitHub's own address or its own.
+        let next = same_site_redirect(&answer, url)
+            .map(|next| self.github.address(&next))
+            .or_else(|| same_site_redirect(&answer, &sent));
+        if let Some(next) = next {
+            answer = self.request(&next, etag).await?;
         }
-        if is_redirect(answer.status) {
+        if is_redirect(answer.status) && !keep_redirects {
             return Err(GitHubError::Failed(
                 "GitHub redirected the request to an address that isn't allowed".to_owned(),
             ));

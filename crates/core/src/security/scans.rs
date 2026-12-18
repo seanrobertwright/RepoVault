@@ -1,0 +1,640 @@
+//! Runs security scans in the background, and keeps track of them.
+//!
+//! A scan downloads the repo's tarball from GitHub with the user's token, unpacks it into
+//! a folder of its own in the data folder, runs the checks, and writes the report. The
+//! folder is removed when the scan ends, however it ends, and any left by a process that
+//! stopped are removed at the next start.
+//!
+//! At most two scans run for each user, which the database enforces. Scans that a stopped
+//! process left are failed at startup, and scans that stopped changing are failed every
+//! few minutes. The program can list the running scans and cancel them.
+
+use std::{
+    collections::HashMap,
+    fs, io,
+    sync::{Arc, Mutex, Weak},
+    time::{Duration, Instant},
+};
+
+use serde::Deserialize;
+use specta::Type;
+use tempfile::TempDir;
+use tokio::task::AbortHandle;
+
+use super::{
+    checks::{Check, Finding, Group, Severity},
+    reports::{NewReport, ScanResult},
+    results::{
+        SeverityCounts, apply_dismissals, capped, recommendation, reviewed_score, top_concern,
+    },
+    scanners::scan_folder,
+    tarball::{MAX_SIZE, unpack},
+};
+use crate::{
+    Database, Error,
+    date::Timestamp,
+    github::{Address, AsUser, GitHub, GitHubError},
+};
+
+/// How long one check may take.
+const CHECK_LIMIT: Duration = Duration::from_secs(5 * 60);
+/// A scan that hasn't changed for this long is stuck.
+const STUCK_AFTER: chrono::TimeDelta = chrono::TimeDelta::minutes(30);
+/// How often stuck scans are looked for.
+const CLEAN_UP_EVERY: Duration = Duration::from_secs(5 * 60);
+/// Why a stuck scan failed, as Next.js wrote it.
+const ORPHANED: &str =
+    "Report was orphaned — server may have restarted during scan. Please re-run.";
+const CANCELLED: &str = "The scan was cancelled.";
+
+/// What `POST /api/security/reports` takes.
+#[derive(Clone, Debug, Default, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NewScan {
+    /// The repo on GitHub, as `owner/repo`.
+    pub repo_name: Option<String>,
+    pub repo_url: Option<String>,
+    /// A repo that isn't in the user's vault. GitHub's own checks are skipped for it.
+    pub is_external: Option<bool>,
+    /// `quick`, `full` or `custom`, as the UI chose. Defaults to `custom`.
+    pub preset: Option<String>,
+    /// The IDs of the checks to run.
+    pub selected_tests: Option<Vec<String>>,
+}
+
+/// Why a scan can't start as asked.
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+pub enum InvalidScan {
+    #[error("Missing required fields")]
+    MissingFields,
+    #[error("Unknown scan test \"{0}\"")]
+    UnknownCheck(String),
+    #[error("Only a repo on GitHub can be scanned, so repoName must be owner/repo")]
+    NotOnGitHub,
+}
+
+/// A scan that can start.
+struct ScanRequest {
+    repo_name: String,
+    repo_url: String,
+    is_external: bool,
+    preset: String,
+    test_ids: Vec<String>,
+    checks: Vec<Check>,
+}
+
+impl NewScan {
+    fn checked(self) -> Result<ScanRequest, InvalidScan> {
+        let (Some(repo_name), Some(repo_url), Some(test_ids)) = (
+            crate::non_empty(self.repo_name),
+            crate::non_empty(self.repo_url),
+            self.selected_tests.filter(|tests| !tests.is_empty()),
+        ) else {
+            return Err(InvalidScan::MissingFields);
+        };
+        let checks = test_ids
+            .iter()
+            .map(|id| {
+                id.parse()
+                    .map_err(|_| InvalidScan::UnknownCheck(id.clone()))
+            })
+            .collect::<Result<Vec<Check>, _>>()?;
+        if owner_and_repo(&repo_name).is_none() {
+            return Err(InvalidScan::NotOnGitHub);
+        }
+        Ok(ScanRequest {
+            repo_name,
+            repo_url,
+            is_external: self.is_external.unwrap_or(false),
+            preset: crate::non_empty(self.preset).unwrap_or_else(|| "custom".to_owned()),
+            test_ids,
+            checks,
+        })
+    }
+}
+
+/// The owner and the name of a repo written as `owner/repo`, in the characters GitHub
+/// allows in them.
+fn owner_and_repo(name: &str) -> Option<(&str, &str)> {
+    let (owner, repo) = name.split_once('/')?;
+    let allowed = |part: &str| {
+        !part.is_empty()
+            && part != "."
+            && part != ".."
+            && part
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    };
+    (allowed(owner) && allowed(repo)).then_some((owner, repo))
+}
+
+/// The result of asking for a scan.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Started {
+    /// The scan runs in the background, and writes the report with this ID.
+    Scan(String),
+    /// The user already has two scans running.
+    TooMany,
+    Invalid(InvalidScan),
+}
+
+/// A scan that is running in this process.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunningScan {
+    pub report_id: String,
+    pub user_id: String,
+    pub repo_name: String,
+    pub started_at: Timestamp,
+}
+
+struct Running {
+    scan: RunningScan,
+    abort: AbortHandle,
+}
+
+struct Inner {
+    database: Database,
+    github: GitHub,
+    running: Mutex<HashMap<String, Running>>,
+}
+
+/// The scans of this process. Clones share them.
+#[derive(Clone)]
+pub struct Scans {
+    inner: Arc<Inner>,
+}
+
+impl Scans {
+    /// Fails the scans that a stopped process left, removes their folders, and cleans up
+    /// stuck scans every few minutes from then on, while these scans exist. GitHub's
+    /// tarballs are fetched with `github`.
+    pub async fn start(database: Database, github: GitHub) -> Result<Self, Error> {
+        let folder = database.scans_folder();
+        if folder.exists()
+            && let Err(error) = fs::remove_dir_all(&folder)
+        {
+            tracing::warn!(%error, "Couldn't remove the folders that earlier scans left");
+        }
+        for (id, user_id) in database.unfinished_security_scans(None).await? {
+            database
+                .fail_security_scan(&user_id, &id, ORPHANED, None)
+                .await?;
+        }
+        let scans = Self {
+            inner: Arc::new(Inner {
+                database,
+                github,
+                running: Mutex::default(),
+            }),
+        };
+        let weak = Arc::downgrade(&scans.inner);
+        tokio::spawn(clean_up_regularly(weak));
+        Ok(scans)
+    }
+
+    /// Starts a scan of the user's, unless they already have two running.
+    pub async fn begin(&self, user_id: &str, new: NewScan) -> Result<Started, Error> {
+        let request = match new.checked() {
+            Ok(request) => request,
+            Err(invalid) => return Ok(Started::Invalid(invalid)),
+        };
+        let report = NewReport {
+            repo_name: &request.repo_name,
+            repo_url: &request.repo_url,
+            is_external: request.is_external,
+            preset: &request.preset,
+            selected_tests: &request.test_ids,
+        };
+        let Some(id) = self
+            .inner
+            .database
+            .create_security_report(user_id, &report)
+            .await?
+        else {
+            return Ok(Started::TooMany);
+        };
+        let scan = RunningScan {
+            report_id: id.clone(),
+            user_id: user_id.to_owned(),
+            repo_name: request.repo_name.clone(),
+            started_at: Timestamp::now(),
+        };
+        // Held until the scan is listed, so that it can't end before that.
+        let mut running = self.inner.running.lock().expect("no thread panics with it");
+        let task = tokio::spawn(run(self.inner.clone(), scan.clone(), request));
+        running.insert(
+            id.clone(),
+            Running {
+                scan,
+                abort: task.abort_handle(),
+            },
+        );
+        Ok(Started::Scan(id))
+    }
+
+    /// The scans running in this process.
+    pub fn running(&self) -> Vec<RunningScan> {
+        let running = self.inner.running.lock().expect("no thread panics with it");
+        let mut scans: Vec<RunningScan> = running
+            .values()
+            .map(|running| running.scan.clone())
+            .collect();
+        scans.sort_by(|a, b| {
+            a.started_at
+                .cmp(&b.started_at)
+                .then(a.report_id.cmp(&b.report_id))
+        });
+        scans
+    }
+
+    /// Stops a running scan, and fails its report. Returns whether it was running.
+    pub async fn cancel(&self, report_id: &str) -> Result<bool, Error> {
+        let Some(running) = self.stop(report_id) else {
+            return Ok(false);
+        };
+        self.inner
+            .database
+            .fail_security_scan(&running.user_id, report_id, CANCELLED, None)
+            .await?;
+        Ok(true)
+    }
+
+    /// Stops every running scan, and fails their reports.
+    pub async fn cancel_all(&self) -> Result<(), Error> {
+        for scan in self.running() {
+            self.cancel(&scan.report_id).await?;
+        }
+        Ok(())
+    }
+
+    /// Deletes the user's report, and stops its scan if it is running. Returns whether
+    /// there was one.
+    pub async fn delete(&self, user_id: &str, report_id: &str) -> Result<bool, Error> {
+        let deleted = self
+            .inner
+            .database
+            .delete_security_report(user_id, report_id)
+            .await?;
+        if deleted {
+            self.stop(report_id);
+        }
+        Ok(deleted)
+    }
+
+    /// Fails the scans that haven't changed for half an hour, and stops those that run
+    /// here. Returns how many there were.
+    pub async fn clean_up_stuck(&self) -> Result<usize, Error> {
+        let before = Timestamp::now().plus(-STUCK_AFTER);
+        let stuck = self
+            .inner
+            .database
+            .unfinished_security_scans(Some(&before))
+            .await?;
+        let mut failed = 0;
+        for (id, user_id) in stuck {
+            self.stop(&id);
+            if self
+                .inner
+                .database
+                .fail_security_scan(&user_id, &id, ORPHANED, None)
+                .await?
+            {
+                failed += 1;
+            }
+        }
+        Ok(failed)
+    }
+
+    fn stop(&self, report_id: &str) -> Option<RunningScan> {
+        let running = self
+            .inner
+            .running
+            .lock()
+            .expect("no thread panics with it")
+            .remove(report_id)?;
+        running.abort.abort();
+        Some(running.scan)
+    }
+}
+
+async fn clean_up_regularly(scans: Weak<Inner>) {
+    let mut interval = tokio::time::interval(CLEAN_UP_EVERY);
+    interval.tick().await;
+    loop {
+        interval.tick().await;
+        let Some(inner) = scans.upgrade() else {
+            return;
+        };
+        let scans = Scans { inner };
+        match scans.clean_up_stuck().await {
+            Ok(0) => {}
+            Ok(failed) => tracing::info!(failed, "Failed scans that had stopped changing"),
+            Err(error) => tracing::error!(%error, "Couldn't clean up stuck scans"),
+        }
+    }
+}
+
+/// Takes a scan off the list when it ends, however it ends.
+struct Listed {
+    scans: Weak<Inner>,
+    report_id: String,
+}
+
+impl Drop for Listed {
+    fn drop(&mut self) {
+        if let Some(scans) = self.scans.upgrade()
+            && let Ok(mut running) = scans.running.lock()
+        {
+            running.remove(&self.report_id);
+        }
+    }
+}
+
+async fn run(inner: Arc<Inner>, scan: RunningScan, request: ScanRequest) {
+    let _listed = Listed {
+        scans: Arc::downgrade(&inner),
+        report_id: scan.report_id.clone(),
+    };
+    let started = Instant::now();
+    if let Err(error) = scan_repo(&inner, &scan, &request, started).await {
+        tracing::error!(%error, report_id = scan.report_id, "A scan failed");
+        let failed = inner
+            .database
+            .fail_security_scan(
+                &scan.user_id,
+                &scan.report_id,
+                &error.to_string(),
+                Some(milliseconds(started)),
+            )
+            .await;
+        if let Err(error) = failed {
+            tracing::error!(%error, report_id = scan.report_id, "Couldn't fail a scan");
+        }
+    }
+}
+
+fn milliseconds(since: Instant) -> i32 {
+    i32::try_from(since.elapsed().as_millis()).unwrap_or(i32::MAX)
+}
+
+/// The findings so far, and whether each check passed.
+#[derive(Default)]
+struct Progress {
+    findings: Vec<Finding>,
+    passed: Vec<(Check, bool)>,
+    completed: i32,
+}
+
+impl Progress {
+    fn record(&mut self, check: Check, findings: Vec<Finding>) {
+        let passed = !findings
+            .iter()
+            .any(|finding| matches!(finding.severity, Severity::Critical | Severity::High));
+        self.findings.extend(findings);
+        self.result(check, passed);
+    }
+
+    fn fail(&mut self, finding: Finding) {
+        let check = finding.test_id.parse().expect("a check's own finding");
+        self.findings.push(finding);
+        self.result(check, false);
+    }
+
+    fn result(&mut self, check: Check, passed: bool) {
+        match self.passed.iter_mut().find(|(other, _)| *other == check) {
+            Some((_, result)) => *result = passed,
+            None => self.passed.push((check, passed)),
+        }
+        self.completed += 1;
+    }
+}
+
+async fn scan_repo(
+    inner: &Inner,
+    scan: &RunningScan,
+    request: &ScanRequest,
+    started: Instant,
+) -> Result<(), Error> {
+    let database = &inner.database;
+    let (user_id, id) = (scan.user_id.as_str(), scan.report_id.as_str());
+    database.start_security_scan(user_id, id).await?;
+    let github = inner.github.as_user(database, user_id).await?;
+    let mut progress = Progress::default();
+
+    let downloads = request
+        .checks
+        .iter()
+        .any(|check| check.group() == Group::Local && check.has_moved());
+    let folder = if downloads {
+        Some(download(inner, github.as_ref(), &request.repo_name).await)
+    } else {
+        None
+    };
+    for &check in request
+        .checks
+        .iter()
+        .filter(|check| check.group() == Group::Local)
+    {
+        if !check.has_moved() {
+            progress.fail(not_moved(check));
+        } else {
+            match folder
+                .as_ref()
+                .expect("a check that has moved downloads the repo")
+            {
+                Ok(folder) => match run_check(check, folder.clone()).await {
+                    Ok(findings) => progress.record(check, findings),
+                    Err(error) => progress.fail(
+                        Finding::new(check, Severity::High, format!("Scanner error: {error}")).fix(
+                            "This scan encountered an internal error. Try re-running the report.",
+                        ),
+                    ),
+                },
+                Err(reason) => progress.fail(
+                    Finding::new(
+                        check,
+                        Severity::High,
+                        format!("Scan skipped — download failed: {reason}"),
+                    )
+                    .fix(
+                        "Check that the repository exists on GitHub and that your GitHub \
+                         account can see it, then try again.",
+                    ),
+                ),
+            }
+        }
+        database
+            .record_scan_progress(user_id, id, progress.completed)
+            .await?;
+    }
+    for &check in request
+        .checks
+        .iter()
+        .filter(|check| check.group() == Group::GitHub)
+    {
+        progress.fail(if request.is_external {
+            Finding::new(
+                check,
+                Severity::Medium,
+                "GitHub API scan skipped for external repository",
+            )
+        } else if github.is_none() {
+            Finding::new(
+                check,
+                Severity::Medium,
+                "GitHub API scan requires authenticated access — results may be incomplete",
+            )
+        } else {
+            not_moved(check)
+        });
+        database
+            .record_scan_progress(user_id, id, progress.completed)
+            .await?;
+    }
+    drop(folder);
+
+    let counts = SeverityCounts::of(&progress.findings);
+    let score = counts.score();
+    let grade = counts.grade();
+    let (recommendation, recommendation_reason) = recommendation(grade);
+    let findings = carry_forward(database, scan, capped(progress.findings)).await;
+    let reviewed = reviewed_score(&findings);
+    let count = |passed: bool| {
+        let count = progress
+            .passed
+            .iter()
+            .filter(|(_, result)| *result == passed)
+            .count();
+        i32::try_from(count).unwrap_or(i32::MAX)
+    };
+    let result = ScanResult {
+        score,
+        grade,
+        recommendation,
+        recommendation_reason,
+        top_concern: top_concern(&findings),
+        severity_counts: serde_json::to_string(&counts).expect("counts are JSON"),
+        tests_passed: count(true),
+        tests_failed: count(false),
+        completed_tests: i32::try_from(request.test_ids.len()).unwrap_or(i32::MAX),
+        duration: milliseconds(started),
+        findings: serde_json::to_string(&findings).expect("findings are JSON"),
+        reviewed_score: reviewed.map(|(score, _)| score),
+        reviewed_grade: reviewed.map(|(_, grade)| grade),
+    };
+    database.complete_security_scan(user_id, id, &result).await
+}
+
+/// What a scan says for a check that hasn't moved from the TypeScript backend yet.
+fn not_moved(check: Check) -> Finding {
+    Finding::new(
+        check,
+        Severity::Info,
+        format!(
+            "{} hasn't moved to the Rust backend yet, so it didn't run.",
+            check.name()
+        ),
+    )
+}
+
+/// Downloads and unpacks the repo, or says why that failed.
+async fn download(
+    inner: &Inner,
+    github: Option<&AsUser<'_>>,
+    repo_name: &str,
+) -> Result<Arc<TempDir>, String> {
+    let Some(github) = github else {
+        return Err("GitHub no longer accepts your sign-in. Sign in with GitHub again".to_owned());
+    };
+    let (owner, repo) = owner_and_repo(repo_name).expect("checked when the scan started");
+    let address = Address::new(&["repos", owner, repo, "tarball"]);
+    let url = github
+        .download_address(&address)
+        .await
+        .map_err(|error| match error {
+            GitHubError::TokenRefused => {
+                "GitHub no longer accepts your sign-in. Sign in with GitHub again".to_owned()
+            }
+            error if error.refusal(404).is_some() => {
+                format!("GitHub has no repo {repo_name} that your account can see")
+            }
+            error => error.to_string(),
+        })?;
+    let folder = inner.database.scans_folder();
+    let unpacked = async {
+        fs::create_dir_all(&folder)?;
+        let dir = Arc::new(
+            tempfile::Builder::new()
+                .prefix("scan-")
+                .tempdir_in(&folder)?,
+        );
+        let archive = dir.path().join("repo.tar.gz");
+        inner
+            .github
+            .download(&url, &archive, MAX_SIZE)
+            .await
+            .map_err(|error| error.to_string())?;
+        let unpacking = dir.clone();
+        tokio::task::spawn_blocking(move || {
+            unpack(&archive, &unpacking.path().join("repo")).map_err(|error| error.to_string())?;
+            fs::remove_file(&archive).map_err(|error| error.to_string())
+        })
+        .await
+        .map_err(|error| error.to_string())??;
+        Ok::<_, DownloadFailure>(dir)
+    };
+    unpacked.await.map_err(|failure| failure.0)
+}
+
+/// Why downloading failed, as the report says it.
+struct DownloadFailure(String);
+
+impl From<String> for DownloadFailure {
+    fn from(reason: String) -> Self {
+        Self(reason)
+    }
+}
+
+impl From<io::Error> for DownloadFailure {
+    fn from(error: io::Error) -> Self {
+        Self(format!("the repo couldn't be saved: {error}"))
+    }
+}
+
+/// Runs a check on the unpacked repo, within its time limit. The folder stays until
+/// the check has ended, even one that ran out of time.
+async fn run_check(check: Check, folder: Arc<TempDir>) -> Result<Vec<Finding>, String> {
+    let task = tokio::task::spawn_blocking(move || scan_folder(check, &folder.path().join("repo")));
+    match tokio::time::timeout(CHECK_LIMIT, task).await {
+        Ok(Ok(Ok(findings))) => Ok(findings),
+        Ok(Ok(Err(error))) => Err(error.to_string()),
+        Ok(Err(error)) => Err(error.to_string()),
+        Err(_) => Err(format!("Scan {check} timed out")),
+    }
+}
+
+/// The findings with the dismissals of the user's latest other completed report of the
+/// same repo. If that fails, the findings stay as they are, because the scan worked.
+async fn carry_forward(
+    database: &Database,
+    scan: &RunningScan,
+    findings: Vec<Finding>,
+) -> Vec<Finding> {
+    let earlier = database
+        .earlier_findings(&scan.user_id, &scan.report_id, &scan.repo_name)
+        .await;
+    match earlier {
+        Ok(Some((earlier_id, Some(text)))) => match serde_json::from_str::<Vec<Finding>>(&text) {
+            Ok(earlier) => apply_dismissals(findings, &earlier_id, &earlier),
+            Err(error) => {
+                tracing::warn!(%error, report_id = scan.report_id, "Couldn't read the earlier report's findings");
+                findings
+            }
+        },
+        Ok(_) => findings,
+        Err(error) => {
+            tracing::warn!(%error, report_id = scan.report_id, "Couldn't carry dismissals forward");
+            findings
+        }
+    }
+}

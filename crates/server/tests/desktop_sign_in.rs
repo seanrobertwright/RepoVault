@@ -170,11 +170,17 @@ impl App {
         };
         let sign_in = DesktopSignIn::new(Some(github), self.window.clone());
         repovault_server::router(
-            database,
+            database.clone(),
             Ui::open(&ui).unwrap(),
             Build::Desktop,
             Some(change(sign_in).into()),
             repovault_core::github::GitHub::new(None),
+            repovault_core::security::Scans::start(
+                database,
+                repovault_core::github::GitHub::new(None),
+            )
+            .await
+            .unwrap(),
         )
     }
 

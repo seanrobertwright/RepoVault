@@ -24,6 +24,7 @@
       "collections/post-collections/malformed-json",
       "collections/post-collections/name-that-is-not-text",
       "collections/post-repos-id-collections/malformed-json",
+      "scans/post-security-reports/malformed-json",
       "tags/post-repos-id-tags/malformed-json",
       "tags/post-tags/malformed-json",
       "tags/post-tags/name-that-is-not-text"
@@ -41,8 +42,32 @@
   },
   {
     "title": "Stuck-scan clean-up leaves GET /api/security/reports",
-    "reason": "A GET must not change the user's own data. The clean-up becomes a background task. Spec #34 and #23.",
+    "reason": "A GET must not change the user's own data. The clean-up becomes a background task, which fails the scans a stopped server left when it starts, and every five minutes the scans that haven't changed for half an hour. Spec #34 and #23. No golden case can show a task that runs on its own, so the Rust tests listing_reports_leaves_a_stuck_scan_as_it_is, the_clean_up_fails_scans_that_stopped_changing_half_an_hour_ago and fails_the_scans_a_stopped_server_left_and_removes_their_folders_at_startup in crates/server/tests/scans.rs cover it.",
     "cases": []
+  },
+  {
+    "title": "A security scan downloads the repo from GitHub instead of cloning it with git",
+    "reason": "Spec #34, \"Background work\": nothing depends on git. The tarball is asked of GitHub with the user's token, and fetched from where GitHub sends it without the token. So only a repo on GitHub can be scanned: repoName must be owner/repo, which Rust checks before the scan starts, where Next.js cloned any https address on GitHub, GitLab or Bitbucket. A download that fails says so in each check's finding, as a clone that failed did. Next.js cloned from the real GitHub, which no golden case can reach, so the Rust tests in crates/server/tests/scans.rs cover the download.",
+    "cases": []
+  },
+  {
+    "title": "A scan names the checks that haven't moved to Rust yet",
+    "reason": "Only the secrets, licence and dependency checks have moved (#64). Until the others move (#65), choosing one adds an info finding that says it didn't run, and the check counts as failed, as a skipped GitHub check did in Next.js. GitHub's checks of a repo outside the vault are skipped with Next.js's own finding. crates/server/tests/scans.rs says_which_checks_have_not_moved_yet covers it.",
+    "cases": []
+  },
+  {
+    "title": "An unknown check is refused before the scan starts",
+    "reason": "Next.js started the scan and recorded a high finding for a check that doesn't exist. Rust answers 400, because values from a request are parsed where they arrive.",
+    "cases": [
+      "scans/post-security-reports/an-unknown-check"
+    ]
+  },
+  {
+    "title": "A search for reports matches the text as it is",
+    "reason": "Next.js passed the search to SQL's LIKE as it came, so % and _ matched any text and a search for % listed every report. Rust escapes them.",
+    "cases": [
+      "scans/get-security-reports/a-search-for-a-percent-sign"
+    ]
   },
   {
     "title": "Requests with a missing or wrong Origin, and cross-site requests, are refused",

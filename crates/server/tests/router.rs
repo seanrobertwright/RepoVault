@@ -63,6 +63,9 @@ async fn app_for(build: Build) -> App {
             build,
             sign_in.map(Into::into),
             GitHub::new(None),
+            repovault_core::security::Scans::start(database.clone(), GitHub::new(None))
+                .await
+                .unwrap(),
         ),
         database,
         _folder: folder,

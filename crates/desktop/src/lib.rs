@@ -20,7 +20,7 @@ use std::{
 };
 
 use axum::Router;
-use repovault_core::{DataDir, Database, github::GitHub};
+use repovault_core::{DataDir, Database, github::GitHub, security::Scans};
 use repovault_server::{Build, DesktopSignIn, DesktopWindow, Ui};
 use rfd::{MessageDialog, MessageLevel};
 use tauri::{AppHandle, Builder, Context, Manager, Runtime, Url, async_runtime::block_on};
@@ -81,6 +81,10 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     // with it shows at the first start.
     master_key(&app.config().identifier)?;
     let database = block_on(Database::open(data_dir))?;
+    // Fails the scans that the last run left. The app keeps them, so that quitting can
+    // list and cancel the running ones.
+    let scans = block_on(Scans::start(database.clone(), GitHub::new(None)))?;
+    app.manage(scans.clone());
     let ui = Ui::open(&ui_folder(&app.path().resource_dir()?))?;
     let github = github_app(
         BuiltIn::this_build(),
@@ -103,6 +107,7 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         Build::Desktop,
         Some(sign_in.into()),
         GitHub::new(None),
+        scans,
     ));
     app.manage(Downloads::new(app.path().download_dir()?));
     window::open(app, &folder)?;

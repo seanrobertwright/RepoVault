@@ -255,6 +255,31 @@ export type ErrorBody = {
 export type FileKind = "file";
 
 /**
+ *  One problem a check found, as reports keep it in their `findings` JSON. The fields
+ *  are in the order the TypeScript code wrote them.
+ */
+export type Finding = {
+	testId: string,
+	testName: string,
+	severity: Severity,
+	message: string,
+	file?: string | null,
+	line?: number | null,
+	codeSnippet?: string | null,
+	remediation?: string | null,
+	status?: FindingStatus | null,
+	reviewNote?: string | null,
+	/**  ISO text, as the review wrote it. */
+	reviewedAt?: string | null,
+	/**  `auto` when a dismissal was carried over from an earlier report. */
+	dismissedFrom?: string | null,
+	previousReportId?: string | null,
+};
+
+/**  What the user made of a finding. */
+export type FindingStatus = "open" | "acknowledged" | "dismissed";
+
+/**
  *  GitHub's own JSON, passed on as GitHub sent it. Only its TypeScript form uses this
  *  type: the fields that hold it are `serde_json::Value`.
  */
@@ -288,6 +313,19 @@ export type NewRepoCollection = {
 /**  What `POST /api/repos/{id}/tags` takes. */
 export type NewRepoTag = {
 	tagId?: string | null,
+};
+
+/**  What `POST /api/security/reports` takes. */
+export type NewScan = {
+	/**  The repo on GitHub, as `owner/repo`. */
+	repoName?: string | null,
+	repoUrl?: string | null,
+	/**  A repo that isn't in the user's vault. GitHub's own checks are skipped for it. */
+	isExternal?: boolean | null,
+	/**  `quick`, `full` or `custom`, as the UI chose. Defaults to `custom`. */
+	preset?: string | null,
+	/**  The IDs of the checks to run. */
+	selectedTests?: string[] | null,
 };
 
 /**  What `POST /api/tags` takes. */
@@ -429,6 +467,80 @@ export type RepoTagCount = {
 	repoTags: number,
 };
 
+/**  A whole report. */
+export type Report = {
+	id: string,
+	userId: string,
+	repoName: string,
+	repoUrl: string,
+	isExternal: boolean,
+	commitSha?: string | null,
+	preset: string,
+	/**  The IDs of the checks, as a JSON list. */
+	selectedTests: string,
+	/**  `pending`, `running`, `completed` or `failed`. */
+	status: string,
+	completedTests: number,
+	totalTests: number,
+	score?: number | null,
+	grade?: string | null,
+	recommendation?: string | null,
+	recommendationReason?: string | null,
+	topConcern?: string | null,
+	/**  How many findings of each severity, as a JSON object. */
+	severityCounts?: string | null,
+	testsPassed?: number | null,
+	testsFailed?: number | null,
+	/**  How long the scan took, in milliseconds. */
+	duration?: number | null,
+	/**  The findings, as a JSON list of `Finding`. */
+	findings?: string | null,
+	reviewedScore?: number | null,
+	reviewedGrade?: string | null,
+	reviewedAt?: Timestamp | null,
+	reviewNotes?: string | null,
+	createdAt: Timestamp,
+	updatedAt: Timestamp,
+};
+
+/**  How far a scan has got, from `GET /api/security/reports/{id}/status`. */
+export type ReportProgress = {
+	status: string,
+	completedTests: number,
+	totalTests: number,
+	score?: number | null,
+	grade?: string | null,
+};
+
+/**  A report in the list. */
+export type ReportSummary = {
+	id: string,
+	repoName: string,
+	repoUrl: string,
+	isExternal: boolean,
+	preset: string,
+	/**  The IDs of the checks, as a JSON list. */
+	selectedTests: string,
+	/**  `pending`, `running`, `completed` or `failed`. */
+	status: string,
+	completedTests: number,
+	totalTests: number,
+	score?: number | null,
+	/**  `critical`, `warning` or `healthy`. */
+	grade?: string | null,
+	/**  `reject`, `review` or `approve`. */
+	recommendation?: string | null,
+	topConcern?: string | null,
+	/**  How many findings of each severity, as a JSON object. */
+	severityCounts?: string | null,
+	testsPassed?: number | null,
+	testsFailed?: number | null,
+	reviewedScore?: number | null,
+	reviewedGrade?: string | null,
+	reviewedAt?: Timestamp | null,
+	createdAt: Timestamp,
+};
+
 /**  A repo the user saved, with what only they may see. */
 export type SavedRepo = {
 	/**  How it was saved: `star`, `fork` or `manual`. */
@@ -442,6 +554,11 @@ export type SavedRepo = {
 	createdAt: Timestamp,
 	updatedAt: Timestamp,
 } & PublicRepo;
+
+/**  From `POST /api/security/reports`: the report that the scan writes. */
+export type ScanStarted = {
+	id: string,
+};
 
 /**  What GitHub found, from `GET /api/search`. */
 export type SearchResults = ({ totalCount: number; incompleteResults: boolean; 
@@ -470,6 +587,8 @@ export type SessionUser = {
 	email?: string | null,
 	image?: string | null,
 };
+
+export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
 export type StarAndFork = {
 	starred: boolean,
