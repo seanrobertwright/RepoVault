@@ -6,9 +6,11 @@
 //
 // Anything not recognised as documentation runs every job, except that the Windows job
 // runs only for the files in WINDOWS_INPUT. The installer also brings the UI, but npm packages
-// and most files of the UI aren't in it: that job is slow, and every push to master runs it.
+// and most files of the UI aren't in it. The Windows job is slow and bills at twice the rate
+// of Linux, so it never runs when the EVENT variable is pull_request: a push to master runs
+// it instead. An empty list of files runs every job.
 //
-// Usage: git diff --no-renames --name-only -z HEAD^1 HEAD | node scripts/ci/changed-jobs.mjs
+// Usage: git diff --no-renames --name-only -z HEAD^1 HEAD | EVENT=pull_request node scripts/ci/changed-jobs.mjs
 import { readFileSync } from "node:fs";
 
 // The build, the tests or the app can read text files in these folders.
@@ -27,4 +29,7 @@ const files = readFileSync(0, "utf8").split("\0").filter(Boolean);
 const docsOnly = files.length > 0 && files.every(isDocumentation);
 
 for (const job of ["frontend", "contract", "docker", "rust"]) console.log(`${job}=${!docsOnly}`);
-console.log(`windows=${files.length === 0 || files.some((file) => WINDOWS_INPUT.test(file))}`);
+const pullRequest = process.env.EVENT === "pull_request";
+const windows =
+  !pullRequest && (files.length === 0 || files.some((file) => WINDOWS_INPUT.test(file)));
+console.log(`windows=${windows}`);

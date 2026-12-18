@@ -5,14 +5,17 @@ import { describe, expect, it } from "vitest";
 
 const SCRIPT = resolve("scripts/ci/changed-jobs.mjs");
 
-function run(...files: string[]) {
+function runFor(event: string, files: string[]) {
   const { status, stdout } = spawnSync(process.execPath, [SCRIPT], {
     input: files.map((file) => `${file}\0`).join(""),
     encoding: "utf8",
+    env: { ...process.env, EVENT: event },
   });
   expect(status).toBe(0);
   return stdout;
 }
+
+const run = (...files: string[]) => runFor("push", files);
 
 describe("changed jobs", () => {
   it("skips the heavy jobs when only documentation changed", () => {
@@ -62,4 +65,19 @@ describe("changed jobs", () => {
       expect(run(file)).toContain("rust=true\nwindows=false\n");
     },
   );
+
+  it.each(["crates/core/src/keys.rs", "Cargo.lock", ".github/workflows/ci.yml"])(
+    "never runs the Windows job for a pull request, even when %s changed",
+    (file) => {
+      expect(runFor("pull_request", ["src/lib/utils.ts", file])).toBe(
+        "frontend=true\ncontract=true\ndocker=true\nrust=true\nwindows=false\n",
+      );
+    },
+  );
+
+  it("runs every job, Windows included, for a manual run", () => {
+    expect(runFor("workflow_dispatch", [])).toBe(
+      "frontend=true\ncontract=true\ndocker=true\nrust=true\nwindows=true\n",
+    );
+  });
 });

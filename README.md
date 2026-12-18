@@ -458,7 +458,7 @@ Both need [Tauri's CLI](https://tauri.app/reference/cli/), in the version that `
 
 ### Checks
 
-Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group. The Rust checks and the installer test run on Windows only when a file that `WINDOWS_INPUT` in `scripts/ci/changed-jobs.mjs` names changes. The installer also brings the UI, but npm packages and most files of the UI aren't in that list. A push to `master` runs everything.
+Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group. The Rust checks and the installer test run on Windows only after a pull request is merged, because Windows minutes bill at twice the Linux rate. A push to `master` runs them when it changes a file that `WINDOWS_INPUT` in `scripts/ci/changed-jobs.mjs` names. The installer also brings the UI, but npm packages and most files of the UI aren't in that list. A push to `master` runs only the jobs its changes need, as a pull request does. To run every job, Windows included, on any branch, start the CI workflow by hand: `gh workflow run ci.yml --ref <branch>`.
 
 ```bash
 # Frontend (after npm ci and npx prisma generate)

@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [master]
+  # Runs every job, Windows included, on any branch.
+  workflow_dispatch:
 
 # A newer commit cancels the run of the one before it.
 concurrency:
@@ -14,9 +16,11 @@ permissions:
   contents: read
 
 jobs:
-  # Decides which heavy jobs this change needs. Documentation-only pull requests
-  # skip them, and the Windows job runs only for the files that WINDOWS_INPUT in
-  # changed-jobs.mjs names. A push to master always runs everything.
+  # Decides which heavy jobs this change needs. Documentation-only changes skip
+  # them. The Windows job never runs for a pull request, because Windows minutes
+  # bill at twice the Linux rate. It runs on a push to master that changes a file
+  # WINDOWS_INPUT in changed-jobs.mjs names, and on a manual run, which runs
+  # everything.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -29,18 +33,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          # A push compares with the commit master was on before it, which can be
+          # any number of commits back.
+          fetch-depth: ${{ github.event_name == 'push' && 0 || 2 }}
           persist-credentials: false
       - id: jobs
         name: List the jobs this change needs
         env:
           EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
           if [ "$EVENT" = pull_request ]; then
             # HEAD is the merge of the pull request into its base, so this is the
             # whole pull request.
             git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/files"
+          elif [ "$EVENT" = push ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            # Every commit the push brought, however the pull request was merged.
+            git diff --no-renames --name-only -z "$BEFORE" HEAD > "$RUNNER_TEMP/files"
           else
+            # A manual run, or a push whose previous commit is unknown: everything.
             : > "$RUNNER_TEMP/files"
           fi
           node scripts/ci/changed-jobs.mjs < "$RUNNER_TEMP/files" | tee -a "$GITHUB_OUTPUT"
