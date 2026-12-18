@@ -9,6 +9,9 @@ import {
   Check,
   X,
 } from "lucide-react";
+import type { BranchProtection } from "@/generated/api-types";
+import { refusalMessage } from "@/lib/request-error";
+import { fromGitHub } from "@/lib/github-json";
 
 interface BranchRulesSettingsProps {
   owner: string;
@@ -57,14 +60,13 @@ export function BranchRulesSettings({
           { credentials: "include" }
         );
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          setError(data.error || `Error ${res.status}`);
+          setError(await refusalMessage(res, `Error ${res.status}`));
           return;
         }
-        const data = await res.json();
+        const data: BranchProtection = await res.json();
         setRules((prev) => ({
           ...prev,
-          [branch]: data.protected ? data.rules : null,
+          [branch]: data.protected && data.rules ? fromGitHub<ProtectionRules>(data.rules) : null,
         }));
       } catch {
         setError("Failed to load protection rules");

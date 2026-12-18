@@ -65,6 +65,7 @@ import { useToast } from "@/components/ui/toast";
 import { signInAddress } from "@/shell/session";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { errorMessage } from "@/lib/errors";
+import type { ErrorBody, GitHubRepoName, PermissionNeeded, Starred } from "@/generated/api-types";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "graph" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
 
@@ -201,7 +202,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
       try {
         const res = await fetch(`/api/github/star?fullName=${encodeURIComponent(`${repo.owner}/${repo.name}`)}`);
         if (res.ok) {
-          const data = await res.json();
+          const data: Starred = await res.json();
           if (!cancelled) setStarred(data.starred);
         }
       } catch {
@@ -228,7 +229,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
       const res = await fetch("/api/github/star", {
         method: wasStarred ? "DELETE" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: `${repo.owner}/${repo.name}` }),
+        body: JSON.stringify({ fullName: `${repo.owner}/${repo.name}` } satisfies GitHubRepoName),
       });
 
       if (!res.ok) {
@@ -685,14 +686,14 @@ function CloneOptions({
       const res = await fetch("/api/github/fork", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName }),
+        body: JSON.stringify({ fullName } satisfies GitHubRepoName),
       });
       if (res.ok) {
         setForked(true);
         setShowForkConfirm(false);
         showToast({ type: "success", message: `Successfully forked ${fullName} to your account.` });
       } else {
-        const data = await res.json();
+        const data: Partial<PermissionNeeded & ErrorBody> = await res.json();
         if (data.reauth) {
           showToast({
             type: "warning",

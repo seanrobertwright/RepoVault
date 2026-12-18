@@ -6,17 +6,21 @@ use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
     ActionsValue, AddedRepo, AiSettingsChange, AiSettingsView, Analytics, Answer, ArtifactDownload,
-    ArtifactList, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
+    ArtifactList, Blob, BranchList, BranchProtection, Checks, CollaboratorAdded,
+    CollaboratorChange, Collaborators, Collection, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
-    CommitList, Contributions, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus,
-    EnvironmentList, ErrorBody, Finding, FollowedUser, FollowedUsers, Followers, GraphData, Health,
-    IssueList, IssueUpdate, JobList, JobLog, NewCollection, NewCollectionRepo, NewComment,
-    NewFollowedUser, NewIssue, NewRepoCollection, NewRepoTag, NewScan, NewTag, NotificationList,
-    Projects, Question, ReadAll, RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage,
-    RepoOverviewPage, RepoTag, Report, ReportProgress, ReportSummary, RunChange, RunnerList,
-    ScanStarted, SearchResults, SecretList, SecurityOverview, Session, Spend, StarsAndForks, Stats,
-    Success, TagWithCount, ThreadRead, Tree, UnreadCount, UsageStats, UserList, UserProfile,
-    VariableList, Wiki, WorkflowDispatch, WorkflowList, WorkflowRunList,
+    CommitList, Contributions, CreatedBranch, DeletedFile, DesktopSignInCompletion,
+    DesktopSignInStarted, DesktopSignInStatus, EnvironmentList, ErrorBody, FileChange,
+    FileDeletion, Finding, FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced,
+    GitHubRepoName, GraphData, Health, IssueList, IssueUpdate, JobList, JobLog, NewBranch,
+    NewCollection, NewCollectionRepo, NewComment, NewFollowedUser, NewIssue, NewRepoCollection,
+    NewRepoTag, NewScan, NewTag, NotificationList, PermissionNeeded, Projects, Question,
+    RateLimited, ReadAll, RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage,
+    RepoOverviewPage, RepoSettingsChange, RepoTag, Report, ReportProgress, ReportSummary,
+    RunChange, RunnerList, SavedFile, ScanStarted, SearchResults, SecretList, SecurityOverview,
+    Session, Spend, Starred, StarsAndForks, Stats, Success, TagWithCount, ThreadRead, Tree,
+    UnreadCount, UsageStats, UserList, UserProfile, VariableList, Wiki, WorkflowDispatch,
+    WorkflowList, WorkflowRunList,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -112,7 +116,25 @@ fn generate() -> String {
         .register::<RunnerList>()
         .register::<SecretList>()
         .register::<ActionsValue>()
-        .register::<VariableList>();
+        .register::<VariableList>()
+        .register::<RateLimited>()
+        .register::<PermissionNeeded>()
+        .register::<RepoSettingsChange>()
+        .register::<Collaborators>()
+        .register::<CollaboratorChange>()
+        .register::<CollaboratorAdded>()
+        .register::<BranchProtection>()
+        .register::<NewBranch>()
+        .register::<CreatedBranch>()
+        .register::<FileChange>()
+        .register::<SavedFile>()
+        .register::<FileDeletion>()
+        .register::<DeletedFile>()
+        .register::<GitHubRepoName>()
+        .register::<Fork>()
+        .register::<ForkSync>()
+        .register::<ForkSynced>()
+        .register::<Starred>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

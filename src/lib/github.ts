@@ -68,21 +68,6 @@ export type RepoFetchResult =
   | { ok: true; repos: NormalizedRepo[] }
   | { ok: false; rateLimited: true; resetAt: number | undefined };
 
-/**
- * Check if a GitHub API response hit the rate limit.
- * Returns rate limit info if rate-limited, null otherwise.
- */
-export function checkRateLimit(response: Response): { rateLimitReset?: number } | null {
-  if (
-    response.status === 403 &&
-    response.headers.get("x-ratelimit-remaining") === "0"
-  ) {
-    const resetHeader = response.headers.get("x-ratelimit-reset");
-    return { rateLimitReset: resetHeader ? Number(resetHeader) : undefined };
-  }
-  return null;
-}
-
 class GitHubApiError extends Error {
   constructor(
     message: string,

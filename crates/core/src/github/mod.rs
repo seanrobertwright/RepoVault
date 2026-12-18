@@ -273,6 +273,9 @@ pub struct Refusal {
     pub status: u16,
     /// GitHub's message, written as Octokit writes it.
     pub message: String,
+    /// The `message` of GitHub's error body as GitHub wrote it, without the documentation
+    /// link and errors that [`Self::message`] adds.
+    pub github_message: Option<String>,
     remaining: Option<String>,
     reset: Option<i64>,
     retry_after: Option<String>,
@@ -286,9 +289,13 @@ impl Refusal {
                 .and_then(|value| value.to_str().ok())
                 .map(str::to_owned)
         };
+        let github_message = serde_json::from_slice::<Value>(body)
+            .ok()
+            .and_then(|data| data.get("message")?.as_str().map(str::to_owned));
         Self {
             status,
             message: error_message(body),
+            github_message,
             remaining: text("x-ratelimit-remaining"),
             reset: text("x-ratelimit-reset").and_then(|reset| reset.trim().parse().ok()),
             retry_after: text("retry-after"),
@@ -598,6 +605,7 @@ impl AsUser<'_> {
             return Err(GitHubError::Refused(Refusal {
                 status: 404,
                 message: "Not Found".to_owned(),
+                github_message: Some("Not Found".to_owned()),
                 remaining: None,
                 reset: None,
                 retry_after: None,

@@ -42,6 +42,14 @@
     { "prefix": "/api/github/security", "backend": "rust" },
     { "prefix": "/api/github/projects", "backend": "rust" },
     { "prefix": "/api/github/actions", "backend": "rust" },
+    { "prefix": "/api/github/repos/settings", "backend": "rust" },
+    { "prefix": "/api/github/repos/collaborators", "backend": "rust" },
+    { "prefix": "/api/github/repos/branch-protection", "backend": "rust" },
+    { "prefix": "/api/github/repos/branches", "backend": "rust" },
+    { "prefix": "/api/github/repos/contents", "backend": "rust" },
+    { "prefix": "/api/github/fork", "backend": "rust" },
+    { "prefix": "/api/github/sync-fork", "backend": "rust" },
+    { "prefix": "/api/github/star", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

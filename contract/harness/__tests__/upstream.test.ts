@@ -185,6 +185,28 @@ describe("fake upstream server", () => {
     expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, false, false]);
   }, 20_000);
 
+  it("expects exactly the JSON body a stub names, in any key order", async () => {
+    await client.stub([
+      {
+        method: "PUT",
+        url: "https://api.github.com/repos/acme/alpha/collaborators/bob",
+        body: { permission: "push", note: { a: 1, b: [2] } },
+        reply: { status: 204 },
+      },
+    ]);
+    const send = (body: string) =>
+      `fetch("https://api.github.com/repos/acme/alpha/collaborators/bob", { method: "PUT", body: ${JSON.stringify(body)} }).then((r) => r.status)`;
+    expect(
+      await withPreload(`console.log(JSON.stringify(await Promise.all([
+        ${send('{"note":{"b":[2],"a":1},"permission":"push"}')},
+        ${send('{"permission":"push","note":{"a":1,"b":[2]},"extra":true}')},
+        ${send('{"permission":"admin","note":{"a":1,"b":[2]}}')},
+        ${send("not json")},
+      ])));`),
+    ).toEqual([204, 422, 422, 422]);
+    expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, false, false, false]);
+  }, 20_000);
+
   it("leaves the backend's requests to itself alone", async () => {
     const self = createServer((_request, response) => response.end('"self"')).listen(0, "127.0.0.1");
     await new Promise((done) => self.once("listening", done));

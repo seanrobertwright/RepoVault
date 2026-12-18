@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { Users, UserPlus, Trash2, Loader2 } from "lucide-react";
+import type { CollaboratorChange, Collaborators } from "@/generated/api-types";
+import { refusalMessage } from "@/lib/request-error";
+import { fromGitHub } from "@/lib/github-json";
 
 interface CollaboratorsSettingsProps {
   owner: string;
@@ -48,12 +51,12 @@ export function CollaboratorsSettings({
           { credentials: "include" }
         );
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          if (!cancelled) setError(data.error || `Error ${res.status}`);
+          const message = await refusalMessage(res, `Error ${res.status}`);
+          if (!cancelled) setError(message);
           return;
         }
-        const data = await res.json();
-        if (!cancelled) setCollaborators(data.items || []);
+        const data: Collaborators = await res.json();
+        if (!cancelled) setCollaborators(fromGitHub<Collaborator[]>(data.items));
       } catch {
         if (!cancelled) setError("Failed to load collaborators");
       } finally {
@@ -80,11 +83,10 @@ export function CollaboratorsSettings({
           repo: name,
           username: newUsername.trim(),
           permission: newPermission,
-        }),
+        } satisfies CollaboratorChange),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || `Error ${res.status}`);
+        setError(await refusalMessage(res, `Error ${res.status}`));
         return;
       }
       setNewUsername("");
@@ -105,8 +107,7 @@ export function CollaboratorsSettings({
         { method: "DELETE", credentials: "include" }
       );
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || `Error ${res.status}`);
+        setError(await refusalMessage(res, `Error ${res.status}`));
         return;
       }
       setCollaborators((prev) => prev.filter((c) => c.id !== id));

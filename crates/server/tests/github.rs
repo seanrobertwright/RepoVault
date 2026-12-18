@@ -33,6 +33,7 @@ struct Received {
     path: String,
     authorization: Option<String>,
     if_none_match: Option<String>,
+    content_length: Option<String>,
 }
 
 /// An answer of the fake GitHub's.
@@ -88,6 +89,7 @@ async fn answer(
         path: path.clone(),
         authorization: text("authorization"),
         if_none_match: text("if-none-match"),
+        content_length: text("content-length"),
     });
     let Some(replies) = fake.replies.get_mut(&path) else {
         return (StatusCode::UNPROCESSABLE_ENTITY, "not expected").into_response();
@@ -679,4 +681,60 @@ async fn does_not_repeat_a_change_when_githubs_redirect_does_not_allow_it() {
         StatusCode::INTERNAL_SERVER_ERROR
     );
     assert_eq!(app.received().len(), 1);
+}
+
+const STARRED: &str = "/user/starred/acme/gadget";
+
+async fn star(app: &App, cookie: &str) -> StatusCode {
+    let body = Body::from(r#"{"fullName":"acme/gadget"}"#);
+    send(&app.router, Request::put("/api/github/star"), cookie, body)
+        .await
+        .0
+}
+
+#[tokio::test]
+async fn sends_a_change_without_a_body_with_a_length_of_zero() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    app.github(STARRED, vec![reply(204, Value::Null)]);
+
+    assert_eq!(star(&app, &cookie).await, StatusCode::OK);
+    let received = app.received();
+    assert_eq!(received.len(), 1);
+    assert_eq!(received[0].method, "PUT");
+    assert_eq!(received[0].content_length.as_deref(), Some("0"));
+}
+
+#[tokio::test]
+async fn sends_a_change_again_only_where_github_says_it_may() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    let moved = format!("{}/api.github.com/user/starred/acme/renamed", app.upstream);
+    app.github("/user/starred/acme/renamed", vec![reply(204, Value::Null)]);
+
+    // A 301 may turn a change into a GET, so the change isn't sent again.
+    app.github(
+        STARRED,
+        vec![reply(301, json!({})).header("location", &moved)],
+    );
+    assert_eq!(star(&app, &cookie).await, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(app.received().len(), 1);
+
+    // A 308 within GitHub keeps the method, so the change goes to the new address.
+    app.github(
+        STARRED,
+        vec![reply(308, json!({})).header("location", &moved)],
+    );
+    assert_eq!(star(&app, &cookie).await, StatusCode::OK);
+    let received = app.received();
+    assert_eq!(received.len(), 2);
+    assert_eq!(received[1].method, "PUT");
+    assert_eq!(
+        received[1].path,
+        "/api.github.com/user/starred/acme/renamed"
+    );
+    assert_eq!(
+        received[1].authorization.as_deref(),
+        Some("Bearer token-ada")
+    );
 }

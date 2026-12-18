@@ -14,6 +14,7 @@ mod graph;
 mod health;
 mod insights;
 mod issues;
+mod manage;
 mod notifications;
 mod people;
 mod reports;
@@ -221,6 +222,37 @@ pub fn router(
                         .post(actions::create_variable)
                         .patch(actions::update_variable)
                         .delete(actions::delete_variable),
+                )
+                .route(
+                    "/api/github/repos/settings",
+                    get(manage::settings)
+                        .patch(manage::change_settings)
+                        .delete(manage::delete_repo),
+                )
+                .route(
+                    "/api/github/repos/collaborators",
+                    get(manage::collaborators)
+                        .put(manage::add_collaborator)
+                        .delete(manage::remove_collaborator),
+                )
+                .route(
+                    "/api/github/repos/branch-protection",
+                    get(manage::branch_protection)
+                        .put(manage::protect_branch)
+                        .delete(manage::unprotect_branch),
+                )
+                .route("/api/github/repos/branches", post(manage::create_branch))
+                .route(
+                    "/api/github/repos/contents",
+                    put(manage::save_file).delete(manage::delete_file),
+                )
+                .route("/api/github/fork", post(manage::fork))
+                .route("/api/github/sync-fork", post(manage::sync_fork))
+                .route(
+                    "/api/github/star",
+                    get(manage::is_starred)
+                        .put(manage::star)
+                        .delete(manage::unstar),
                 )
                 .with_state(github_handler::CodeState {
                     database: database.clone(),

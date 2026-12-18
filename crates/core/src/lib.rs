@@ -17,6 +17,7 @@ pub mod insights;
 pub mod issues;
 mod keys;
 pub mod layout;
+pub mod manage;
 mod migrations;
 pub mod notifications;
 pub mod people;
