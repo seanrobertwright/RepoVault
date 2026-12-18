@@ -162,3 +162,17 @@ describe("fake upstream server", () => {
     self.close();
   }, 20_000);
 });
+
+describe("a stub that answers a number of times", () => {
+  it("is used up after them, so that the next stub for the same request answers", async () => {
+    const url = "https://api.github.com/repos/acme/alpha";
+    await client.stub([
+      { method: "GET", url, times: 1, reply: { status: 429, json: { message: "slow down" } } },
+      { method: "GET", url, reply: { json: { full_name: "acme/alpha" } } },
+    ]);
+    const statuses = [];
+    for (let i = 0; i < 3; i++) statuses.push((await fetch(`${upstream.url}/api.github.com/repos/acme/alpha`)).status);
+    expect(statuses).toEqual([429, 200, 200]);
+    expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, true, true]);
+  });
+});

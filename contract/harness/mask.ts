@@ -12,6 +12,12 @@ const TIMESTAMP = {
   database: /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00$/,
 };
 
+/**
+ * What a column's SQLite default `CURRENT_TIMESTAMP` writes, in UTC to the second. It is
+ * masked under its own name, so a port that writes the other form still fails.
+ */
+const SQLITE_TIMESTAMP = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/;
+
 const ID_FIELD = /^id$|Id$|_id$/;
 /** Fields that end in "Id" but hold a fixed name, so a case must see their value. */
 const NAME_FIELD = /^testId$/;
@@ -83,12 +89,17 @@ export function createMask(options: {
         if (!newIds.has(text)) newIds.set(text, `<id:new-${newIds.size + 1}>`);
         return newIds.get(text)!;
       }
-      if (TIMESTAMP[place].test(text)) {
-        const time = Date.parse(text);
-        if (time < options.startedAt) return "<time:earlier>";
-        return time <= options.finishedAt ? "<time:now>" : "<time:later>";
+      if (TIMESTAMP[place].test(text)) return `<time:${when(Date.parse(text), options.startedAt)}>`;
+      if (place === "database" && SQLITE_TIMESTAMP.test(text)) {
+        // It has no milliseconds, so the second the case started in counts as now.
+        const time = Date.parse(`${text.replace(" ", "T")}Z`);
+        return `<sqlite-time:${when(time, Math.floor(options.startedAt / 1000) * 1000)}>`;
       }
       return text;
     });
+  const when = (time: number, startedAt: number) => {
+    if (time < startedAt) return "earlier";
+    return time <= options.finishedAt ? "now" : "later";
+  };
   return mask;
 }

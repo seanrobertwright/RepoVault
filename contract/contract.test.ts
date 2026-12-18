@@ -7,6 +7,7 @@ import { collectionCases } from "./cases/collections";
 import { graphCases } from "./cases/graph";
 import { pageCases } from "./cases/pages";
 import { securityCases } from "./cases/security";
+import { syncCases } from "./cases/sync";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
 import { ownerOf, urlFor } from "./harness/backends";
@@ -27,6 +28,7 @@ const AREAS: Record<string, ContractCase[]> = {
   graph: graphCases,
   pages: pageCases,
   security: securityCases,
+  sync: syncCases,
   tags: tagCases,
 };
 const CASES = Object.entries(AREAS).flatMap(([area, cases]) =>
@@ -59,6 +61,18 @@ const SIGN_IN_CALLBACK = "GET /api/auth/callback/github";
  * shows what the cache does.
  */
 const CACHES = new Set(["GithubCache", "github_response_cache"]);
+
+/** How long a case's background work may take, in milliseconds. */
+const SETTLE_LIMIT = 20_000;
+
+/** Waits until the case's `settled` SQL answers true. */
+async function settle(sql: string): Promise<void> {
+  const until = Date.now() + SETTLE_LIMIT;
+  while (!Object.values((await client.execute(sql)).rows[0] ?? {})[0]) {
+    if (Date.now() > until) throw new Error(`The background work didn't finish: ${sql}`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
 
 const { backend, servers, databaseUrl, upstreamUrl, update } = inject("contract");
 const client = createClient({ url: databaseUrl });
@@ -110,6 +124,7 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
     body: json === undefined ? text : JSON.stringify(json),
   });
   const content = await response.text();
+  if (rest.settled !== undefined) await settle(rest.settled);
   const finishedAt = Date.now();
   const changes = diff(before, await database.snapshot());
 

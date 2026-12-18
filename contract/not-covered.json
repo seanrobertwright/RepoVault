@@ -69,8 +69,6 @@
   "GET /api/settings/ai",
   "GET /api/settings/ai/usage",
   "GET /api/settings/claude-login",
-  "GET /api/settings/sync",
-  "GET /api/sync/repo/[owner]/[name]/status",
   "GET /api/trending",
   "GET /api/user-vault",
   "PATCH /api/chat/[sessionId]",
@@ -117,7 +115,6 @@
   "POST /api/security/reports",
   "POST /api/security/scan-local-skills",
   "POST /api/settings/claude-login",
-  "POST /api/sync/repo/[owner]/[name]",
   "POST /api/user-vault",
   "PUT /api/github/actions/secrets",
   "PUT /api/github/notifications/read-all",
@@ -126,6 +123,5 @@
   "PUT /api/github/repos/collaborators",
   "PUT /api/github/repos/contents",
   "PUT /api/github/star",
-  "PUT /api/settings/ai",
-  "PUT /api/settings/sync"
+  "PUT /api/settings/ai"
 ]

@@ -37,6 +37,8 @@ A case is an entry in `cases/`. For each one, the suite:
 
 A case can add `headers` that replace the suite's own, such as another `cookie` or `origin`, or that leave one out with `null`, and `sql` to run after the seed.
 
+A request that starts work in the background, such as a sync, answers before that work is done. Its case adds `settled`, SQL whose first column is true once the work has finished, and the suite waits for it before it reads the database. A timestamp written in that time counts as `<time:now>`.
+
 Only the database is reset. The server keeps running, so what it holds in memory carries over to the next case.
 
 Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler has no ID or input to get wrong, show that it ignores an attempt, as the list cases do.
@@ -58,6 +60,7 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 - `<id:tag-rust>` is a seeded row, and `<id:new-1>` is the first ID the case created.
 - An ID made of a repo's GitHub name, such as `github:acme/gadget`, stays visible, because it is the same on every run.
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A timestamp in another format stays visible, so the case fails.
+- In the database, a timestamp in the form that SQLite's `CURRENT_TIMESTAMP` default writes, such as `2026-01-01 09:00:00`, is `<sqlite-time:now>` or `<sqlite-time:earlier>`. A port that writes the other form fails.
 
 IDs and timestamps inside a column that holds JSON are masked too.
 
@@ -69,7 +72,7 @@ Golden files change only with `-u`. Read the diff before you commit it, because 
 
 ## Fake upstream server
 
-`harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers.
+`harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers. A stub with `times` answers that many requests and is then used up, so the next stub for the same request answers, as GitHub does once a rate limit ends.
 
 The server for `https://api.github.com/user` is at `http://127.0.0.1:<port>/api.github.com/user`. Next.js is sent there by `harness/preload.mjs`, which covers `fetch` and Node's `http` and `https`. It doesn't cover programs that the server starts, such as `git`. The Rust server is sent there by `REPOVAULT_TEST_UPSTREAM_URL`, which only accepts an address on this computer.
 
