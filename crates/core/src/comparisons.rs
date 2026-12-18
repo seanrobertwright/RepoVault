@@ -226,7 +226,7 @@ impl Database {
     pub async fn comparisons(&self, user_id: &str) -> Result<ComparisonList, Error> {
         let mut connection = self.pool().acquire().await?;
         Ok(ComparisonList {
-            comparisons: summaries(&mut connection, user_id, LISTED, "r.id").await?,
+            comparisons: summaries(&mut connection, user_id, LISTED, RepoOrder::ById).await?,
         })
     }
 
@@ -302,18 +302,30 @@ impl Database {
         .bind(user_id)
         .fetch_all(&mut *connection)
         .await?;
-        let saved_comparisons = summaries(
-            &mut connection,
-            user_id,
-            ON_PAGE,
-            "r.stargazersCount DESC, r.id",
-        )
-        .await?;
+        let saved_comparisons =
+            summaries(&mut connection, user_id, ON_PAGE, RepoOrder::MostStarred).await?;
         Ok(ComparePage {
             data_as_of: all_repos.iter().map(|repo| repo.updated_at).max(),
             all_repos,
             saved_comparisons,
         })
+    }
+}
+
+/// How [`summaries`] puts the repos of each comparison in order.
+#[derive(Clone, Copy)]
+enum RepoOrder {
+    ById,
+    /// Most stars first.
+    MostStarred,
+}
+
+impl RepoOrder {
+    fn sql(self) -> &'static str {
+        match self {
+            Self::ById => "r.id",
+            Self::MostStarred => "r.stargazersCount DESC, r.id",
+        }
     }
 }
 
@@ -323,8 +335,9 @@ async fn summaries(
     connection: &mut sqlx::SqliteConnection,
     user_id: &str,
     limit: i32,
-    repo_order: &str,
+    repo_order: RepoOrder,
 ) -> Result<Vec<ComparisonSummary>, Error> {
+    let repo_order = repo_order.sql();
     let comparisons: Vec<Comparison> = sqlx::query_as(
         "SELECT id, title, repoIds, userId, createdAt
          FROM Comparison WHERE userId = ?
