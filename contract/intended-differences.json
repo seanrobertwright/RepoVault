@@ -61,6 +61,11 @@
     ]
   },
   {
+    "title": "GET /api/dismissed is gone",
+    "reason": "Nothing in the UI read the list of dismissed repos: the trending page only sends POST and DELETE, and reads its dismissals from the database itself. A handler that nothing calls is deleted, not ported (docs/moving-a-route-area-to-rust.md, step 1).",
+    "cases": []
+  },
+  {
     "title": "Stuck-scan clean-up leaves GET /api/security/reports",
     "reason": "A GET must not change the user's own data. The clean-up becomes a background task. Spec #34 and #23.",
     "cases": []
