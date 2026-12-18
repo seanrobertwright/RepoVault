@@ -137,7 +137,9 @@ impl SettingsChange {
                 whole(value)
                     .filter(|cents| (0..=MOST_AI_DAILY_CAP_CENTS).contains(cents))
                     .ok_or_else(|| {
-                        InvalidSetting("aiDailyCapCents must be an integer in [0, 100000]".into())
+                        InvalidSetting(format!(
+                            "aiDailyCapCents must be an integer in [0, {MOST_AI_DAILY_CAP_CENTS}]"
+                        ))
                     })?,
             ),
         };
@@ -147,10 +149,8 @@ impl SettingsChange {
                 whole(value)
                     .filter(|ms| GRAPH_STALENESS.contains(ms))
                     .ok_or_else(|| {
-                        InvalidSetting(
-                            "graphStalenessMs must be one of 0, 60000, 300000, 900000, 3600000"
-                                .into(),
-                        )
+                        let choices = GRAPH_STALENESS.map(|ms| ms.to_string()).join(", ");
+                        InvalidSetting(format!("graphStalenessMs must be one of {choices}"))
                     })?,
             ),
         };
@@ -298,6 +298,19 @@ mod tests {
         ] {
             assert!(SettingsChange::read(&body).is_err(), "{body}");
         }
+    }
+
+    #[test]
+    fn says_which_values_the_daily_cap_and_the_graph_staleness_allow() {
+        let refusal = |body| SettingsChange::read(&body).unwrap_err().to_string();
+        assert_eq!(
+            refusal(json!({ "aiDailyCapCents": -1 })),
+            "aiDailyCapCents must be an integer in [0, 100000]"
+        );
+        assert_eq!(
+            refusal(json!({ "graphStalenessMs": 12345 })),
+            "graphStalenessMs must be one of 0, 60000, 300000, 900000, 3600000"
+        );
     }
 
     #[test]
