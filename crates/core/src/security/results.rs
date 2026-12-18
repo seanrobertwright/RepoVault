@@ -257,3 +257,29 @@ pub(crate) fn apply_dismissals(
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn counts(critical: i32, high: i32, medium: i32) -> SeverityCounts {
+        SeverityCounts {
+            critical,
+            high,
+            medium,
+            ..SeverityCounts::default()
+        }
+    }
+
+    #[test]
+    fn each_grade_has_its_own_recommendation() {
+        let graded = |counts: SeverityCounts| {
+            let grade = counts.grade();
+            (grade.as_str(), grade.recommendation().0)
+        };
+        assert_eq!(graded(counts(1, 0, 0)), ("critical", "reject"));
+        assert_eq!(graded(counts(0, 1, 0)), ("warning", "review"));
+        assert_eq!(graded(counts(0, 0, 5)), ("warning", "review"));
+        assert_eq!(graded(counts(0, 0, 0)), ("healthy", "approve"));
+    }
+}
