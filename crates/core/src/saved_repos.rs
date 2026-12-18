@@ -219,15 +219,6 @@ pub struct Suggestion {
     pub forks_count: i32,
 }
 
-/// What saving a suggested repo found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Saving {
-    /// The user's own entry, new or refreshed.
-    Own(SavedRepo),
-    /// Another user saved this GitHub repo first. Their entry stays as it is.
-    Other(PublicRepo),
-}
-
 /// What `POST /api/chat/save-repo` answers. Another user's repo shows only its public
 /// details.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
@@ -236,10 +227,13 @@ pub struct SavedSuggestion {
     pub repo: SavedOrPublicRepo,
 }
 
+/// What saving a suggested repo found.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
 #[serde(untagged)]
 pub enum SavedOrPublicRepo {
+    // The user's own entry, new or refreshed.
     Own(SavedRepo),
+    // Another user saved this GitHub repo first. Their entry stays as it is.
     Other(PublicRepo),
 }
 
@@ -488,7 +482,7 @@ impl Database {
 
     /// Saves a repo that Scout suggested as the user's, or refreshes the user's entry for
     /// it, and puts it in one of the user's collections when `collection_id` is given.
-    /// When another user saved this GitHub repo first, returns [`Saving::Other`] and
+    /// When another user saved this GitHub repo first, returns [`SavedOrPublicRepo::Other`] and
     /// changes nothing: the caller must check that GitHub shows the repo to the user, and
     /// then calls [`Self::collect_other_users_repo`].
     pub async fn save_suggestion(
@@ -496,7 +490,7 @@ impl Database {
         user_id: &str,
         suggestion: &Suggestion,
         collection_id: Option<&str>,
-    ) -> Result<Saving, Error> {
+    ) -> Result<SavedOrPublicRepo, Error> {
         let now = Timestamp::now();
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
         // The unique index on githubId decides between a new entry and an existing one,
@@ -536,7 +530,7 @@ impl Database {
                 if let Some(collection_id) = collection_id {
                     collect(&mut transaction, user_id, &repo.public.id, collection_id).await?;
                 }
-                Saving::Own(repo)
+                SavedOrPublicRepo::Own(repo)
             }
             None => {
                 let repo: PublicRepo = sqlx::query_as(sqlx::AssertSqlSafe(format!(
@@ -545,7 +539,7 @@ impl Database {
                 .bind(suggestion.github_id)
                 .fetch_one(&mut *transaction)
                 .await?;
-                Saving::Other(repo)
+                SavedOrPublicRepo::Other(repo)
             }
         };
         transaction.commit().await?;

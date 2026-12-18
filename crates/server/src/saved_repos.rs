@@ -1,6 +1,5 @@
 //! The user's saved repos: the list and its pages, notes, what GitHub says about a saved
-//! repo, starring and forking, recommendation feedback, dismissed recommendations, and
-//! saving a repo that Scout suggested.
+//! repo, starring and forking, and saving a repo that Scout suggested.
 
 use axum::{
     Json,
@@ -9,20 +8,20 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use repovault_core::{
-    Database, MOST_LISTED, NewFeedback, NotesChange, RecommendedRepo, RepoFilter, SavedNotes,
-    SavedOrPublicRepo, SavedSuggestion, Saving, SuggestedRepo, Suggestion,
+    Database, MOST_LISTED, NotesChange, RepoFilter, SavedNotes, SavedOrPublicRepo, SavedSuggestion,
+    SuggestedRepo, Suggestion,
     github::{AsUser, GitHubError},
-    repo_github::{ChangeFailure, ChangeRefused, RepoByFullName, StarState, Thumbnail},
+    repo_github::{ChangeFailure, ChangeRefused, OrStatus, RepoByFullName, StarState, Thumbnail},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{
     code::{CodeState, as_user, reauth_required},
-    vault::{Answer, Body, NO_REPO, OrServerError, User, error, non_empty, server_error, success},
+    vault::{Answer, Body, NO_REPO, OrServerError, User, error, non_empty, server_error},
 };
 
-fn bad_request(message: &str) -> Response {
+pub(crate) fn bad_request(message: &str) -> Response {
     error(StatusCode::BAD_REQUEST, message)
 }
 
@@ -46,8 +45,16 @@ fn github_status(status: u16) -> Response {
     )
 }
 
+/// GitHub's answer as JSON, or its error status passed on.
+fn relayed<T: Serialize>(answer: OrStatus<T>) -> Answer {
+    match answer {
+        Ok(answer) => Ok(Json(answer).into_response()),
+        Err(status) => Err(github_status(status)),
+    }
+}
+
 /// Text that isn't empty, from a value of a JSON body.
-fn text(value: Option<&Value>) -> Option<&str> {
+pub(crate) fn text(value: Option<&Value>) -> Option<&str> {
     value
         .and_then(Value::as_str)
         .filter(|text| !text.is_empty())
@@ -195,10 +202,7 @@ pub(crate) async fn readme(
     let Some((owner, name)) = repo_name(&state.database, &user.0, &id, plain_parts).await? else {
         return Err(error(StatusCode::NOT_FOUND, NO_REPO));
     };
-    match github.readme(&owner, &name).await.map_err(failed)? {
-        Ok(readme) => Ok(Json(readme).into_response()),
-        Err(status) => Err(github_status(status)),
-    }
+    relayed(github.readme(&owner, &name).await.map_err(failed)?)
 }
 
 #[derive(Deserialize)]
@@ -225,14 +229,12 @@ pub(crate) async fn contents(
         return Err(bad_request("Invalid path"));
     }
     let git_ref = non_empty(query.git_ref);
-    match github
-        .saved_repo_contents(&owner, &name, &parts, git_ref.as_deref())
-        .await
-        .map_err(failed)?
-    {
-        Ok(contents) => Ok(Json(contents).into_response()),
-        Err(status) => Err(github_status(status)),
-    }
+    relayed(
+        github
+            .saved_repo_contents(&owner, &name, &parts, git_ref.as_deref())
+            .await
+            .map_err(failed)?,
+    )
 }
 
 /// `GET /api/repos/{id}/github-info`
@@ -245,10 +247,7 @@ pub(crate) async fn github_info(
     let Some((owner, name)) = repo_name(&state.database, &user.0, &id, two_parts).await? else {
         return Err(error(StatusCode::NOT_FOUND, "Repository not found"));
     };
-    match github.github_info(&owner, &name).await.map_err(failed)? {
-        Ok(info) => Ok(Json(info).into_response()),
-        Err(status) => Err(github_status(status)),
-    }
+    relayed(github.github_info(&owner, &name).await.map_err(failed)?)
 }
 
 /// `GET /api/repos/{id}/thumbnail`: the first image in a saved repo's README, or `null`.
@@ -368,68 +367,6 @@ pub(crate) async fn fork(
     }
 }
 
-/// `POST /api/feedback`: thumbs up or down on a recommended repo, in place of earlier
-/// feedback.
-pub(crate) async fn give_feedback(
-    State(database): State<Database>,
-    User(user): User,
-    Body(body): Body<NewFeedback>,
-) -> Answer {
-    let feedback =
-        text(body.feedback.as_ref()).filter(|feedback| matches!(*feedback, "up" | "down"));
-    let (Some(repo), Some(feedback)) = (text(body.repo_full_name.as_ref()), feedback) else {
-        return Err(bad_request(
-            "Invalid request. Need repoFullName and feedback ('up'|'down').",
-        ));
-    };
-    let saved = database
-        .give_feedback(&user, repo, feedback)
-        .await
-        .or_500()?;
-    Ok(Json(saved).into_response())
-}
-
-/// The repo that the body names, or the answer for a body without one.
-fn repo_named(body: &RecommendedRepo) -> Result<&str, Response> {
-    text(body.repo_full_name.as_ref()).ok_or_else(|| bad_request("repoFullName required"))
-}
-
-/// `DELETE /api/feedback`: removes the user's feedback on a repo.
-pub(crate) async fn remove_feedback(
-    State(database): State<Database>,
-    User(user): User,
-    Body(body): Body<RecommendedRepo>,
-) -> Answer {
-    database
-        .remove_feedback(&user, repo_named(&body)?)
-        .await
-        .or_500()?;
-    Ok(success())
-}
-
-/// `POST /api/dismissed`: dismisses a recommended repo.
-pub(crate) async fn dismiss(
-    State(database): State<Database>,
-    User(user): User,
-    Body(body): Body<RecommendedRepo>,
-) -> Answer {
-    let dismissal = database.dismiss(&user, repo_named(&body)?).await.or_500()?;
-    Ok(Json(dismissal).into_response())
-}
-
-/// `DELETE /api/dismissed`: brings back a dismissed repo.
-pub(crate) async fn undismiss(
-    State(database): State<Database>,
-    User(user): User,
-    Body(body): Body<RecommendedRepo>,
-) -> Answer {
-    database
-        .undismiss(&user, repo_named(&body)?)
-        .await
-        .or_500()?;
-    Ok(success())
-}
-
 /// A GitHub ID as JavaScript's `Number` reads it: a number, or text that holds one.
 fn github_id(value: Option<&Value>) -> Option<i32> {
     let number = match value? {
@@ -504,31 +441,27 @@ pub(crate) async fn save_suggestion(
         forks_count: count(body.forks_count.as_ref()),
     };
     let collection_id = field(&body.collection_id);
-    let saving = state
+    let repo = state
         .database
         .save_suggestion(&user.0, &suggestion, collection_id.as_deref())
         .await
         .or_500()?;
-    let repo = match saving {
-        Saving::Own(repo) => SavedOrPublicRepo::Own(repo),
-        Saving::Other(repo) => {
-            // Another user saved it first. The user gets its public details only when
-            // GitHub shows it to them, because it may be private.
-            let not_found = || error(StatusCode::NOT_FOUND, NO_REPO);
-            let github = as_user(&state, &user).await.map_err(|_| not_found())?;
-            if !github.sees_repository(github_id).await.map_err(failed)? {
-                return Err(not_found());
-            }
-            if let Some(collection_id) = &collection_id {
-                state
-                    .database
-                    .collect_other_users_repo(&user.0, &repo.id, collection_id)
-                    .await
-                    .or_500()?;
-            }
-            SavedOrPublicRepo::Other(repo)
+    if let SavedOrPublicRepo::Other(repo) = &repo {
+        // Another user saved it first. The user gets its public details only when
+        // GitHub shows it to them, because it may be private.
+        let not_found = || error(StatusCode::NOT_FOUND, NO_REPO);
+        let github = as_user(&state, &user).await.map_err(|_| not_found())?;
+        if !github.sees_repository(github_id).await.map_err(failed)? {
+            return Err(not_found());
         }
-    };
+        if let Some(collection_id) = &collection_id {
+            state
+                .database
+                .collect_other_users_repo(&user.0, &repo.id, collection_id)
+                .await
+                .or_500()?;
+        }
+    }
     Ok((
         StatusCode::CREATED,
         Json(SavedSuggestion {

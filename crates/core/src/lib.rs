@@ -37,7 +37,7 @@ pub use repos::{PublicRepo, SavedRepo};
 pub use saved_repos::{
     DashboardPage, ListedRepo, MOST_LISTED, NotesChange, RepoCard, RepoCollectionLink, RepoDetail,
     RepoDetailPage, RepoFilter, RepoList, ReposPage, SavedNotes, SavedOrPublicRepo,
-    SavedSuggestion, Saving, SuggestedRepo, Suggestion,
+    SavedSuggestion, SuggestedRepo, Suggestion,
 };
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,

@@ -8,6 +8,7 @@ mod desktop_sign_in;
 mod failure;
 mod github;
 mod health;
+mod recommendations;
 mod saved_repos;
 mod security;
 mod sign_in;
@@ -103,11 +104,11 @@ pub fn router(
         .route("/api/pages/dashboard", get(saved_repos::dashboard_page))
         .route(
             "/api/feedback",
-            post(saved_repos::give_feedback).delete(saved_repos::remove_feedback),
+            post(recommendations::give_feedback).delete(recommendations::remove_feedback),
         )
         .route(
             "/api/dismissed",
-            post(saved_repos::dismiss).delete(saved_repos::undismiss),
+            post(recommendations::dismiss).delete(recommendations::undismiss),
         )
         .with_state(database.clone())
         .merge(

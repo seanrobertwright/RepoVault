@@ -669,6 +669,7 @@ export type SavedNotes = {
 	repo: SavedRepo,
 };
 
+/**  What saving a suggested repo found. */
 export type SavedOrPublicRepo = SavedRepo | PublicRepo;
 
 /**  A repo the user saved, with what only they may see. */
