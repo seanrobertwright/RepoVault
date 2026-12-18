@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { sessionQuery } from "@/shell/session";
 import type {
@@ -141,12 +141,8 @@ function InstanceSettingsForm({ settings }: { settings: InstanceSettings }) {
   const errorId = `${id}-error`;
   const set = (field: keyof Values) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
-  /** The ids that describe a field, and whether it has the error. */
-  const describe = (field: InstanceField, ...ids: Array<string | false | null>) => {
-    const invalid = invalidField === field;
-    const describedBy = [...ids, invalid && errorId].filter(Boolean).join(" ");
-    return { "aria-invalid": invalid || undefined, "aria-describedby": describedBy || undefined };
-  };
+  /** The props every field shares. */
+  const fieldProps = (field: InstanceField) => ({ id: fieldId(field), invalid: invalidField === field, errorId });
 
   const submit = () => {
     const change = changeOf(settings, values);
@@ -180,85 +176,76 @@ function InstanceSettingsForm({ settings }: { settings: InstanceSettings }) {
         noValidate
       >
         {TEXT_FIELDS.map(({ field, label, hint, type }) => {
-          const setting = settings[field];
+          const { setByEnvironment } = settings[field];
           return (
-            <div key={field} className="mb-5">
-              <label htmlFor={fieldId(field)} className="block text-sm font-medium text-foreground mb-1">
-                {label}
-              </label>
-              <input
-                id={fieldId(field)}
-                type={type}
-                value={values[field]}
-                onChange={set(field)}
-                readOnly={readOnly || setting.setByEnvironment}
-                {...describe(field, setting.setByEnvironment && `${fieldId(field)}-environment`, hint && `${fieldId(field)}-hint`)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground read-only:opacity-70"
-              />
-              {setting.setByEnvironment && (
-                <p id={`${fieldId(field)}-environment`} className="mt-1 text-xs text-muted-foreground">
-                  {SET_BY_ENVIRONMENT}
-                </p>
+            <Field
+              key={field}
+              {...fieldProps(field)}
+              label={label}
+              notes={[setByEnvironment && { key: "environment", text: SET_BY_ENVIRONMENT }, hint && { key: "hint", text: hint }]}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type={type}
+                  value={values[field]}
+                  onChange={set(field)}
+                  readOnly={readOnly || setByEnvironment}
+                />
               )}
-              {hint && (
-                <p id={`${fieldId(field)}-hint`} className="mt-1 text-xs text-muted-foreground">
-                  {hint}
-                </p>
-              )}
-            </div>
+            </Field>
           );
         })}
 
-        <div className="mb-5">
-          <label htmlFor={fieldId("langfuseSecretKey")} className="block text-sm font-medium text-foreground mb-1">
-            Langfuse secret key
-          </label>
-          <input
-            id={fieldId("langfuseSecretKey")}
-            type="password"
-            autoComplete="off"
-            value={values.langfuseSecretKey}
-            onChange={set("langfuseSecretKey")}
-            readOnly={readOnly || settings.langfuseSecretKey.setByEnvironment}
-            {...describe("langfuseSecretKey", `${fieldId("langfuseSecretKey")}-state`)}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground read-only:opacity-70"
-          />
-          <p id={`${fieldId("langfuseSecretKey")}-state`} className="mt-1 text-xs text-muted-foreground">
-            {settings.langfuseSecretKey.setByEnvironment
-              ? SET_BY_ENVIRONMENT
-              : settings.langfuseSecretKey.isSet
-                ? "A key is saved. It is never shown. Type a new one to replace it."
-                : "No key is saved."}
-          </p>
-        </div>
-
-        <div className="mb-5">
-          <label htmlFor={fieldId("allowlist")} className="block text-sm font-medium text-foreground mb-1">
-            Allowlist
-          </label>
-          <textarea
-            id={fieldId("allowlist")}
-            rows={4}
-            value={values.allowlist}
-            onChange={set("allowlist")}
-            readOnly={readOnly || settings.allowlist.setByEnvironment}
-            {...describe(
-              "allowlist",
-              settings.allowlist.setByEnvironment && `${fieldId("allowlist")}-environment`,
-              `${fieldId("allowlist")}-hint`,
-            )}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground read-only:opacity-70"
-          />
-          {settings.allowlist.setByEnvironment && (
-            <p id={`${fieldId("allowlist")}-environment`} className="mt-1 text-xs text-muted-foreground">
-              {SET_BY_ENVIRONMENT}
-            </p>
+        <Field
+          {...fieldProps("langfuseSecretKey")}
+          label="Langfuse secret key"
+          notes={[
+            {
+              key: "state",
+              text: settings.langfuseSecretKey.setByEnvironment
+                ? SET_BY_ENVIRONMENT
+                : settings.langfuseSecretKey.isSet
+                  ? "A key is saved. It is never shown. Type a new one to replace it."
+                  : "No key is saved.",
+            },
+          ]}
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="password"
+              autoComplete="off"
+              value={values.langfuseSecretKey}
+              onChange={set("langfuseSecretKey")}
+              readOnly={readOnly || settings.langfuseSecretKey.setByEnvironment}
+            />
           )}
-          <p id={`${fieldId("allowlist")}-hint`} className="mt-1 text-xs text-muted-foreground">
-            The GitHub logins and numeric IDs of the people who may sign in, one on each line. Saving ends the
-            sessions of people it leaves out.
-          </p>
-        </div>
+        </Field>
+
+        <Field
+          {...fieldProps("allowlist")}
+          label="Allowlist"
+          notes={[
+            settings.allowlist.setByEnvironment && { key: "environment", text: SET_BY_ENVIRONMENT },
+            {
+              key: "hint",
+              text:
+                "The GitHub logins and numeric IDs of the people who may sign in, one on each line. Saving ends " +
+                "the sessions of people it leaves out.",
+            },
+          ]}
+        >
+          {(control) => (
+            <textarea
+              {...control}
+              rows={4}
+              value={values.allowlist}
+              onChange={set("allowlist")}
+              readOnly={readOnly || settings.allowlist.setByEnvironment}
+            />
+          )}
+        </Field>
 
         {/* Announced when it appears. */}
         <div role="alert" id={errorId} className="mb-4 text-sm text-red-400">
@@ -303,6 +290,59 @@ function InstanceSettingsForm({ settings }: { settings: InstanceSettings }) {
           {save.isPending ? "Saving..." : status}
         </p>
       </form>
+    </div>
+  );
+}
+
+/** A line under a field that describes it. `key` makes its id unique within the field. */
+type Note = { key: string; text: ReactNode };
+
+/** The props a field's control takes from {@link Field}. */
+type ControlProps = {
+  id: string;
+  className: string;
+  "aria-invalid": true | undefined;
+  "aria-describedby": string | undefined;
+};
+
+/**
+ * A labelled control with the notes that describe it. When `invalid`, the error at
+ * `errorId` describes it too.
+ */
+function Field({
+  id,
+  label,
+  notes,
+  invalid,
+  errorId,
+  children,
+}: {
+  id: string;
+  label: string;
+  notes: ReadonlyArray<Note | false | null>;
+  invalid: boolean;
+  errorId: string;
+  children: (control: ControlProps) => ReactNode;
+}) {
+  const shown = notes.filter((note): note is Note => Boolean(note));
+  const describedBy = [...shown.map((note) => `${id}-${note.key}`), ...(invalid ? [errorId] : [])].join(" ");
+  return (
+    <div className="mb-5">
+      <label htmlFor={id} className="block text-sm font-medium text-foreground mb-1">
+        {label}
+      </label>
+      {children({
+        id,
+        className:
+          "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground read-only:opacity-70",
+        "aria-invalid": invalid || undefined,
+        "aria-describedby": describedBy || undefined,
+      })}
+      {shown.map((note) => (
+        <p key={note.key} id={`${id}-${note.key}`} className="mt-1 text-xs text-muted-foreground">
+          {note.text}
+        </p>
+      ))}
     </div>
   );
 }
