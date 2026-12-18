@@ -638,6 +638,22 @@ export const pullCases: ContractCase[] = [
       ),
     ],
   },
+  {
+    handler: "PUT /api/github/pulls/[number]/merge",
+    kind: "bad-input",
+    name: "a merge method that GitHub doesn't have",
+    path: `/api/github/pulls/12/merge?${GADGET}`,
+    json: { merge_method: "fast-forward", sha: "c0ffee" },
+    upstream: [
+      send(
+        "PUT",
+        `${PULLS}/12/merge`,
+        '"merge_method":"fast-forward"',
+        { message: 'Invalid request.\n\n"fast-forward" is not a member of ["merge", "squash", "rebase"].', documentation_url: DOCS },
+        422,
+      ),
+    ],
+  },
   { handler: "PUT /api/github/pulls/[number]/merge", kind: "bad-input", name: "no owner", path: "/api/github/pulls/12/merge?repo=gadget", json: {} },
 
   {
