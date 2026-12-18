@@ -39,7 +39,7 @@ fn result(content_type: &str, content_id: &str, similarity: f64) -> AiSearchResu
         content_type: content_type.to_owned(),
         content_id: content_id.to_owned(),
         repo_full_name: "ada/vault".to_owned(),
-        similarity,
+        similarity: Some(similarity),
     }
 }
 
@@ -114,4 +114,33 @@ async fn a_search_can_be_kept_to_one_kind_of_content_and_a_number_of_results() {
         .await
         .unwrap();
     assert_eq!(best, [result("readme", "README.md", README_SIMILARITY)]);
+}
+
+#[tokio::test]
+async fn an_embedding_that_has_no_similarity_comes_last_without_one() {
+    let all_zeros = "INSERT INTO Embedding (repoFullName, contentType, contentId, embedding, model)
+        VALUES ('ada/vault', 'readme', 'EMPTY.md', x'000000000000000000000000', 'a-model');";
+    let (database, _folder) = adopt(&format!("{ONE_USER}{all_zeros}{MADE_BY_TYPESCRIPT}")).await;
+
+    let found = database
+        .search_embeddings(
+            "ada",
+            &EmbeddingSearch {
+                repo_full_name: Some("ada/vault"),
+                ..everything()
+            },
+        )
+        .await
+        .unwrap();
+
+    let mut empty = result("readme", "EMPTY.md", 0.0);
+    empty.similarity = None;
+    assert_eq!(
+        found,
+        [
+            result("readme", "README.md", README_SIMILARITY),
+            result("issue", "12", ISSUE_SIMILARITY),
+            empty,
+        ]
+    );
 }

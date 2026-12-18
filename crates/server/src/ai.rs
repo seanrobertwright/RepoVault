@@ -116,7 +116,7 @@ pub(crate) async fn search(
 ) -> Answer {
     match state.ai.search(&user, &search).await {
         Ok(results) => Ok(Json(results).into_response()),
-        Err(AiSearchError::Answer(AnswerError::Database(failure))) => Err(server_error(&failure)),
+        Err(AiSearchError::Database(failure)) => Err(server_error(&failure)),
         Err(AiSearchError::Answer(AnswerError::Provider(failure))) => {
             Err(provider_failure(failure))
         }

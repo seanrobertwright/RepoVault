@@ -45,14 +45,18 @@ pub enum AiSearchError {
     /// The user has no provider that can answer, or its answer isn't a list of numbers.
     #[error("Failed to generate embedding. Is AI configured?")]
     NoEmbedding,
+    /// The provider failed, or refused the question.
     #[error(transparent)]
     Answer(AnswerError),
+    #[error(transparent)]
+    Database(Error),
 }
 
 impl From<AnswerError> for AiSearchError {
     fn from(error: AnswerError) -> Self {
         match error {
             AnswerError::NotConfigured => Self::NoEmbedding,
+            AnswerError::Database(error) => Self::Database(error),
             error => Self::Answer(error),
         }
     }
@@ -106,7 +110,7 @@ impl Ai {
                 },
             )
             .await
-            .map_err(|error| AiSearchError::Answer(AnswerError::Database(error)))?;
+            .map_err(AiSearchError::Database)?;
         Ok(AiSearchResults { results })
     }
 }
@@ -150,7 +154,7 @@ pub struct AiSearchResult {
     pub repo_full_name: String,
     /// The cosine similarity, from -1 to 1. `null` when either embedding is all zeros,
     /// or the stored one is shorter than the query's.
-    pub similarity: f64,
+    pub similarity: Option<f64>,
 }
 
 impl Database {
@@ -189,12 +193,10 @@ impl Database {
                 },
             )
             .collect();
-        // Closest first, and a similarity that isn't a number last.
-        results.sort_by(|a, b| {
-            a.similarity
-                .is_nan()
-                .cmp(&b.similarity.is_nan())
-                .then(b.similarity.total_cmp(&a.similarity))
+        // Closest first, and no similarity last.
+        results.sort_by(|a, b| match (a.similarity, b.similarity) {
+            (Some(a), Some(b)) => b.total_cmp(&a),
+            (a, b) => b.is_some().cmp(&a.is_some()),
         });
         results.truncate(search.limit);
         Ok(results)
@@ -206,12 +208,16 @@ impl Database {
 /// left out.
 fn read_embedding(bytes: &[u8]) -> Vec<f32> {
     let (numbers, _) = bytes.as_chunks::<4>();
-    numbers.iter().map(|&number| f32::from_le_bytes(number)).collect()
+    numbers
+        .iter()
+        .map(|&number| f32::from_le_bytes(number))
+        .collect()
 }
 
 /// The cosine similarity of `query` and `stored`, worked out in 64 bits as the Next.js
-/// version did, so the two give the same numbers. Not a number when `stored` is shorter.
-fn cosine_similarity(query: &[f32], stored: &[f32]) -> f64 {
+/// version did, so the two give the same numbers. None where the Next.js version gave
+/// `NaN`: when either is all zeros, or `stored` is shorter.
+fn cosine_similarity(query: &[f32], stored: &[f32]) -> Option<f64> {
     let (mut dot, mut query_norm, mut stored_norm) = (0.0, 0.0, 0.0);
     for (index, &a) in query.iter().enumerate() {
         let a = f64::from(a);
@@ -220,5 +226,5 @@ fn cosine_similarity(query: &[f32], stored: &[f32]) -> f64 {
         query_norm += a * a;
         stored_norm += b * b;
     }
-    dot / (f64::sqrt(query_norm) * f64::sqrt(stored_norm))
+    Some(dot / (f64::sqrt(query_norm) * f64::sqrt(stored_norm))).filter(|value| !value.is_nan())
 }

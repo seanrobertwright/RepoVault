@@ -45,7 +45,7 @@ export type AiSearchResult = {
 	 *  The cosine similarity, from -1 to 1. `null` when either embedding is all zeros,
 	 *  or the stored one is shorter than the query's.
 	 */
-	similarity: number | null,
+	similarity?: number | null,
 };
 
 /**  What `POST /api/ai/search` answers: the user's closest content, closest first. */
