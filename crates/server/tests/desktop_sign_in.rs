@@ -462,12 +462,11 @@ async fn after_github_the_browser_says_to_close_the_tab_and_the_window_gets_a_se
     assert_eq!(answer.status, StatusCode::NO_CONTENT);
     assert!(!answer.body.contains("gho_"));
     let cookie = answer.cookie("repovault_session").unwrap();
-    let attributes: Vec<_> = cookie.split("; ").skip(1).collect();
     assert_eq!(
-        attributes,
+        session_attributes(&cookie),
         [
             "Path=/",
-            "Max-Age=2592000",
+            "Max-Age=MAX_AGE",
             "HttpOnly",
             "SameSite=Lax",
             "Secure"
@@ -791,6 +790,29 @@ async fn a_build_without_a_github_app_says_so() {
         .send(Method::GET, "/api/auth/session", None, Value::Null)
         .await;
     assert_eq!(session.body, "null");
+}
+
+/// A session cookie's attributes, with `Max-Age` shown as `MAX_AGE`.
+///
+/// The server counts `Max-Age` down from the session's expiry, so a second can tick
+/// over between making the session and setting the cookie. The value must be the
+/// 30 days of a session, or at most a few seconds less.
+fn session_attributes(cookie: &str) -> Vec<String> {
+    cookie
+        .split("; ")
+        .skip(1)
+        .map(|attribute| match attribute.strip_prefix("Max-Age=") {
+            Some(seconds) => {
+                let seconds: i64 = seconds.parse().unwrap();
+                assert!(
+                    (30 * 24 * 60 * 60 - 5..=30 * 24 * 60 * 60).contains(&seconds),
+                    "Max-Age={seconds} isn't 30 days"
+                );
+                "Max-Age=MAX_AGE".to_owned()
+            }
+            None => attribute.to_owned(),
+        })
+        .collect()
 }
 
 #[tokio::test]
