@@ -63,6 +63,14 @@ export function scrub(value: Json): Json {
 }
 
 /**
+ * How far a server's clock may run ahead of the suite's. On Windows, Node.js and the
+ * Rust server read the time in different ways, and the server's can be a few
+ * milliseconds ahead. The start of the request stays exact, because the suite writes
+ * rows, such as the session, just before it.
+ */
+const CLOCK_SKEW_MS = 1000;
+
+/**
  * Returns a function that masks the values of one case. Use the same function for
  * its response and its database changes, so a new ID gets one number in both.
  */
@@ -86,7 +94,7 @@ export function createMask(options: {
       if (TIMESTAMP[place].test(text)) {
         const time = Date.parse(text);
         if (time < options.startedAt) return "<time:earlier>";
-        return time <= options.finishedAt ? "<time:now>" : "<time:later>";
+        return time <= options.finishedAt + CLOCK_SKEW_MS ? "<time:now>" : "<time:later>";
       }
       return text;
     });

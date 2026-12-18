@@ -23,6 +23,15 @@ describe("mask", () => {
     ).toEqual({ createdAt: "<time:earlier>", updatedAt: "<time:now>" });
   });
 
+  it("counts a time from a server's clock that runs a little ahead of the suite's as this case", () => {
+    expect(mask()({ updatedAt: "2026-06-01T12:00:00.080Z" }, "response")).toEqual({ updatedAt: "<time:now>" });
+    expect(mask()({ updatedAt: "2026-06-01T12:00:02.000Z" }, "response")).toEqual({ updatedAt: "<time:later>" });
+  });
+
+  it("counts a time just before the request as earlier, such as the session the suite made for it", () => {
+    expect(mask()({ lastSeenAt: "2026-06-01T11:59:59.990Z" }, "response")).toEqual({ lastSeenAt: "<time:earlier>" });
+  });
+
   it("leaves a timestamp in the wrong format visible, so that the case fails", () => {
     const stored = "2026-01-01T00:00:00.000+00:00";
     expect(mask()({ createdAt: stored }, "response")).toEqual({ createdAt: stored });
