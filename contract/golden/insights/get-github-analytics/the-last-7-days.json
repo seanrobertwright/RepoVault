@@ -1,0 +1,59 @@
+{
+  "handler": "GET /api/github/analytics",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/analytics?owner=acme&repo=gadget&days=7",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "period": {
+      "days": 7,
+      "since": "<time:earlier>"
+    },
+    "deploymentFrequency": {
+      "perWeek": 2,
+      "total": 2
+    },
+    "leadTime": {
+      "avgHours": 20.3,
+      "samples": 2
+    },
+    "changeFailureRate": {
+      "rate": 50,
+      "totalDeployments": 2,
+      "failed": 1
+    },
+    "busFactor": {
+      "factor": 1,
+      "topContributors": [
+        {
+          "name": "ada",
+          "commits": 3
+        },
+        {
+          "name": "grace",
+          "commits": 1
+        },
+        {
+          "name": "Linus",
+          "commits": 1
+        },
+        {
+          "name": "unknown",
+          "commits": 1
+        }
+      ]
+    },
+    "commits": {
+      "total": 6,
+      "authors": 4
+    }
+  },
+  "database": {}
+}

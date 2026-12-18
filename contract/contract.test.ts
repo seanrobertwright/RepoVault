@@ -4,7 +4,10 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { authCases } from "./cases/auth";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
+import { insightCases } from "./cases/insights";
+import { notificationCases } from "./cases/notifications";
 import { pageCases } from "./cases/pages";
+import { peopleCases } from "./cases/people";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
@@ -23,7 +26,10 @@ const AREAS: Record<string, ContractCase[]> = {
   auth: authCases,
   code: codeCases,
   collections: collectionCases,
+  insights: insightCases,
+  notifications: notificationCases,
   pages: pageCases,
+  people: peopleCases,
   security: securityCases,
   tags: tagCases,
 };

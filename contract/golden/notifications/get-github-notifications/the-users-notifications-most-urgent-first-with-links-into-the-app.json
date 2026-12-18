@@ -1,0 +1,135 @@
+{
+  "handler": "GET /api/github/notifications",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/notifications",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "<id:new-1>",
+        "reason": "review_requested",
+        "subject": {
+          "title": "review_requested 6",
+          "type": "PullRequest",
+          "url": "https://api.github.com/repos/acme/gadget/pulls/7"
+        },
+        "repository": {
+          "full_name": "acme/gadget",
+          "owner": "acme",
+          "name": "gadget"
+        },
+        "unread": true,
+        "updated_at": "2026-01-01T09:00:00Z",
+        "priority": "urgent",
+        "internalUrl": "/acme/gadget/pulls/7",
+        "isInternalLink": true
+      },
+      {
+        "id": "<id:new-2>",
+        "reason": "author",
+        "subject": {
+          "title": "author 3",
+          "type": "Release",
+          "url": "https://api.github.com/repos/acme/gadget/releases/3"
+        },
+        "repository": {
+          "full_name": "acme/gadget",
+          "owner": "acme",
+          "name": "gadget"
+        },
+        "unread": true,
+        "updated_at": "2026-01-02T09:00:00Z",
+        "priority": "high",
+        "internalUrl": "/acme/gadget",
+        "isInternalLink": true
+      },
+      {
+        "id": "<id:new-3>",
+        "reason": "mention",
+        "subject": {
+          "title": "mention 4",
+          "type": "Issue",
+          "url": "https://api.github.com/repos/acme/gadget/issues/9"
+        },
+        "repository": {
+          "full_name": "acme/gadget",
+          "owner": "acme",
+          "name": "gadget"
+        },
+        "unread": true,
+        "updated_at": "2026-01-02T09:00:00Z",
+        "priority": "high",
+        "internalUrl": "https://github.com/acme/gadget/issues/9",
+        "isInternalLink": false
+      },
+      {
+        "id": "<id:new-4>",
+        "reason": "comment",
+        "subject": {
+          "title": "comment 13942424151",
+          "type": "Commit",
+          "url": "https://api.github.com/repos/acme/gadget/commits/c0ffee"
+        },
+        "repository": {
+          "full_name": "acme/gadget",
+          "owner": "acme",
+          "name": "gadget"
+        },
+        "unread": true,
+        "updated_at": "2026-01-04T09:00:00Z",
+        "priority": "normal",
+        "internalUrl": "/acme/gadget",
+        "isInternalLink": true
+      },
+      {
+        "id": "<id:new-5>",
+        "reason": "subscribed",
+        "subject": {
+          "title": "subscribed 2",
+          "type": "PullRequest",
+          "url": "https://api.github.com/repos/acme/gadget/pulls/5"
+        },
+        "repository": {
+          "full_name": "acme/gadget",
+          "owner": "acme",
+          "name": "gadget"
+        },
+        "unread": false,
+        "updated_at": "2026-01-03T09:00:00Z",
+        "priority": "normal",
+        "internalUrl": "/acme/gadget/pulls/5",
+        "isInternalLink": true
+      },
+      {
+        "id": "<id:new-6>",
+        "reason": "ci_activity",
+        "subject": {
+          "title": "ci_activity 5",
+          "type": "CheckSuite",
+          "url": null
+        },
+        "repository": {
+          "full_name": "acme/gadget",
+          "owner": "acme",
+          "name": "gadget"
+        },
+        "unread": true,
+        "updated_at": "2026-01-01T12:00:00Z",
+        "priority": "low",
+        "internalUrl": "/acme/gadget",
+        "isInternalLink": true
+      }
+    ],
+    "hasMore": false,
+    "rateLimitRemaining": 4999
+  },
+  "database": {}
+}

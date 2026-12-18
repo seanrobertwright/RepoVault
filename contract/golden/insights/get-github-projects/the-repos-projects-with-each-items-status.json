@@ -1,0 +1,60 @@
+{
+  "handler": "GET /api/github/projects",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/projects?owner=acme&repo=gadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "projects": [
+      {
+        "id": "<id:new-1>",
+        "title": "Roadmap",
+        "description": "What comes next",
+        "url": "https://github.com/orgs/acme/projects/1",
+        "closed": false,
+        "number": 1,
+        "items": [
+          {
+            "id": "<id:new-2>",
+            "type": "ISSUE",
+            "title": "Crash on start",
+            "number": 9,
+            "state": "OPEN",
+            "url": "https://github.com/acme/gadget/issues/9",
+            "status": "In progress"
+          },
+          {
+            "id": "<id:new-3>",
+            "type": "DRAFT_ISSUE",
+            "title": "Untitled",
+            "status": "No Status"
+          },
+          {
+            "id": "<id:new-4>",
+            "type": "REDACTED",
+            "title": "Untitled",
+            "status": "No Status"
+          }
+        ]
+      },
+      {
+        "id": "<id:new-5>",
+        "title": "Done",
+        "description": null,
+        "url": "https://github.com/orgs/acme/projects/2",
+        "closed": true,
+        "number": 2,
+        "items": []
+      }
+    ],
+    "scopeError": false
+  },
+  "database": {}
+}

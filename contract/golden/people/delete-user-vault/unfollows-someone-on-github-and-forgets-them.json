@@ -1,0 +1,29 @@
+{
+  "handler": "DELETE /api/user-vault",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "DELETE /api/user-vault?login=grace",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "FollowedUser": {
+      "deleted": [
+        {
+          "id": "<id:follow-ada-grace>",
+          "userId": "<id:user-ada>",
+          "login": "grace",
+          "followedAt": "<time:earlier>"
+        }
+      ]
+    }
+  }
+}

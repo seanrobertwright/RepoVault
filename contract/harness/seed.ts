@@ -2,7 +2,7 @@ import type { Seed } from "./database";
 
 /**
  * The database every case starts from. Two users who each have their own repos,
- * collections, tags, projects and comparison. One of Ada's collections also holds a
+ * collections, tags, projects, comparison and saved people. One of Ada's collections also holds a
  * repo of Bob's. Signing in is a separate step, so there are no sessions here.
  */
 const CREATED = "2026-01-01T09:00:00.000+00:00";
@@ -216,6 +216,12 @@ export const SEED: Seed = {
       userId: "user-bob",
       createdAt: CREATED,
     },
+  ],
+  // Ada saved Grace, then Linus. Bob saved Margaret.
+  FollowedUser: [
+    { id: "follow-ada-grace", userId: "user-ada", login: "grace", followedAt: CREATED },
+    { id: "follow-ada-linus", userId: "user-ada", login: "linus", followedAt: UPDATED },
+    { id: "follow-bob-margaret", userId: "user-bob", login: "margaret", followedAt: CREATED },
   ],
   SecurityReport: [
     report("report-old", "user-ada", { score: 100, grade: "healthy", findings: "[]" }),
