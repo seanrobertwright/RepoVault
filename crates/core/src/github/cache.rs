@@ -101,7 +101,7 @@ pub(super) async fn get(user: &AsUser<'_>, url: &str) -> Result<Cached, GitHubEr
     }
 
     let etag = entry.as_ref().and_then(|entry| entry.etag.as_deref());
-    let answer = user.send(url, etag).await?;
+    let answer = user.get_with_etag(url, etag).await?;
     let number = |name: &str, default: i64| {
         answer
             .header(name)

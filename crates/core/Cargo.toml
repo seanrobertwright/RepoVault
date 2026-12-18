@@ -14,6 +14,7 @@ workspace = true
 aes-gcm = { version = "0.11.1", features = ["zeroize"] }
 base64 = "0.23.1"
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+crypto_box = { version = "0.9", features = ["getrandom", "seal", "std"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 getrandom = "0.4.4"
 hex = "0.4.3"

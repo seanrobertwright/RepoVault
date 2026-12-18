@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useSecrets, useCreateSecret, useDeleteSecret } from "@/hooks/use-actions";
 import { Trash2, Plus } from "lucide-react";
+import { fromGitHub } from "@/lib/github-json";
 
 export function SecretsManager({ owner, repo }: { owner: string; repo: string }) {
   const { data, isLoading } = useSecrets(owner, repo);
@@ -11,7 +12,9 @@ export function SecretsManager({ owner, repo }: { owner: string; repo: string })
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
 
-  const secrets = data?.secrets || [];
+  const secrets = (data?.secrets ?? []).map((secret) =>
+    fromGitHub<{ name: string; updated_at: string }>(secret),
+  );
   const restricted = Boolean(data?.restricted);
 
   const handleCreate = () => {
@@ -44,7 +47,7 @@ export function SecretsManager({ owner, repo }: { owner: string; repo: string })
       )}
       {isLoading ? <div className="p-4 text-gray-400">Loading...</div> : (
         <div className="divide-y divide-gray-800">
-          {secrets.map((s: { name: string; updated_at: string }) => (
+          {secrets.map((s) => (
             <div key={s.name} className="flex items-center justify-between px-4 py-3">
               <div>
                 <span className="text-white font-mono text-sm">{s.name}</span>

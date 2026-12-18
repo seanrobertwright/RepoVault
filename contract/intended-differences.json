@@ -17,6 +17,8 @@
     "title": "Bad input gets a 4xx",
     "reason": "Next.js answers 500 when it can't read or use the input. The bar for replacing a handler is a 4xx, set in #23.",
     "cases": [
+      "actions/post-github-actions-dispatch/malformed-json",
+      "actions/put-github-actions-secrets/malformed-json",
       "collections/patch-collections-id/malformed-json",
       "collections/patch-collections-id/name-already-used",
       "collections/patch-collections-id/order-that-is-not-a-number",
@@ -74,8 +76,17 @@
     "title": "Page numbers are checked before they reach GitHub",
     "reason": "Next.js put page and per_page into GitHub's address as they came, so text such as \"two\" reached GitHub, which answered with the first page. Rust answers 400 unless page is a whole number from 1 and per_page one from 1 to 100. Values from a request are parsed where they arrive.",
     "cases": [
+      "actions/get-github-actions-runs/a-page-that-is-not-a-number",
       "code/get-github-commits/a-page-that-is-not-a-number",
       "code/get-search/a-page-that-is-not-a-number"
+    ]
+  },
+  {
+    "title": "IDs and actions in a GitHub Actions request are checked before they reach GitHub",
+    "reason": "Next.js read a run, job, artifact or workflow ID with parseInt, so text such as \"latest\" reached GitHub as NaN, and it ran a run again for any action it didn't know, such as \"delete\". Rust answers 400 unless an ID is a whole number from 1 and the action is rerun, rerun-failed or cancel. Values from a request are parsed where they arrive.",
+    "cases": [
+      "actions/get-github-actions-runs-runid/a-run-id-that-is-not-a-number",
+      "actions/post-github-actions-runs-runid/an-action-that-is-not-known"
     ]
   },
   {

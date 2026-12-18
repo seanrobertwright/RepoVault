@@ -26,6 +26,7 @@ use tower::ServiceExt;
 /// A request that the fake GitHub received.
 #[derive(Clone, Debug)]
 struct Received {
+    method: String,
     path: String,
     authorization: Option<String>,
     if_none_match: Option<String>,
@@ -63,7 +64,12 @@ struct Fake {
 
 type Shared = Arc<Mutex<Fake>>;
 
-async fn answer(State(fake): State<Shared>, uri: Uri, headers: HeaderMap) -> Response {
+async fn answer(
+    State(fake): State<Shared>,
+    method: axum::http::Method,
+    uri: Uri,
+    headers: HeaderMap,
+) -> Response {
     let path = uri
         .path_and_query()
         .map(ToString::to_string)
@@ -75,6 +81,7 @@ async fn answer(State(fake): State<Shared>, uri: Uri, headers: HeaderMap) -> Res
     };
     let mut fake = fake.lock().unwrap();
     fake.received.push(Received {
+        method: method.to_string(),
         path: path.clone(),
         authorization: text("authorization"),
         if_none_match: text("if-none-match"),
@@ -204,10 +211,16 @@ impl App {
 }
 
 async fn get(router: &Router, path: &str, cookie: &str) -> (StatusCode, Value) {
-    let request = Request::get(path)
-        .header("cookie", cookie)
-        .body(Body::empty())
-        .unwrap();
+    send(router, Request::get(path), cookie, Body::empty()).await
+}
+
+async fn send(
+    router: &Router,
+    request: axum::http::request::Builder,
+    cookie: &str,
+    body: Body,
+) -> (StatusCode, Value) {
+    let request = request.header("cookie", cookie).body(body).unwrap();
     let response = router.clone().oneshot(request).await.unwrap();
     let status = response.status();
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
@@ -469,4 +482,120 @@ async fn asks_whether_an_older_answer_changed_and_keeps_it_when_it_did_not() {
     app.get("/api/github/branches?owner=acme&repo=gadget", &ada)
         .await;
     assert!(app.received().is_empty());
+}
+
+const LOG: &str = "/repos/octo/hello/actions/jobs/7/logs";
+
+#[tokio::test]
+async fn reads_a_jobs_log_from_another_site_without_sending_the_token_there() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    let signed = format!("{}/storage.test/logs/7?sig=abc", app.upstream);
+    app.github(
+        LOG,
+        vec![reply(302, Value::Null).header("location", signed)],
+    );
+    app.fake.lock().unwrap().replies.insert(
+        "/storage.test/logs/7?sig=abc".to_owned(),
+        vec![reply(200, json!("one"))].into(),
+    );
+
+    let (status, body) = app
+        .get(
+            "/api/github/actions/jobs/7/logs?owner=octo&repo=hello",
+            &cookie,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({ "content": "\"one\"", "totalLines": 1 }));
+    let received = app.received();
+    assert_eq!(received.len(), 2);
+    assert_eq!(
+        received[0].authorization.as_deref(),
+        Some("Bearer token-ada")
+    );
+    assert_eq!(received[1].path, "/storage.test/logs/7?sig=abc");
+    assert_eq!(received[1].authorization, None);
+}
+
+#[tokio::test]
+async fn returns_an_artifacts_signed_address_without_downloading_it() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    let signed = format!("{}/storage.test/artifacts/9.zip?sig=abc", app.upstream);
+    app.github(
+        "/repos/octo/hello/actions/artifacts/9/zip",
+        vec![reply(302, Value::Null).header("location", signed)],
+    );
+
+    let (status, body) = app
+        .get(
+            "/api/github/actions/artifacts/9?owner=octo&repo=hello",
+            &cookie,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body,
+        json!({ "downloadUrl": "https://storage.test/artifacts/9.zip?sig=abc" })
+    );
+    assert_eq!(app.received().len(), 1);
+}
+
+const DISPATCH: &str = "/repos/octo/hello/actions/workflows/3/dispatches";
+
+async fn dispatch(app: &App, cookie: &str) -> StatusCode {
+    let body = json!({ "owner": "octo", "repo": "hello", "workflow_id": 3, "ref": "main" });
+    send(
+        &app.router,
+        Request::post("/api/github/actions/dispatch"),
+        cookie,
+        Body::from(body.to_string()),
+    )
+    .await
+    .0
+}
+
+#[tokio::test]
+async fn sends_a_change_again_to_a_renamed_repo_when_github_says_to_repeat_it() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    let moved = format!(
+        "{}/api.github.com/repositories/1/actions/workflows/3/dispatches",
+        app.upstream
+    );
+    app.github(
+        DISPATCH,
+        vec![reply(307, Value::Null).header("location", moved)],
+    );
+    app.github(
+        "/repositories/1/actions/workflows/3/dispatches",
+        vec![reply(204, Value::Null)],
+    );
+
+    assert_eq!(dispatch(&app, &cookie).await, StatusCode::OK);
+    let received = app.received();
+    assert_eq!(received.len(), 2);
+    assert!(received.iter().all(|request| request.method == "POST"
+        && request.authorization.as_deref() == Some("Bearer token-ada")));
+}
+
+#[tokio::test]
+async fn does_not_repeat_a_change_when_githubs_redirect_does_not_allow_it() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    let moved = format!(
+        "{}/api.github.com/repositories/1/actions/workflows/3/dispatches",
+        app.upstream
+    );
+    app.github(
+        DISPATCH,
+        vec![reply(301, Value::Null).header("location", moved)],
+    );
+
+    assert_eq!(
+        dispatch(&app, &cookie).await,
+        StatusCode::INTERNAL_SERVER_ERROR
+    );
+    assert_eq!(app.received().len(), 1);
 }

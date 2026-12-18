@@ -3,6 +3,7 @@ import { useRunJobs } from "@/hooks/use-actions";
 import { RunStatusBadge } from "./run-status-badge";
 import { LogViewer } from "./log-viewer";
 import { useActionsUI } from "@/stores/actions-ui";
+import { fromGitHub } from "@/lib/github-json";
 
 export function JobDetail({
   owner, repo, runId, jobId,
@@ -14,7 +15,17 @@ export function JobDetail({
 
   if (isLoading) return <div className="p-4 text-gray-400">Loading job...</div>;
 
-  const job = jobsData?.jobs?.find((j: { id: number }) => j.id === parseInt(jobId));
+  const job = jobsData?.jobs
+    .map((answer) =>
+      fromGitHub<{
+        id: number; name: string; status: string; conclusion: string | null;
+        steps?: {
+          name: string; status: string; conclusion: string | null; number: number;
+          started_at: string | null; completed_at: string | null;
+        }[];
+      }>(answer),
+    )
+    .find((j) => j.id === parseInt(jobId));
   if (!job) return <div className="p-4 text-red-400">Job not found</div>;
 
   const steps = job.steps || [];
@@ -29,7 +40,7 @@ export function JobDetail({
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => expandAllSteps(steps.map((s: { number: number }) => s.number.toString()))}
+            onClick={() => expandAllSteps(steps.map((s) => s.number.toString()))}
             className="text-xs text-gray-400 hover:text-white"
           >
             Expand all
@@ -42,10 +53,7 @@ export function JobDetail({
 
       {/* Steps */}
       <div className="divide-y divide-gray-800">
-        {steps.map((step: {
-          name: string; status: string; conclusion: string | null; number: number;
-          started_at: string | null; completed_at: string | null;
-        }) => (
+        {steps.map((step) => (
           <div key={step.number}>
             <button
               onClick={() => toggleStep(step.number.toString())}

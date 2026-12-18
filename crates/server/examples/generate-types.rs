@@ -5,12 +5,14 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
-    CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
-    CommitList, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody,
-    Health, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
-    RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag,
-    SearchResults, Session, StarsAndForks, Stats, Success, TagWithCount, Tree, Wiki,
+    ActionsValue, AddedRepo, ArtifactDownload, ArtifactList, Blob, BranchList, Checks, Collection,
+    CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
+    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, DesktopSignInCompletion,
+    DesktopSignInStarted, DesktopSignInStatus, EnvironmentList, ErrorBody, Health, JobList, JobLog,
+    NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag, RepoBranchesPage,
+    RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag, RunChange, RunnerList,
+    SearchResults, SecretList, Session, StarsAndForks, Stats, Success, TagWithCount, Tree,
+    VariableList, Wiki, WorkflowDispatch, WorkflowList, WorkflowRunList,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -62,7 +64,20 @@ fn generate() -> String {
         .register::<RepoOverviewPage>()
         .register::<RepoFilePage>()
         .register::<RepoBranchesPage>()
-        .register::<RepoCommitsPage>();
+        .register::<RepoCommitsPage>()
+        .register::<WorkflowList>()
+        .register::<WorkflowRunList>()
+        .register::<RunChange>()
+        .register::<JobList>()
+        .register::<ArtifactList>()
+        .register::<JobLog>()
+        .register::<ArtifactDownload>()
+        .register::<WorkflowDispatch>()
+        .register::<EnvironmentList>()
+        .register::<RunnerList>()
+        .register::<SecretList>()
+        .register::<ActionsValue>()
+        .register::<VariableList>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)
