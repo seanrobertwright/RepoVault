@@ -8,6 +8,7 @@ import {
   usePRChecks,
 } from "@/hooks/use-pr";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ErrorBody, GitHubJson, NewComment } from "@/generated/api-types";
 
 /**
  * Aggregated hook for a full PR detail view.
@@ -80,14 +81,15 @@ export function useAddPRComment(
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ body }),
+          body: JSON.stringify({ body } satisfies NewComment),
         }
       );
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
+        const err: Partial<ErrorBody> = await res.json().catch(() => ({}));
         throw new Error(err.error || "Failed to add comment");
       }
-      return res.json();
+      const comment: GitHubJson = await res.json();
+      return comment;
     },
     onSuccess: () => {
       // Invalidate both PR-level and issue-level comment caches

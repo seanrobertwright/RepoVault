@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { CommitList } from "@/generated/api-types";
+import type { CommitList, IssueList } from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 
 interface PagedList<T> {
   url: string;
@@ -8,6 +9,12 @@ interface PagedList<T> {
   hasMore: boolean;
   status: "loading" | "ready" | "failed";
 }
+
+/**
+ * A page of one of GitHub's lists. The commits and pull requests say how much of the
+ * rate limit is left; the issues don't.
+ */
+type PagedAnswer = IssueList & Partial<Pick<CommitList, "rateLimitRemaining" | "rateLimitReset">>;
 
 function firstPageOf<T>(url: string): PagedList<T> {
   return { url, page: 1, items: [], hasMore: false, status: "loading" };
@@ -32,16 +39,17 @@ export function usePagedGitHubList<T>(
       try {
         const res = await fetch(`${url}&page=${page}&per_page=25`, { credentials: "include" });
         if (!res.ok) throw new Error(`Error ${res.status}`);
-        // Every paged list of GitHub's answers as the commits do.
-        const data: Omit<CommitList, "items"> & { items: T[] } = await res.json();
+        const data: PagedAnswer = await res.json();
         if (cancelled) return;
         setList((prev) => ({
           ...prev,
-          items: [...prev.items, ...data.items],
+          items: [...prev.items, ...fromGitHub<T[]>(data.items)],
           hasMore: data.hasMore,
           status: "ready",
         }));
-        onRateLimitUpdate?.(data.rateLimitRemaining, data.rateLimitReset);
+        if (data.rateLimitRemaining !== undefined && data.rateLimitReset !== undefined) {
+          onRateLimitUpdate?.(data.rateLimitRemaining, data.rateLimitReset);
+        }
       } catch {
         if (!cancelled) setList((prev) => ({ ...prev, status: "failed" }));
       }

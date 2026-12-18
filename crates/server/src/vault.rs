@@ -51,10 +51,14 @@ where
         let bytes = Bytes::from_request(request, state)
             .await
             .map_err(IntoResponse::into_response)?;
-        serde_json::from_slice(&bytes)
-            .map(Self)
-            .map_err(|_| error(StatusCode::BAD_REQUEST, "Invalid request body"))
+        parse_body(&bytes).map(Self)
     }
+}
+
+/// A JSON body read as [`Body`] reads it, for a handler that checks other things first.
+pub(crate) fn parse_body<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, Response> {
+    serde_json::from_slice(bytes)
+        .map_err(|_| error(StatusCode::BAD_REQUEST, "Invalid request body"))
 }
 
 pub(crate) use repovault_core::non_empty;

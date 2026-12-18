@@ -25,7 +25,7 @@ export function IssueDetail({ owner, name, number, onBack }: IssueDetailProps) {
   const { data: repoLabels } = useLabels(owner, name);
   const [showLabelDropdown, setShowLabelDropdown] = useState(false);
 
-  const comments = Array.isArray(commentsData) ? commentsData : commentsData?.items ?? [];
+  const comments = commentsData ?? [];
   const isLoading = issueLoading || commentsLoading;
 
   const handleToggleState = () => {
@@ -113,9 +113,9 @@ export function IssueDetail({ owner, name, number, onBack }: IssueDetailProps) {
 
   if (!issue) return null;
 
-  const issueLabels: Array<{ name: string; color: string }> = issue.labels || [];
-  const availableLabels = (repoLabels?.items || repoLabels || []).filter(
-    (l: { name: string }) => !issueLabels.some((il) => il.name === l.name)
+  const issueLabels = issue.labels || [];
+  const availableLabels = (repoLabels ?? []).filter(
+    (l) => !issueLabels.some((il) => il.name === l.name)
   );
 
   return (
@@ -133,7 +133,7 @@ export function IssueDetail({ owner, name, number, onBack }: IssueDetailProps) {
           </button>
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground">#{number}</span>
-            <IssueStatusBadge state={issue.state} stateReason={issue.state_reason} />
+            <IssueStatusBadge state={issue.state} stateReason={issue.state_reason ?? undefined} />
           </div>
         </div>
 

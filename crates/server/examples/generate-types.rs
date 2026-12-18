@@ -8,10 +8,11 @@ use repovault_server::api::{
     AddedRepo, AiSettingsChange, AiSettingsView, Answer, Blob, BranchList, Checks, Collection,
     CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
     CollectionWithCount, CollectionsPage, CommitDetail, CommitList, DesktopSignInCompletion,
-    DesktopSignInStarted, DesktopSignInStatus, ErrorBody, GraphData, Health, NewCollection,
-    NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag, Question, RepoBranchesPage,
-    RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag, SearchResults, Session,
-    Spend, StarsAndForks, Stats, Success, TagWithCount, Tree, UsageStats, Wiki,
+    DesktopSignInStarted, DesktopSignInStatus, ErrorBody, GraphData, Health, IssueList,
+    IssueUpdate, NewCollection, NewCollectionRepo, NewComment, NewIssue, NewRepoCollection,
+    NewRepoTag, NewTag, Question, RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage,
+    RepoOverviewPage, RepoTag, SearchResults, Session, Spend, StarsAndForks, Stats, Success,
+    TagWithCount, Tree, UsageStats, Wiki,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -70,7 +71,11 @@ fn generate() -> String {
         .register::<UsageStats>()
         .register::<Spend>()
         .register::<Question>()
-        .register::<Answer>();
+        .register::<Answer>()
+        .register::<IssueList>()
+        .register::<NewIssue>()
+        .register::<IssueUpdate>()
+        .register::<NewComment>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

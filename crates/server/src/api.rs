@@ -7,6 +7,9 @@ pub use repovault_core::code::{
 };
 pub use repovault_core::layout::{Edge as GraphEdge, Position as GraphPosition};
 
+pub use repovault_core::issues::{
+    IssueList, IssueUpdate, NewComment, NewIssue, OpenOrClosed, StateReason,
+};
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,

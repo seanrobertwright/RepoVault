@@ -147,12 +147,13 @@ describe("signing out", () => {
 });
 
 describe("a GitHub token that GitHub refuses", () => {
-  const labels = "/api/github/labels?owner=acme&repo=alpha";
+  // A handler that still lives in Next.js and asks GitHub with the user's token.
+  const workflows = "/api/github/actions/workflows?owner=acme&repo=alpha";
   const githubAnswers = (status: number) =>
     upstream.stub([
       {
         method: "GET",
-        url: "https://api.github.com/repos/acme/alpha/labels?per_page=100",
+        url: "https://api.github.com/repos/acme/alpha/actions/workflows",
         reply: { status, json: { message: "Refused" } },
       },
     ]);
@@ -161,7 +162,7 @@ describe("a GitHub token that GitHub refuses", () => {
     const { cookie } = await signIn(client, "user-ada");
     await githubAnswers(401);
 
-    const answer = await send(labels, cookie, { next: true });
+    const answer = await send(workflows, cookie, { next: true });
     expect(answer.status).toBe(401);
     expect(JSON.parse(answer.body)).toEqual({ error: "github_reauth_required" });
     expect(await tokenOf("user-ada")).toBeNull();
@@ -178,7 +179,7 @@ describe("a GitHub token that GitHub refuses", () => {
     const { cookie } = await signIn(client, "user-ada");
     await githubAnswers(status);
 
-    const answer = await send(labels, cookie, { next: true });
+    const answer = await send(workflows, cookie, { next: true });
     expect(answer.status).toBe(status);
     expect(await tokenOf("user-ada")).toBe("token-ada");
     await upstream.takeRequests();
