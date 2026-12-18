@@ -1,0 +1,33 @@
+{
+  "handler": "PUT /api/github/repos/contents",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "PUT /api/github/repos/contents",
+  "requestBody": {
+    "owner": "acme",
+    "repo": "gadget",
+    "path": "NOTES.md",
+    "content": "IyBOb3Rlcw==",
+    "message": "Add notes"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "content": {
+      "name": "NOTES.md",
+      "path": "NOTES.md",
+      "sha": "notes-sha"
+    },
+    "commit": {
+      "sha": "commit-sha",
+      "message": "Add notes"
+    }
+  },
+  "database": {}
+}

@@ -1,0 +1,51 @@
+{
+  "handler": "PATCH /api/github/repos/settings",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "PATCH /api/github/repos/settings",
+  "requestBody": {
+    "owner": "acme",
+    "repo": "gadget",
+    "name": "gadget",
+    "description": "A more useful gadget",
+    "homepage": "https://gadget.example",
+    "private": true,
+    "has_issues": true,
+    "has_projects": false,
+    "has_wiki": false,
+    "default_branch": "trunk",
+    "allow_squash_merge": true,
+    "allow_merge_commit": false,
+    "allow_rebase_merge": false,
+    "delete_branch_on_merge": true
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": 7,
+    "name": "gadget",
+    "full_name": "acme/gadget",
+    "owner": {
+      "login": "acme"
+    },
+    "private": true,
+    "description": "A more useful gadget",
+    "homepage": "https://gadget.example",
+    "has_issues": true,
+    "has_projects": false,
+    "has_wiki": false,
+    "default_branch": "trunk",
+    "allow_squash_merge": true,
+    "allow_merge_commit": false,
+    "allow_rebase_merge": false,
+    "delete_branch_on_merge": true,
+    "archived": false
+  },
+  "database": {}
+}
