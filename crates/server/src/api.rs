@@ -164,6 +164,13 @@ pub struct ImportedVault {
     pub name: Option<String>,
 }
 
+impl From<repovault_core::PendingImport> for ImportedVault {
+    /// Leaves out the GitHub ID, which the sign-in page doesn't show.
+    fn from(pending: repovault_core::PendingImport) -> Self {
+        Self { name: pending.name }
+    }
+}
+
 /// The body of `POST /api/auth/desktop/complete`.
 #[derive(Debug, Deserialize, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

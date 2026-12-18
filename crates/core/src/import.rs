@@ -18,9 +18,9 @@ use crate::{
     Database, Error, FieldKey, OldFieldKey, date::Timestamp, migrations::bring_copy_up_to_date,
 };
 
-/// The user of an imported database, whose GitHub account must sign in next.
+/// An imported database's user, whose GitHub account must sign in next to own it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ImportedVault {
+pub struct PendingImport {
     pub name: Option<String>,
     /// The numeric ID of the user's linked GitHub account.
     pub github_id: String,
@@ -41,7 +41,7 @@ impl Database {
         source: &Path,
         old_key: Option<&OldFieldKey>,
         key: &FieldKey,
-    ) -> Result<ImportedVault, Error> {
+    ) -> Result<PendingImport, Error> {
         // Checked again when the rows are copied.
         self.check_import_allowed().await?;
         let staging = tempfile::Builder::new()
@@ -54,17 +54,17 @@ impl Database {
         let copy = staging.path().join("import.db");
         copy_with_journals(source, &copy)
             .map_err(|error| refused(&format!("it can't be copied: {error}")))?;
-        let vault = check_copy(&copy).await.map_err(as_refusal)?;
+        let candidate = check_copy(&copy).await.map_err(as_refusal)?;
         prepare(&copy, old_key, key).await?;
 
         let mut db = self.pool().acquire().await?.detach();
-        let copied = copy_attached(&mut db, &copy, &vault).await;
+        let copied = copy_attached(&mut db, &copy, &candidate).await;
         db.close().await?;
         copied.map_err(|error| match error {
             Error::ImportRefused(_) => error,
             error => refused(&format!("its rows couldn't be copied: {error}")),
         })?;
-        Ok(vault.vault)
+        Ok(candidate.pending)
     }
 
     /// Refuses an import, which is allowed only while no GitHub account owns the app.
@@ -92,29 +92,19 @@ impl Database {
             return Ok(false);
         }
         // An app without an owner holds nothing but the import.
-        sqlx::query("PRAGMA defer_foreign_keys = ON")
-            .execute(&mut *transaction)
-            .await?;
-        for table in tables(&mut transaction).await? {
-            sqlx::query(AssertSqlSafe(format!(
-                "DELETE FROM main.{}",
-                quoted(&table)
-            )))
-            .execute(&mut *transaction)
-            .await?;
-        }
+        clear_tables(&mut transaction).await?;
         transaction.commit().await?;
         Ok(true)
     }
 
     /// The imported database whose GitHub account hasn't signed in yet, if there is one.
-    pub async fn pending_import(&self) -> Result<Option<ImportedVault>, Error> {
+    pub async fn pending_import(&self) -> Result<Option<PendingImport>, Error> {
         let found: Option<(String, Option<String>)> = sqlx::query_as(
             r#"SELECT i.github_id, u.name FROM desktop_import i JOIN "User" u ON u.id = i.user_id"#,
         )
         .fetch_optional(self.pool())
         .await?;
-        Ok(found.map(|(github_id, name)| ImportedVault { name, github_id }))
+        Ok(found.map(|(github_id, name)| PendingImport { name, github_id }))
     }
 }
 
@@ -137,14 +127,14 @@ fn with_suffix(file: &Path, suffix: &str) -> PathBuf {
     name.into()
 }
 
-/// The user in a checked copy.
-struct Found {
+/// The one user of a checked copy, who becomes the pending import.
+struct ImportCandidate {
     user_id: String,
-    vault: ImportedVault,
+    pending: PendingImport,
 }
 
 /// Brings the copy up to date, then checks it.
-async fn check_copy(copy: &Path) -> Result<Found, Error> {
+async fn check_copy(copy: &Path) -> Result<ImportCandidate, Error> {
     // sqlx's migrator makes a future that the compiler can't prove `Send`, so it runs on a
     // thread of its own, and the import can still run on any task.
     let file = copy.to_owned();
@@ -156,7 +146,11 @@ async fn check_copy(copy: &Path) -> Result<Found, Error> {
 }
 
 /// Attaches the copy to the connection, copies its rows, and detaches it again.
-async fn copy_attached(db: &mut SqliteConnection, copy: &Path, found: &Found) -> Result<(), Error> {
+async fn copy_attached(
+    db: &mut SqliteConnection,
+    copy: &Path,
+    candidate: &ImportCandidate,
+) -> Result<(), Error> {
     let path = copy
         .to_str()
         .ok_or_else(|| refused("its path isn't valid Unicode"))?;
@@ -164,7 +158,7 @@ async fn copy_attached(db: &mut SqliteConnection, copy: &Path, found: &Found) ->
         .bind(path)
         .execute(&mut *db)
         .await?;
-    let copied = copy_rows(db, found).await;
+    let copied = copy_rows(db, candidate).await;
     sqlx::query("DETACH DATABASE import")
         .execute(&mut *db)
         .await?;
@@ -172,7 +166,7 @@ async fn copy_attached(db: &mut SqliteConnection, copy: &Path, found: &Found) ->
 }
 
 /// Checks that the copy has one user with a linked GitHub account, and returns them.
-async fn check(copy: &Path) -> Result<Found, Error> {
+async fn check(copy: &Path) -> Result<ImportCandidate, Error> {
     let options = sqlx::sqlite::SqliteConnectOptions::new().filename(copy);
     let mut db = SqliteConnection::connect_with(&options).await?;
     // The GitHub ID comes from the linked account, because the web version never filled
@@ -191,9 +185,9 @@ async fn check(copy: &Path) -> Result<Found, Error> {
         .await?;
     db.close().await?;
     match <[_; 1]>::try_from(users) {
-        Ok([(user_id, name, Some(github_id))]) => Ok(Found {
+        Ok([(user_id, name, Some(github_id))]) => Ok(ImportCandidate {
             user_id,
-            vault: ImportedVault { name, github_id },
+            pending: PendingImport { name, github_id },
         }),
         Ok(_) => Err(refused(
             "its user has no linked GitHub account, so no account could sign in to it",
@@ -273,15 +267,12 @@ async fn prepare(copy: &Path, old_key: Option<&OldFieldKey>, key: &FieldKey) -> 
 }
 
 /// Replaces every row of the app's database with the attached copy's, in one transaction.
-async fn copy_rows(db: &mut SqliteConnection, found: &Found) -> Result<(), Error> {
+async fn copy_rows(db: &mut SqliteConnection, candidate: &ImportCandidate) -> Result<(), Error> {
     let mut transaction = db.begin_with("BEGIN IMMEDIATE").await?;
     if has_owner(&mut transaction).await? {
         return Err(owned());
     }
-    sqlx::query("PRAGMA defer_foreign_keys = ON")
-        .execute(&mut *transaction)
-        .await?;
-    for table in tables(&mut transaction).await? {
+    for table in clear_tables(&mut transaction).await? {
         let columns: Vec<String> =
             sqlx::query_scalar("SELECT name FROM pragma_table_info(?, 'main')")
                 .bind(&table)
@@ -293,21 +284,35 @@ async fn copy_rows(db: &mut SqliteConnection, found: &Found) -> Result<(), Error
             .collect::<Vec<_>>()
             .join(", ");
         let table = quoted(&table);
-        sqlx::raw_sql(AssertSqlSafe(format!(
-            "DELETE FROM main.{table};
-             INSERT INTO main.{table} ({columns}) SELECT {columns} FROM import.{table};"
+        sqlx::query(AssertSqlSafe(format!(
+            "INSERT INTO main.{table} ({columns}) SELECT {columns} FROM import.{table}"
         )))
         .execute(&mut *transaction)
         .await?;
     }
     sqlx::query("INSERT INTO desktop_import (github_id, user_id, imported_at) VALUES (?, ?, ?)")
-        .bind(&found.vault.github_id)
-        .bind(&found.user_id)
+        .bind(&candidate.pending.github_id)
+        .bind(&candidate.user_id)
         .bind(Timestamp::now())
         .execute(&mut *transaction)
         .await?;
     transaction.commit().await?;
     Ok(())
+}
+
+/// Empties every table of the app's database that holds its data, deferring foreign keys
+/// to the end of the transaction, and returns those tables.
+async fn clear_tables(transaction: &mut SqliteConnection) -> Result<Vec<String>, Error> {
+    sqlx::query("PRAGMA defer_foreign_keys = ON")
+        .execute(&mut *transaction)
+        .await?;
+    let tables = tables(transaction).await?;
+    for table in &tables {
+        sqlx::query(AssertSqlSafe(format!("DELETE FROM main.{}", quoted(table))))
+            .execute(&mut *transaction)
+            .await?;
+    }
+    Ok(tables)
 }
 
 /// The tables of the app's database that hold its data.

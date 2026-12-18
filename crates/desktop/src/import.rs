@@ -72,7 +72,7 @@ pub async fn import_database(
         .import_web_database(&file, old_key.as_ref(), &import.key)
         .await;
     match imported {
-        Ok(vault) => Ok(Some(ImportedVault { name: vault.name })),
+        Ok(pending) => Ok(Some(pending.into())),
         Err(error) => {
             tracing::warn!(%error, "A web database wasn't imported");
             Err(failed(&error.to_string()))

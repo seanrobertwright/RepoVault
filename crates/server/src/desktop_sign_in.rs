@@ -452,7 +452,7 @@ pub(crate) async fn import_status(State(state): State<DesktopState>) -> Response
         let imported = state.database.pending_import().await?;
         Ok::<_, repovault_core::Error>(DesktopImportStatus {
             offered,
-            imported: imported.map(|vault| ImportedVault { name: vault.name }),
+            imported: imported.map(ImportedVault::from),
         })
     };
     match status.await {
