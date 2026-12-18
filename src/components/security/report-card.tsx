@@ -11,31 +11,15 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { ReportSummary as GeneratedReportSummary } from "@/generated/api-types";
 import type { SeverityCounts } from "@/lib/security/types";
 
 // ---------- Types ----------
 
-export interface ReportSummary {
-  id: string;
-  repoName: string;
-  repoUrl: string;
-  isExternal: boolean;
-  preset: string;
-  selectedTests: string;
-  status: string;
-  score: number | null;
-  grade: string | null;
+/** A report in the list, with its severity counts read from their JSON. */
+export type ReportSummary = Omit<GeneratedReportSummary, "severityCounts"> & {
   severityCounts: SeverityCounts | null;
-  testsPassed: number | null;
-  testsFailed: number | null;
-  totalTests: number;
-  completedTests: number;
-  topConcern: string | null;
-  reviewedScore: number | null;
-  reviewedGrade: string | null;
-  reviewedAt: string | null;
-  createdAt: string;
-}
+};
 
 export interface ReportCardProps {
   report: ReportSummary;
@@ -249,7 +233,7 @@ export function ReportCard({ report, stalenessDays, onRedo, onDelete }: ReportCa
               )}
 
               {/* Tests passed/failed */}
-              {report.testsPassed !== null && report.testsFailed !== null && (
+              {report.testsPassed != null && report.testsFailed != null && (
                 <span className="text-muted-foreground">
                   Tests: <span className="text-green-400">{report.testsPassed}</span>
                   /<span className="text-red-400">{report.testsFailed + report.testsPassed}</span>

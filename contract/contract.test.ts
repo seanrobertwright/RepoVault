@@ -8,6 +8,7 @@ import { collectionCases } from "./cases/collections";
 import { graphCases } from "./cases/graph";
 import { issueCases } from "./cases/issues";
 import { pageCases } from "./cases/pages";
+import { scanCases } from "./cases/scans";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
@@ -30,6 +31,7 @@ const AREAS: Record<string, ContractCase[]> = {
   graph: graphCases,
   issues: issueCases,
   pages: pageCases,
+  scans: scanCases,
   security: securityCases,
   tags: tagCases,
 };
@@ -93,6 +95,33 @@ const dropNullHeaders = (headers: Record<string, string | null>): Record<string,
     Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== null),
   );
 
+/** How long work that a request started in the background may take. */
+const SETTLE_LIMIT_MS = 30_000;
+
+/** Waits until `sql` returns no rows, which means that the work a request started has ended. */
+async function settle(sql: string) {
+  const deadline = Date.now() + SETTLE_LIMIT_MS;
+  while ((await client.execute(sql)).rows.length > 0) {
+    if (Date.now() > deadline) throw new Error(`The work in the background didn't end: ${sql}`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+/** The changes, with `<varies>` for each value of the named columns that isn't null. */
+function withoutVaryingValues<T>(changes: T, columns: string[]): T {
+  const replace = (value: Json): Json => {
+    if (Array.isArray(value)) return value.map(replace);
+    if (value === null || typeof value !== "object") return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        columns.includes(key) && item !== null ? "<varies>" : replace(item),
+      ]),
+    );
+  };
+  return replace(changes as unknown as Json) as unknown as T;
+}
+
 async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }: ContractCase) {
   await database.reset(SEED);
   for (const sql of rest.sql ?? []) await client.execute(sql);
@@ -114,8 +143,9 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
     body: json === undefined ? text : JSON.stringify(json),
   });
   const content = await response.text();
+  if (rest.settled !== undefined) await settle(rest.settled);
   const finishedAt = Date.now();
-  const changes = diff(before, await database.snapshot());
+  const changes = withoutVaryingValues(diff(before, await database.snapshot()), rest.varies ?? []);
 
   const mask = createMask({ seededIds: SEEDED_IDS, startedAt, finishedAt });
   const isJson = response.headers.get("content-type")?.includes("json");

@@ -88,6 +88,11 @@ impl Database {
         &self.pool
     }
 
+    /// Where scans unpack the repos they download.
+    pub(crate) fn scans_folder(&self) -> std::path::PathBuf {
+        self._data_dir.scans()
+    }
+
     /// Finishes running queries and closes the file.
     pub async fn close(&self) {
         self.pool.close().await;

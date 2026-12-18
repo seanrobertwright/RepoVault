@@ -10,7 +10,9 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey, MasterKey, github::GitHub};
+use repovault_core::{
+    Ai, AiConfig, DataDir, Database, FieldKey, MasterKey, github::GitHub, security::Scans,
+};
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, SignIn, Ui};
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
@@ -101,6 +103,8 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         );
     }
     let github = GitHub::new(test_upstream.clone());
+    // Fails the scans that a stopped server left, before anyone can start one.
+    let scans = Scans::start(database.clone(), GitHub::new(test_upstream.clone())).await?;
     let sign_in = SignIn::new(
         GitHubSignIn {
             github: GitHubCredentials {
@@ -124,8 +128,15 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         data_dir = %data_dir.value.display(),
         "RepoVault is ready at {public_url}"
     );
-    let router =
-        repovault_server::router(database, ai, ui, Build::Web, Some(sign_in.into()), github);
+    let router = repovault_server::router(
+        database,
+        ai,
+        ui,
+        Build::Web,
+        Some(sign_in.into()),
+        github,
+        scans,
+    );
     axum::serve(listener, router).await?;
     Ok(())
 }

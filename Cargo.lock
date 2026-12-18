@@ -1232,6 +1232,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "filetime"
+version = "0.2.30"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e1255e7a9f1902190d4c10a75f2f7f495d3d3ce13e9ba26e6c48683a0f4dbed7"
+dependencies = [
+ "cfg-if",
+ "libc",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3186,7 +3196,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3317,11 +3327,13 @@ dependencies = [
  "aes-gcm",
  "base64 0.23.1",
  "chrono",
+ "flate2",
  "futures-util",
  "getrandom 0.4.4",
  "hex",
  "hkdf",
  "percent-encoding",
+ "regex",
  "reqwest",
  "secrecy",
  "serde",
@@ -3329,6 +3341,7 @@ dependencies = [
  "sha2",
  "specta",
  "sqlx",
+ "tar",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
@@ -3372,6 +3385,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "clap",
+ "flate2",
  "hex",
  "hkdf",
  "hmac",
@@ -3385,6 +3399,7 @@ dependencies = [
  "specta-serde",
  "specta-typescript",
  "sqlx",
+ "tar",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
@@ -4442,6 +4457,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "tar"
+version = "0.4.47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "371538b942cd836601a670383ddda29bd103594ebfeec5b0aa66e3de8365287c"
+dependencies = [
+ "filetime",
+ "libc",
 ]
 
 [[package]]

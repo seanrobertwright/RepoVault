@@ -21,7 +21,8 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { FindingItem } from "@/components/security/finding-item";
 import { useSignOffReport } from "@/hooks/use-security-reports";
 import { formatDate, formatDateTime } from "@/lib/format";
-import type { Finding, ReportReview, SeverityCounts } from "@/lib/security/types";
+import type { Report } from "@/generated/api-types";
+import type { Finding, SeverityCounts } from "@/lib/security/types";
 import { MAX_REVIEW_NOTE_LENGTH, SCAN_TESTS } from "@/lib/security/types";
 
 // --- Types ---
@@ -29,27 +30,7 @@ import { MAX_REVIEW_NOTE_LENGTH, SCAN_TESTS } from "@/lib/security/types";
 type Severity = "critical" | "high" | "medium" | "low" | "info";
 
 interface ReportDetailProps {
-  report: ReportReview & {
-    id: string;
-    repoName: string;
-    repoUrl: string;
-    isExternal: boolean;
-    preset: string;
-    status: string;
-    score: number | null;
-    grade: string | null;
-    recommendation: string | null;
-    recommendationReason: string | null;
-    topConcern: string | null;
-    severityCounts: string | null;
-    testsPassed: number | null;
-    testsFailed: number | null;
-    totalTests: number;
-    completedTests: number;
-    duration: number | null;
-    commitSha: string | null;
-    createdAt: string;
-  };
+  report: Report;
   onRerun: () => void;
   onDelete?: () => void;
 }
@@ -78,7 +59,7 @@ const recommendationBadgeColors: Record<string, string> = {
   approve: "bg-green-600 text-white border-green-600",
 };
 
-function formatDuration(ms: number | null): string {
+function formatDuration(ms: number | null | undefined): string {
   if (ms == null) return "--";
   const seconds = Math.round(ms / 1000);
   if (seconds < 60) return `${seconds}s`;

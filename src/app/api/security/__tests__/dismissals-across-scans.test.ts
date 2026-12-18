@@ -3,24 +3,15 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const USER = "dismissals-user";
-const REPO = "acme/dismissals";
 const scanned = vi.hoisted(() => ({ findings: [] as object[] }));
 
 vi.mock("@/lib/auth", () => ({ auth: async () => ({ user: { id: "dismissals-user" } }) }));
-// What the scans read from outside: a clone of the repo, and the skills in the home folder.
-vi.mock("@/lib/security/clone", () => ({
-  cloneToQuarantine: async () => "/tmp/not-a-clone",
-  cleanupQuarantine: async () => {},
-}));
-vi.mock("@/lib/security/scanners", () => ({
-  getLocalScanner: () => async () => scanned.findings,
-  getGitHubScanner: () => null,
-}));
+// What the scan reads from outside: the skills in the home folder. The scan of a repo moved to
+// Rust, and crates/server/tests/scans.rs has the same cases for it.
 vi.mock("@/lib/security/scanners/skill-audit", () => ({ scanSkillAudit: async () => scanned.findings }));
 vi.mock("os", async (original) => ({ ...(await original<typeof import("os")>()), homedir: () => "/no/such/home" }));
 
 import { prisma } from "@/lib/prisma";
-import { runScanOrchestrator } from "@/lib/security/orchestrator";
 import type { Finding } from "@/lib/security/types";
 import { PATCH } from "../reports/[id]/findings/[index]/route";
 import { POST as scanLocalSkills } from "../scan-local-skills/route";
@@ -32,28 +23,6 @@ beforeEach(async () => {
 });
 afterAll(removeUser);
 
-async function scanRepo(): Promise<string> {
-  const { id } = await prisma.securityReport.create({
-    data: {
-      userId: USER,
-      repoName: REPO,
-      repoUrl: `https://github.com/${REPO}`,
-      preset: "custom",
-      selectedTests: '["supply-chain"]',
-      totalTests: 1,
-    },
-  });
-  await runScanOrchestrator({
-    reportId: id,
-    repoUrl: `https://github.com/${REPO}`,
-    repoName: REPO,
-    isExternal: false,
-    selectedTests: ["supply-chain"],
-    userId: USER,
-  });
-  return id;
-}
-
 async function scanSkills(): Promise<string> {
   const { id } = (await (await scanLocalSkills()).json()) as { id: string };
   await vi.waitFor(async () => {
@@ -63,10 +32,9 @@ async function scanSkills(): Promise<string> {
   return id;
 }
 
-describe.each([
-  ["a repo", scanRepo],
-  ["the local skills", scanSkills],
-])("the next scan of %s", (_name, scan) => {
+describe("the next scan of the local skills", () => {
+  const scan = scanSkills;
+
   /** Finds the same problem in the same file on each of these lines. */
   async function scanFinding(...lines: number[]): Promise<string> {
     scanned.findings = lines.map((line) => ({

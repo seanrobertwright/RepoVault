@@ -130,12 +130,18 @@ async fn app(mode: DeploymentMode, default_keys: &[(&str, &str)], time_limit: Du
     );
     App {
         router: repovault_server::router(
-            database,
+            database.clone(),
             ai,
             Ui::open(&ui).unwrap(),
             Build::Web,
             None,
             repovault_core::github::GitHub::new(None),
+            repovault_core::security::Scans::start(
+                database,
+                repovault_core::github::GitHub::new(None),
+            )
+            .await
+            .unwrap(),
         ),
         provider,
         cookie: format!("{SESSION_COOKIE}={}", token.expose()),

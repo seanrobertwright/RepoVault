@@ -37,6 +37,8 @@ A case is an entry in `cases/`. For each one, the suite:
 
 A case can add `headers` that replace the suite's own, such as another `cookie` or `origin`, or that leave one out with `null`, and `sql` to run after the seed.
 
+A request that starts work in the background, such as a security scan, names that work in `settled`: SQL that returns rows while it is still going. The suite reads the database once it returns none. Columns in `varies`, such as how long a scan took, show `<varies>`.
+
 Only the database is reset. The server keeps running, so what it holds in memory carries over to the next case.
 
 Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler has no ID or input to get wrong, show that it ignores an attempt, as the list cases do.

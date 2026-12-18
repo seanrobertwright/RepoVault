@@ -12,6 +12,7 @@ mod github_handler;
 mod graph;
 mod health;
 mod issues;
+mod reports;
 mod security;
 mod sign_in;
 mod tags;
@@ -26,7 +27,7 @@ use axum::{
     middleware::{from_fn, from_fn_with_state, map_response},
     routing::{any, get, post},
 };
-use repovault_core::{Ai, Database, github::GitHub};
+use repovault_core::{Ai, Database, github::GitHub, security::Scans};
 
 pub use desktop_sign_in::{DesktopSignIn, DesktopWindow, TIME_LIMIT};
 pub use github::GitHubCredentials;
@@ -54,7 +55,7 @@ impl From<DesktopSignIn> for SignInFlow {
 }
 
 /// Serves the API and the UI. Without `sign_in`, nobody can sign in. `github` asks GitHub
-/// for the signed-in user.
+/// for the signed-in user, and `scans` runs their security scans.
 pub fn router(
     database: Database,
     ai: Ai,
@@ -62,6 +63,7 @@ pub fn router(
     build: Build,
     sign_in: Option<SignInFlow>,
     github: GitHub,
+    scans: Scans,
 ) -> Router {
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
@@ -103,6 +105,22 @@ pub fn router(
             post(tags::add_to_repo).delete(tags::remove_from_repo),
         )
         .with_state(database.clone())
+        .merge(
+            Router::new()
+                .route(
+                    "/api/security/reports",
+                    get(reports::list).post(reports::create),
+                )
+                .route(
+                    "/api/security/reports/{id}",
+                    get(reports::detail).delete(reports::delete),
+                )
+                .route("/api/security/reports/{id}/status", get(reports::status))
+                .with_state(reports::ReportsState {
+                    database: database.clone(),
+                    scans,
+                }),
+        )
         .merge(
             Router::new()
                 .route("/api/github/repo", get(code::repo))
