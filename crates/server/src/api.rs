@@ -149,6 +149,28 @@ pub enum DesktopSignInStatus {
     Failed { error: String },
 }
 
+/// From `GET /api/auth/desktop/import`: whether the sign-in page offers to import the web
+/// version's database, and the import that waits for its GitHub account.
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct DesktopImportStatus {
+    /// Only while no GitHub account owns the app.
+    pub offered: bool,
+    pub imported: Option<ImportedVault>,
+}
+
+/// An imported database's user, whose GitHub account must sign in next.
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct ImportedVault {
+    pub name: Option<String>,
+}
+
+impl From<repovault_core::PendingImport> for ImportedVault {
+    /// Leaves out the GitHub ID, which the sign-in page doesn't show.
+    fn from(pending: repovault_core::PendingImport) -> Self {
+        Self { name: pending.name }
+    }
+}
+
 /// The body of `POST /api/auth/desktop/complete`.
 #[derive(Debug, Deserialize, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

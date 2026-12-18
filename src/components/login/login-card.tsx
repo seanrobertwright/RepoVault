@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { LoginButton } from "@/components/auth/login-button";
 import { useDesktopSignIn } from "@/shell/desktop-sign-in";
 import { isDesktop } from "@/shell/session";
+import { ALERT_CLASS, NOTE_CLASS } from "./message-classes";
+import { DiscardImport, WebDatabaseImport } from "./web-database-import";
 
 const TOO_LONG = "Signing in took too long. Please try again.";
 
@@ -16,6 +19,8 @@ const SIGN_IN_ERRORS: Record<string, string> = {
   not_allowed: "This GitHub account isn't allowed to sign in to this RepoVault.",
   // Only the desktop app gives these.
   not_owner: "This RepoVault belongs to another GitHub account. Sign in with the account that set it up.",
+  not_imported_account:
+    "This RepoVault holds an imported vault, so only its GitHub account can sign in. Sign in with that account, or discard the import and start fresh.",
   port_unavailable: "RepoVault couldn't open a port on this computer for GitHub to come back to.",
   browser_unavailable: "RepoVault couldn't open your browser.",
   github_app_missing: "This build of RepoVault can't sign in, because it was built without its GitHub app.",
@@ -29,18 +34,27 @@ function signInError(code: string | undefined): string | null {
     : "Signing in failed. Please try again.";
 }
 
-const ALERT_CLASS =
-  "w-full rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center font-sans text-xs text-destructive";
-
 /** Signs in through the system browser, and explains a failure with a way to try again. */
 function DesktopSignIn({ page }: { page: string }) {
   const { state, start } = useDesktopSignIn(page);
+  // The failed sign-in whose import was discarded since.
+  const [discardedAfter, setDiscardedAfter] = useState<typeof state | null>(null);
   if (state.step === "failed") {
+    const discarded = discardedAfter === state;
     return (
       <>
-        <p role="alert" className={ALERT_CLASS}>
-          {signInError(state.error)}
-        </p>
+        {discarded ? (
+          <p role="status" className={NOTE_CLASS}>
+            The import was discarded. Sign in to set RepoVault up afresh.
+          </p>
+        ) : (
+          <p role="alert" className={ALERT_CLASS}>
+            {signInError(state.error)}
+          </p>
+        )}
+        {state.error === "not_imported_account" && !discarded && (
+          <DiscardImport onDiscarded={() => setDiscardedAfter(state)} />
+        )}
         <LoginButton onClick={() => void start()} label="Try again" />
       </>
     );
@@ -48,7 +62,7 @@ function DesktopSignIn({ page }: { page: string }) {
   return (
     <>
       {state.step !== "idle" && (
-        <p role="status" className="text-center font-sans text-xs text-muted-foreground">
+        <p role="status" className={NOTE_CLASS}>
           Finish signing in in your browser.
         </p>
       )}
@@ -84,6 +98,7 @@ export function LoginCard() {
 
       {/* Login button */}
       {isDesktop() ? <DesktopSignIn page={callbackUrl ?? "/"} /> : <LoginButton />}
+      {isDesktop() && <WebDatabaseImport />}
 
       {/* Security info */}
       <div className="flex flex-col items-center gap-1">
