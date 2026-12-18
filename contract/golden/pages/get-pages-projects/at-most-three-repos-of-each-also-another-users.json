@@ -1,0 +1,81 @@
+{
+  "handler": "GET /api/pages/projects",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/pages/projects",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "initialProjects": [
+      {
+        "id": "<id:project-pinned>",
+        "name": "Zebra",
+        "description": null,
+        "isPinned": true,
+        "isArchived": false,
+        "repoCount": 0,
+        "previewRepos": [],
+        "updatedAt": "<time:earlier>"
+      },
+      {
+        "id": "<id:project-site>",
+        "name": "Site",
+        "description": "The new site",
+        "isPinned": false,
+        "isArchived": false,
+        "repoCount": 3,
+        "previewRepos": [
+          {
+            "name": "beta",
+            "language": "Rust",
+            "fullName": "acme/beta"
+          },
+          {
+            "name": "alpha",
+            "language": "Rust",
+            "fullName": "acme/alpha"
+          },
+          {
+            "name": "gamma",
+            "language": "Rust",
+            "fullName": "bobs/gamma"
+          }
+        ],
+        "updatedAt": "<time:earlier>"
+      },
+      {
+        "id": "<id:project-docs>",
+        "name": "Docs",
+        "description": null,
+        "isPinned": false,
+        "isArchived": false,
+        "repoCount": 3,
+        "previewRepos": [
+          {
+            "name": "beta",
+            "language": "Rust",
+            "fullName": "acme/beta"
+          },
+          {
+            "name": "gamma",
+            "language": "Rust",
+            "fullName": "bobs/gamma"
+          },
+          {
+            "name": "alpha",
+            "language": "Rust",
+            "fullName": "acme/alpha"
+          }
+        ],
+        "updatedAt": "<time:earlier>"
+      }
+    ]
+  },
+  "database": {}
+}
