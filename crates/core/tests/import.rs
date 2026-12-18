@@ -1,12 +1,14 @@
 //! Importing the database of RepoVault's web version into the desktop app, once.
 
+// Not every helper is needed here.
+#[allow(dead_code)]
 mod common;
 
 use std::{collections::BTreeMap, fs, path::Path};
 
 use common::{connect, folder};
-use repovault_core::{DataDir, Database, FieldKey, MasterKey, OldFieldKey};
-use secrecy::ExposeSecret;
+use repovault_core::{DataDir, Database, FieldKey, GitHubUser, MasterKey, OldFieldKey};
+use secrecy::{ExposeSecret, SecretString};
 use sqlx::{AssertSqlSafe, Connection};
 use tempfile::TempDir;
 
@@ -84,24 +86,19 @@ async fn desktop() -> Desktop {
 }
 
 impl Desktop {
-    /// Imports a database that must be refused without a change to the app's data folder
-    /// or to the chosen file, and returns why.
+    /// Imports a database that must be refused without a change to the chosen file, or a
+    /// file left in the app's data folder, and returns why. The tests check the app's rows.
     async fn refusal(&self, source: &Path) -> String {
-        let before = (files(self.folder.path()), files(source.parent().unwrap()));
+        let before = (names(self.folder.path()), files(source.parent().unwrap()));
         let error = self
             .database
             .import_web_database(source, None, &self.key)
             .await
             .unwrap_err()
             .to_string();
-        let after = (files(self.folder.path()), files(source.parent().unwrap()));
-        assert!(
-            before.0.keys().eq(after.0.keys()),
-            "{:?} became {:?}",
-            before.0.keys(),
-            after.0.keys()
-        );
-        assert!(before == after, "a file changed");
+        let after = (names(self.folder.path()), files(source.parent().unwrap()));
+        assert_eq!(before.0, after.0);
+        assert!(before.1 == after.1, "the chosen file changed");
         error
     }
 
@@ -244,11 +241,13 @@ async fn the_old_encryption_key_keeps_the_ai_key_and_without_it_the_key_is_not_s
     }
 }
 
-/// The names of the files and folders in a folder.
+/// The names of the files and folders in a folder. Leaves out the `-wal` and `-shm` files,
+/// which SQLite makes when it likes.
 fn names(folder: &Path) -> Vec<String> {
     let mut names: Vec<_> = fs::read_dir(folder)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| !name.ends_with("-wal") && !name.ends_with("-shm"))
         .collect();
     names.sort();
     names
@@ -283,4 +282,172 @@ async fn an_import_that_fails_part_way_changes_nothing() {
     assert!(message.contains("wasn't imported"), "{message}");
     let after = (desktop.texts(rows).await, names(desktop.folder.path()));
     assert_eq!(after, before);
+}
+
+fn account(id: i64, login: &str) -> GitHubUser {
+    GitHubUser {
+        id,
+        login: login.to_owned(),
+        name: None,
+        email: None,
+        avatar_url: None,
+    }
+}
+
+#[tokio::test]
+async fn only_the_imported_account_may_sign_in_and_it_becomes_the_owner_of_the_data() {
+    let (_web, source) = web_database(MIGRATE_DEPLOY, ONE_USER).await;
+    let desktop = desktop().await;
+    let imported = desktop
+        .database
+        .import_web_database(&source, None, &desktop.key)
+        .await
+        .unwrap();
+    assert_eq!(
+        desktop.database.pending_import().await.unwrap(),
+        Some(imported)
+    );
+    let token: SecretString = "gho_new_token".to_owned().into();
+
+    let grace = desktop
+        .database
+        .sign_in_owner(&account(2002, "grace"), &token, "repo")
+        .await
+        .unwrap();
+    assert_eq!(grace, None);
+    assert_eq!(desktop.texts("SELECT id FROM User").await, ["ada"]);
+    assert!(
+        desktop
+            .texts("SELECT github_id FROM desktop_owner")
+            .await
+            .is_empty()
+    );
+
+    let ada = desktop
+        .database
+        .sign_in_owner(&account(1001, "ada"), &token, "repo")
+        .await
+        .unwrap();
+    assert_eq!(ada.as_deref(), Some("ada"));
+    assert_eq!(
+        desktop.texts("SELECT github_id FROM desktop_owner").await,
+        ["1001"]
+    );
+    assert_eq!(desktop.database.pending_import().await.unwrap(), None);
+    // The new token is the account's.
+    assert_eq!(
+        desktop
+            .database
+            .github_token("ada")
+            .await
+            .unwrap()
+            .unwrap()
+            .expose_secret(),
+        "gho_new_token"
+    );
+}
+
+#[tokio::test]
+async fn an_app_with_an_owner_imports_nothing() {
+    let desktop = desktop().await;
+    let token: SecretString = "gho_token".to_owned().into();
+    desktop
+        .database
+        .sign_in_owner(&account(3003, "linus"), &token, "repo")
+        .await
+        .unwrap()
+        .unwrap();
+    let (_web, source) = web_database(MIGRATE_DEPLOY, ONE_USER).await;
+
+    let message = desktop
+        .database
+        .import_web_database(&source, None, &desktop.key)
+        .await
+        .unwrap_err()
+        .to_string();
+
+    assert!(message.contains("already has an owner"), "{message}");
+    assert_eq!(desktop.texts("SELECT name FROM User").await, ["linus"]);
+    assert!(desktop.texts("SELECT id FROM Repo").await.is_empty());
+}
+
+#[tokio::test]
+async fn a_pending_import_can_be_discarded_to_start_fresh() {
+    let (_web, source) = web_database(MIGRATE_DEPLOY, ONE_USER).await;
+    let desktop = desktop().await;
+    assert!(!desktop.database.discard_import().await.unwrap());
+    desktop
+        .database
+        .import_web_database(&source, None, &desktop.key)
+        .await
+        .unwrap();
+
+    assert!(desktop.database.discard_import().await.unwrap());
+
+    assert_eq!(desktop.database.pending_import().await.unwrap(), None);
+    for table in ["User", "Account", "Repo", "Tag", "ai_settings"] {
+        let rows = desktop
+            .texts(&format!("SELECT count(*) || '' FROM \"{table}\""))
+            .await;
+        assert_eq!(rows, ["0"], "{table}");
+    }
+    // Any account can now set the app up.
+    let token: SecretString = "gho_token".to_owned().into();
+    let grace = desktop
+        .database
+        .sign_in_owner(&account(2002, "grace"), &token, "repo")
+        .await
+        .unwrap();
+    assert!(grace.is_some());
+}
+
+#[tokio::test]
+async fn an_import_that_its_account_signed_in_to_can_not_be_discarded() {
+    let (_web, source) = web_database(MIGRATE_DEPLOY, ONE_USER).await;
+    let desktop = desktop().await;
+    desktop
+        .database
+        .import_web_database(&source, None, &desktop.key)
+        .await
+        .unwrap();
+    let token: SecretString = "gho_token".to_owned().into();
+    desktop
+        .database
+        .sign_in_owner(&account(1001, "ada"), &token, "repo")
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert!(!desktop.database.discard_import().await.unwrap());
+    assert_eq!(
+        desktop.texts("SELECT fullName FROM Repo ORDER BY id").await,
+        ["ada/engine", "ada/notes"]
+    );
+}
+
+#[tokio::test]
+async fn an_import_still_waits_for_its_account_after_a_restart() {
+    let (_web, source) = web_database(MIGRATE_DEPLOY, ONE_USER).await;
+    let desktop = desktop().await;
+    let imported = desktop
+        .database
+        .import_web_database(&source, None, &desktop.key)
+        .await
+        .unwrap();
+    let Desktop {
+        folder, database, ..
+    } = desktop;
+    database.close().await;
+    drop(database);
+
+    let database = Database::open(DataDir::open(folder.path()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(database.pending_import().await.unwrap(), Some(imported));
+    let token: SecretString = "gho_token".to_owned().into();
+    let grace = database
+        .sign_in_owner(&account(2002, "grace"), &token, "repo")
+        .await
+        .unwrap();
+    assert_eq!(grace, None);
 }

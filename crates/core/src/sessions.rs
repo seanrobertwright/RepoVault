@@ -239,7 +239,9 @@ impl Database {
     /// in to it. Finds or creates the user as [`Database::sign_in_with_github`] does, and
     /// returns their ID, or `None` for any account other than the owner, which then
     /// changes nothing. `desktop_owner` holds one row at most, so two accounts that sign
-    /// in at the same time can't both become the owner.
+    /// in at the same time can't both become the owner. While an imported web database
+    /// waits, only its GitHub account can become the owner, and it finds its imported
+    /// user.
     pub async fn sign_in_owner(
         &self,
         github: &GitHubUser,
@@ -248,17 +250,26 @@ impl Database {
     ) -> Result<Option<String>, Error> {
         let github_id = github.id.to_string();
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
-        sqlx::query("INSERT INTO desktop_owner (github_id) VALUES (?) ON CONFLICT DO NOTHING")
-            .bind(&github_id)
-            .execute(&mut *transaction)
+        // While an imported database waits for its account, no other may become the owner.
+        sqlx::query(
+            "INSERT INTO desktop_owner (github_id)
+             SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM desktop_import WHERE github_id <> ?1)
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(&github_id)
+        .execute(&mut *transaction)
+        .await?;
+        let owner: Option<String> = sqlx::query_scalar("SELECT github_id FROM desktop_owner")
+            .fetch_optional(&mut *transaction)
             .await?;
-        let owner: String = sqlx::query_scalar("SELECT github_id FROM desktop_owner")
-            .fetch_one(&mut *transaction)
-            .await?;
-        if owner != github_id {
+        if owner.as_ref() != Some(&github_id) {
             transaction.rollback().await?;
             return Ok(None);
         }
+        // The imported data is now the owner's.
+        sqlx::query("DELETE FROM desktop_import")
+            .execute(&mut *transaction)
+            .await?;
         let user_id = link_github_account(&mut transaction, github, access_token, scope).await?;
         transaction.commit().await?;
         Ok(Some(user_id))

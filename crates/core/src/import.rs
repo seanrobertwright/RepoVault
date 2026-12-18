@@ -14,7 +14,9 @@ use std::{
 
 use sqlx::{AssertSqlSafe, Connection, SqliteConnection};
 
-use crate::{Database, Error, FieldKey, OldFieldKey, migrations::bring_copy_up_to_date};
+use crate::{
+    Database, Error, FieldKey, OldFieldKey, date::Timestamp, migrations::bring_copy_up_to_date,
+};
 
 /// The user of an imported database, whose GitHub account must sign in next.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,7 +29,8 @@ pub struct ImportedVault {
 /// What the import leaves behind in the data folder while it runs.
 const STAGING_PREFIX: &str = "import-";
 
-/// The tables that aren't copied: SQLite's own and the migration history.
+/// The tables that hold no data to import or discard: SQLite's own and the migration
+/// history.
 const NOT_COPIED: &str = r"name NOT LIKE 'sqlite\_%' ESCAPE '\' AND name <> '_sqlx_migrations'";
 
 impl Database {
@@ -39,6 +42,10 @@ impl Database {
         old_key: Option<&OldFieldKey>,
         key: &FieldKey,
     ) -> Result<ImportedVault, Error> {
+        // Checked again when the rows are copied.
+        if has_owner(&mut *self.pool().acquire().await?).await? {
+            return Err(owned());
+        }
         let staging = tempfile::Builder::new()
             .prefix(STAGING_PREFIX)
             .tempdir_in(self.folder())
@@ -66,7 +73,7 @@ impl Database {
                 .bind(path)
                 .execute(&mut db)
                 .await?;
-            let copied = copy_rows(&mut db).await;
+            let copied = copy_rows(&mut db, &vault).await;
             sqlx::query("DETACH DATABASE import")
                 .execute(&mut db)
                 .await?;
@@ -74,8 +81,48 @@ impl Database {
         }
         .await;
         db.close().await?;
-        copied.map_err(|error| refused(&format!("its rows couldn't be copied: {error}")))?;
+        copied.map_err(|error| match error {
+            Error::ImportRefused(_) => error,
+            error => refused(&format!("its rows couldn't be copied: {error}")),
+        })?;
         Ok(vault.vault)
+    }
+
+    /// Deletes the imported data whose GitHub account hasn't signed in yet, so that the app
+    /// starts fresh. Returns `false`, and changes nothing, when there is no such import.
+    pub async fn discard_import(&self) -> Result<bool, Error> {
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        let pending: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM desktop_import)")
+            .fetch_one(&mut *transaction)
+            .await?;
+        if !pending || has_owner(&mut transaction).await? {
+            transaction.rollback().await?;
+            return Ok(false);
+        }
+        // An app without an owner holds nothing but the import.
+        sqlx::query("PRAGMA defer_foreign_keys = ON")
+            .execute(&mut *transaction)
+            .await?;
+        for table in tables(&mut transaction).await? {
+            sqlx::query(AssertSqlSafe(format!(
+                "DELETE FROM main.{}",
+                quoted(&table)
+            )))
+            .execute(&mut *transaction)
+            .await?;
+        }
+        transaction.commit().await?;
+        Ok(true)
+    }
+
+    /// The imported database whose GitHub account hasn't signed in yet, if there is one.
+    pub async fn pending_import(&self) -> Result<Option<ImportedVault>, Error> {
+        let found: Option<(String, Option<String>)> = sqlx::query_as(
+            r#"SELECT i.github_id, u.name FROM desktop_import i JOIN "User" u ON u.id = i.user_id"#,
+        )
+        .fetch_optional(self.pool())
+        .await?;
+        Ok(found.map(|(github_id, name)| ImportedVault { name, github_id }))
     }
 }
 
@@ -100,7 +147,6 @@ fn with_suffix(file: &Path, suffix: &str) -> PathBuf {
 
 /// The user in a checked copy.
 struct Found {
-    #[allow(dead_code)]
     user_id: String,
     vault: ImportedVault,
 }
@@ -207,17 +253,15 @@ async fn prepare(copy: &Path, old_key: Option<&OldFieldKey>, key: &FieldKey) -> 
 }
 
 /// Replaces every row of the app's database with the attached copy's, in one transaction.
-async fn copy_rows(db: &mut SqliteConnection) -> Result<(), Error> {
+async fn copy_rows(db: &mut SqliteConnection, found: &Found) -> Result<(), Error> {
     let mut transaction = db.begin_with("BEGIN IMMEDIATE").await?;
+    if has_owner(&mut transaction).await? {
+        return Err(owned());
+    }
     sqlx::query("PRAGMA defer_foreign_keys = ON")
         .execute(&mut *transaction)
         .await?;
-    let tables: Vec<String> = sqlx::query_scalar(AssertSqlSafe(format!(
-        "SELECT name FROM main.sqlite_schema WHERE type = 'table' AND {NOT_COPIED}"
-    )))
-    .fetch_all(&mut *transaction)
-    .await?;
-    for table in tables {
+    for table in tables(&mut transaction).await? {
         let columns: Vec<String> =
             sqlx::query_scalar("SELECT name FROM pragma_table_info(?, 'main')")
                 .bind(&table)
@@ -236,8 +280,35 @@ async fn copy_rows(db: &mut SqliteConnection) -> Result<(), Error> {
         .execute(&mut *transaction)
         .await?;
     }
+    sqlx::query("INSERT INTO desktop_import (github_id, user_id, imported_at) VALUES (?, ?, ?)")
+        .bind(&found.vault.github_id)
+        .bind(&found.user_id)
+        .bind(Timestamp::now())
+        .execute(&mut *transaction)
+        .await?;
     transaction.commit().await?;
     Ok(())
+}
+
+/// The tables of the app's database that hold its data.
+async fn tables(db: &mut SqliteConnection) -> Result<Vec<String>, Error> {
+    Ok(sqlx::query_scalar(AssertSqlSafe(format!(
+        "SELECT name FROM main.sqlite_schema WHERE type = 'table' AND {NOT_COPIED}"
+    )))
+    .fetch_all(db)
+    .await?)
+}
+
+async fn has_owner(db: &mut SqliteConnection) -> Result<bool, Error> {
+    Ok(
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM main.desktop_owner)")
+            .fetch_one(db)
+            .await?,
+    )
+}
+
+fn owned() -> Error {
+    refused("this RepoVault already has an owner")
 }
 
 /// A name in double quotes, as SQL needs it.
