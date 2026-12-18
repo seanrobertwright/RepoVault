@@ -61,7 +61,7 @@ const tokenOf = async (userId: string) =>
   (await client.execute({ sql: "SELECT access_token FROM Account WHERE userId = ?", args: [userId] })).rows[0]
     ?.access_token ?? null;
 
-/** Each route of code browsing, search and issues, and the GitHub addresses it asks first. */
+/** Each route of code browsing, search, issues, notifications, people and repo insights that asks GitHub, and the GitHub addresses it asks first. */
 const ROUTES: Array<[string, string[]]> = [
   ["/api/github/repo?fullName=acme%2Frefused", ["/repos/acme/refused"]],
   ["/api/github/tree?owner=acme&repo=refused", ["/repos/acme/refused/git/trees/HEAD?recursive=1"]],
@@ -101,15 +101,42 @@ const ROUTES: Array<[string, string[]]> = [
   ["/api/github/issues/12/comments?owner=acme&repo=refused", ["/repos/acme/refused/issues/12/comments?per_page=50"]],
   ["/api/github/labels?owner=acme&repo=refused", ["/repos/acme/refused/labels?per_page=100"]],
   ["/api/github/milestones?owner=acme&repo=refused", ["/repos/acme/refused/milestones?state=open&per_page=100"]],
+  ["/api/github/notifications", ["/notifications?all=false&participating=false&page=1&per_page=30"]],
+  ["/api/github/notifications/unread-count", ["/notifications?all=false&per_page=100"]],
+  ["/api/github/users?search=refused", ["/search/users?q=refused&per_page=10"]],
+  ["/api/github/users?login=refused", ["/users/refused"]],
+  ["/api/github/users/followers", ["/user/followers?per_page=100", "/user/following?per_page=100"]],
+  ["/api/github/users/grace/contributions", ["POST /graphql"]],
+  [
+    "/api/github/analytics?owner=acme&repo=refused",
+    [
+      "/repos/acme/refused/deployments?per_page=100",
+      "/repos/acme/refused/commits?since=<any>&per_page=100",
+      "/repos/acme/refused/pulls?state=closed&sort=updated&direction=desc&per_page=100",
+    ],
+  ],
+  [
+    "/api/github/security?owner=acme&repo=refused",
+    [
+      "/repos/acme/refused/dependabot/alerts?state=open&per_page=100",
+      "/repos/acme/refused/code-scanning/alerts?state=open&per_page=100",
+      "/repos/acme/refused/dependency-graph/sbom",
+    ],
+  ],
+  ["/api/github/projects?owner=acme&repo=refused", ["POST /graphql"]],
 ];
 
+/** GitHub's answer to each path, a GET unless it starts with another method, as in "POST /graphql". */
 const githubAnswers = (paths: string[], status: number) =>
   upstream.stub(
-    paths.map((path) => ({
-      method: "GET",
-      url: `https://api.github.com${path}`,
-      reply: { status, json: { message: status === 401 ? "Bad credentials" : "Refused" } },
-    })),
+    paths.map((path) => {
+      const [, method = "GET", address] = /^(?:([A-Z]+) )?(.*)$/.exec(path) ?? [];
+      return {
+        method,
+        url: `https://api.github.com${address}`,
+        reply: { status, json: { message: status === 401 ? "Bad credentials" : "Refused" } },
+      };
+    }),
   );
 
 describe.each(ROUTES)("%s, when GitHub refuses the token", (path, githubPaths) => {

@@ -16,8 +16,9 @@ mod cache;
 
 use std::{path::Path, sync::Mutex, time::Duration};
 
+pub use reqwest::Method;
 use reqwest::{
-    Method, StatusCode,
+    StatusCode,
     header::{self, HeaderMap, HeaderValue},
 };
 use secrecy::{ExposeSecret, SecretString};
@@ -432,6 +433,40 @@ impl AsUser<'_> {
         }
     }
 
+    /// Sends a change to `address`, such as a `PUT`, with `body` as JSON when there is
+    /// one, and fails unless GitHub answers with a status from 200 to 299.
+    pub async fn change(
+        &self,
+        method: Method,
+        address: &Address,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
+        let url = self.checked(address)?;
+        let body = body.map(|body| body.to_string().into_bytes());
+        let answer = self
+            .send_request(&method, &url, None, body.as_deref(), false)
+            .await?;
+        refused_unless_ok(answer)
+    }
+
+    /// Runs a GraphQL query with its variables. GitHub's errors are in the answer, as
+    /// GitHub may send them with data.
+    pub async fn graphql(&self, query: &str, variables: Value) -> Result<GraphQl, GitHubError> {
+        let body = serde_json::json!({ "query": query, "variables": variables });
+        let answer = self
+            .change(Method::POST, &Address::new(&["graphql"]), Some(&body))
+            .await?;
+        let GraphQlBody { data, errors } = answer.json()?;
+        Ok(GraphQl {
+            data: data.unwrap_or(Value::Null),
+            errors: errors
+                .unwrap_or_default()
+                .into_iter()
+                .map(|error| error.message.unwrap_or_default())
+                .collect(),
+        })
+    }
+
     /// Asks for `address`, or uses the user's answer from the last five minutes. An older
     /// answer is sent with its `ETag`, so that GitHub can answer that it hasn't changed.
     pub async fn get_cached(&self, address: &Address) -> Result<Cached, GitHubError> {
@@ -600,6 +635,9 @@ impl AsUser<'_> {
             request = request
                 .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
                 .body(body.to_vec());
+        } else if !matches!(*method, Method::GET | Method::HEAD) {
+            // GitHub refuses a change without a length.
+            request = request.header(header::CONTENT_LENGTH, "0");
         }
         let failed = |error: reqwest::Error| {
             GitHubError::Failed(if error.is_timeout() {
@@ -634,6 +672,32 @@ fn refused_unless_ok(answer: Answer) -> Result<Answer, GitHubError> {
             &answer.body,
         )))
     }
+}
+
+/// What a GraphQL query got: its data, and the message of each error GitHub sent.
+#[derive(Debug)]
+pub struct GraphQl {
+    /// `null` when GitHub sent none.
+    pub data: Value,
+    pub errors: Vec<String>,
+}
+
+impl GraphQl {
+    /// Whether any error's message contains `text`.
+    pub fn error_mentions(&self, text: &str) -> bool {
+        self.errors.iter().any(|message| message.contains(text))
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct GraphQlBody {
+    data: Option<Value>,
+    errors: Option<Vec<GraphQlError>>,
+}
+
+#[derive(serde::Deserialize)]
+struct GraphQlError {
+    message: Option<String>,
 }
 
 fn is_redirect(status: u16) -> bool {

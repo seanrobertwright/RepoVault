@@ -7,8 +7,21 @@ pub use repovault_core::code::{
 };
 pub use repovault_core::layout::{Edge as GraphEdge, Position as GraphPosition};
 
+pub use repovault_core::insights::{
+    Analytics, BusFactor, ChangeFailureRate, CodeScanning, CodeScanningAlert, CommitCount,
+    Contributor, Dependabot, DependabotAlert, DeploymentFrequency, FeatureStatus, LeadTime, Period,
+    Project, ProjectItem, Projects, Sbom, SbomPackage, SecurityOverview,
+};
 pub use repovault_core::issues::{
     IssueList, IssueUpdate, NewComment, NewIssue, OpenOrClosed, StateReason,
+};
+pub use repovault_core::notifications::{
+    Notification, NotificationList, NotificationRepo, Priority, ReadAll, Subject, ThreadRead,
+    UnreadCount,
+};
+pub use repovault_core::people::{
+    ContributionDay, ContributionWeek, Contributions, FollowedUser, FollowedUsers, Follower,
+    Followers, Language, NewFollowedUser, PinnedRepo, UserList, UserProfile, UserSummary,
 };
 pub use repovault_core::security::{
     Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,

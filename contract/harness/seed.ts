@@ -3,7 +3,7 @@ import type { Seed } from "./database";
 
 /**
  * The database every case starts from. Two users who each have their own repos,
- * collections, tags, projects and comparison. One of Ada's collections also holds a
+ * collections, tags, projects, comparison and saved people. One of Ada's collections also holds a
  * repo of Bob's. Signing in is a separate step, so there are no sessions here.
  */
 const CREATED = "2026-01-01T09:00:00.000+00:00";
@@ -305,6 +305,12 @@ export const SEED: Seed = {
     // Made before usage had owners, so it counts for nobody.
     usage(4, null, "prSummary", ADAS_MODEL, 1, RECENT),
   ],
+  // Ada saved Grace, then Linus. Bob saved Margaret.
+  FollowedUser: [
+    { id: "follow-ada-grace", userId: "user-ada", login: "grace", followedAt: CREATED },
+    { id: "follow-ada-linus", userId: "user-ada", login: "linus", followedAt: UPDATED },
+    { id: "follow-bob-margaret", userId: "user-bob", login: "margaret", followedAt: CREATED },
+  ],
   SecurityReport: [
     report("report-old", "user-ada", { score: 100, grade: "healthy", findings: "[]" }),
     // Nobody has reviewed the first two findings. An earlier scan's dismissal was carried to the third.
@@ -336,7 +342,11 @@ export const SEED: Seed = {
   ],
 };
 
-/** Every seeded ID. Golden files show these by name, and number the ones a case creates. */
+/**
+ * Every seeded text ID. Golden files show these by name, and number the ones a case creates.
+ * A numbered row's ID, such as AIUsage's, is left out: as text it would also match an ID
+ * that GitHub sends, such as a notification thread's "2".
+ */
 export const SEEDED_IDS: ReadonlySet<string> = new Set(
-  Object.values(SEED).flatMap((rows) => rows.flatMap(({ id }) => (id === undefined ? [] : [String(id)]))),
+  Object.values(SEED).flatMap((rows) => rows.flatMap(({ id }) => (typeof id === "string" ? [id] : []))),
 );

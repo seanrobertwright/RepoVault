@@ -16,7 +16,7 @@ const stored = (sha: string, lane: number, row: number, version = 1) =>
   `INSERT INTO CommitLayout (repoId, commitSha, x, y, laneIdx, layoutVersion) VALUES ('repo-alpha', '${sha}', ${lane}, ${row}, ${lane}, ${version})`;
 
 const settings = (userId: string, explanations: number) =>
-  `INSERT INTO UserSettings (id, userId, enableAiExplanations, updatedAt) VALUES ('settings-${userId}', '${userId}', ${explanations}, '2026-01-01T09:00:00.000+00:00')`;
+  `INSERT INTO UserSettings (id, userId, enableAiExplanations, updatedAt) VALUES ('settings-${userId}', '${userId}', ${explanations}, '2026-01-01T09:00:00.000+00:00') ON CONFLICT(userId) DO UPDATE SET enableAiExplanations = excluded.enableAiExplanations`;
 
 /**
  * Where the seeded commits were laid out before, in places the layout wouldn't give them,

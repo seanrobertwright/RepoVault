@@ -1,0 +1,59 @@
+{
+  "handler": "GET /api/github/notifications",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/notifications?all=true&participating=true&page=2&per_page=2",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "<id:new-1>",
+        "reason": "comment",
+        "subject": {
+          "title": "comment 13942424151",
+          "type": "Commit",
+          "url": "https://api.github.com/repos/acme/gadget/commits/c0ffee"
+        },
+        "repository": {
+          "full_name": "acme/gadget",
+          "owner": "acme",
+          "name": "gadget"
+        },
+        "unread": true,
+        "updated_at": "2026-01-04T09:00:00Z",
+        "priority": "normal",
+        "internalUrl": "/acme/gadget",
+        "isInternalLink": true
+      },
+      {
+        "id": "<id:new-2>",
+        "reason": "subscribed",
+        "subject": {
+          "title": "subscribed 2",
+          "type": "PullRequest",
+          "url": "https://api.github.com/repos/acme/gadget/pulls/5"
+        },
+        "repository": {
+          "full_name": "acme/gadget",
+          "owner": "acme",
+          "name": "gadget"
+        },
+        "unread": false,
+        "updated_at": "2026-01-03T09:00:00Z",
+        "priority": "normal",
+        "internalUrl": "/acme/gadget/pulls/5",
+        "isInternalLink": true
+      }
+    ],
+    "hasMore": true,
+    "rateLimitRemaining": 0
+  },
+  "database": {}
+}

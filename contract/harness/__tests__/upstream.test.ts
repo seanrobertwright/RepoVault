@@ -165,6 +165,24 @@ describe("fake upstream server", () => {
     expect(await client.takeRequests()).toEqual([]);
   }, 20_000);
 
+  it("matches any value of a parameter that a stub gives as <any>, and only that parameter", async () => {
+    await client.stub([
+      {
+        method: "GET",
+        url: "https://api.github.com/repos/acme/alpha/commits?since=<any>&per_page=100",
+        reply: { json: "commits" },
+      },
+    ]);
+    expect(
+      await withPreload(`const base = "https://api.github.com/repos/acme/alpha/commits";
+        const a = await fetch(base + "?per_page=100&since=2026-01-01T00:00:00.000Z");
+        const b = await fetch(base + "?since=2026-01-01T00:00:00.000Z&per_page=50");
+        const c = await fetch(base + "?per_page=100");
+        console.log(JSON.stringify([a.status, b.status, c.status]));`),
+    ).toEqual([200, 422, 422]);
+    expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, false, false]);
+  }, 20_000);
+
   it("leaves the backend's requests to itself alone", async () => {
     const self = createServer((_request, response) => response.end('"self"')).listen(0, "127.0.0.1");
     await new Promise((done) => self.once("listening", done));

@@ -11,7 +11,10 @@ mod github;
 mod github_handler;
 mod graph;
 mod health;
+mod insights;
 mod issues;
+mod notifications;
+mod people;
 mod reports;
 mod security;
 mod sign_in;
@@ -25,7 +28,7 @@ use axum::{
     Json, Router,
     http::StatusCode,
     middleware::{from_fn, from_fn_with_state, map_response},
-    routing::{any, get, post},
+    routing::{any, get, patch, post, put},
 };
 use repovault_core::{Ai, Database, github::GitHub, security::Scans};
 
@@ -151,6 +154,32 @@ pub fn router(
                 )
                 .route("/api/github/labels", get(issues::labels))
                 .route("/api/github/milestones", get(issues::milestones))
+                .route("/api/github/notifications", get(notifications::list))
+                .route(
+                    "/api/github/notifications/unread-count",
+                    get(notifications::unread_count),
+                )
+                .route(
+                    "/api/github/notifications/{thread_id}/read",
+                    patch(notifications::mark_read),
+                )
+                .route(
+                    "/api/github/notifications/read-all",
+                    put(notifications::mark_all_read),
+                )
+                .route(
+                    "/api/user-vault",
+                    get(people::saved).post(people::save).delete(people::forget),
+                )
+                .route("/api/github/users", get(people::users))
+                .route("/api/github/users/followers", get(people::followers))
+                .route("/api/github/analytics", get(insights::analytics))
+                .route("/api/github/security", get(insights::security))
+                .route("/api/github/projects", get(insights::projects))
+                .route(
+                    "/api/github/users/{login}/contributions",
+                    get(people::contributions),
+                )
                 .with_state(github_handler::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),

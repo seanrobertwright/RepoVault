@@ -5,14 +5,16 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, AiSettingsChange, AiSettingsView, Answer, Blob, BranchList, Checks, Collection,
-    CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
-    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, DesktopSignInCompletion,
-    DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Finding, GraphData, Health, IssueList,
-    IssueUpdate, NewCollection, NewCollectionRepo, NewComment, NewIssue, NewRepoCollection,
-    NewRepoTag, NewScan, NewTag, Question, RepoBranchesPage, RepoCommitsPage, RepoDetails,
-    RepoFilePage, RepoOverviewPage, RepoTag, Report, ReportProgress, ReportSummary, ScanStarted,
-    SearchResults, Session, Spend, StarsAndForks, Stats, Success, TagWithCount, Tree, UsageStats,
+    AddedRepo, AiSettingsChange, AiSettingsView, Analytics, Answer, Blob, BranchList, Checks,
+    Collection, CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
+    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, Contributions,
+    DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Finding,
+    FollowedUser, FollowedUsers, Followers, GraphData, Health, IssueList, IssueUpdate,
+    NewCollection, NewCollectionRepo, NewComment, NewFollowedUser, NewIssue, NewRepoCollection,
+    NewRepoTag, NewScan, NewTag, NotificationList, Projects, Question, ReadAll, RepoBranchesPage,
+    RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag, Report, ReportProgress,
+    ReportSummary, ScanStarted, SearchResults, SecurityOverview, Session, Spend, StarsAndForks,
+    Stats, Success, TagWithCount, ThreadRead, Tree, UnreadCount, UsageStats, UserList, UserProfile,
     Wiki,
 };
 use specta::Types;
@@ -82,7 +84,21 @@ fn generate() -> String {
         .register::<ReportSummary>()
         .register::<Report>()
         .register::<ReportProgress>()
-        .register::<Finding>();
+        .register::<Finding>()
+        .register::<NotificationList>()
+        .register::<UnreadCount>()
+        .register::<ThreadRead>()
+        .register::<ReadAll>()
+        .register::<FollowedUsers>()
+        .register::<FollowedUser>()
+        .register::<NewFollowedUser>()
+        .register::<UserList>()
+        .register::<UserProfile>()
+        .register::<Followers>()
+        .register::<Contributions>()
+        .register::<Analytics>()
+        .register::<SecurityOverview>()
+        .register::<Projects>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

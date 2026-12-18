@@ -18,7 +18,8 @@ use serde_json::json;
 
 use crate::{
     github_handler::{
-        CodeState, as_user, bad_request, failed, number, reauth_required, unexpected,
+        CodeState, answer, as_user, bad_request, failed, is_name, number, reauth_required,
+        unexpected,
     },
     vault::{Answer, User, error, non_empty},
 };
@@ -217,10 +218,7 @@ pub(crate) async fn commit(
     let Some((owner, repo)) = query.repo() else {
         return Err(bad_request("owner and repo parameters required"));
     };
-    match github.commit_detail(owner, repo, &sha).await {
-        Ok(detail) => Ok(Json(detail).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.commit_detail(owner, repo, &sha).await)
 }
 
 /// `GET /api/github/checks?owner&repo&ref`: the checks and statuses of a commit.
@@ -233,10 +231,7 @@ pub(crate) async fn checks(
     let (Some((owner, repo)), Some(git_ref)) = (query.repo(), query.git_ref()) else {
         return Err(bad_request("owner, repo, and ref parameters required"));
     };
-    match github.checks(owner, repo, git_ref).await {
-        Ok(checks) => Ok(Json(checks).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.checks(owner, repo, git_ref).await)
 }
 
 /// `GET /api/github/stats?owner&repo`: a repo's statistics, once GitHub has them.
@@ -249,10 +244,7 @@ pub(crate) async fn stats(
     let Some((owner, repo)) = query.repo() else {
         return Err(bad_request("owner and repo parameters required"));
     };
-    match github.stats(owner, repo).await {
-        Ok(stats) => Ok(Json(stats).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.stats(owner, repo).await)
 }
 
 /// `GET /api/github/wiki?owner&repo[&page]`: a wiki's pages, or one page.
@@ -266,10 +258,7 @@ pub(crate) async fn wiki(
         return Err(bad_request("owner and repo required"));
     };
     let Some(page) = non_empty(query.page.as_deref()) else {
-        return match github.wiki_pages(owner, repo).await {
-            Ok(wiki) => Ok(Json(wiki).into_response()),
-            Err(failure) => Err(failed(failure)),
-        };
+        return answer(github.wiki_pages(owner, repo).await);
     };
     match github.wiki_page(owner, repo, page).await {
         Ok(WikiPageFound::Page(page)) => Ok(Json(page).into_response()),
@@ -282,14 +271,6 @@ pub(crate) async fn wiki(
 #[derive(Deserialize)]
 pub(crate) struct StatusQuery {
     repos: Option<String>,
-}
-
-/// GitHub's names: letters, digits, `_`, `.` and `-`.
-fn is_name(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-'))
 }
 
 /// `GET /api/github/status?repos=owner/a,owner/b`: whether the user starred and forked
@@ -317,10 +298,7 @@ pub(crate) async fn status(
     if !repos.iter().all(valid) {
         return Err(bad_request("Invalid repo identifier"));
     }
-    match github.stars_and_forks(&repos).await {
-        Ok(statuses) => Ok(Json(statuses).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.stars_and_forks(&repos).await)
 }
 
 #[derive(Deserialize)]

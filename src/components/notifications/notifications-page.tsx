@@ -8,13 +8,13 @@ import {
   useMarkAllRead,
 } from "@/hooks/use-notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import type { NotificationPriority } from "@/lib/notification-priority";
+import type { Priority } from "@/generated/api-types";
 
 export function NotificationsPage() {
   const [showAll, setShowAll] = useState(false);
-  const [priorityFilter, setPriorityFilter] = useState<
-    NotificationPriority | "all"
-  >("all");
+  const [priorityFilter, setPriorityFilter] = useState<Priority | "all">(
+    "all"
+  );
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isFetching } = useNotifications({
@@ -32,10 +32,7 @@ export function NotificationsPage() {
   const items =
     priorityFilter === "all"
       ? allItems
-      : allItems.filter(
-          (item: { priority: NotificationPriority }) =>
-            item.priority === priorityFilter
-        );
+      : allItems.filter((item) => item.priority === priorityFilter);
 
   const handleRefresh = () => {
     queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -146,21 +143,7 @@ export function NotificationsPage() {
         ) : (
           <>
             {items.map(
-              (item: {
-                id: string;
-                reason: string;
-                subject: { title: string; type: string; url: string };
-                repository: {
-                  full_name: string;
-                  owner: string;
-                  name: string;
-                };
-                unread: boolean;
-                updated_at: string;
-                priority: NotificationPriority;
-                internalUrl: string;
-                isInternalLink: boolean;
-              }) => (
+              (item) => (
                 <div
                   key={item.id}
                   className="border-b border-border last:border-b-0"

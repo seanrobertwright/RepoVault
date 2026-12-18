@@ -110,7 +110,7 @@ export const scanCases: ContractCase[] = [
   list("success", "reports within the user's own staleness setting", "?age=fresh", {
     sql: [
       ...MORE_REPORTS,
-      `INSERT INTO UserSettings (id, userId, securityStalenessDays, updatedAt) VALUES ('settings-ada', 'user-ada', 330, ${NOW})`,
+      `INSERT INTO UserSettings (id, userId, securityStalenessDays, updatedAt) VALUES ('settings-ada', 'user-ada', 330, ${NOW}) ON CONFLICT(userId) DO UPDATE SET securityStalenessDays = excluded.securityStalenessDays`,
     ],
   }),
   list("success", "filters together", "?status=healthy&search=alpha&sort=newest"),
