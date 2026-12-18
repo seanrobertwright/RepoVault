@@ -1,0 +1,17 @@
+{
+  "handler": "GET /api/projects/[id]/export",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/projects/project-site/export?format=markdown",
+  "status": 200,
+  "headers": {
+    "content-disposition": "attachment; filename=\"Site___Caf____.md\"",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "text/markdown; charset=utf-8",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": "# Site & Café 🚀\n\nThe new site\n\n## Tech Stack\n\nRust, cli, parser\n\n## Repositories\n\n### [USING] Using\n\n- **[acme/beta](https://github.com/acme/beta)** (1,234,567 stars) | Rust\n  About beta\n  > For the parser\n\n### [PLANNED] Planned\n\n- **[acme/alpha](https://github.com/acme/alpha)**\n  > First line\n  > Second line\n",
+  "database": {}
+}

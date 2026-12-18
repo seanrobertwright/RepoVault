@@ -19,6 +19,7 @@ import { useToast } from "@/components/ui/toast";
 import { timeAgo } from "@/lib/format";
 import { Loader2, RefreshCw } from "lucide-react";
 import { FollowedUsersSection } from "@/components/user-vault/followed-users-section";
+import type { ProjectWithRepos } from "@/generated/api-types";
 
 function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -112,17 +113,12 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
   useEffect(() => {
     fetch("/api/projects?includeArchived=false")
       .then((res) => res.json())
-      .then((projects) => {
+      .then((projects: ProjectWithRepos[]) => {
         const map: Record<string, string[]> = {};
         for (const p of projects) {
-          if (p.projectRepos) {
-            for (const pr of p.projectRepos) {
-              const rid = pr.repo?.id || pr.repoId;
-              if (rid) {
-                if (!map[rid]) map[rid] = [];
-                map[rid].push(p.id);
-              }
-            }
+          for (const { repoId } of p.projectRepos) {
+            if (!map[repoId]) map[repoId] = [];
+            map[repoId].push(p.id);
           }
         }
         setRepoProjectMap(map);

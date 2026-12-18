@@ -12,6 +12,12 @@ export type ActionsValue = {
 	value?: string | null,
 };
 
+/**  `POST /api/projects/{id}/repos` with more than one repo. */
+export type AddedProjectRepos = {
+	success: boolean,
+	added: number,
+};
+
 /**  `POST /api/collections/{id}/repos`: the repo that the collection now holds. */
 export type AddedRepo = {
 	id: string,
@@ -375,6 +381,89 @@ export type CommitStats = {
 	total: number,
 };
 
+/**  One of the user's saved repos, on the compare page. */
+export type ComparableRepo = {
+	id: string,
+	name: string,
+	owner: string,
+	fullName: string,
+	description?: string | null,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	openIssuesCount: number,
+	isArchived: boolean,
+	isFork: boolean,
+	source: string,
+	url: string,
+	homepage?: string | null,
+	lastActivityAt?: Timestamp | null,
+	latestRelease?: string | null,
+	latestReleaseAt?: Timestamp | null,
+	createdAt: Timestamp,
+};
+
+/**  The props of the compare page, from `GET /api/pages/compare`. */
+export type ComparePage = {
+	/**  The user's saved repos, most stars first. */
+	allRepos: ComparableRepo[],
+	/**  The ten newest. Their repos are sorted by stars, most first. */
+	savedComparisons: ComparisonSummary[],
+	/**  When the newest of `allRepos` was last updated. */
+	dataAsOf?: Timestamp | null,
+};
+
+/**
+ *  A repo in a comparison. The user's own repo shows everything, another user's only
+ *  what GitHub shows.
+ */
+export type ComparedRepo = SavedRepo | PublicRepo;
+
+/**  The names of a repo in a comparison. */
+export type ComparedRepoName = {
+	id: string,
+	name: string,
+	owner: string,
+	fullName: string,
+};
+
+/**  A saved comparison, as `POST /api/compare` answers it. */
+export type Comparison = {
+	id: string,
+	title: string,
+	/**  The IDs, as the JSON text of a list. */
+	repoIds: string,
+	userId: string,
+	createdAt: Timestamp,
+};
+
+/**  `GET /api/compare/{id}`: a comparison with its saved repos, the user's own first. */
+export type ComparisonDetail = {
+	comparison: ComparisonHeading,
+	repos: ComparedRepo[],
+};
+
+export type ComparisonHeading = {
+	id: string,
+	title: string,
+	createdAt: Timestamp,
+};
+
+/**  `GET /api/compare`: the user's 20 newest comparisons. */
+export type ComparisonList = {
+	comparisons: ComparisonSummary[],
+};
+
+/**  A comparison in a list. */
+export type ComparisonSummary = {
+	id: string,
+	title: string,
+	repoIds: string[],
+	/**  The saved repos among `repoIds`. A `github:owner/name` ID has none. */
+	repos: ComparedRepoName[],
+	createdAt: Timestamp,
+};
+
 export type ContributionDay = {
 	/**  `YYYY-MM-DD`, as GitHub sends it. */
 	date: string,
@@ -484,6 +573,19 @@ export type EnvironmentList = {
 /**  The body of an error response from `/api`. */
 export type ErrorBody = {
 	error: string,
+};
+
+export type ExportedRepo = {
+	fullName: string,
+	name: string,
+	owner: string,
+	description?: string | null,
+	language?: string | null,
+	stars: number,
+	url: string,
+	status: string,
+	notes?: string | null,
+	topics: string[],
 };
 
 /**  Whether GitHub gave a security feature's data, from `GET /api/github/security`. */
@@ -605,6 +707,39 @@ export type ForkSynced = {
  *  type: the fields that hold it are `serde_json::Value`.
  */
 export type GitHubJson = null | boolean | number | string | GitHubJson[] | { [key in string]: GitHubJson };
+
+export type GitHubProject = {
+	id: string,
+	title: string,
+	description?: string | null,
+	url: string,
+	closed: boolean,
+	number: number,
+	/**  Up to 50. */
+	items: GitHubProjectItem[],
+};
+
+export type GitHubProjectItem = {
+	id: string,
+	/**  GitHub's kind of item, such as `ISSUE` or `DRAFT_ISSUE`. */
+	type: string,
+	/**  `Untitled` when it has none. */
+	title: string,
+	/**  The issue's or pull request's, missing for a draft. */
+	number?: number | null,
+	state?: string | null,
+	url?: string | null,
+	/**  The value of the project's `Status` field, or `No Status`. */
+	status: string,
+};
+
+/**  From `GET /api/github/projects`. */
+export type GitHubProjects = {
+	/**  Up to 10, the latest updated first. */
+	projects: GitHubProject[],
+	/**  The user's token may not read projects, so the list is empty. */
+	scopeError: boolean,
+};
 
 /**  What the fork and star handlers take: a repo as `owner/name`. */
 export type GitHubRepoName = {
@@ -780,6 +915,18 @@ export type NewComment = {
 	body: string,
 };
 
+/**  What `POST /api/compare` takes. */
+export type NewComparison = {
+	/**
+	 *  Two to four IDs: of the user's saved repos, or `github:owner/name` for a repo
+	 *  that only GitHub has. Read as any JSON, so that a value of the wrong type gets
+	 *  the same answer as a missing one.
+	 */
+	repoIds?: string[],
+	/**  `Untitled Comparison` when it's left out or empty. */
+	title?: string | null,
+};
+
 /**  The body of `POST /api/user-vault`. */
 export type NewFollowedUser = {
 	login: string,
@@ -797,6 +944,32 @@ export type NewIssue = {
 	/**  The milestone's number. */
 	milestone?: number | null,
 };
+
+/**  What `POST /api/projects` takes. */
+export type NewProject = {
+	name?: string | null,
+	description?: string | null,
+};
+
+/**
+ *  A repo to put in a project: one of the user's own by its ID, or one by its GitHub
+ *  name, which is saved first if the user hasn't saved it.
+ */
+export type NewProjectRepo = {
+	repoId?: string | null,
+	/**  `owner/name`. */
+	repoFullName?: string | null,
+	/**  One of `using`, `evaluating`, `planned` and `deprecated`. */
+	status?: string | null,
+};
+
+/**
+ *  What `POST /api/projects/{id}/repos` takes: several repos in `repos`, or one in the
+ *  fields of [`NewProjectRepo`].
+ */
+export type NewProjectRepos = {
+	repos?: NewProjectRepo[] | null,
+} & NewProjectRepo;
 
 /**  What `POST /api/repos/{id}/collections` takes. */
 export type NewRepoCollection = {
@@ -886,40 +1059,188 @@ export type PinnedRepo = {
 	primaryLanguage?: Language | null,
 };
 
+/**  One of the first repos of a project in the list. */
+export type PreviewLink = {
+	repo: PreviewRepo,
+} & ProjectRepo;
+
+/**  What the project list shows of a repo. */
+export type PreviewRepo = {
+	name: string,
+	language?: string | null,
+	fullName: string,
+};
+
 /**  How soon a notification needs the user, from its reason. */
 export type Priority = "urgent" | "high" | "normal" | "low";
 
 export type Project = {
 	id: string,
-	title: string,
+	name: string,
 	description?: string | null,
-	url: string,
-	closed: boolean,
-	number: number,
-	/**  Up to 50. */
-	items: ProjectItem[],
+	isPinned: boolean,
+	isArchived: boolean,
+	/**  Where it goes in the list, after the pinned ones, lowest first. */
+	sortOrder: number,
+	userId: string,
+	createdAt: Timestamp,
+	updatedAt: Timestamp,
 };
 
-export type ProjectItem = {
+export type ProjectCard = {
 	id: string,
-	/**  GitHub's kind of item, such as `ISSUE` or `DRAFT_ISSUE`. */
-	type: string,
-	/**  `Untitled` when it has none. */
-	title: string,
-	/**  The issue's or pull request's, missing for a draft. */
-	number?: number | null,
-	state?: string | null,
-	url?: string | null,
-	/**  The value of the project's `Status` field, or `No Status`. */
-	status: string,
+	name: string,
+	description?: string | null,
+	isPinned: boolean,
+	isArchived: boolean,
+	repoCount: number,
+	/**  The first three repos. */
+	previewRepos: PreviewRepo[],
+	updatedAt: Timestamp,
 };
 
-/**  From `GET /api/github/projects`. */
-export type Projects = {
-	/**  Up to 10, the latest updated first. */
-	projects: Project[],
-	/**  The user's token may not read projects, so the list is empty. */
-	scopeError: boolean,
+/**  What `PATCH /api/projects/{id}` takes. Fields left out don't change. */
+export type ProjectChanges = {
+	/**  Without spaces at either end. */
+	name?: string | null,
+	/**  `null` removes it. */
+	description?: string | null,
+	isPinned?: boolean | null,
+	isArchived?: boolean | null,
+	sortOrder?: number | null,
+};
+
+/**  `GET /api/projects/{id}`: a project with its repos in order. */
+export type ProjectDetail = {
+	projectRepos: ProjectLink[],
+	/**  For each repo that is in more of the user's projects, how many others. */
+	projectCounts: { [key in string]: number },
+} & Project;
+
+/**  The props of a project's page, from `GET /api/pages/projects/{id}`. */
+export type ProjectDetailPage = {
+	project: ProjectHeading,
+	projectRepos: ProjectPageLink[],
+	/**  For each repo that is in more of the user's projects, how many others. */
+	projectCounts: { [key in string]: number },
+};
+
+/**  `GET /api/projects/{id}/export` as JSON. */
+export type ProjectExport = {
+	name: string,
+	description?: string | null,
+	isPinned: boolean,
+	isArchived: boolean,
+	createdAt: Timestamp,
+	updatedAt: Timestamp,
+	/**  The languages and topics of the repos, sorted. */
+	techStack: string[],
+	repos: ExportedRepo[],
+};
+
+export type ProjectHeading = {
+	id: string,
+	name: string,
+	description?: string | null,
+	repoCount: number,
+	updatedAt: Timestamp,
+	isArchived: boolean,
+};
+
+export type ProjectLink = {
+	repo: ProjectRepoDetails,
+} & ProjectRepo;
+
+export type ProjectPageLink = {
+	id: string,
+	repoId: string,
+	status: string,
+	notes?: string | null,
+	sortOrder: number,
+	repo: ProjectPageRepo,
+};
+
+/**
+ *  A repo on a project's page. `viewerId` opens it in the viewer: another user's repo
+ *  by its GitHub name.
+ */
+export type ProjectPageRepo = {
+	viewerId: string,
+} & ProjectRepoDetails;
+
+/**  That a project holds a repo, and what the repo is to it. */
+export type ProjectRepo = {
+	id: string,
+	projectId: string,
+	repoId: string,
+	/**  One of `using`, `evaluating`, `planned` and `deprecated`. */
+	status: string,
+	notes?: string | null,
+	/**  Where it goes in the project, lowest first. */
+	sortOrder: number,
+	createdAt: Timestamp,
+	updatedAt: Timestamp,
+};
+
+/**  What `PATCH /api/projects/{id}/repos/{repoId}` takes. Fields left out don't change. */
+export type ProjectRepoChanges = {
+	/**  One of `using`, `evaluating`, `planned` and `deprecated`. */
+	status?: string | null,
+	/**  `null` removes them. */
+	notes?: string | null,
+};
+
+/**  How many repos a project holds, in the form the Next.js version sent it. */
+export type ProjectRepoCount = {
+	projectRepos: number,
+};
+
+/**  What GitHub shows of a repo in a project, as `GET /api/projects/{id}` sends it. */
+export type ProjectRepoDetails = {
+	id: string,
+	fullName: string,
+	name: string,
+	owner: string,
+	description?: string | null,
+	language?: string | null,
+	stargazersCount: number,
+	url: string,
+	/**  The topics, as the JSON text of a list. */
+	topics?: string | null,
+};
+
+/**
+ *  What `PATCH /api/projects/{id}/repos/reorder` takes: the IDs of the project's repos
+ *  in their new order.
+ */
+export type ProjectRepoOrder = {
+	/**
+	 *  Read as any JSON, so that a value of the wrong type gets the same answer as a
+	 *  missing one.
+	 */
+	repoIds?: string[],
+};
+
+/**  What `DELETE /api/projects/{id}/repos` takes. */
+export type ProjectRepoRemoval = {
+	repoId?: string | null,
+};
+
+/**  A project in `GET /api/projects`, with its first three repos. */
+export type ProjectWithRepos = {
+	/**  The same number as `repoCount`. */
+	_count: ProjectRepoCount,
+	/**  The first three repos, with what the project holds them for. */
+	projectRepos: PreviewLink[],
+	repoCount: number,
+	/**  The same repos as in `projectRepos`. */
+	previewRepos: PreviewRepo[],
+} & Project;
+
+/**  The props of the project list, from `GET /api/pages/projects`. */
+export type ProjectsPage = {
+	/**  Every project that isn't archived, pinned ones first. */
+	initialProjects: ProjectCard[],
 };
 
 /**  One provider, as the settings page shows it. */
@@ -1229,6 +1550,11 @@ export type RunnerList = {
 	runners: GitHubJson[],
 	/**  Set when GitHub refused to show the list, which is then empty. */
 	restricted?: boolean | null,
+};
+
+/**  `POST /api/compare`. */
+export type SavedComparison = {
+	comparison: Comparison,
 };
 
 /**  From `PUT /api/github/repos/contents`. */

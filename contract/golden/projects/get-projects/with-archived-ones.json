@@ -1,0 +1,149 @@
+{
+  "handler": "GET /api/projects",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/projects?includeArchived=true",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": [
+    {
+      "id": "<id:project-pinned>",
+      "name": "Zebra",
+      "description": null,
+      "isPinned": true,
+      "isArchived": false,
+      "sortOrder": 3,
+      "userId": "<id:user-ada>",
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>",
+      "_count": {
+        "projectRepos": 0
+      },
+      "projectRepos": [],
+      "repoCount": 0,
+      "previewRepos": []
+    },
+    {
+      "id": "<id:project-archived>",
+      "name": "Archived",
+      "description": null,
+      "isPinned": false,
+      "isArchived": true,
+      "sortOrder": 0,
+      "userId": "<id:user-ada>",
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>",
+      "_count": {
+        "projectRepos": 0
+      },
+      "projectRepos": [],
+      "repoCount": 0,
+      "previewRepos": []
+    },
+    {
+      "id": "<id:project-site>",
+      "name": "Site",
+      "description": "The new site",
+      "isPinned": false,
+      "isArchived": false,
+      "sortOrder": 1,
+      "userId": "<id:user-ada>",
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>",
+      "_count": {
+        "projectRepos": 2
+      },
+      "projectRepos": [
+        {
+          "id": "<id:member-site-beta>",
+          "projectId": "<id:project-site>",
+          "repoId": "<id:repo-beta>",
+          "status": "using",
+          "notes": "For the parser",
+          "sortOrder": 0,
+          "createdAt": "<time:earlier>",
+          "updatedAt": "<time:earlier>",
+          "repo": {
+            "name": "beta",
+            "language": "Rust",
+            "fullName": "acme/beta"
+          }
+        },
+        {
+          "id": "<id:member-site-alpha>",
+          "projectId": "<id:project-site>",
+          "repoId": "<id:repo-alpha>",
+          "status": "planned",
+          "notes": null,
+          "sortOrder": 1,
+          "createdAt": "<time:earlier>",
+          "updatedAt": "<time:earlier>",
+          "repo": {
+            "name": "alpha",
+            "language": "Rust",
+            "fullName": "acme/alpha"
+          }
+        }
+      ],
+      "repoCount": 2,
+      "previewRepos": [
+        {
+          "name": "beta",
+          "language": "Rust",
+          "fullName": "acme/beta"
+        },
+        {
+          "name": "alpha",
+          "language": "Rust",
+          "fullName": "acme/alpha"
+        }
+      ]
+    },
+    {
+      "id": "<id:project-docs>",
+      "name": "Docs",
+      "description": null,
+      "isPinned": false,
+      "isArchived": false,
+      "sortOrder": 2,
+      "userId": "<id:user-ada>",
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:earlier>",
+      "_count": {
+        "projectRepos": 1
+      },
+      "projectRepos": [
+        {
+          "id": "<id:member-docs-beta>",
+          "projectId": "<id:project-docs>",
+          "repoId": "<id:repo-beta>",
+          "status": "evaluating",
+          "notes": null,
+          "sortOrder": 0,
+          "createdAt": "<time:earlier>",
+          "updatedAt": "<time:earlier>",
+          "repo": {
+            "name": "beta",
+            "language": "Rust",
+            "fullName": "acme/beta"
+          }
+        }
+      ],
+      "repoCount": 1,
+      "previewRepos": [
+        {
+          "name": "beta",
+          "language": "Rust",
+          "fullName": "acme/beta"
+        }
+      ]
+    }
+  ],
+  "database": {}
+}

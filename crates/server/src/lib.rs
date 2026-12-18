@@ -5,6 +5,7 @@ mod ai;
 pub mod api;
 mod code;
 mod collections;
+mod comparisons;
 mod cookies;
 mod desktop_sign_in;
 mod failure;
@@ -17,6 +18,7 @@ mod issues;
 mod manage;
 mod notifications;
 mod people;
+mod projects;
 mod reports;
 mod security;
 mod sign_in;
@@ -109,6 +111,30 @@ pub fn router(
             "/api/repos/{id}/tags",
             post(tags::add_to_repo).delete(tags::remove_from_repo),
         )
+        .route("/api/projects", get(projects::list).post(projects::create))
+        .route(
+            "/api/projects/{id}",
+            get(projects::detail)
+                .patch(projects::update)
+                .delete(projects::delete),
+        )
+        .route("/api/projects/{id}/export", get(projects::export))
+        .route("/api/projects/{id}/repos/reorder", patch(projects::reorder))
+        .route(
+            "/api/projects/{id}/repos/{repo_id}",
+            patch(projects::update_repo),
+        )
+        .route("/api/pages/projects", get(projects::list_page))
+        .route("/api/pages/projects/{id}", get(projects::detail_page))
+        .route(
+            "/api/compare",
+            get(comparisons::list).post(comparisons::create),
+        )
+        .route(
+            "/api/compare/{id}",
+            get(comparisons::detail).delete(comparisons::delete),
+        )
+        .route("/api/pages/compare", get(comparisons::page))
         .with_state(database.clone())
         .merge(
             Router::new()
@@ -253,6 +279,10 @@ pub fn router(
                     get(manage::is_starred)
                         .put(manage::star)
                         .delete(manage::unstar),
+                )
+                .route(
+                    "/api/projects/{id}/repos",
+                    post(projects::add_repos).delete(projects::remove_repo),
                 )
                 .with_state(github_handler::CodeState {
                     database: database.clone(),

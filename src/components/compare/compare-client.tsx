@@ -21,7 +21,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ComparisonTable } from "@/components/compare/comparison-table";
 import { ComparisonCharts } from "@/components/compare/comparison-charts";
 import { ActivityTimeline } from "@/components/compare/activity-timeline";
-import type { RepoDetails } from "@/generated/api-types";
+import type {
+  NewComparison,
+  RepoDetails,
+  SavedComparison as SavedComparisonAnswer,
+} from "@/generated/api-types";
 
 /** A repo from GitHub, in the shape of a saved one. */
 function toCompareRepo(details: RepoDetails): CompareRepoData {
@@ -193,10 +197,10 @@ export function CompareClient({
       const res = await fetch("/api/compare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repoIds, title }),
+        body: JSON.stringify({ repoIds, title } satisfies NewComparison),
       });
       if (res.ok) {
-        const data = await res.json();
+        const data: SavedComparisonAnswer = await res.json();
         setSavedComparisons((prev) => [
           {
             id: data.comparison.id,

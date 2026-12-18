@@ -6,6 +6,7 @@ mod allowlist;
 mod backup;
 pub mod code;
 mod collections;
+mod comparisons;
 mod data_dir;
 mod database;
 pub mod date;
@@ -21,6 +22,7 @@ pub mod manage;
 mod migrations;
 pub mod notifications;
 pub mod people;
+mod projects;
 mod repos;
 mod schema;
 pub mod security;
@@ -41,12 +43,25 @@ pub use collections::{
     CollectionRepo, CollectionSummary, CollectionWithCount, CollectionsPage, NewCollection,
     NewCollectionRepo, NewRepoCollection, RepoCollectionCount, RepoInCollection, TagSummary,
 };
+pub use comparisons::{
+    ComparableRepo, ComparePage, ComparedRepo, ComparedRepoName, Comparison, ComparisonDetail,
+    ComparisonHeading, ComparisonList, ComparisonSummary, NewComparison, SavedComparison,
+    is_github_repo_id,
+};
 pub use data_dir::DataDir;
 pub use database::Database;
 pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
 pub use graph::{GraphBranch, GraphCommitMeta, GraphData, GraphTag};
 pub use keys::MasterKey;
+pub use projects::{
+    AddRefused, Added, AddedProjectRepos, ExportedRepo, NewProject, NewProjectRepo,
+    NewProjectRepos, PreviewLink, PreviewRepo, Project, ProjectCard, ProjectChange, ProjectChanges,
+    ProjectDetail, ProjectDetailPage, ProjectExport, ProjectForExport, ProjectHeading, ProjectLink,
+    ProjectPageLink, ProjectPageRepo, ProjectRefusal, ProjectRepo, ProjectRepoChanges,
+    ProjectRepoCount, ProjectRepoDetails, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos,
+    ProjectsPage, RepoStatus, add_repos_to_project,
+};
 pub use repos::{PublicRepo, SavedRepo};
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,

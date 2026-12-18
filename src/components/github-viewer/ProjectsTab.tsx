@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { Project, ProjectItem, Projects } from "@/generated/api-types";
+import type { GitHubProject, GitHubProjectItem, GitHubProjects } from "@/generated/api-types";
 import {
   LayoutGrid,
   ChevronDown,
@@ -20,7 +20,7 @@ interface ProjectsTabProps {
 }
 
 export function ProjectsTab({ owner, name, onRateLimitUpdate }: ProjectsTabProps) {
-  const [data, setData] = useState<Projects | null>(null);
+  const [data, setData] = useState<GitHubProjects | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,7 +47,7 @@ export function ProjectsTab({ owner, name, onRateLimitUpdate }: ProjectsTabProps
           throw new Error(`Error ${res.status}`);
         }
 
-        const json = (await res.json()) as Projects;
+        const json = (await res.json()) as GitHubProjects;
         if (!cancelled) {
           setData(json);
         }
@@ -136,11 +136,11 @@ export function ProjectsTab({ owner, name, onRateLimitUpdate }: ProjectsTabProps
   );
 }
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({ project }: { project: GitHubProject }) {
   const [expanded, setExpanded] = useState(!project.closed);
 
   // Group items by status
-  const grouped = new Map<string, ProjectItem[]>();
+  const grouped = new Map<string, GitHubProjectItem[]>();
   for (const item of project.items) {
     const existing = grouped.get(item.status) || [];
     existing.push(item);
@@ -221,7 +221,7 @@ function ProjectCard({ project }: { project: Project }) {
   );
 }
 
-function ProjectItemRow({ item }: { item: ProjectItem }) {
+function ProjectItemRow({ item }: { item: GitHubProjectItem }) {
   const typeIcon =
     item.type === "PULL_REQUEST" ? (
       <GitPullRequest className="w-3.5 h-3.5" />

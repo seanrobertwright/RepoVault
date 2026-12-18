@@ -11,18 +11,10 @@ import {
   Trash2,
   FolderKanban,
 } from "lucide-react";
+import type { ProjectCard as ProjectCardData, ProjectChanges } from "@/generated/api-types";
 import { timeAgo } from "@/lib/format";
 
-export interface ProjectCardData {
-  id: string;
-  name: string;
-  description: string | null;
-  isPinned: boolean;
-  isArchived: boolean;
-  repoCount: number;
-  previewRepos: { name: string; language: string | null; fullName: string }[];
-  updatedAt: string;
-}
+export type { ProjectCardData };
 
 interface ProjectCardProps {
   project: ProjectCardData;
@@ -55,7 +47,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
     await fetch(`/api/projects/${project.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isPinned: newPinned }),
+      body: JSON.stringify({ isPinned: newPinned } satisfies ProjectChanges),
     });
   };
 
@@ -66,7 +58,7 @@ export function ProjectCard({ project, onUpdate, onDelete }: ProjectCardProps) {
     await fetch(`/api/projects/${project.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isArchived: true }),
+      body: JSON.stringify({ isArchived: true } satisfies ProjectChanges),
     });
   };
 

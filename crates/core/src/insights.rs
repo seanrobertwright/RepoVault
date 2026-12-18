@@ -209,15 +209,15 @@ pub struct SbomPackage {
 /// From `GET /api/github/projects`.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct Projects {
+pub struct GitHubProjects {
     /// Up to 10, the latest updated first.
-    pub projects: Vec<Project>,
+    pub projects: Vec<GitHubProject>,
     /// The user's token may not read projects, so the list is empty.
     pub scope_error: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
-pub struct Project {
+pub struct GitHubProject {
     pub id: String,
     pub title: String,
     pub description: Option<String>,
@@ -225,11 +225,11 @@ pub struct Project {
     pub closed: bool,
     pub number: i32,
     /// Up to 50.
-    pub items: Vec<ProjectItem>,
+    pub items: Vec<GitHubProjectItem>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
-pub struct ProjectItem {
+pub struct GitHubProjectItem {
     pub id: String,
     /// GitHub's kind of item, such as `ISSUE` or `DRAFT_ISSUE`.
     #[serde(rename = "type")]
@@ -430,7 +430,7 @@ fn nodes(value: Option<&Value>) -> &[Value] {
         .unwrap_or_default()
 }
 
-fn project_item(item: &Value) -> ProjectItem {
+fn project_item(item: &Value) -> GitHubProjectItem {
     let content = item.get("content").filter(|content| !content.is_null());
     let field = |name: &str| content.and_then(|content| content.get(name)).cloned();
     let status = nodes(item.get("fieldValues"))
@@ -441,7 +441,7 @@ fn project_item(item: &Value) -> ProjectItem {
         })
         .and_then(|value| text(value.get("name")))
         .unwrap_or("No Status");
-    ProjectItem {
+    GitHubProjectItem {
         id: text(item.get("id")).unwrap_or_default().to_owned(),
         kind: text(item.get("type")).unwrap_or_default().to_owned(),
         title: text(content.and_then(|content| content.get("title")))
@@ -454,8 +454,8 @@ fn project_item(item: &Value) -> ProjectItem {
     }
 }
 
-fn project(project: &Value) -> Project {
-    Project {
+fn project(project: &Value) -> GitHubProject {
+    GitHubProject {
         id: text(project.get("id")).unwrap_or_default().to_owned(),
         title: text(project.get("title")).unwrap_or_default().to_owned(),
         description: project
@@ -715,8 +715,8 @@ impl AsUser<'_> {
     /// The repo's first 10 GitHub projects, the latest updated first, each with its first
     /// 50 items. GitHub's errors give an empty list, which says whether the token may not
     /// read projects.
-    pub async fn projects(&self, owner: &str, repo: &str) -> Result<Projects, GitHubError> {
-        let failed = |message: &str| Projects {
+    pub async fn projects(&self, owner: &str, repo: &str) -> Result<GitHubProjects, GitHubError> {
+        let failed = |message: &str| GitHubProjects {
             projects: Vec::new(),
             scope_error: SCOPE_ERRORS.iter().any(|words| message.contains(words)),
         };
@@ -741,7 +741,7 @@ impl AsUser<'_> {
         else {
             return Ok(failed(""));
         };
-        Ok(Projects {
+        Ok(GitHubProjects {
             projects: projects.iter().map(project).collect(),
             scope_error: false,
         })

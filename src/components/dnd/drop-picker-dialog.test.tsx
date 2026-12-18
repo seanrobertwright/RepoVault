@@ -27,7 +27,7 @@ describe("DropPickerDialog", () => {
       Response.json(
         url === "/api/collections"
           ? [{ id: "c1", name: "Tools" }, { id: "c2", name: "Games" }]
-          : { projects: [{ id: "p1", name: "Rewrite" }] },
+          : [{ id: "p1", name: "Rewrite" }],
       ),
     );
     const { rerender } = render(dialog(null));

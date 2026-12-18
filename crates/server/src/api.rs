@@ -14,8 +14,8 @@ pub use repovault_core::layout::{Edge as GraphEdge, Position as GraphPosition};
 
 pub use repovault_core::insights::{
     Analytics, BusFactor, ChangeFailureRate, CodeScanning, CodeScanningAlert, CommitCount,
-    Contributor, Dependabot, DependabotAlert, DeploymentFrequency, FeatureStatus, LeadTime, Period,
-    Project, ProjectItem, Projects, Sbom, SbomPackage, SecurityOverview,
+    Contributor, Dependabot, DependabotAlert, DeploymentFrequency, FeatureStatus, GitHubProject,
+    GitHubProjectItem, GitHubProjects, LeadTime, Period, Sbom, SbomPackage, SecurityOverview,
 };
 pub use repovault_core::issues::{
     IssueList, IssueUpdate, NewComment, NewIssue, OpenOrClosed, StateReason,
@@ -35,6 +35,15 @@ pub use repovault_core::people::{
 };
 pub use repovault_core::security::{
     Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
+};
+pub use repovault_core::{
+    AddedProjectRepos, ComparableRepo, ComparePage, ComparedRepo, ComparedRepoName, Comparison,
+    ComparisonDetail, ComparisonHeading, ComparisonList, ComparisonSummary, ExportedRepo,
+    NewComparison, NewProject, NewProjectRepo, NewProjectRepos, PreviewLink, PreviewRepo, Project,
+    ProjectCard, ProjectChanges, ProjectDetail, ProjectDetailPage, ProjectExport, ProjectHeading,
+    ProjectLink, ProjectPageLink, ProjectPageRepo, ProjectRepo, ProjectRepoChanges,
+    ProjectRepoCount, ProjectRepoDetails, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos,
+    ProjectsPage, SavedComparison,
 };
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,

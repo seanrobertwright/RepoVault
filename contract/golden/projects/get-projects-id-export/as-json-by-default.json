@@ -1,0 +1,52 @@
+{
+  "handler": "GET /api/projects/[id]/export",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/projects/project-site/export",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "name": "Site",
+    "description": "The new site",
+    "isPinned": false,
+    "isArchived": false,
+    "createdAt": "<time:earlier>",
+    "updatedAt": "<time:earlier>",
+    "techStack": [
+      "Rust"
+    ],
+    "repos": [
+      {
+        "fullName": "acme/beta",
+        "name": "beta",
+        "owner": "acme",
+        "description": "About beta",
+        "language": "Rust",
+        "stars": 34,
+        "url": "https://github.com/acme/beta",
+        "status": "using",
+        "notes": "For the parser",
+        "topics": []
+      },
+      {
+        "fullName": "acme/alpha",
+        "name": "alpha",
+        "owner": "acme",
+        "description": "About alpha",
+        "language": "Rust",
+        "stars": 12,
+        "url": "https://github.com/acme/alpha",
+        "status": "planned",
+        "notes": null,
+        "topics": []
+      }
+    ]
+  },
+  "database": {}
+}
