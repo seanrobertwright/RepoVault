@@ -19,7 +19,7 @@ import { useToast } from "@/components/ui/toast";
 import { timeAgo } from "@/lib/format";
 import { Loader2, RefreshCw } from "lucide-react";
 import { FollowedUsersSection } from "@/components/user-vault/followed-users-section";
-import type { ProjectWithRepos } from "@/generated/api-types";
+import type { ProjectWithRepos, SettingsChange, UserSettings } from "@/generated/api-types";
 
 function parseFiltersFromURL(params: URLSearchParams): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -133,7 +133,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       try {
         const res = await fetch("/api/settings/sync");
         if (!res.ok) return;
-        const settings = await res.json();
+        const settings: UserSettings = await res.json();
 
         // Update trendingRepoCount from settings
         if (typeof settings.trendingRepoCount === "number") {
@@ -177,7 +177,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
         await fetch("/api/settings/sync", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lastSyncedAt: now }),
+          body: JSON.stringify({ lastSyncedAt: now } satisfies SettingsChange),
         });
         setLastSyncedAt(now);
         router.refresh();
@@ -225,7 +225,7 @@ export function DashboardClient({ initialRepos }: { initialRepos: RepoCardData[]
       await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lastSyncedAt: now }),
+        body: JSON.stringify({ lastSyncedAt: now } satisfies SettingsChange),
       });
       setLastSyncedAt(now);
       router.refresh();

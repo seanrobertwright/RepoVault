@@ -1,6 +1,6 @@
 //! Where each commit of a repo sits in its graph: a lane (column) and a row, both grid
-//! numbers. It gives the same answer as the TypeScript engine in `src/lib/graph/layout`,
-//! which the test graphs in `src/__tests__/fixtures/layout` hold both to.
+//! numbers. The test graphs in `src/__tests__/fixtures/layout` hold the layouts that the
+//! TypeScript engine it replaced gave them.
 //!
 //! 1. Commits are put in topological order, newest first, so that a child reserves its
 //!    parents' lanes before they are placed. Ties go to the newer commit, then the lower

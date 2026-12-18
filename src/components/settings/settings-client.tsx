@@ -6,7 +6,14 @@ import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Che
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { TagCreator } from "@/components/tags/tag-creator";
-import type { AiSettingsView, ProviderDescriptor, Question, TagWithCount } from "@/generated/api-types";
+import type {
+  AiSettingsView,
+  ProviderDescriptor,
+  Question,
+  SettingsChange,
+  TagWithCount,
+  UserSettings,
+} from "@/generated/api-types";
 import { AIFeaturesCard } from "./ai-features-card";
 import { timeAgo } from "@/lib/format";
 
@@ -268,7 +275,7 @@ function AIFeaturesCardLoader() {
       try {
         const res = await fetch("/api/settings/sync");
         if (res.ok) {
-          const data = await res.json();
+          const data: UserSettings = await res.json();
           setInitial({
             enableAiExplanations: data.enableAiExplanations ?? false,
             aiDailyCapCents: data.aiDailyCapCents ?? 500,
@@ -323,9 +330,9 @@ function GitHubSyncCard() {
       try {
         const res = await fetch("/api/settings/sync");
         if (res.ok) {
-          const data = await res.json();
+          const data: UserSettings = await res.json();
           setSyncInterval(data.syncInterval);
-          setLastSyncedAt(data.lastSyncedAt);
+          setLastSyncedAt(data.lastSyncedAt ?? null);
         }
       } catch {
         // Silently fail -- defaults are fine
@@ -344,7 +351,7 @@ function GitHubSyncCard() {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ syncInterval: newValue }),
+        body: JSON.stringify({ syncInterval: newValue } satisfies SettingsChange),
       });
       if (res.ok) {
         setSaved(true);
@@ -448,7 +455,7 @@ function TrendingRepoCountCard() {
       try {
         const res = await fetch("/api/settings/sync");
         if (res.ok) {
-          const data = await res.json();
+          const data: UserSettings = await res.json();
           setTrendingRepoCount(data.trendingRepoCount ?? 10);
           setRecommendedRepoCount(data.recommendedRepoCount ?? 10);
         }
@@ -469,7 +476,7 @@ function TrendingRepoCountCard() {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ trendingRepoCount: newValue }),
+        body: JSON.stringify({ trendingRepoCount: newValue } satisfies SettingsChange),
       });
       if (res.ok) {
         setSavedTrending(true);
@@ -490,7 +497,7 @@ function TrendingRepoCountCard() {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recommendedRepoCount: newValue }),
+        body: JSON.stringify({ recommendedRepoCount: newValue } satisfies SettingsChange),
       });
       if (res.ok) {
         setSavedRecommended(true);
@@ -625,7 +632,7 @@ function SecurityReportsCard() {
       try {
         const res = await fetch("/api/settings/sync");
         if (res.ok) {
-          const data = await res.json();
+          const data: UserSettings = await res.json();
           setSecurityStalenessDays(data.securityStalenessDays ?? 30);
           setSecurityDefaultPreset(data.securityDefaultPreset ?? "full");
         }
@@ -646,7 +653,7 @@ function SecurityReportsCard() {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ securityStalenessDays: newValue }),
+        body: JSON.stringify({ securityStalenessDays: newValue } satisfies SettingsChange),
       });
       if (res.ok) {
         setSavedStaleness(true);
@@ -667,7 +674,7 @@ function SecurityReportsCard() {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ securityDefaultPreset: newValue }),
+        body: JSON.stringify({ securityDefaultPreset: newValue } satisfies SettingsChange),
       });
       if (res.ok) {
         setSavedPreset(true);
@@ -794,7 +801,7 @@ function ScoutMinReposCard() {
       try {
         const res = await fetch("/api/settings/sync");
         if (res.ok) {
-          const data = await res.json();
+          const data: UserSettings = await res.json();
           setScoutMinRepos(data.scoutMinRepos ?? 5);
         }
       } catch {
@@ -814,7 +821,7 @@ function ScoutMinReposCard() {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scoutMinRepos: newValue }),
+        body: JSON.stringify({ scoutMinRepos: newValue } satisfies SettingsChange),
       });
       if (res.ok) {
         setSaved(true);
@@ -960,7 +967,7 @@ function ForkFreshnessCard() {
       try {
         const res = await fetch("/api/settings/sync");
         if (res.ok) {
-          const data = await res.json();
+          const data: UserSettings = await res.json();
           setThreshold(data.forkStalenessThreshold ?? 10);
         }
       } catch {
@@ -980,7 +987,7 @@ function ForkFreshnessCard() {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ forkStalenessThreshold: newValue }),
+        body: JSON.stringify({ forkStalenessThreshold: newValue } satisfies SettingsChange),
       });
       if (res.ok) {
         setSaved(true);
@@ -1070,7 +1077,7 @@ function GraphStalenessCard() {
       try {
         const res = await fetch("/api/settings/sync");
         if (res.ok) {
-          const data = await res.json();
+          const data: UserSettings = await res.json();
           setStaleness(data.graphStalenessMs ?? 300000);
         }
       } catch {
@@ -1091,7 +1098,7 @@ function GraphStalenessCard() {
       const res = await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ graphStalenessMs: newValue }),
+        body: JSON.stringify({ graphStalenessMs: newValue } satisfies SettingsChange),
       });
       if (res.ok) {
         setSaved(true);

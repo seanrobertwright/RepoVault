@@ -10,7 +10,6 @@
 import { LRUCache } from "lru-cache";
 import { prisma } from "@/lib/prisma";
 import { userCacheKey } from "@/lib/github-cache-key";
-import { GitHubUnauthorizedError } from "@/lib/graph/types";
 import { fetchFromGitHub } from "@/lib/github-client";
 
 const STALE_MS = 5 * 60 * 1000;
@@ -60,6 +59,14 @@ const cache = new LRUCache<string, CacheEntry>({ max: 1000 });
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** GitHub answered `401`, so it no longer accepts the token. */
+export class GitHubUnauthorizedError extends Error {
+  constructor() {
+    super("GitHub request returned 401");
+    this.name = "GitHubUnauthorizedError";
+  }
+}
 
 export class GitHubCacheError extends Error {
   constructor(
@@ -153,10 +160,8 @@ export async function cachedGitHubFetch(
     throw new GitHubCacheError("Not found", 404);
   }
 
-  // 401 — throw the typed error so withGitHubToken (token.ts) refreshes the
-  // access token and retries. Mirrors github-graphql-cache.ts's 401 branch;
-  // without this the REST path threw a generic GitHubCacheError and the token
-  // was never refreshed (FOUND-02).
+  // 401 — throw the typed error so the classifier's withGitHubToken
+  // (classifier/github-token.ts) refreshes the access token and retries.
   if (response.status === 401) {
     throw new GitHubUnauthorizedError();
   }

@@ -1,0 +1,83 @@
+{
+  "handler": "PUT /api/settings/sync",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "PUT /api/settings/sync",
+  "requestBody": {
+    "syncInterval": 604800000,
+    "lastSyncedAt": "2026-01-05T10:00:00.000Z",
+    "glowLevel": "off",
+    "trendingRepoCount": 100,
+    "recommendedRepoCount": 5,
+    "scoutMinRepos": 3,
+    "securityStalenessDays": 60,
+    "securityDefaultPreset": "full",
+    "forkStalenessThreshold": 5,
+    "enableAiExplanations": false,
+    "aiDailyCapCents": 0,
+    "graphStalenessMs": 0
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "syncInterval": 604800000,
+    "glowLevel": "off",
+    "trendingRepoCount": 100,
+    "recommendedRepoCount": 5,
+    "scoutMinRepos": 3,
+    "securityStalenessDays": 60,
+    "securityDefaultPreset": "full",
+    "forkStalenessThreshold": 5,
+    "enableAiExplanations": false,
+    "aiDailyCapCents": 0,
+    "graphStalenessMs": 0,
+    "lastSyncedAt": "<time:earlier>"
+  },
+  "database": {
+    "UserSettings": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:new-1>"
+          },
+          "from": {
+            "syncInterval": 21600000,
+            "glowLevel": "light",
+            "trendingRepoCount": 15,
+            "recommendedRepoCount": 20,
+            "scoutMinRepos": 10,
+            "lastSyncedAt": "<time:earlier>",
+            "securityStalenessDays": 14,
+            "securityDefaultPreset": "quick",
+            "forkStalenessThreshold": 20,
+            "enableAiExplanations": 1,
+            "graphStalenessMs": 60000,
+            "updatedAt": "<time:earlier>",
+            "aiDailyCapCents": 250
+          },
+          "to": {
+            "syncInterval": 604800000,
+            "glowLevel": "off",
+            "trendingRepoCount": 100,
+            "recommendedRepoCount": 5,
+            "scoutMinRepos": 3,
+            "lastSyncedAt": "<time:earlier>",
+            "securityStalenessDays": 60,
+            "securityDefaultPreset": "full",
+            "forkStalenessThreshold": 5,
+            "enableAiExplanations": 0,
+            "graphStalenessMs": 0,
+            "updatedAt": "<time:now>",
+            "aiDailyCapCents": 0
+          }
+        }
+      ]
+    }
+  }
+}

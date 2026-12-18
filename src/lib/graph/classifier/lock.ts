@@ -2,11 +2,10 @@
  * Single-flight classifier lock (COST-01).
  *
  * Enforces "at most one active runClassifier per repo" via an application-level
- * preflight inside an interactive `$transaction(async tx => ...)`, mirroring
- * acquireSyncLock in src/lib/graph/sync/lock.ts. The sync auto-trigger
- * (sync/index.ts) and a manual POST /api/classify/repo/[owner]/[name] can race
- * on the same repo; without this guard each pending commit would be submitted
- * to Anthropic twice → ~2x spend, inflated daily cap, double AIUsage rows.
+ * preflight inside an interactive `$transaction(async tx => ...)`. Two
+ * POST /api/classify/repo/[owner]/[name] requests can race on the same repo;
+ * without this guard each pending commit would be submitted to Anthropic
+ * twice → ~2x spend, inflated daily cap, double AIUsage rows.
  *
  * DB-backed (dedicated ClassifierLock table) — NOT in-memory — so it survives a
  * process restart and holds across the Next.js server process + worker thread

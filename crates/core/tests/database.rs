@@ -10,7 +10,7 @@ use sqlx::Connection;
 
 /// Tables, triggers and indexes that migrations after the Prisma schema add. The
 /// TypeScript code doesn't use the tables through Prisma.
-const ADDED_LATER: [&str; 12] = [
+const ADDED_LATER: [&str; 13] = [
     "auth_session",
     "allowlist_entry",
     "github_response_cache",
@@ -23,6 +23,7 @@ const ADDED_LATER: [&str; 12] = [
     "instance_setting",
     "repo_user_id_stargazers_count_idx",
     "repo_user_id_last_activity_at_idx",
+    "SyncJob_one_unfinished_per_repo",
 ];
 
 #[tokio::test]

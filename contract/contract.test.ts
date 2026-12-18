@@ -20,6 +20,7 @@ import { scanCases } from "./cases/scans";
 import { repoCases } from "./cases/repos";
 import { pullCases } from "./cases/pulls";
 import { securityCases } from "./cases/security";
+import { syncCases } from "./cases/sync";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
 import { ownerOf, urlFor } from "./harness/backends";
@@ -53,6 +54,7 @@ const AREAS: Record<string, ContractCase[]> = {
   repos: repoCases,
   pulls: pullCases,
   security: securityCases,
+  sync: syncCases,
   tags: tagCases,
 };
 const CASES = Object.entries(AREAS).flatMap(([area, cases]) =>

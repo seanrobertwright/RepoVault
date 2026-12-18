@@ -1,5 +1,5 @@
-//! The commit graph's layout gives the same answer as the TypeScript engine, for the test
-//! graphs that both read.
+//! The commit graph's layout gives the test graphs the layouts that the TypeScript engine
+//! it replaced gave them.
 
 use std::{collections::HashMap, fs, path::Path};
 
@@ -75,7 +75,7 @@ fn frozen(graph: &Value) -> HashMap<String, FrozenPosition> {
 }
 
 #[test]
-fn every_shared_graph_gets_the_layout_typescript_gives_it() {
+fn every_test_graph_gets_the_layout_it_records() {
     let graphs = graphs();
     assert!(graphs.len() >= 12, "found {} graphs", graphs.len());
     for (name, graph) in graphs {

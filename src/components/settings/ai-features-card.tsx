@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Sparkles, Check, AlertCircle, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import type { Spend } from "@/generated/api-types";
+import type { SettingsChange, Spend } from "@/generated/api-types";
 
 interface Props {
   initialSettings: {
@@ -64,7 +64,7 @@ export function AIFeaturesCard({ initialSettings }: Props) {
         body: JSON.stringify({
           enableAiExplanations: enableExplanations,
           aiDailyCapCents: cents,
-        }),
+        } satisfies SettingsChange),
       });
       setStatus(res.ok ? "saved" : "error");
       if (res.ok) setTimeout(() => setStatus("idle"), 2000);

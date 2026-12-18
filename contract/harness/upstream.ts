@@ -21,6 +21,12 @@ export interface Stub {
    * that changes something at GitHub name it, so that they check what is sent.
    */
   body?: Json;
+  /**
+   * How many requests it answers. After them it is used up, and the next stub for the
+   * same request answers, as GitHub answers a request again once a rate limit ends.
+   * Defaults to every request.
+   */
+  times?: number;
   reply: {
     /** Defaults to 200. */
     status?: number;
@@ -100,6 +106,8 @@ function content(reply: Stub["reply"]): { type: string; body: string | Buffer } 
  */
 export async function startUpstream(port = 0): Promise<{ url: string; close: () => Promise<void> }> {
   let stubs: Stub[] = [];
+  /** How many requests each stub has answered, by its place in `stubs`. */
+  let answered: number[] = [];
   let requests: UpstreamRequest[] = [];
 
   const server = createServer(async (request, response) => {
@@ -109,6 +117,7 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
 
     if (path === `${CONTROL}/stubs`) {
       stubs = JSON.parse(body);
+      answered = stubs.map(() => 0);
       response.end();
       return;
     }
@@ -119,16 +128,19 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
     }
 
     const url = realUrl(path);
-    const stub = stubs.find(
-      (candidate) =>
+    const index = stubs.findIndex(
+      (candidate, at) =>
         candidate.method === method &&
         matches(candidate.url, url) &&
         body.includes(candidate.bodyIncludes ?? "") &&
         Object.entries(candidate.headers ?? {}).every(
           ([name, value]) => request.headers[name.toLowerCase()] === value,
         ) &&
-        (candidate.body === undefined || sameJson(body, candidate.body)),
+        (candidate.body === undefined || sameJson(body, candidate.body)) &&
+        answered[at] < (candidate.times ?? Infinity),
     );
+    const stub = index === -1 ? undefined : stubs[index];
+    if (stub) answered[index] += 1;
     requests.push({ method, url, expected: stub !== undefined, body });
     if (!stub) {
       // Client libraries retry a 5xx, which would only make the case slow to fail.

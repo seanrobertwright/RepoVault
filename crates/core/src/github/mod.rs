@@ -324,6 +324,13 @@ impl Refusal {
         self.reset
     }
 
+    /// When a rate limit ends: what `retry-after` says, or else `x-ratelimit-reset`.
+    pub fn ends_at(&self) -> Option<Timestamp> {
+        self.retry_after()
+            .or(self.reset)
+            .and_then(Timestamp::from_unix_seconds)
+    }
+
     fn retry_after(&self) -> Option<i64> {
         let text = self.retry_after.as_deref()?.trim();
         if let Ok(seconds) = text.parse::<i64>() {
@@ -610,6 +617,36 @@ impl AsUser<'_> {
         self.redirect(address).await?.ok_or_else(|| {
             GitHubError::Failed("GitHub didn't send the address of the download".to_owned())
         })
+    }
+
+    /// Asks GitHub's GraphQL API, and returns the answer's `data`. Unlike
+    /// [`Self::graphql`], an answer with errors fails, as it does with Octokit.
+    pub async fn graphql_data(&self, query: &str, variables: Value) -> Result<Value, GitHubError> {
+        let body = serde_json::json!({ "query": query, "variables": variables });
+        let answer = self
+            .change(Method::POST, &Address::new(&["graphql"]), Some(&body))
+            .await?;
+        let mut answer: Value = answer.json()?;
+        let errors: Vec<String> = match answer.get("errors") {
+            Some(Value::Array(errors)) => errors
+                .iter()
+                .map(|error| match error.get("message") {
+                    Some(Value::String(message)) => message.clone(),
+                    _ => error.to_string(),
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        if !errors.is_empty() {
+            return Err(GitHubError::Failed(format!(
+                "Request failed due to following response errors:\n - {}",
+                errors.join("\n - ")
+            )));
+        }
+        Ok(answer
+            .get_mut("data")
+            .map(Value::take)
+            .unwrap_or(Value::Null))
     }
 
     fn checked(&self, address: &Address) -> Result<String, GitHubError> {

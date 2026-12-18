@@ -10,6 +10,7 @@ import {
 import { useSession } from "@/shell/session";
 import { useAppearance } from "@/hooks/use-appearance";
 import { DEFAULT_GLOW, GLOW_STORAGE_KEY } from "@/lib/appearance";
+import type { SettingsChange, UserSettings } from "@/generated/api-types";
 
 export const GLOW_LEVELS = [
   { id: "off", label: "Off" },
@@ -62,7 +63,7 @@ export function GlowProvider({
   useEffect(() => {
     if (status !== "authenticated" || !isNewDevice()) return;
     fetch("/api/settings/sync")
-      .then((r) => (r.ok === false ? null : r.json()))
+      .then((r): Promise<UserSettings> | null => (r.ok === false ? null : r.json()))
       .then((data) => {
         const dbLevel = data?.glowLevel;
         if (typeof dbLevel === "string" && isValidGlowLevel(dbLevel)) storeLevel(dbLevel);
@@ -77,7 +78,7 @@ export function GlowProvider({
     fetch("/api/settings/sync", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ glowLevel: level }),
+      body: JSON.stringify({ glowLevel: level } satisfies SettingsChange),
     }).catch(() => {});
   }, [status, storeLevel]);
 
