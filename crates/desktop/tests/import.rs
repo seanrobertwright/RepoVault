@@ -189,7 +189,9 @@ fn only_the_main_window_may_import() {
     let error = app.import_in("other", json!({})).unwrap_err();
 
     assert!(
-        error.as_str().is_some_and(|text| text.contains("not allowed")),
+        error
+            .as_str()
+            .is_some_and(|text| text.contains("not allowed")),
         "{error}"
     );
     assert_eq!(*app.dialog.opened.lock().unwrap(), 0);
