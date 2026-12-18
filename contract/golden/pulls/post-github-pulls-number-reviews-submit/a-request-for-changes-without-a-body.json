@@ -1,0 +1,28 @@
+{
+  "handler": "POST /api/github/pulls/[number]/reviews/submit",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/github/pulls/12/reviews/submit?owner=acme&repo=gadget",
+  "requestBody": {
+    "event": "REQUEST_CHANGES"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": 3300000004,
+    "state": "CHANGES_REQUESTED",
+    "body": "",
+    "submitted_at": "2026-01-03T09:00:00Z",
+    "user": {
+      "login": "ada",
+      "avatar_url": "https://avatars.githubusercontent.com/u/101"
+    }
+  },
+  "database": {}
+}

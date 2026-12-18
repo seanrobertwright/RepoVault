@@ -1,0 +1,29 @@
+{
+  "handler": "POST /api/github/pulls/[number]/comments/reply",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/github/pulls/12/comments/reply?owner=acme&repo=gadget",
+  "requestBody": {
+    "body": "Because the next quote ends it.",
+    "in_reply_to": 2200000001
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": 2200000002,
+    "body": "Because the next quote ends it.",
+    "user": {
+      "login": "ada",
+      "avatar_url": "https://avatars.githubusercontent.com/u/101"
+    },
+    "created_at": "2026-01-02T11:00:00Z",
+    "in_reply_to_id": 2200000001
+  },
+  "database": {}
+}

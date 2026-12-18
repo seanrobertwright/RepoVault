@@ -1,0 +1,35 @@
+{
+  "handler": "GET /api/github/pulls/[number]/reviews",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/pulls/12/reviews?owner=acme&repo=gadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": [
+    {
+      "id": 3300000001,
+      "user": {
+        "login": "bob",
+        "avatar_url": "https://avatars.githubusercontent.com/u/102"
+      },
+      "state": "APPROVED",
+      "body": "Looks good.",
+      "submitted_at": "2026-01-03T08:00:00Z",
+      "html_url": "https://github.com/acme/gadget/pull/12#pullrequestreview-3300000001"
+    },
+    {
+      "id": 3300000002,
+      "user": null,
+      "state": "PENDING",
+      "body": "",
+      "html_url": "https://github.com/acme/gadget/pull/12#pullrequestreview-3300000002"
+    }
+  ],
+  "database": {}
+}
