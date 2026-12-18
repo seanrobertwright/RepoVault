@@ -1,0 +1,35 @@
+{
+  "handler": "GET /api/settings/ai/usage",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/settings/ai/usage?startDate=2025-12-31T00:00:00.000Z&endDate=2026-01-02T00:00:00.000Z",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "records": [
+      {
+        "id": 2,
+        "feature": "codeReview",
+        "provider": "anthropic",
+        "model": "claude-sonnet-4-20250514",
+        "inputTokens": 1000,
+        "outputTokens": 500,
+        "costEstimate": 0.2,
+        "createdAt": "<time:earlier>"
+      }
+    ],
+    "totals": {
+      "inputTokens": 1000,
+      "outputTokens": 500,
+      "totalCost": 0.2,
+      "requestCount": 1
+    }
+  },
+  "database": {}
+}

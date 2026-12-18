@@ -1,10 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import {
-  PROVIDER_REGISTRY,
-  filterProvidersForMode,
-  getProviderDescriptor,
-} from "../provider-registry";
+import { PROVIDER_REGISTRY, getProviderDescriptor } from "../provider-registry";
 
 describe("PROVIDER_REGISTRY", () => {
   it("every descriptor has a non-empty label and shortLabel", () => {
@@ -25,26 +21,6 @@ describe("getProviderDescriptor", () => {
 
   it("returns undefined for an unknown id", () => {
     expect(getProviderDescriptor("does-not-exist")).toBeUndefined();
-  });
-});
-
-describe("filterProvidersForMode", () => {
-  it("excludes every CLI provider in remote mode (D-04)", () => {
-    const remote = filterProvidersForMode("remote");
-    expect(remote.every((p) => p.isCliProvider === false)).toBe(true);
-  });
-
-  it("includes the remote-capable providers in remote mode (D-00b)", () => {
-    const ids = filterProvidersForMode("remote").map((p) => p.id);
-    expect(ids).toContain("openrouter");
-    expect(ids).toContain("local");
-    expect(ids).toContain("anthropic");
-    expect(ids).toContain("openai-compat");
-  });
-
-  it("returns every descriptor in local mode", () => {
-    const local = filterProvidersForMode("local");
-    expect(local.length).toBe(PROVIDER_REGISTRY.length);
   });
 });
 

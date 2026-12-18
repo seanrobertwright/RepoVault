@@ -1,5 +1,6 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
+mod ai;
 pub mod api;
 mod code;
 mod collections;
@@ -23,7 +24,7 @@ use axum::{
     middleware::{from_fn, from_fn_with_state, map_response},
     routing::{any, get, post},
 };
-use repovault_core::{Database, github::GitHub};
+use repovault_core::{Ai, Database, github::GitHub};
 
 pub use desktop_sign_in::{DesktopSignIn, DesktopWindow, TIME_LIMIT};
 pub use github::GitHubCredentials;
@@ -54,6 +55,7 @@ impl From<DesktopSignIn> for SignInFlow {
 /// for the signed-in user.
 pub fn router(
     database: Database,
+    ai: Ai,
     ui: Ui,
     build: Build,
     sign_in: Option<SignInFlow>,
@@ -120,6 +122,17 @@ pub fn router(
                 .with_state(code::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),
+                }),
+        )
+        .merge(
+            Router::new()
+                .route("/api/settings/ai", get(ai::settings).put(ai::save))
+                .route("/api/settings/ai/usage", get(ai::usage))
+                .route("/api/ai/spend", get(ai::spend))
+                .route("/api/ai/chat", post(ai::chat))
+                .with_state(ai::AiState {
+                    database: database.clone(),
+                    ai,
                 }),
         );
     let mut origin = match build {

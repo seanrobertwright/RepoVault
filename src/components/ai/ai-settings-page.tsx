@@ -3,10 +3,7 @@ import { useState, useEffect, useMemo, useId } from "react";
 import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
 import { useTimer } from "@/hooks/use-timer";
 import { LogIn, RefreshCw, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
-import {
-  getProviderDescriptor,
-  type ProviderDescriptor,
-} from "@/lib/ai/provider-registry";
+import type { AiSettingsChange, ProviderDescriptor } from "@/generated/api-types";
 
 // The /api/ai/cli-status endpoint keys its response by these short ids. This is
 // an API-response shape (not provider identity), so it stays a local lookup
@@ -53,9 +50,9 @@ export function AISettingsPage() {
   }
 
   const handleSave = () => {
-    const data: Record<string, unknown> = { provider, model, endpointUrl, features };
+    const data: AiSettingsChange = { provider, model, endpointUrl, features };
     if (apiKey) data.apiKey = apiKey;
-    updateSettings.mutate(data as Parameters<typeof updateSettings.mutate>[0]);
+    updateSettings.mutate(data);
   };
 
   // WR-02: also guard on a missing `settings`. On a fetch error useAISettings
@@ -66,10 +63,18 @@ export function AISettingsPage() {
     return <div className="p-6 text-gray-400">Loading AI settings...</div>;
   }
 
-  const descriptor = getProviderDescriptor(provider);
-  const isCLIProvider = !!descriptor?.isCliProvider;
   // Server-filtered list (D-04): the client renders exactly what the server sent.
-  const availableProviders: ProviderDescriptor[] = settings?.availableProviders ?? [];
+  const availableProviders: ProviderDescriptor[] = settings.availableProviders;
+  const descriptorOf = (id: string) => availableProviders.find((p) => p.id === id);
+  const descriptor = descriptorOf(provider);
+  const isCLIProvider = !!descriptor?.isCliProvider;
+  // The saved provider still needs a key of the user's own: keys aren't shared between
+  // people, and a key from the server's environment doesn't cover it.
+  const needsOwnKey =
+    provider === settings.provider &&
+    descriptor?.requiresApiKey === true &&
+    !settings.hasApiKey &&
+    !settings.hasDefaultKey;
 
   return (
     <div className="p-6 max-w-2xl">
@@ -85,7 +90,7 @@ export function AISettingsPage() {
           onChange={(e) => {
             const next = e.target.value;
             setProvider(next);
-            const d = getProviderDescriptor(next);
+            const d = descriptorOf(next);
             // Prefill default model + endpoint from the registry (both editable).
             setModel(d?.defaultModel ?? "");
             setEndpointUrl(d?.defaultEndpoint ?? "");
@@ -100,39 +105,53 @@ export function AISettingsPage() {
         </select>
       </div>
 
+      {settings.movedFromGeminiCli && provider === "gemini" && (
+        <div role="status" className="mb-6 p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg text-sm text-yellow-300">
+          The Gemini CLI provider is no longer available, so your settings moved to Gemini (API Key).
+          Enter your Gemini API key below to keep using it.
+        </div>
+      )}
+      {needsOwnKey && !settings.movedFromGeminiCli && (
+        <div role="status" className="mb-6 p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg text-sm text-yellow-300">
+          Enter your own API key for this provider. Each person on this RepoVault uses their own key,
+          and AI features stay off for you until you save one.
+        </div>
+      )}
+
       {provider !== "none" && (
         <>
           {/* CLI Provider Status + Login */}
-          {isCLIProvider && (
-            <CLIStatusPanel provider={provider} />
+          {isCLIProvider && descriptor && (
+            <CLIStatusPanel descriptor={descriptor} />
           )}
 
           {/* API Key (only for non-CLI providers). Local AI is keyless — the field
               stays optional and Save is never blocked (UI-SPEC interaction contract 3). */}
           {!isCLIProvider && (
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label htmlFor={`${formId}-api-key`} className="block text-sm font-medium text-gray-300 mb-2">
                 API Key
                 {descriptor?.requiresApiKey === false && (
                   <span className="text-gray-500"> (optional)</span>
                 )}
-                {settings.hasApiKey && <span className="text-green-400"> (saved)</span>}
+                {settings.hasApiKey && provider === settings.provider && (
+                  <span className="text-green-400"> (saved)</span>
+                )}
               </label>
               {descriptor?.requiresApiKey === false ? (
                 <p className="text-sm text-muted-foreground">
                   No API key needed. Make sure your local server (Ollama / LM Studio) is
                   running at the endpoint above.
                 </p>
-              ) : !settings?.encryptionConfigured ? (
-                <div className="p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg">
-                  <p className="text-sm text-yellow-300">
-                    Set <code className="bg-gray-800 px-1 rounded">AI_ENCRYPTION_KEY</code> env var to save API keys.
-                    Or use a CLI provider above (no key needed).
-                  </p>
-                </div>
               ) : (
                 <>
+                  {settings.hasDefaultKey && !settings.hasApiKey && provider === settings.provider && (
+                    <p className="mb-2 text-xs text-muted-foreground">
+                      The server&apos;s own key is used until you save one of yours.
+                    </p>
+                  )}
                   <input
+                    id={`${formId}-api-key`}
                     type="password"
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
@@ -260,7 +279,7 @@ export function AISettingsPage() {
             <div className="bg-gray-800 rounded-lg p-4">
               <div className="text-sm text-gray-400">Est. Cost</div>
               <div className="text-2xl text-white">
-                ${usage.totals.totalCost.toFixed(4)}
+                ${(usage.totals.totalCost ?? 0).toFixed(4)}
               </div>
             </div>
             <div className="bg-gray-800 rounded-lg p-4">
@@ -291,16 +310,16 @@ export function AISettingsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {usage.records.slice(0, 20).map((r: Record<string, unknown>) => (
-                    <tr key={r.id as number} className="border-b border-gray-800">
-                      <td className="py-1">{r.feature as string}</td>
-                      <td className="py-1">{r.model as string}</td>
+                  {usage.records.slice(0, 20).map((r) => (
+                    <tr key={r.id} className="border-b border-gray-800">
+                      <td className="py-1">{r.feature}</td>
+                      <td className="py-1">{r.model}</td>
                       <td className="py-1">
-                        {((r.inputTokens as number) + (r.outputTokens as number)).toLocaleString()}
+                        {(r.inputTokens + r.outputTokens).toLocaleString()}
                       </td>
-                      <td className="py-1">${(r.costEstimate as number).toFixed(4)}</td>
+                      <td className="py-1">${(r.costEstimate ?? 0).toFixed(4)}</td>
                       <td className="py-1">
-                        {new Date(r.createdAt as string).toLocaleDateString()}
+                        {new Date(r.createdAt).toLocaleDateString()}
                       </td>
                     </tr>
                   ))}
@@ -316,24 +335,24 @@ export function AISettingsPage() {
 
 // --- CLI Status Panel ---
 
-function CLIStatusPanel({ provider }: { provider: string }) {
-  // Build the panel's view model from the registry descriptor (identity, copy,
+function CLIStatusPanel({ descriptor }: { descriptor: ProviderDescriptor }) {
+  // Build the panel's view model from the server's descriptor (identity, copy,
   // env var) plus the cli-status API key — no local provider map remains.
-  // Memoize on `provider` so `cli` keeps a stable identity across renders.
-  // Rebuilding this object literal every render made the effect
+  // Memoize on the descriptor's fields so `cli` keeps a stable identity across
+  // renders. Rebuilding this object literal every render made the effect
   // that checks the status fire on every render → infinite setState loop.
+  const { id, shortLabel, cliDescription, cliEnvVar } = descriptor;
   const cli = useMemo(() => {
-    const descriptor = getProviderDescriptor(provider);
-    const statusKey = CLI_STATUS_KEYS[provider];
-    return descriptor && statusKey
+    const statusKey = CLI_STATUS_KEYS[id];
+    return statusKey
       ? {
           key: statusKey,
-          name: descriptor.shortLabel,
-          description: descriptor.cliDescription ?? "",
-          envVar: descriptor.cliEnvVar,
+          name: shortLabel,
+          description: cliDescription ?? "",
+          envVar: cliEnvVar ?? undefined,
         }
       : null;
-  }, [provider]);
+  }, [id, shortLabel, cliDescription, cliEnvVar]);
   const [status, setStatus] = useState<{
     checking: boolean;
     available: boolean;

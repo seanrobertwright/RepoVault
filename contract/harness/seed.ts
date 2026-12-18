@@ -1,3 +1,4 @@
+import { AI_KEYS, encryptedForNext, encryptedForRust } from "./ai-keys";
 import type { Seed } from "./database";
 
 /**
@@ -82,6 +83,44 @@ const report = (id: string, userId: string, results: Record<string, string | num
   updatedAt: UPDATED,
   ...results,
 });
+
+/** Within the last day, so it counts toward today's AI spend. */
+const RECENT = new Date(Date.now() - 60 * 60 * 1000).toISOString().replace("Z", "+00:00");
+
+/** An AI call as the Next.js server records it, shared by everyone. */
+const oldUsage = (id: number, feature: string, costEstimate: number, createdAt: string) => ({
+  id,
+  feature,
+  provider: "anthropic",
+  model: "claude-sonnet-4-20250514",
+  inputTokens: 1000,
+  outputTokens: 500,
+  costEstimate,
+  createdAt,
+});
+
+/** An AI call as the Rust server records it, for the user who made it. */
+const usage = (
+  id: number,
+  userId: string | null,
+  feature: string,
+  [provider, model]: [string, string],
+  costEstimate: number,
+  createdAt: string,
+) => ({
+  id,
+  user_id: userId,
+  feature,
+  provider,
+  model,
+  input_tokens: 2000,
+  output_tokens: 400,
+  cost_estimate: costEstimate,
+  created_at: createdAt,
+});
+
+const ADAS_MODEL: [string, string] = ["anthropic", "claude-sonnet-4-20250514"];
+const BOBS_MODEL: [string, string] = ["openai-compat", "gpt-4o-mini"];
 
 export const SEED: Seed = {
   User: [
@@ -216,6 +255,55 @@ export const SEED: Seed = {
       userId: "user-bob",
       createdAt: CREATED,
     },
+  ],
+  // Different daily AI limits.
+  UserSettings: [
+    { id: "settings-ada", userId: "user-ada", aiDailyCapCents: 300, updatedAt: UPDATED },
+    { id: "settings-bob", userId: "user-bob", aiDailyCapCents: 1000, updatedAt: UPDATED },
+  ],
+  // The one row of AI settings that Next.js shares between everyone.
+  AISettings: [
+    {
+      id: 1,
+      provider: "anthropic",
+      apiKey: encryptedForNext(AI_KEYS.shared),
+      model: "claude-sonnet-4-20250514",
+      endpointUrl: "",
+      features: JSON.stringify({ codeReview: false }),
+      updatedAt: UPDATED,
+    },
+  ],
+  AIUsage: [oldUsage(1, "prSummary", 0.4, RECENT), oldUsage(2, "codeReview", 0.2, CREATED)],
+  // Each user's own AI settings, with their own key and provider. Ada chose what the
+  // shared row holds; Bob chose his own server.
+  ai_settings: [
+    {
+      user_id: "user-ada",
+      provider: "anthropic",
+      model: "claude-sonnet-4-20250514",
+      api_key: encryptedForRust(AI_KEYS.ada),
+      endpoint_url: "",
+      features: JSON.stringify({ codeReview: false }),
+      moved_from_gemini_cli: 0,
+      updated_at: UPDATED,
+    },
+    {
+      user_id: "user-bob",
+      provider: "openai-compat",
+      model: "gpt-4o-mini",
+      api_key: encryptedForRust(AI_KEYS.bob),
+      endpoint_url: "https://llm.bob.example/v1",
+      features: "{}",
+      moved_from_gemini_cli: 0,
+      updated_at: UPDATED,
+    },
+  ],
+  ai_usage: [
+    usage(1, "user-ada", "prSummary", ADAS_MODEL, 0.12, RECENT),
+    usage(2, "user-ada", "codeReview", ADAS_MODEL, 0.3, CREATED),
+    usage(3, "user-bob", "prSummary", BOBS_MODEL, 0.25, RECENT),
+    // Made before usage had owners, so it counts for nobody.
+    usage(4, null, "prSummary", ADAS_MODEL, 1, RECENT),
   ],
   SecurityReport: [
     report("report-old", "user-ada", { score: 100, grade: "healthy", findings: "[]" }),

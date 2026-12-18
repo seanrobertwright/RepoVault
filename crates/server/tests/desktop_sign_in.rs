@@ -17,7 +17,7 @@ use axum::{
     routing::{get, post},
 };
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
-use repovault_core::{DataDir, Database};
+use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey, MasterKey};
 use repovault_server::{Build, DesktopSignIn, DesktopWindow, GitHubCredentials, Ui};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -170,7 +170,12 @@ impl App {
         };
         let sign_in = DesktopSignIn::new(Some(github), self.window.clone());
         repovault_server::router(
-            database,
+            database.clone(),
+            Ai::new(
+                database,
+                FieldKey::new(&MasterKey::generate()),
+                AiConfig::default(),
+            ),
             Ui::open(&ui).unwrap(),
             Build::Desktop,
             Some(change(sign_in).into()),

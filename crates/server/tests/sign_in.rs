@@ -16,7 +16,7 @@ use axum::{
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use hkdf::Hkdf;
 use hmac::{Hmac, KeyInit, Mac};
-use repovault_core::{Allowlist, DataDir, Database, MasterKey, github};
+use repovault_core::{Ai, AiConfig, Allowlist, DataDir, Database, FieldKey, MasterKey, github};
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, SignIn, Ui};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -122,6 +122,11 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
     App {
         router: repovault_server::router(
             database.clone(),
+            Ai::new(
+                database.clone(),
+                FieldKey::new(&MasterKey::generate()),
+                AiConfig::default(),
+            ),
             Ui::open(&ui).unwrap(),
             Build::Web,
             Some(sign_in.into()),

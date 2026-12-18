@@ -8,7 +8,9 @@ use std::{
 };
 
 use clap::Args;
-use repovault_core::{Allowlist, InvalidEntry, MasterKey, OldFieldKey};
+use repovault_core::{
+    Allowlist, DefaultKeys, DeploymentMode, InvalidEntry, MasterKey, OldFieldKey,
+};
 use repovault_server::CALLBACK_PATH;
 use secrecy::SecretString;
 use tracing::level_filters::LevelFilter;
@@ -71,8 +73,12 @@ const GITHUB_CLIENT_SECRET: [&str; 2] = ["GITHUB_CLIENT_SECRET", "GITHUB_SECRET"
 /// GitHub logins and numeric IDs, separated by commas. Empty lets everyone in, which is
 /// allowed only on loopback.
 const ALLOWLIST: &str = "AUTH_ALLOWED_GITHUB_LOGINS";
-/// For tests only: a server on this computer that stands in for GitHub.
+/// For tests only: a server on this computer that stands in for GitHub and the AI
+/// providers.
 const TEST_UPSTREAM: &str = "REPOVAULT_TEST_UPSTREAM_URL";
+/// `remote` when people reach the server over the internet. It then offers no AI provider
+/// that uses the host's own sign-ins, and no private AI address.
+const DEPLOYMENT_MODE: &str = "DEPLOYMENT_MODE";
 
 // Read as text, so that a bad flag and a bad variable get the same message.
 #[derive(Args)]
@@ -118,6 +124,9 @@ pub struct Settings {
     pub github_client_secret: SecretString,
     pub allowlist: Allowlist,
     pub test_upstream: Option<Url>,
+    pub deployment_mode: DeploymentMode,
+    /// AI keys that everyone may use. No flag, like the other keys.
+    pub default_ai_keys: DefaultKeys,
 }
 
 /// A value, and the setting to name when it turns out not to work.
@@ -158,6 +167,8 @@ pub enum InvalidSetting {
     OpenToEveryone { setting: String, address: IpAddr },
     #[error("{TEST_UPSTREAM} is {0:?}, but it must be an http address on 127.0.0.1 or localhost.")]
     TestUpstream(String),
+    #[error("{DEPLOYMENT_MODE} is {0:?}, but it must be local or remote.")]
+    DeploymentMode(String),
 }
 
 impl Settings {
@@ -213,6 +224,8 @@ impl Settings {
             github_client_secret: github_client_secret.into(),
             allowlist,
             test_upstream: read_test_upstream()?,
+            deployment_mode: read_deployment_mode()?,
+            default_ai_keys: read_default_ai_keys()?,
         })
     }
 
@@ -281,6 +294,22 @@ fn read_master_key() -> Result<Option<MasterKey>, InvalidSetting> {
             .map(Some)
             .map_err(InvalidSetting::MasterKey),
     }
+}
+
+/// Empty or unset is `local`, as in the Next.js version.
+fn read_deployment_mode() -> Result<DeploymentMode, InvalidSetting> {
+    match variable(DEPLOYMENT_MODE)?.as_deref().map(str::trim) {
+        None | Some("" | "local") => Ok(DeploymentMode::Local),
+        Some("remote") => Ok(DeploymentMode::Remote),
+        Some(other) => Err(InvalidSetting::DeploymentMode(other.to_owned())),
+    }
+}
+
+fn read_default_ai_keys() -> Result<DefaultKeys, InvalidSetting> {
+    for (name, _) in DefaultKeys::VARIABLES {
+        variable(name)?;
+    }
+    Ok(DefaultKeys::read(|name| env::var(name).ok()))
 }
 
 fn read_test_upstream() -> Result<Option<Url>, InvalidSetting> {
