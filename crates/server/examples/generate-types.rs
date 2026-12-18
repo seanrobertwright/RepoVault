@@ -31,6 +31,11 @@ use repovault_server::api::{
     RecommendedRepo, RepoDetailPage, RepoList, ReposPage, SavedNotes, SavedSuggestion,
     SuggestedRepo, Thumbnail,
 };
+use repovault_server::api::{
+    CreatedPullRequest, CreatedReply, CreatedReviewComment, Merge, Merged, NewPullRequest,
+    NewPullRequestPage, NewReply, NewReviewComment, PullDetail, PullFile, PullList, Review,
+    ReviewComment, ReviewSubmission, StateChange, StateChanged, SubmittedReview,
+};
 use specta::Types;
 use specta_typescript::Typescript;
 
@@ -182,7 +187,25 @@ fn generate() -> String {
         .register::<RecommendedRepo>()
         .register::<Dismissal>()
         .register::<SuggestedRepo>()
-        .register::<SavedSuggestion>();
+        .register::<SavedSuggestion>()
+        .register::<PullList>()
+        .register::<PullDetail>()
+        .register::<PullFile>()
+        .register::<ReviewComment>()
+        .register::<Review>()
+        .register::<NewPullRequest>()
+        .register::<CreatedPullRequest>()
+        .register::<NewReviewComment>()
+        .register::<CreatedReviewComment>()
+        .register::<NewReply>()
+        .register::<CreatedReply>()
+        .register::<ReviewSubmission>()
+        .register::<SubmittedReview>()
+        .register::<Merge>()
+        .register::<Merged>()
+        .register::<StateChange>()
+        .register::<StateChanged>()
+        .register::<NewPullRequestPage>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

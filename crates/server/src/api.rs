@@ -33,6 +33,11 @@ pub use repovault_core::people::{
     ContributionDay, ContributionWeek, Contributions, FollowedUser, FollowedUsers, Follower,
     Followers, Language, NewFollowedUser, PinnedRepo, UserList, UserProfile, UserSummary,
 };
+pub use repovault_core::pulls::{
+    CreatedPullRequest, CreatedReply, CreatedReviewComment, Merge, Merged, NewPullRequest,
+    NewPullRequestPage, NewReply, NewReviewComment, PullDetail, PullFile, PullList, Review,
+    ReviewComment, ReviewSubmission, StateChange, StateChanged, SubmittedReview,
+};
 pub use repovault_core::repo_github::{Contents, GitHubInfo, Readme, Thumbnail};
 pub use repovault_core::security::{
     Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,

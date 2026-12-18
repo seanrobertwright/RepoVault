@@ -153,7 +153,7 @@ pub(crate) async fn content(
 }
 
 /// The answer of the two cached lists when GitHub doesn't give the list.
-fn list_failed(failure: GitHubError) -> Response {
+pub(crate) fn list_failed(failure: GitHubError) -> Response {
     match &failure {
         GitHubError::TokenRefused => reauth_required(),
         GitHubError::Refused(refusal) if refusal.status == 404 => (
@@ -357,7 +357,7 @@ fn is_repo_name(name: &str) -> bool {
 
 /// The owner and repo of a page's query, or the answer when they are missing or no repo
 /// can have them. `required` names other parameters the page can't do without.
-fn page_repo<'a>(
+pub(crate) fn page_repo<'a>(
     query: &'a PageQuery,
     required: &[(&str, &Option<String>)],
 ) -> Result<(&'a str, &'a str), Response> {
@@ -381,12 +381,12 @@ fn page_repo<'a>(
     Ok((owner, repo))
 }
 
-fn not_found() -> Response {
+pub(crate) fn not_found() -> Response {
     error(StatusCode::NOT_FOUND, "Not found")
 }
 
 /// The page's props, or `404` when GitHub doesn't have the repo or the user may not see it.
-fn page_answer<T: serde::Serialize>(page: Result<Option<T>, GitHubError>) -> Answer {
+pub(crate) fn page_answer<T: serde::Serialize>(page: Result<Option<T>, GitHubError>) -> Answer {
     match page {
         Ok(Some(page)) => Ok(Json(page).into_response()),
         Ok(None) => Err(not_found()),

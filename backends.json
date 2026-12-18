@@ -62,6 +62,8 @@
     { "prefix": "/api/feedback", "backend": "rust" },
     { "prefix": "/api/dismissed", "backend": "rust" },
     { "prefix": "/api/chat/save-repo", "backend": "rust" },
+    { "prefix": "/api/github/pulls", "backend": "rust" },
+    { "prefix": "/api/pages/viewer/new-pull-request", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

@@ -28,7 +28,7 @@ export function PullRequestListPage({
     stateFilter,
     page
   );
-  const prs = Array.isArray(data) ? data : (data?.items ?? []);
+  const prs = data?.items ?? [];
   const hasMore = prs.length >= 25;
 
   return (
@@ -115,8 +115,7 @@ export function PullRequestListPage({
       {/* PR cards */}
       {!loading && !error && prs.length > 0 && (
         <div className="space-y-3">
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          {prs.map((pr: any) => (
+          {prs.map((pr) => (
             <Link
               key={pr.number}
               href={`/${owner}/${repo}/pulls/${pr.number}`}
@@ -161,7 +160,7 @@ export function PullRequestListPage({
                     </span>
 
                     {/* Labels */}
-                    {pr.labels?.map((label: { id: number; name: string; color: string }) => (
+                    {pr.labels?.map((label) => (
                       <span
                         key={label.id}
                         className="text-[10px] px-2 py-0.5 rounded-full border"
@@ -176,7 +175,7 @@ export function PullRequestListPage({
                     ))}
 
                     {/* Comment count */}
-                    {pr.comments > 0 && (
+                    {!!pr.comments && pr.comments > 0 && (
                       <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <MessageSquare className="w-3 h-3" />
                         {pr.comments}

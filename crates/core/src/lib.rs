@@ -25,6 +25,7 @@ mod migrations;
 pub mod notifications;
 pub mod people;
 mod projects;
+pub mod pulls;
 mod recommendations;
 pub mod repo_github;
 mod repos;
