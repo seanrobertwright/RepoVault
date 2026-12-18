@@ -4,6 +4,7 @@ pub mod api;
 mod cookies;
 mod health;
 mod instance;
+mod reply;
 mod security;
 mod sign_in;
 mod ui;
@@ -19,7 +20,8 @@ use axum::{
 use repovault_core::{Database, Editors};
 
 pub use instance::{
-    Environment, Instance, check as check_instance_setting, variable as instance_variable,
+    ALLOWLIST_VARIABLE, Environment, Instance, check as check_instance_setting,
+    variable as instance_variable,
 };
 pub use security::{Build, DESKTOP_HOST};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};

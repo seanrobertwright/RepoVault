@@ -8,8 +8,8 @@ use axum::{
     Json,
     body::Bytes,
     extract::State,
-    http::{HeaderMap, HeaderValue, StatusCode, header},
-    response::{IntoResponse, Response},
+    http::{HeaderMap, StatusCode},
+    response::Response,
 };
 use repovault_core::{
     Allowlist, Changed, Database, Editors, FieldKey, InstanceChange, InstanceSetting, ReadOnly,
@@ -20,13 +20,17 @@ use url::Url;
 
 use crate::{
     api::{
-        AllowlistSetting, ErrorBody, InstanceField, InstanceReadOnly, InstanceSettings,
+        AllowlistSetting, InstanceField, InstanceReadOnly, InstanceSettings,
         InstanceSettingsChange, InstanceSettingsRefusal, ReadOnlyReason, RefusalCode,
         SecretSetting, TextSetting,
     },
     cookies,
+    reply::{no_store, server_error, unauthorized},
     sign_in::SESSION_COOKIE,
 };
+
+/// What [`server_error`] logs.
+const NOT_READ_OR_SAVED: &str = "The instance settings couldn't be read or saved";
 
 /// What the instance settings need from the program that serves them.
 pub struct Instance {
@@ -47,17 +51,87 @@ pub struct Environment {
     pub allowlist: bool,
 }
 
+/// The variable that sets the allowlist. When it names anyone, the server saves it as the
+/// allowlist each time it starts.
+pub const ALLOWLIST_VARIABLE: &str = "AUTH_ALLOWED_GITHUB_LOGINS";
+
+/// What a setting's value must be.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    /// An http or https address.
+    WebAddress,
+    /// The full path of a program on the server.
+    ProgramPath,
+    /// A key without spaces.
+    Key,
+}
+
+/// What the server knows about a setting, kept in one place.
+struct Descriptor {
+    /// The environment variable that sets it.
+    variable: &'static str,
+    /// Its name, as the page labels it.
+    label: &'static str,
+    field: InstanceField,
+    kind: Kind,
+}
+
+fn describe(setting: InstanceSetting) -> Descriptor {
+    let (variable, label, field, kind) = match setting {
+        InstanceSetting::SearxngUrl => (
+            "SEARXNG_URL",
+            "The SearXNG address",
+            InstanceField::SearxngUrl,
+            Kind::WebAddress,
+        ),
+        InstanceSetting::ClaudePath => (
+            "REPOVAULT_CLAUDE_PATH",
+            "The path of claude",
+            InstanceField::ClaudePath,
+            Kind::ProgramPath,
+        ),
+        InstanceSetting::CodexPath => (
+            "REPOVAULT_CODEX_PATH",
+            "The path of codex",
+            InstanceField::CodexPath,
+            Kind::ProgramPath,
+        ),
+        InstanceSetting::GhPath => (
+            "REPOVAULT_GH_PATH",
+            "The path of gh",
+            InstanceField::GhPath,
+            Kind::ProgramPath,
+        ),
+        InstanceSetting::LangfuseBaseUrl => (
+            "LANGFUSE_BASE_URL",
+            "The Langfuse address",
+            InstanceField::LangfuseBaseUrl,
+            Kind::WebAddress,
+        ),
+        InstanceSetting::LangfusePublicKey => (
+            "LANGFUSE_PUBLIC_KEY",
+            "The Langfuse public key",
+            InstanceField::LangfusePublicKey,
+            Kind::Key,
+        ),
+        InstanceSetting::LangfuseSecretKey => (
+            "LANGFUSE_SECRET_KEY",
+            "The Langfuse secret key",
+            InstanceField::LangfuseSecretKey,
+            Kind::Key,
+        ),
+    };
+    Descriptor {
+        variable,
+        label,
+        field,
+        kind,
+    }
+}
+
 /// The variable that sets a setting.
 pub fn variable(setting: InstanceSetting) -> &'static str {
-    match setting {
-        InstanceSetting::SearxngUrl => "SEARXNG_URL",
-        InstanceSetting::ClaudePath => "REPOVAULT_CLAUDE_PATH",
-        InstanceSetting::CodexPath => "REPOVAULT_CODEX_PATH",
-        InstanceSetting::GhPath => "REPOVAULT_GH_PATH",
-        InstanceSetting::LangfuseBaseUrl => "LANGFUSE_BASE_URL",
-        InstanceSetting::LangfusePublicKey => "LANGFUSE_PUBLIC_KEY",
-        InstanceSetting::LangfuseSecretKey => "LANGFUSE_SECRET_KEY",
-    }
+    describe(setting).variable
 }
 
 /// The longest value a setting may have.
@@ -68,34 +142,27 @@ const LONGEST: usize = 2048;
 /// question, because only a saved path must exist already.
 pub fn check(setting: InstanceSetting, value: &str) -> Result<String, &'static str> {
     let value = value.trim();
-    let expected = expected(setting);
+    let kind = describe(setting).kind;
+    let expected = expected(kind);
     if value.is_empty() || value.len() > LONGEST || value.chars().any(char::is_control) {
         return Err(expected);
     }
-    let fits = match setting {
-        InstanceSetting::SearxngUrl | InstanceSetting::LangfuseBaseUrl => is_web_address(value),
-        InstanceSetting::ClaudePath | InstanceSetting::CodexPath | InstanceSetting::GhPath => {
-            Path::new(value).is_absolute()
-        }
-        InstanceSetting::LangfusePublicKey | InstanceSetting::LangfuseSecretKey => {
-            !value.contains(char::is_whitespace)
-        }
+    let fits = match kind {
+        Kind::WebAddress => is_web_address(value),
+        Kind::ProgramPath => Path::new(value).is_absolute(),
+        Kind::Key => !value.contains(char::is_whitespace),
     };
     fits.then(|| value.to_owned()).ok_or(expected)
 }
 
-/// What a setting must be, to finish "It must be …".
-fn expected(setting: InstanceSetting) -> &'static str {
-    match setting {
-        InstanceSetting::SearxngUrl | InstanceSetting::LangfuseBaseUrl => {
-            "an http or https address, such as http://localhost:8888"
-        }
-        InstanceSetting::ClaudePath | InstanceSetting::CodexPath | InstanceSetting::GhPath => {
+/// What a value must be, to finish "It must be …".
+fn expected(kind: Kind) -> &'static str {
+    match kind {
+        Kind::WebAddress => "an http or https address, such as http://localhost:8888",
+        Kind::ProgramPath => {
             "the full path of the program, such as /usr/local/bin/claude or C:\\Tools\\claude.exe"
         }
-        InstanceSetting::LangfusePublicKey | InstanceSetting::LangfuseSecretKey => {
-            "a key without spaces"
-        }
+        Kind::Key => "a key without spaces",
     }
 }
 
@@ -134,7 +201,7 @@ async fn signed_in(database: &Database, headers: &HeaderMap) -> Result<String, R
     match database.find_session(token).await {
         Ok(Some(signed_in)) => Ok(signed_in.user_id),
         Ok(None) => Err(unauthorized()),
-        Err(error) => Err(server_error(&error)),
+        Err(error) => Err(server_error(&error, NOT_READ_OR_SAVED)),
     }
 }
 
@@ -146,7 +213,7 @@ pub(crate) async fn read(State(state): State<InstanceState>, headers: HeaderMap)
     };
     match settings(&state, &user_id).await {
         Ok(settings) => no_store(Json(settings)),
-        Err(error) => server_error(&error),
+        Err(error) => server_error(&error, NOT_READ_OR_SAVED),
     }
 }
 
@@ -167,7 +234,7 @@ pub(crate) async fn change(
     {
         Ok(Ok(())) => {}
         Ok(Err(read_only)) => return refuse_read_only(read_only),
-        Err(error) => return server_error(&error),
+        Err(error) => return server_error(&error, NOT_READ_OR_SAVED),
     }
     let Ok(request) = serde_json::from_slice::<InstanceSettingsChange>(&body) else {
         return refuse(
@@ -195,7 +262,7 @@ pub(crate) async fn change(
             }
             match settings(&state, &user_id).await {
                 Ok(settings) => no_store(Json(settings)),
-                Err(error) => server_error(&error),
+                Err(error) => server_error(&error, NOT_READ_OR_SAVED),
             }
         }
         Ok(Changed::ReadOnly(read_only)) => refuse_read_only(read_only),
@@ -229,7 +296,7 @@ pub(crate) async fn change(
              can reach this server. Add at least one GitHub login or numeric ID."
                 .to_owned(),
         ),
-        Err(error) => server_error(&error),
+        Err(error) => server_error(&error, NOT_READ_OR_SAVED),
     }
 }
 
@@ -260,28 +327,25 @@ async fn parse_change(
     ];
     for (setting, value) in given {
         let Some(value) = value else { continue };
-        let field = field(setting);
+        let Descriptor {
+            variable,
+            label,
+            field,
+            kind,
+        } = describe(setting);
         if instance.environment.values.contains_key(&setting) {
-            return Err(set_by_environment(field, variable(setting)));
+            return Err(set_by_environment(field, variable));
         }
         if value.trim().is_empty() {
             change.values.insert(setting, None);
             continue;
         }
-        let value = check(setting, &value).map_err(|expected| {
-            invalid(field, format!("{} must be {expected}.", label(setting)))
-        })?;
-        let is_path = matches!(
-            setting,
-            InstanceSetting::ClaudePath | InstanceSetting::CodexPath | InstanceSetting::GhPath
-        );
-        if is_path && !check_program(&value).await {
+        let value = check(setting, &value)
+            .map_err(|expected| invalid(field, format!("{label} must be {expected}.")))?;
+        if kind == Kind::ProgramPath && !check_program(&value).await {
             return Err(invalid(
                 field,
-                format!(
-                    "{} must lead to a program on the server, and {value} doesn't.",
-                    label(setting)
-                ),
+                format!("{label} must lead to a program on the server, and {value} doesn't."),
             ));
         }
         change.values.insert(setting, Some(value));
@@ -290,7 +354,7 @@ async fn parse_change(
         if instance.environment.allowlist {
             return Err(set_by_environment(
                 InstanceField::Allowlist,
-                "AUTH_ALLOWED_GITHUB_LOGINS",
+                ALLOWLIST_VARIABLE,
             ));
         }
         let entries: Vec<&str> = entries.iter().map(|entry| entry.trim()).collect();
@@ -355,31 +419,6 @@ async fn settings(
     })
 }
 
-fn field(setting: InstanceSetting) -> InstanceField {
-    match setting {
-        InstanceSetting::SearxngUrl => InstanceField::SearxngUrl,
-        InstanceSetting::ClaudePath => InstanceField::ClaudePath,
-        InstanceSetting::CodexPath => InstanceField::CodexPath,
-        InstanceSetting::GhPath => InstanceField::GhPath,
-        InstanceSetting::LangfuseBaseUrl => InstanceField::LangfuseBaseUrl,
-        InstanceSetting::LangfusePublicKey => InstanceField::LangfusePublicKey,
-        InstanceSetting::LangfuseSecretKey => InstanceField::LangfuseSecretKey,
-    }
-}
-
-/// The setting's name, as the page labels it.
-fn label(setting: InstanceSetting) -> &'static str {
-    match setting {
-        InstanceSetting::SearxngUrl => "The SearXNG address",
-        InstanceSetting::ClaudePath => "The path of claude",
-        InstanceSetting::CodexPath => "The path of codex",
-        InstanceSetting::GhPath => "The path of gh",
-        InstanceSetting::LangfuseBaseUrl => "The Langfuse address",
-        InstanceSetting::LangfusePublicKey => "The Langfuse public key",
-        InstanceSetting::LangfuseSecretKey => "The Langfuse secret key",
-    }
-}
-
 fn reason(read_only: ReadOnly) -> ReadOnlyReason {
     match read_only {
         ReadOnly::EveryoneAllowed => ReadOnlyReason::EveryoneAllowed,
@@ -440,28 +479,4 @@ fn set_by_environment(field: InstanceField, variable: &str) -> Response {
         Some(field),
         format!("{variable} sets this on the server, so it can't be changed here."),
     )
-}
-
-fn unauthorized() -> Response {
-    let body = ErrorBody {
-        error: "Unauthorized".to_owned(),
-    };
-    (StatusCode::UNAUTHORIZED, Json(body)).into_response()
-}
-
-fn server_error(error: &repovault_core::Error) -> Response {
-    tracing::error!(%error, "The instance settings couldn't be read or saved");
-    let body = ErrorBody {
-        error: "Internal server error".to_owned(),
-    };
-    (StatusCode::INTERNAL_SERVER_ERROR, Json(body)).into_response()
-}
-
-/// Settings are never kept in a cache.
-fn no_store(response: impl IntoResponse) -> Response {
-    let mut response = response.into_response();
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response
 }

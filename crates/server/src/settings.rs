@@ -9,7 +9,9 @@ use std::{
 
 use clap::Args;
 use repovault_core::{Allowlist, InstanceSetting, InvalidEntry, MasterKey, OldFieldKey};
-use repovault_server::{CALLBACK_PATH, Environment, check_instance_setting, instance_variable};
+use repovault_server::{
+    ALLOWLIST_VARIABLE, CALLBACK_PATH, Environment, check_instance_setting, instance_variable,
+};
 use secrecy::SecretString;
 use tracing::level_filters::LevelFilter;
 use url::Url;
@@ -71,7 +73,7 @@ const GITHUB_CLIENT_SECRET: [&str; 2] = ["GITHUB_CLIENT_SECRET", "GITHUB_SECRET"
 /// GitHub logins and numeric IDs, separated by commas. When it is set, it replaces the
 /// allowlist saved on the Settings → Instance page each time the server starts. Empty
 /// counts as not set, because `.env.example` sets it empty.
-pub const ALLOWLIST: &str = "AUTH_ALLOWED_GITHUB_LOGINS";
+const ALLOWLIST: &str = ALLOWLIST_VARIABLE;
 /// For tests only: a server on this computer that stands in for GitHub.
 const TEST_UPSTREAM: &str = "REPOVAULT_TEST_UPSTREAM_URL";
 

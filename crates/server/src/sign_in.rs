@@ -21,8 +21,9 @@ use sha2::{Digest, Sha256};
 use url::Url;
 
 use crate::{
-    api::{ErrorBody, Session, SessionUser},
+    api::{Session, SessionUser},
     cookies::{self, Attributes, Signer},
+    reply::server_error,
 };
 
 /// The cookie that holds the session token.
@@ -441,7 +442,7 @@ pub(crate) async fn session(State(state): State<AuthState>, headers: HeaderMap) 
             let cleared = service.session_cookies.clear(SESSION_COOKIE);
             ([(header::SET_COOKIE, cleared)], Json(None::<Session>)).into_response()
         }
-        Err(error) => server_error(&error),
+        Err(error) => server_error(&error, "The session couldn't be read"),
     }
 }
 
@@ -464,18 +465,10 @@ pub(crate) async fn sign_out(State(state): State<AuthState>, headers: HeaderMap)
     if let Some(token) = cookies::read(&headers, SESSION_COOKIE)
         && let Err(error) = state.database.end_session(token).await
     {
-        return server_error(&error);
+        return server_error(&error, "The session couldn't be read");
     }
     let cleared = state.service.session_cookies.clear(SESSION_COOKIE);
     (StatusCode::NO_CONTENT, [(header::SET_COOKIE, cleared)]).into_response()
-}
-
-fn server_error(error: &repovault_core::Error) -> Response {
-    tracing::error!(%error, "The session couldn't be read");
-    let body = ErrorBody {
-        error: "Internal server error".to_owned(),
-    };
-    (StatusCode::INTERNAL_SERVER_ERROR, Json(body)).into_response()
 }
 
 fn redirect<const N: usize>(location: &str, cookies: [HeaderValue; N]) -> Response {
