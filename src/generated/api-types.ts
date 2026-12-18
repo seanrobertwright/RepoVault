@@ -40,11 +40,42 @@ export type BranchList = {
 	rateLimitReset: number,
 };
 
+/**  From `GET /api/github/repos/branch-protection`. */
+export type BranchProtection = {
+	protected: boolean,
+	/**  GitHub's rules, when the branch is protected. */
+	rules?: GitHubJson | null,
+};
+
 /**  What GitHub's checks and statuses say about a commit, from `GET /api/github/checks`. */
 export type Checks = {
 	/**  GitHub's check runs. */
 	checkRuns: GitHubJson,
 	combinedStatus: CombinedStatus,
+};
+
+/**  From `PUT /api/github/repos/collaborators`. */
+export type CollaboratorAdded = {
+	success: boolean,
+	/**  Whether GitHub invited the user, who must accept, rather than adding them at once. */
+	invited?: boolean | null,
+};
+
+/**
+ *  What `PUT /api/github/repos/collaborators` takes. The permission is `push` when it's
+ *  left out or empty.
+ */
+export type CollaboratorChange = {
+	owner?: string | null,
+	repo?: string | null,
+	username?: string | null,
+	permission?: string | null,
+};
+
+/**  From `GET /api/github/repos/collaborators`. */
+export type Collaborators = {
+	/**  GitHub's collaborators, from every page. */
+	items: GitHubJson,
 };
 
 export type Collection = {
@@ -220,6 +251,18 @@ export type CommitStats = {
 	total: number,
 };
 
+/**  From `POST /api/github/repos/branches`. */
+export type CreatedBranch = {
+	/**  The full name of the branch, such as `refs/heads/fix`. */
+	ref: string,
+	sha: string,
+};
+
+/**  From `DELETE /api/github/repos/contents`. */
+export type DeletedFile = {
+	commit: FileCommit,
+};
+
 /**  The body of `POST /api/auth/desktop/complete`. */
 export type DesktopSignInCompletion = {
 	loginId: string,
@@ -252,7 +295,62 @@ export type ErrorBody = {
 	error: string,
 };
 
+/**
+ *  What `PUT /api/github/repos/contents` takes. `content` is the file's text in base64.
+ *  Without `sha`, the file must be new. Without `branch`, it goes on the default branch.
+ */
+export type FileChange = {
+	owner?: string | null,
+	repo?: string | null,
+	path?: string | null,
+	content?: string | null,
+	message?: string | null,
+	/**  The blob SHA of the version that the change replaces. */
+	sha?: string | null,
+	branch?: string | null,
+};
+
+/**  The commit that saved or deleted a file. */
+export type FileCommit = {
+	sha: string,
+	message: string,
+};
+
+/**  What `DELETE /api/github/repos/contents` takes, in its body. */
+export type FileDeletion = {
+	owner?: string | null,
+	repo?: string | null,
+	path?: string | null,
+	/**  The blob SHA of the version to delete. */
+	sha?: string | null,
+	message?: string | null,
+	branch?: string | null,
+};
+
 export type FileKind = "file";
+
+/**  From `POST /api/github/fork`: the user's fork, which GitHub may still be making. */
+export type Fork = {
+	fullName: string,
+	htmlUrl: string,
+};
+
+/**
+ *  What `POST /api/github/sync-fork` takes. Without `branch`, the fork's default branch
+ *  is synced.
+ */
+export type ForkSync = {
+	owner?: string | null,
+	repo?: string | null,
+	branch?: string | null,
+};
+
+/**  From `POST /api/github/sync-fork`: GitHub's own words for what it did. */
+export type ForkSynced = {
+	message?: string | null,
+	/**  `fast-forward`, `merge` or `none`. */
+	mergeType?: string | null,
+};
 
 /**
  *  GitHub's own JSON, passed on as GitHub sent it. Only its TypeScript form uses this
@@ -260,11 +358,24 @@ export type FileKind = "file";
  */
 export type GitHubJson = null | boolean | number | string | GitHubJson[] | { [key in string]: GitHubJson };
 
+/**  What the fork and star handlers take: a repo as `owner/name`. */
+export type GitHubRepoName = {
+	fullName?: string | null,
+};
+
 export type Health = {
 	status: HealthStatus,
 };
 
 export type HealthStatus = "ok" | "unavailable";
+
+/**  What `POST /api/github/repos/branches` takes: a new branch at the commit `sha`. */
+export type NewBranch = {
+	owner?: string | null,
+	repo?: string | null,
+	branch?: string | null,
+	sha?: string | null,
+};
 
 /**  What `POST /api/collections` takes. */
 export type NewCollection = {
@@ -298,6 +409,15 @@ export type NewTag = {
 };
 
 /**
+ *  The answer when GitHub refused because the user's token lacks a right. Signing in with
+ *  GitHub again can grant it. The token is kept, and the user stays signed in to GitHub.
+ */
+export type PermissionNeeded = {
+	error: string,
+	reauth: boolean,
+};
+
+/**
  *  What GitHub itself shows of a repo. A repo saved by another user can be in the
  *  user's collections, projects and comparisons, and they see only this of it.
  */
@@ -322,6 +442,13 @@ export type PublicRepo = {
 	latestReleaseAt?: Timestamp | null,
 	/**  The topics, as the JSON text of a list. */
 	topics?: string | null,
+};
+
+/**  The answer when GitHub's rate limit left no requests. */
+export type RateLimited = {
+	error: string,
+	/**  When the rate limit ends, in seconds since 1970, if GitHub said. */
+	rateLimitReset?: number | null,
 };
 
 export type RepoBranch = {
@@ -417,6 +544,28 @@ export type RepoOverviewPage = {
 	readme?: string | null,
 };
 
+/**
+ *  What `PATCH /api/github/repos/settings` takes: the repo, and the settings to change.
+ *  Each setting left out stays as it is. A field that isn't listed here is refused.
+ */
+export type RepoSettingsChange = {
+	owner?: string | null,
+	repo?: string | null,
+	name?: string | null,
+	description?: string | null,
+	homepage?: string | null,
+	private?: boolean | null,
+	has_issues?: boolean | null,
+	has_projects?: boolean | null,
+	has_wiki?: boolean | null,
+	default_branch?: string | null,
+	allow_squash_merge?: boolean | null,
+	allow_merge_commit?: boolean | null,
+	allow_rebase_merge?: boolean | null,
+	delete_branch_on_merge?: boolean | null,
+	archived?: boolean | null,
+};
+
 /**  A tag on a repo. */
 export type RepoTag = {
 	id: string,
@@ -427,6 +576,20 @@ export type RepoTag = {
 
 export type RepoTagCount = {
 	repoTags: number,
+};
+
+/**  From `PUT /api/github/repos/contents`. */
+export type SavedFile = {
+	content: SavedFileContent,
+	commit: FileCommit,
+};
+
+/**  The file as GitHub saved it. */
+export type SavedFileContent = {
+	name?: string | null,
+	path?: string | null,
+	/**  The new blob SHA, which the next change to the file names. */
+	sha?: string | null,
 };
 
 /**  A repo the user saved, with what only they may see. */
@@ -474,6 +637,11 @@ export type SessionUser = {
 export type StarAndFork = {
 	starred: boolean,
 	forked: boolean,
+};
+
+/**  From the star handlers: whether the user has starred the repo. */
+export type Starred = {
+	starred: boolean,
 };
 
 /**  Whether the user starred and forked each repo, from `GET /api/github/status`. */

@@ -11,6 +11,7 @@ mod error;
 mod fields;
 pub mod github;
 mod keys;
+pub mod manage;
 mod migrations;
 mod repos;
 mod schema;

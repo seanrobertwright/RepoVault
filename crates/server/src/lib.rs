@@ -8,6 +8,7 @@ mod desktop_sign_in;
 mod failure;
 mod github;
 mod health;
+mod manage;
 mod security;
 mod sign_in;
 mod tags;
@@ -20,7 +21,7 @@ use axum::{
     Json, Router,
     http::StatusCode,
     middleware::{from_fn, from_fn_with_state, map_response},
-    routing::{any, get, post},
+    routing::{any, get, post, put},
 };
 use repovault_core::{Database, github::GitHub};
 
@@ -114,6 +115,37 @@ pub fn router(
                 .route("/api/pages/viewer/file", get(code::file_page))
                 .route("/api/pages/viewer/branches", get(code::branches_page))
                 .route("/api/pages/viewer/commits", get(code::commits_page))
+                .route(
+                    "/api/github/repos/settings",
+                    get(manage::settings)
+                        .patch(manage::change_settings)
+                        .delete(manage::delete_repo),
+                )
+                .route(
+                    "/api/github/repos/collaborators",
+                    get(manage::collaborators)
+                        .put(manage::add_collaborator)
+                        .delete(manage::remove_collaborator),
+                )
+                .route(
+                    "/api/github/repos/branch-protection",
+                    get(manage::branch_protection)
+                        .put(manage::protect_branch)
+                        .delete(manage::unprotect_branch),
+                )
+                .route("/api/github/repos/branches", post(manage::create_branch))
+                .route(
+                    "/api/github/repos/contents",
+                    put(manage::save_file).delete(manage::delete_file),
+                )
+                .route("/api/github/fork", post(manage::fork))
+                .route("/api/github/sync-fork", post(manage::sync_fork))
+                .route(
+                    "/api/github/star",
+                    get(manage::is_starred)
+                        .put(manage::star)
+                        .delete(manage::unstar),
+                )
                 .with_state(code::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),

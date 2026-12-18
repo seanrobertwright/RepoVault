@@ -5,12 +5,15 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
-    CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
-    CommitList, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody,
-    Health, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
-    RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag,
-    SearchResults, Session, StarsAndForks, Stats, Success, TagWithCount, Tree, Wiki,
+    AddedRepo, Blob, BranchList, BranchProtection, Checks, CollaboratorAdded, CollaboratorChange,
+    Collaborators, Collection, CollectionChanges, CollectionDetail, CollectionDetailPage,
+    CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail, CommitList,
+    CreatedBranch, DeletedFile, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus,
+    ErrorBody, FileChange, FileDeletion, Fork, ForkSync, ForkSynced, GitHubRepoName, Health,
+    NewBranch, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
+    PermissionNeeded, RateLimited, RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage,
+    RepoOverviewPage, RepoSettingsChange, RepoTag, SavedFile, SearchResults, Session, Starred,
+    StarsAndForks, Stats, Success, TagWithCount, Tree, Wiki,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -62,7 +65,25 @@ fn generate() -> String {
         .register::<RepoOverviewPage>()
         .register::<RepoFilePage>()
         .register::<RepoBranchesPage>()
-        .register::<RepoCommitsPage>();
+        .register::<RepoCommitsPage>()
+        .register::<RateLimited>()
+        .register::<PermissionNeeded>()
+        .register::<RepoSettingsChange>()
+        .register::<Collaborators>()
+        .register::<CollaboratorChange>()
+        .register::<CollaboratorAdded>()
+        .register::<BranchProtection>()
+        .register::<NewBranch>()
+        .register::<CreatedBranch>()
+        .register::<FileChange>()
+        .register::<SavedFile>()
+        .register::<FileDeletion>()
+        .register::<DeletedFile>()
+        .register::<GitHubRepoName>()
+        .register::<Fork>()
+        .register::<ForkSync>()
+        .register::<ForkSynced>()
+        .register::<Starred>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

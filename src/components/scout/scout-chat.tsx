@@ -33,7 +33,7 @@ import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import type { SortOption } from "@/lib/sort-repos";
 import { focusOnMount } from "@/lib/a11y";
-import type { CollectionWithCount } from "@/generated/api-types";
+import type { CollectionWithCount, GitHubRepoName } from "@/generated/api-types";
 
 const COMPOSER_BUTTON =
   "px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end";
@@ -675,7 +675,7 @@ function ScoutSuggestionWrapper({
       const res = await fetch(`/api/github/star`, {
         method: wasStarred ? "DELETE" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: repo.fullName }),
+        body: JSON.stringify({ fullName: repo.fullName } satisfies GitHubRepoName),
       });
       if (!res.ok) {
         setStarred(wasStarred);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, Archive, Trash2, Loader2 } from "lucide-react";
+import type { ErrorBody, RepoSettingsChange } from "@/generated/api-types";
 
 interface DangerZoneSettingsProps {
   owner: string;
@@ -31,10 +32,10 @@ export function DangerZoneSettings({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ owner, repo: name, archived: !archived }),
+        body: JSON.stringify({ owner, repo: name, archived: !archived } satisfies RepoSettingsChange),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data: Partial<ErrorBody> = await res.json().catch(() => ({}));
         setError(data.error || `Error ${res.status}`);
         return;
       }
@@ -56,7 +57,7 @@ export function DangerZoneSettings({
         { method: "DELETE", credentials: "include" }
       );
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data: Partial<ErrorBody> = await res.json().catch(() => ({}));
         setError(data.error || `Error ${res.status}`);
         return;
       }

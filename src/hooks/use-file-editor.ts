@@ -1,5 +1,20 @@
 "use client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type {
+  CreatedBranch,
+  DeletedFile,
+  ErrorBody,
+  FileChange,
+  FileDeletion,
+  NewBranch,
+  SavedFile,
+} from "@/generated/api-types";
+
+/** The body of a request that failed, read as the API's error answer. */
+async function failure(res: Response, fallback: string): Promise<Error> {
+  const err: Partial<ErrorBody> = await res.json();
+  return new Error(err.error || fallback);
+}
 
 export function useCommitFile() {
   const queryClient = useQueryClient();
@@ -17,13 +32,11 @@ export function useCommitFile() {
       const res = await fetch("/api/github/repos/contents", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data satisfies FileChange),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to commit file");
-      }
-      return res.json();
+      if (!res.ok) throw await failure(res, "Failed to commit file");
+      const saved: SavedFile = await res.json();
+      return saved;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["branches"] });
@@ -44,13 +57,11 @@ export function useCreateBranch() {
       const res = await fetch("/api/github/repos/branches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data satisfies NewBranch),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to create branch");
-      }
-      return res.json();
+      if (!res.ok) throw await failure(res, "Failed to create branch");
+      const created: CreatedBranch = await res.json();
+      return created;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["branches"] });
@@ -73,13 +84,11 @@ export function useDeleteFile() {
       const res = await fetch("/api/github/repos/contents", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data satisfies FileDeletion),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to delete file");
-      }
-      return res.json();
+      if (!res.ok) throw await failure(res, "Failed to delete file");
+      const deleted: DeletedFile = await res.json();
+      return deleted;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["branches"] });

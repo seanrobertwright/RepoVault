@@ -13,7 +13,7 @@ mod cache;
 use std::{sync::Mutex, time::Duration};
 
 use reqwest::{
-    StatusCode,
+    Method, StatusCode,
     header::{self, HeaderMap, HeaderValue},
 };
 use secrecy::{ExposeSecret, SecretString};
@@ -162,6 +162,9 @@ pub struct Refusal {
     pub status: u16,
     /// GitHub's message, written as Octokit writes it.
     pub message: String,
+    /// The `message` of GitHub's error body as GitHub wrote it, without the documentation
+    /// link and errors that [`Self::message`] adds.
+    pub github_message: Option<String>,
     remaining: Option<String>,
     reset: Option<i64>,
     retry_after: Option<String>,
@@ -175,9 +178,13 @@ impl Refusal {
                 .and_then(|value| value.to_str().ok())
                 .map(str::to_owned)
         };
+        let github_message = serde_json::from_slice::<Value>(body)
+            .ok()
+            .and_then(|data| data.get("message")?.as_str().map(str::to_owned));
         Self {
             status,
             message: error_message(body),
+            github_message,
             remaining: text("x-ratelimit-remaining"),
             reset: text("x-ratelimit-reset").and_then(|reset| reset.trim().parse().ok()),
             retry_after: text("retry-after"),
@@ -344,6 +351,7 @@ impl AsUser<'_> {
             return Err(GitHubError::Refused(Refusal {
                 status: 404,
                 message: "Not Found".to_owned(),
+                github_message: Some("Not Found".to_owned()),
                 remaining: None,
                 reset: None,
                 retry_after: None,
@@ -353,24 +361,36 @@ impl AsUser<'_> {
     }
 
     async fn get_url(&self, url: &str) -> Result<Answer, GitHubError> {
-        let answer = self.send(url, None).await?;
-        if (200..300).contains(&answer.status) {
-            Ok(answer)
-        } else {
-            Err(GitHubError::Refused(Refusal::from_answer(
-                answer.status,
-                &answer.headers,
-                &answer.body,
-            )))
-        }
+        successful(self.send(&Request::get(url)).await?)
     }
 
-    /// Sends a `GET` for the real address `url`, waiting out rate limits. Any status but
-    /// `401` is returned.
-    async fn send(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    /// Sends a request that changes something at GitHub to `address`, with `body` as its
+    /// JSON or with no body, and fails unless GitHub answers with a status from 200 to 299.
+    pub async fn change(
+        &self,
+        method: Method,
+        address: &Address,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
+        let url = self.checked(address)?;
+        let body = body.map(|body| serde_json::to_vec(body).expect("JSON can be written"));
+        successful(
+            self.send(&Request {
+                method,
+                url: &url,
+                etag: None,
+                body: body.as_deref(),
+            })
+            .await?,
+        )
+    }
+
+    /// Sends `request`, waiting out rate limits. Any status but `401` is returned.
+    async fn send(&self, request: &Request<'_>) -> Result<Answer, GitHubError> {
+        let url = request.url;
         let mut retries = 0;
         let answer = loop {
-            let answer = self.send_once(url, etag).await?;
+            let answer = self.send_once(request).await?;
             // Only a refusal's body is read here: a list can be large.
             let wait = matches!(answer.status, 403 | 429)
                 .then(|| Refusal::from_answer(answer.status, &answer.headers, &answer.body))
@@ -395,12 +415,12 @@ impl AsUser<'_> {
     }
 
     /// One request, and the one same-site redirect that GitHub uses for a renamed repo.
-    async fn send_once(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
-        let mut sent = self.github.address(url);
-        let mut answer = self.request(&sent, etag).await?;
-        if let Some(next) = same_site_redirect(&answer, &sent) {
+    async fn send_once(&self, request: &Request<'_>) -> Result<Answer, GitHubError> {
+        let mut sent = self.github.address(request.url);
+        let mut answer = self.request(request, &sent).await?;
+        if let Some(next) = same_site_redirect(&answer, &sent, &request.method) {
             sent = next;
-            answer = self.request(&sent, etag).await?;
+            answer = self.request(request, &sent).await?;
         }
         if is_redirect(answer.status) {
             return Err(GitHubError::Failed(
@@ -410,16 +430,32 @@ impl AsUser<'_> {
         Ok(answer)
     }
 
-    async fn request(&self, sent: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    /// Sends `request` to the address `sent`, once.
+    async fn request(&self, request: &Request<'_>, sent: &str) -> Result<Answer, GitHubError> {
+        let Request {
+            method, etag, body, ..
+        } = request;
         let mut request = self
             .github
             .http
-            .get(sent)
+            .request(method.clone(), sent)
             .bearer_auth(self.token.expose_secret())
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
         if let Some(etag) = etag.and_then(|etag| HeaderValue::from_str(etag).ok()) {
             request = request.header(header::IF_NONE_MATCH, etag);
+        }
+        match body {
+            Some(body) => {
+                request = request
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(body.to_vec());
+            }
+            // GitHub wants a length on a change without a body, such as starring a repo.
+            None if *method != Method::GET => {
+                request = request.header(header::CONTENT_LENGTH, "0");
+            }
+            None => {}
         }
         let failed = |error: reqwest::Error| {
             GitHubError::Failed(if error.is_timeout() {
@@ -447,9 +483,48 @@ fn is_redirect(status: u16) -> bool {
     matches!(status, 301 | 302 | 303 | 307 | 308)
 }
 
-/// Where to send the same `GET` again, if GitHub moved it within the site it was sent to.
-fn same_site_redirect(answer: &Answer, sent: &str) -> Option<String> {
+/// One request to GitHub, before it is sent.
+struct Request<'a> {
+    method: Method,
+    /// The real address at GitHub.
+    url: &'a str,
+    /// The `ETag` of a cached answer, so that GitHub can answer that it hasn't changed.
+    etag: Option<&'a str>,
+    /// JSON to send.
+    body: Option<&'a [u8]>,
+}
+
+impl<'a> Request<'a> {
+    fn get(url: &'a str) -> Self {
+        Self {
+            method: Method::GET,
+            url,
+            etag: None,
+            body: None,
+        }
+    }
+}
+
+/// The answer, or GitHub's refusal when its status isn't from 200 to 299.
+fn successful(answer: Answer) -> Result<Answer, GitHubError> {
+    if (200..300).contains(&answer.status) {
+        Ok(answer)
+    } else {
+        Err(GitHubError::Refused(Refusal::from_answer(
+            answer.status,
+            &answer.headers,
+            &answer.body,
+        )))
+    }
+}
+
+/// Where to send the same request again, if GitHub moved it within the site it was sent
+/// to. Only `307` and `308` say that a change may be sent again as it was.
+fn same_site_redirect(answer: &Answer, sent: &str, method: &Method) -> Option<String> {
     if !is_redirect(answer.status) {
+        return None;
+    }
+    if *method != Method::GET && !matches!(answer.status, 307 | 308) {
         return None;
     }
     let sent = Url::parse(sent).ok()?;

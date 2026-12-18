@@ -34,12 +34,15 @@ impl FromRef<CodeState> for Database {
 }
 
 /// What the UI gets when the user must sign in with GitHub again. They stay signed in.
-fn reauth_required() -> Response {
+pub(crate) fn reauth_required() -> Response {
     error(StatusCode::UNAUTHORIZED, "github_reauth_required")
 }
 
 /// GitHub as the user sees it, or the answer for a user without a GitHub token.
-async fn as_user<'a>(state: &'a CodeState, user: &'a User) -> Result<AsUser<'a>, Response> {
+pub(crate) async fn as_user<'a>(
+    state: &'a CodeState,
+    user: &'a User,
+) -> Result<AsUser<'a>, Response> {
     match state.github.as_user(&state.database, &user.0).await {
         Ok(Some(github)) => Ok(github),
         Ok(None) => Err(reauth_required()),
@@ -49,7 +52,7 @@ async fn as_user<'a>(state: &'a CodeState, user: &'a User) -> Result<AsUser<'a>,
 
 /// The answer for a failure that the handler doesn't answer itself: GitHub's own status
 /// and message for a `4xx`, and otherwise a `500`.
-fn failed(failure: GitHubError) -> Response {
+pub(crate) fn failed(failure: GitHubError) -> Response {
     match failure {
         GitHubError::TokenRefused => reauth_required(),
         GitHubError::Refused(refusal) if (400..500).contains(&refusal.status) => {
@@ -79,7 +82,7 @@ fn unexpected(failure: &GitHubError) -> Response {
     error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
 }
 
-fn bad_request(message: &str) -> Response {
+pub(crate) fn bad_request(message: &str) -> Response {
     error(StatusCode::BAD_REQUEST, message)
 }
 

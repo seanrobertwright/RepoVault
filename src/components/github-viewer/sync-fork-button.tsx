@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Check, AlertTriangle } from "lucide-react";
+import type { ErrorBody, ForkSync } from "@/generated/api-types";
 import { repoDetailsQuery } from "@/hooks/use-repo-details";
 
 interface SyncForkButtonProps {
@@ -43,7 +44,7 @@ export function SyncForkButton({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ owner, repo, ...(branch ? { branch } : {}) }),
+        body: JSON.stringify({ owner, repo, ...(branch ? { branch } : {}) } satisfies ForkSync),
       });
 
       if (res.status === 422) {
@@ -53,7 +54,7 @@ export function SyncForkButton({
       }
 
       if (!res.ok) {
-        const data = await res.json();
+        const data: Partial<ErrorBody> = await res.json();
         setErrorMsg(data.error || "Sync failed");
         setStatus("error");
         return;
