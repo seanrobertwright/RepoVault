@@ -10,7 +10,9 @@ async function broken(filePath: string, line: string) {
   return result.messages.map(({ ruleId }) => ruleId);
 }
 
-describe("importing Next.js", () => {
+// The first case loads ESLint's whole configuration, which takes more than Vitest's
+// default five seconds on a busy machine.
+describe("importing Next.js", { timeout: 30_000 }, () => {
   it.each([
     ["src/components/new/card.tsx", `import "next/link";`],
     ["src/components/new/card.test.tsx", `import "next/navigation";`],
