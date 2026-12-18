@@ -11,7 +11,12 @@ use std::{
 use regex::Regex;
 use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 
-use super::checks::{Check, Finding, Severity};
+use super::{
+    checks::{Check, Finding, Severity},
+    code,
+    javascript::{code_snippet, line_number},
+    skills,
+};
 
 /// Runs a check that reads files on `folder`.
 pub fn scan_folder(check: Check, folder: &Path) -> io::Result<Vec<Finding>> {
@@ -19,6 +24,10 @@ pub fn scan_folder(check: Check, folder: &Path) -> io::Result<Vec<Finding>> {
         Check::Secrets => secrets(folder),
         Check::License => license(folder),
         Check::DependencyHealth => dependency_health(folder),
+        Check::Executables => code::executables(folder),
+        Check::SupplyChain => code::supply_chain(folder),
+        Check::CustomRules => code::custom_rules(folder),
+        Check::SkillAudit => skills::audit(folder),
         other => Err(io::Error::other(format!(
             "the {other} check doesn't run on the downloaded files in this version"
         ))),
@@ -102,7 +111,7 @@ const MAX_TEXT_FILE: u64 = 1_000_000;
 
 /// The files below `folder`, with their paths relative to it, written with `/`. Links
 /// are left out.
-fn walk_files(folder: &Path) -> io::Result<Vec<(PathBuf, String)>> {
+pub(super) fn walk_files(folder: &Path) -> io::Result<Vec<(PathBuf, String)>> {
     let mut files = Vec::new();
     walk(folder, "", 0, &mut files)?;
     Ok(files)
@@ -137,7 +146,7 @@ fn walk(
     Ok(())
 }
 
-fn sorted_entries(folder: &Path) -> io::Result<Vec<fs::DirEntry>> {
+pub(super) fn sorted_entries(folder: &Path) -> io::Result<Vec<fs::DirEntry>> {
     let mut entries = fs::read_dir(folder)?.collect::<io::Result<Vec<_>>>()?;
     entries.sort_by_key(fs::DirEntry::file_name);
     Ok(entries)
@@ -152,7 +161,7 @@ fn names(folder: &Path) -> io::Result<Vec<String>> {
 }
 
 /// A file's text, unless it is empty, larger than 1 MB or can't be read.
-fn read_text(path: &Path) -> Option<String> {
+pub(super) fn read_text(path: &Path) -> Option<String> {
     if fs::metadata(path).ok()?.len() > MAX_TEXT_FILE {
         return None;
     }
@@ -161,26 +170,8 @@ fn read_text(path: &Path) -> Option<String> {
 }
 
 /// A file as UTF-8, with U+FFFD for bytes that aren't, as Node.js reads it.
-fn read_lossy(path: &Path) -> io::Result<String> {
+pub(super) fn read_lossy(path: &Path) -> io::Result<String> {
     Ok(String::from_utf8_lossy(&fs::read(path)?).into_owned())
-}
-
-/// The number, from 1, of the line that `index` is on.
-fn line_number(content: &str, index: usize) -> usize {
-    content[..index].matches('\n').count() + 1
-}
-
-/// The line and the ones either side of it, each with its number.
-fn code_snippet(content: &str, line: usize) -> String {
-    let lines: Vec<&str> = content.split('\n').collect();
-    let start = line.saturating_sub(2);
-    let end = lines.len().min(line + 1);
-    lines[start..end]
-        .iter()
-        .enumerate()
-        .map(|(index, text)| format!("{} │ {text}", start + index + 1))
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 /// Each match of the patterns in `content`, as a finding in `file`.

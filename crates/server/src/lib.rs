@@ -147,6 +147,10 @@ pub fn router(
                     get(reports::detail).delete(reports::delete),
                 )
                 .route("/api/security/reports/{id}/status", get(reports::status))
+                .route(
+                    "/api/security/scan-local-skills",
+                    post(reports::scan_local_skills),
+                )
                 .with_state(reports::ReportsState {
                     database: database.clone(),
                     scans,

@@ -110,6 +110,9 @@ pub(crate) struct NewReport<'a> {
     pub is_external: bool,
     pub preset: &'a str,
     pub selected_tests: &'a [String],
+    /// `running` for a scan of the local skills, which starts at once, as in Next.js, and
+    /// `pending` for a scan of a repo.
+    pub status: &'static str,
 }
 
 /// Which user's report a scan is, named so the two ids can't change places.
@@ -265,8 +268,8 @@ impl Database {
         Ok(deleted.rows_affected() > 0)
     }
 
-    /// Adds a pending report. `None` when the user already has two scans that haven't
-    /// ended, which the database checks.
+    /// Adds a report of a scan that hasn't ended. `None` when the user already has two
+    /// scans that haven't ended, which the database checks.
     pub(crate) async fn create_security_report(
         &self,
         user_id: &str,
@@ -279,7 +282,7 @@ impl Database {
         let created = sqlx::query(
             "INSERT INTO SecurityReport (id, userId, repoName, repoUrl, isExternal, preset, \
              selectedTests, status, completedTests, totalTests, createdAt, updatedAt)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?)",
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)",
         )
         .bind(&id)
         .bind(user_id)
@@ -288,6 +291,7 @@ impl Database {
         .bind(new.is_external)
         .bind(new.preset)
         .bind(selected_tests)
+        .bind(new.status)
         .bind(i32::try_from(new.selected_tests.len()).unwrap_or(i32::MAX))
         .bind(now)
         .bind(now)

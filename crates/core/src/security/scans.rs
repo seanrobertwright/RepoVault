@@ -12,6 +12,7 @@
 use std::{
     collections::HashMap,
     fs, io,
+    path::PathBuf,
     sync::{Arc, Mutex, Weak},
     time::{Duration, Instant},
 };
@@ -23,9 +24,11 @@ use tokio::task::AbortHandle;
 
 use super::{
     checks::{Check, Finding, Group, Severity},
+    github_checks,
     reports::{NewReport, ScanResult},
     results::{SeverityCounts, apply_dismissals, capped, reviewed_score, top_concern},
     scanners::scan_folder,
+    skills::audit_local_skills,
     tarball::{MAX_SIZE, unpack},
 };
 use crate::{
@@ -153,8 +156,21 @@ struct Running {
 struct Inner {
     database: Database,
     github: GitHub,
+    /// The home folder, where a scan of the local skills looks.
+    home: Option<PathBuf>,
     running: Mutex<HashMap<String, Running>>,
 }
+
+/// What a scan looks at.
+enum Job {
+    Repo(ScanRequest),
+    /// The skills installed in the home folder.
+    LocalSkills,
+}
+
+/// The name a scan of the local skills gives its report, so the next one finds it.
+const LOCAL_SKILLS: &str = "Local Skills";
+const LOCAL_SKILLS_TESTS: [&str; 1] = ["skill-audit"];
 
 /// The scans of this process. Clones share them.
 #[derive(Clone)]
@@ -165,8 +181,18 @@ pub struct Scans {
 impl Scans {
     /// Fails the scans that a stopped process left, removes their folders, and cleans up
     /// stuck scans every few minutes from then on, while these scans exist. GitHub's
-    /// tarballs are fetched with `github`.
+    /// tarballs are fetched with `github`. A scan of the local skills looks in the user's
+    /// home folder.
     pub async fn start(database: Database, github: GitHub) -> Result<Self, Error> {
+        Self::start_with_home(database, github, std::env::home_dir()).await
+    }
+
+    /// As [`Self::start`], with the home folder where a scan of the local skills looks.
+    pub async fn start_with_home(
+        database: Database,
+        github: GitHub,
+        home: Option<PathBuf>,
+    ) -> Result<Self, Error> {
         let folder = database.scans_folder();
         if folder.exists()
             && let Err(error) = fs::remove_dir_all(&folder)
@@ -182,6 +208,7 @@ impl Scans {
             inner: Arc::new(Inner {
                 database,
                 github,
+                home,
                 running: Mutex::default(),
             }),
         };
@@ -202,6 +229,7 @@ impl Scans {
             is_external: request.is_external,
             preset: &request.preset,
             selected_tests: &request.test_ids,
+            status: "pending",
         };
         let Some(id) = self
             .inner
@@ -211,15 +239,60 @@ impl Scans {
         else {
             return Ok(Started::TooMany);
         };
+        let repo_name = request.repo_name.clone();
+        Ok(Started::Scan(self.spawn(
+            id,
+            user_id,
+            repo_name,
+            Job::Repo(request),
+        )))
+    }
+
+    /// Starts a scan of the skills installed in the home folder, unless the user already
+    /// has two scans running. Its report names the home folder as the repo's address.
+    pub async fn begin_local_skills(&self, user_id: &str) -> Result<Started, Error> {
+        let home = self
+            .inner
+            .home
+            .as_ref()
+            .map(|home| home.display().to_string())
+            .unwrap_or_default();
+        let tests = LOCAL_SKILLS_TESTS.map(str::to_owned);
+        let report = NewReport {
+            repo_name: LOCAL_SKILLS,
+            repo_url: &home,
+            is_external: false,
+            preset: "custom",
+            selected_tests: &tests,
+            status: "running",
+        };
+        let Some(id) = self
+            .inner
+            .database
+            .create_security_report(user_id, &report)
+            .await?
+        else {
+            return Ok(Started::TooMany);
+        };
+        Ok(Started::Scan(self.spawn(
+            id,
+            user_id,
+            LOCAL_SKILLS.to_owned(),
+            Job::LocalSkills,
+        )))
+    }
+
+    /// Runs the job in the background, and lists it while it runs. Returns the report's ID.
+    fn spawn(&self, id: String, user_id: &str, repo_name: String, job: Job) -> String {
         let scan = RunningScan {
             report_id: id.clone(),
             user_id: user_id.to_owned(),
-            repo_name: request.repo_name.clone(),
+            repo_name,
             started_at: Timestamp::now(),
         };
         // Held until the scan is listed, so that it can't end before that.
         let mut running = self.inner.running.lock().expect("no thread panics with it");
-        let task = tokio::spawn(run(self.inner.clone(), scan.clone(), request));
+        let task = tokio::spawn(run(self.inner.clone(), scan.clone(), job));
         running.insert(
             id.clone(),
             Running {
@@ -227,7 +300,7 @@ impl Scans {
                 abort: task.abort_handle(),
             },
         );
-        Ok(Started::Scan(id))
+        id
     }
 
     /// The scans running in this process.
@@ -348,13 +421,17 @@ impl Drop for Listed {
     }
 }
 
-async fn run(inner: Arc<Inner>, scan: RunningScan, request: ScanRequest) {
+async fn run(inner: Arc<Inner>, scan: RunningScan, job: Job) {
     let _listed = Listed {
         scans: Arc::downgrade(&inner),
         report_id: scan.report_id.clone(),
     };
     let started = Instant::now();
-    if let Err(error) = scan_repo(&inner, &scan, &request, started).await {
+    let scanned = match &job {
+        Job::Repo(request) => scan_repo(&inner, &scan, request, started).await,
+        Job::LocalSkills => scan_local_skills(&inner, &scan, started).await,
+    };
+    if let Err(error) = scanned {
         tracing::error!(%error, report_id = scan.report_id, "A scan failed");
         let failed = inner
             .database
@@ -422,7 +499,7 @@ async fn scan_repo(
     let downloads = request
         .checks
         .iter()
-        .any(|check| check.group() == Group::Local && check.has_moved());
+        .any(|check| check.group() == Group::Local);
     let folder = if downloads {
         Some(download(inner, github.as_ref(), &request.repo_name).await)
     } else {
@@ -433,12 +510,10 @@ async fn scan_repo(
         .iter()
         .filter(|check| check.group() == Group::Local)
     {
-        if !check.has_moved() {
-            progress.fail(not_moved(check));
-        } else {
+        {
             match folder
                 .as_ref()
-                .expect("a check that has moved downloads the repo")
+                .expect("a check of the files downloads the repo")
             {
                 Ok(folder) => match run_check(check, folder.clone()).await {
                     Ok(findings) => progress.record(check, findings),
@@ -470,21 +545,32 @@ async fn scan_repo(
         .iter()
         .filter(|check| check.group() == Group::GitHub)
     {
-        progress.fail(if request.is_external {
-            Finding::new(
+        match github.as_ref() {
+            Some(github) if !request.is_external => {
+                let (owner, repo) =
+                    owner_and_repo(&request.repo_name).expect("checked when the scan started");
+                match github_checks::run(check, github, owner, repo).await {
+                    Ok(findings) => progress.record(check, findings),
+                    Err(error) => progress.fail(
+                        Finding::new(
+                            check,
+                            Severity::High,
+                            format!("GitHub API scanner error: {error}"),
+                        )
+                        .fix("Check repository permissions and try again."),
+                    ),
+                }
+            }
+            _ => progress.fail(Finding::new(
                 check,
                 Severity::Medium,
-                "GitHub API scan skipped for external repository",
-            )
-        } else if github.is_none() {
-            Finding::new(
-                check,
-                Severity::Medium,
-                "GitHub API scan requires authenticated access — results may be incomplete",
-            )
-        } else {
-            not_moved(check)
-        });
+                if request.is_external {
+                    "GitHub API scan skipped for external repository"
+                } else {
+                    "GitHub API scan requires authenticated access — results may be incomplete"
+                },
+            )),
+        }
         database
             .record_scan_progress(user_id, id, progress.completed)
             .await?;
@@ -523,16 +609,59 @@ async fn scan_repo(
     database.complete_security_scan(user_id, id, &result).await
 }
 
-/// What a scan says for a check that hasn't moved from the TypeScript backend yet.
-fn not_moved(check: Check) -> Finding {
-    Finding::new(
-        check,
-        Severity::Info,
-        format!(
-            "{} hasn't moved to the Rust backend yet, so it didn't run.",
-            check.name()
-        ),
-    )
+/// Audits the skills in the home folder, and writes the report as Next.js did: one check,
+/// all findings kept, and the first finding that isn't only information as the top
+/// concern.
+async fn scan_local_skills(
+    inner: &Inner,
+    scan: &RunningScan,
+    started: Instant,
+) -> Result<(), Error> {
+    let database = &inner.database;
+    let (user_id, id) = (scan.user_id.as_str(), scan.report_id.as_str());
+    let home = inner.home.clone();
+    let audited = tokio::task::spawn_blocking(move || match home {
+        Some(home) => audit_local_skills(&home).map_err(|error| error.to_string()),
+        None => Err("The home folder couldn't be found".to_owned()),
+    })
+    .await
+    .unwrap_or_else(|error| Err(error.to_string()));
+    let findings = match audited {
+        Ok(findings) => findings,
+        Err(reason) => {
+            database
+                .fail_security_scan(user_id, id, &reason, Some(milliseconds(started)))
+                .await?;
+            return Ok(());
+        }
+    };
+    let counts = SeverityCounts::of(&findings);
+    let grade = counts.grade();
+    let (recommendation, recommendation_reason) = grade.recommendation();
+    let failed = findings
+        .iter()
+        .any(|finding| matches!(finding.severity, Severity::Critical | Severity::High));
+    let findings = carry_forward(database, scan, findings).await;
+    let reviewed = reviewed_score(&findings);
+    let result = ScanResult {
+        score: counts.score(),
+        grade: grade.as_str(),
+        recommendation,
+        recommendation_reason,
+        top_concern: findings
+            .iter()
+            .find(|finding| finding.severity != Severity::Info)
+            .map(|finding| finding.message.clone()),
+        severity_counts: serde_json::to_string(&counts).expect("counts are JSON"),
+        tests_passed: i32::from(!failed),
+        tests_failed: i32::from(failed),
+        completed_tests: 1,
+        duration: milliseconds(started),
+        findings: serde_json::to_string(&findings).expect("findings are JSON"),
+        reviewed_score: reviewed.map(|(score, _)| score),
+        reviewed_grade: reviewed.map(|(_, grade)| grade.as_str()),
+    };
+    database.complete_security_scan(user_id, id, &result).await
 }
 
 /// Why a scan failed when GitHub refuses the user's token, or the user has none.
