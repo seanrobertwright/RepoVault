@@ -37,6 +37,7 @@ import { useLoadedState } from "@/hooks/use-loaded-state";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { focusOnMount } from "@/lib/a11y";
+import type { RepoList } from "@/generated/api-types";
 
 interface ProjectInfo {
   id: string;
@@ -202,13 +203,13 @@ function ProjectDetailClientInner({
     try {
       const res = await fetch("/api/repos?limit=9999");
       if (res.ok) {
-        const data = await res.json();
+        const data: RepoList = await res.json();
         setVaultRepos(
-          (data.repos || []).map((r: { id: string; name: string; fullName: string; language: string | null }) => ({
+          data.repos.map((r) => ({
             id: r.id,
             name: r.name,
             fullName: r.fullName,
-            language: r.language,
+            language: r.language ?? null,
           }))
         );
       }

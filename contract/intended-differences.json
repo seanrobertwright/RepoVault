@@ -7,6 +7,7 @@
       "collections/delete-repos-id-collections/another-users-repo",
       "collections/post-repos-id-collections/another-users-collection",
       "collections/post-repos-id-collections/another-users-repo",
+      "repos/patch-repos-id-notes/another-users-repo",
       "tags/delete-repos-id-tags/another-users-repo",
       "tags/delete-tags/another-users",
       "tags/post-repos-id-tags/another-users-repo",
@@ -24,6 +25,16 @@
       "collections/post-collections/malformed-json",
       "collections/post-collections/name-that-is-not-text",
       "collections/post-repos-id-collections/malformed-json",
+      "repos/delete-dismissed/malformed-json",
+      "repos/delete-feedback/malformed-json",
+      "repos/delete-github-star/malformed-json",
+      "repos/get-repos/a-page-that-is-not-a-number",
+      "repos/patch-repos-id-notes/malformed-json",
+      "repos/post-chat-save-repo/malformed-json",
+      "repos/post-dismissed/malformed-json",
+      "repos/post-feedback/malformed-json",
+      "repos/post-github-fork/malformed-json",
+      "repos/put-github-star/malformed-json",
       "tags/post-repos-id-tags/malformed-json",
       "tags/post-tags/malformed-json",
       "tags/post-tags/name-that-is-not-text"
@@ -35,9 +46,19 @@
     "cases": []
   },
   {
+    "title": "The saved repo list shows at most 10,000 repos a page, and refuses a limit below 1",
+    "reason": "Next.js took any limit, so one request could ask for every saved repo, and a limit of 0 answered an empty page with totalPages null. Rust shows at most 10,000 repos a page, as many as #55 asks the list to stay fast with, and answers 400 for a limit that isn't a whole number from 1. The All Repos page and the dashboard show at most the 10,000 most recently active repos for the same reason, which no case shows because the seed has three.",
+    "cases": [
+      "repos/get-repos/a-limit-above-the-most-there-can-be-on-a-page",
+      "repos/get-repos/a-limit-of-zero"
+    ]
+  },
+  {
     "title": "The thumbnail route no longer returns a stack trace",
     "reason": "A stack trace shows the server's internals to the caller. Spec #34, \"Testing Decisions\".",
-    "cases": []
+    "cases": [
+      "repos/get-repos-id-thumbnail/github-fails"
+    ]
   },
   {
     "title": "Stuck-scan clean-up leaves GET /api/security/reports",
@@ -92,7 +113,7 @@
   },
   {
     "title": "A GitHub 401 becomes github_reauth_required",
-    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for the code browsing routes.",
+    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for the code browsing routes and the saved repo routes that read GitHub.",
     "cases": []
   },
   {

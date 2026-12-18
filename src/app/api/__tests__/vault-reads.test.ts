@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 import * as exportRoute from "../projects/[id]/export/route";
 import * as projectRoute from "../projects/[id]/route";
 import * as projectsRoute from "../projects/route";
-import * as reposRoute from "../repos/route";
 
 const incoming = vi.hoisted(() => {
   return { headers: new Headers() };
@@ -109,17 +108,5 @@ describe("reading a vault that is linked to another user's items", () => {
 
     expect(body.repos).toHaveLength(2);
     expect(body.repos).toContainEqual(expect.objectContaining({ fullName: "ada/busy" }));
-  });
-
-  it("lists repos with only the user's tags and collections", async () => {
-    const { repos } = await (await reposRoute.GET(request("?limit=10"))).json();
-
-    expect(repos).toMatchObject([
-      {
-        id: repoId,
-        repoTags: [{ tagId: mine.tag }],
-        repoCollections: [{ collectionId: mine.collection }],
-      },
-    ]);
   });
 });

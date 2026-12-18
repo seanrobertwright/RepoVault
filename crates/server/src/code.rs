@@ -34,12 +34,15 @@ impl FromRef<CodeState> for Database {
 }
 
 /// What the UI gets when the user must sign in with GitHub again. They stay signed in.
-fn reauth_required() -> Response {
+pub(crate) fn reauth_required() -> Response {
     error(StatusCode::UNAUTHORIZED, "github_reauth_required")
 }
 
 /// GitHub as the user sees it, or the answer for a user without a GitHub token.
-async fn as_user<'a>(state: &'a CodeState, user: &'a User) -> Result<AsUser<'a>, Response> {
+pub(crate) async fn as_user<'a>(
+    state: &'a CodeState,
+    user: &'a User,
+) -> Result<AsUser<'a>, Response> {
     match state.github.as_user(&state.database, &user.0).await {
         Ok(Some(github)) => Ok(github),
         Ok(None) => Err(reauth_required()),

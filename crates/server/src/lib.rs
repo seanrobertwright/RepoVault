@@ -8,6 +8,7 @@ mod desktop_sign_in;
 mod failure;
 mod github;
 mod health;
+mod saved_repos;
 mod security;
 mod sign_in;
 mod tags;
@@ -20,7 +21,7 @@ use axum::{
     Json, Router,
     http::StatusCode,
     middleware::{from_fn, from_fn_with_state, map_response},
-    routing::{any, get, post},
+    routing::{any, get, patch, post},
 };
 use repovault_core::{Database, github::GitHub};
 
@@ -95,6 +96,19 @@ pub fn router(
             "/api/repos/{id}/tags",
             post(tags::add_to_repo).delete(tags::remove_from_repo),
         )
+        .route("/api/repos", get(saved_repos::list))
+        .route("/api/repos/{id}/notes", patch(saved_repos::set_notes))
+        .route("/api/pages/repos", get(saved_repos::list_page))
+        .route("/api/pages/repos/{id}", get(saved_repos::detail_page))
+        .route("/api/pages/dashboard", get(saved_repos::dashboard_page))
+        .route(
+            "/api/feedback",
+            post(saved_repos::give_feedback).delete(saved_repos::remove_feedback),
+        )
+        .route(
+            "/api/dismissed",
+            post(saved_repos::dismiss).delete(saved_repos::undismiss),
+        )
         .with_state(database.clone())
         .merge(
             Router::new()
@@ -114,6 +128,18 @@ pub fn router(
                 .route("/api/pages/viewer/file", get(code::file_page))
                 .route("/api/pages/viewer/branches", get(code::branches_page))
                 .route("/api/pages/viewer/commits", get(code::commits_page))
+                .route("/api/repos/{id}/readme", get(saved_repos::readme))
+                .route("/api/repos/{id}/contents", get(saved_repos::contents))
+                .route("/api/repos/{id}/github-info", get(saved_repos::github_info))
+                .route("/api/repos/{id}/thumbnail", get(saved_repos::thumbnail))
+                .route(
+                    "/api/github/star",
+                    get(saved_repos::starred)
+                        .put(saved_repos::star)
+                        .delete(saved_repos::unstar),
+                )
+                .route("/api/github/fork", post(saved_repos::fork))
+                .route("/api/chat/save-repo", post(saved_repos::save_suggestion))
                 .with_state(code::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),

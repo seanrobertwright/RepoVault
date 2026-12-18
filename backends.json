@@ -23,6 +23,15 @@
     { "prefix": "/api/pages/viewer/file", "backend": "rust" },
     { "prefix": "/api/pages/viewer/branches", "backend": "rust" },
     { "prefix": "/api/pages/viewer/commits", "backend": "rust" },
+    { "prefix": "/api/repos/import-single", "backend": "next" },
+    { "prefix": "/api/repos", "backend": "rust" },
+    { "prefix": "/api/pages/repos", "backend": "rust" },
+    { "prefix": "/api/pages/dashboard", "backend": "rust" },
+    { "prefix": "/api/github/star", "backend": "rust" },
+    { "prefix": "/api/github/fork", "backend": "rust" },
+    { "prefix": "/api/feedback", "backend": "rust" },
+    { "prefix": "/api/dismissed", "backend": "rust" },
+    { "prefix": "/api/chat/save-repo", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

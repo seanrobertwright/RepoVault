@@ -65,46 +65,9 @@ import { useToast } from "@/components/ui/toast";
 import { signInAddress } from "@/shell/session";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { errorMessage } from "@/lib/errors";
+import type { ChangeFailure, GitHubInfo, RepoByFullName, StarState } from "@/generated/api-types";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "graph" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
-
-interface GitHubInfo {
-  fullName: string;
-  description: string | null;
-  homepage: string | null;
-  language: string | null;
-  stargazersCount: number;
-  forksCount: number;
-  watchersCount: number;
-  openIssuesCount: number;
-  defaultBranch: string;
-  license: { name: string; spdxId: string } | null;
-  topics: string[];
-  createdAt: string;
-  updatedAt: string;
-  pushedAt: string;
-  size: number;
-  isArchived: boolean;
-  isFork: boolean;
-  parentFullName: string | null;
-  isTemplate: boolean;
-  hasWiki: boolean;
-  hasPages: boolean;
-  htmlUrl: string;
-  cloneUrl: string;
-  sshUrl: string;
-  subscribersCount: number;
-  owner: {
-    login: string;
-    avatarUrl: string;
-    htmlUrl: string;
-  };
-  permissions?: {
-    admin: boolean;
-    push: boolean;
-    pull: boolean;
-  };
-}
 
 interface GitHubViewerPaneProps {
   repo: RepoCardData;
@@ -167,10 +130,10 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             throw new Error(`Error ${res.status}`);
           }
         }
-        const data = await res.json();
+        const data: GitHubInfo = await res.json();
         if (cancelled) return;
         setGithubInfo(data);
-        setStarCount(data.stargazersCount);
+        setStarCount(data.stargazersCount ?? 0);
       } catch (err) {
         if (cancelled) return;
         const message = errorMessage(err, "");
@@ -201,7 +164,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
       try {
         const res = await fetch(`/api/github/star?fullName=${encodeURIComponent(`${repo.owner}/${repo.name}`)}`);
         if (res.ok) {
-          const data = await res.json();
+          const data: StarState = await res.json();
           if (!cancelled) setStarred(data.starred);
         }
       } catch {
@@ -228,7 +191,7 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
       const res = await fetch("/api/github/star", {
         method: wasStarred ? "DELETE" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: `${repo.owner}/${repo.name}` }),
+        body: JSON.stringify({ fullName: `${repo.owner}/${repo.name}` } satisfies RepoByFullName),
       });
 
       if (!res.ok) {
@@ -685,14 +648,14 @@ function CloneOptions({
       const res = await fetch("/api/github/fork", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName }),
+        body: JSON.stringify({ fullName } satisfies RepoByFullName),
       });
       if (res.ok) {
         setForked(true);
         setShowForkConfirm(false);
         showToast({ type: "success", message: `Successfully forked ${fullName} to your account.` });
       } else {
-        const data = await res.json();
+        const data: ChangeFailure = await res.json();
         if (data.reauth) {
           showToast({
             type: "warning",
@@ -912,7 +875,7 @@ function AboutTab({
         <MetaCard
           icon={<Calendar className="w-4 h-4" />}
           label="Last Push"
-          value={new Date(info.pushedAt).toLocaleDateString()}
+          value={info.pushedAt ? new Date(info.pushedAt).toLocaleDateString() : "Never"}
           className="text-muted-foreground"
         />
       </div>

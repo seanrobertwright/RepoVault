@@ -6,8 +6,6 @@ import { prisma } from "@/lib/prisma";
 import * as compareRoute from "../compare/route";
 import * as projectRoute from "../projects/[id]/route";
 import * as projectsRoute from "../projects/route";
-import * as repoRoute from "../repos/[id]/route";
-import * as reposRoute from "../repos/route";
 
 // The handlers run against a real session and database. Only what Next.js gives
 // a running handler is replaced: the request's headers.
@@ -198,95 +196,6 @@ const withId = (id: string) => ({ params: Promise.resolve({ id }) });
 
 const UNAUTHORIZED = { status: 401, body: { error: "Unauthorized" } };
 const NOT_FOUND = { status: 404, body: { error: "Not found" } };
-
-describe("GET /api/pages/repos", () => {
-  it("returns the user's own repos, most recent activity first", async () => {
-    const { status, body } = await load(reposRoute.GET);
-
-    expect(status).toBe(200);
-    expect(body.repos.map(({ fullName }: { fullName: string }) => fullName)).toEqual([
-      "ada/busy",
-      "ada/quiet",
-    ]);
-    expect(body.repos[0]).toEqual({
-      id: "ada-busy",
-      name: "busy",
-      owner: "ada",
-      fullName: "ada/busy",
-      description: "A busy fork",
-      language: "Rust",
-      stargazersCount: 7,
-      forksCount: 3,
-      source: "fork",
-      isFork: true,
-      parentFullName: "upstream/busy",
-      behindBy: 4,
-      aheadBy: 1,
-      forkCheckedAt: "2026-11-30T08:00:00.000Z",
-      lastActivityAt: "2026-12-07T09:30:00.000Z",
-      latestRelease: "v1.2.0",
-      url: "https://github.com/ada/busy",
-      tags: [{ id: "tag-rust", name: "rust", color: "#ff8800" }],
-    });
-  });
-
-  it("refuses a signed-out request", async () => {
-    expect(await load(reposRoute.GET, SIGNED_OUT)).toEqual(UNAUTHORIZED);
-  });
-});
-
-describe("GET /api/pages/repos/[id]", () => {
-  const getRepo = (id: string) => () => repoRoute.GET(request, withId(id));
-
-  it("returns the repo, and the user's tags and collections to choose from", async () => {
-    expect(await load(getRepo("ada-busy"))).toEqual({
-      status: 200,
-      body: {
-        repo: {
-          id: "ada-busy",
-          name: "busy",
-          owner: "ada",
-          fullName: "ada/busy",
-          description: "A busy fork",
-          url: "https://github.com/ada/busy",
-          homepage: "https://busy.example",
-          language: "Rust",
-          stargazersCount: 7,
-          forksCount: 3,
-          openIssuesCount: 2,
-          isArchived: false,
-          isFork: true,
-          parentFullName: "upstream/busy",
-          behindBy: 4,
-          source: "fork",
-          lastActivityAt: "2026-12-07T09:30:00.000Z",
-          latestRelease: "v1.2.0",
-          latestReleaseAt: "2026-11-30T08:00:00.000Z",
-          notes: "Read the docs first",
-          tags: [{ id: "tag-rust", name: "rust", color: "#ff8800" }],
-          collections: [{ id: "collection-work", name: "Work", color: "#123456" }],
-        },
-        availableTags: [
-          { id: "tag-cli", name: "cli", color: "#00ffff" },
-          { id: "tag-rust", name: "rust", color: "#ff8800" },
-        ],
-        availableCollections: [
-          { id: "collection-later", name: "Later", color: "#00ffff" },
-          { id: "collection-work", name: "Work", color: "#123456" },
-        ],
-      },
-    });
-  });
-
-  it("refuses a signed-out request", async () => {
-    expect(await load(getRepo("ada-busy"), SIGNED_OUT)).toEqual(UNAUTHORIZED);
-  });
-
-  it("answers for another user's repo as for a missing one", async () => {
-    expect(await load(getRepo("bob-shared"))).toEqual(NOT_FOUND);
-    expect(await load(getRepo("missing"))).toEqual(NOT_FOUND);
-  });
-});
 
 describe("GET /api/pages/projects", () => {
   it("returns the user's current projects, pinned first, with the first repos of each", async () => {

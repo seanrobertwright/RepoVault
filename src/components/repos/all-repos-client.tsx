@@ -6,6 +6,7 @@ import { SearchBar } from "@/components/dashboard/search-bar";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
+import type { ReposPage } from "@/generated/api-types";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 
@@ -30,9 +31,7 @@ function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
 }
 
 /** The props of the All Repos page, which `GET /api/pages/repos` returns. */
-export interface AllReposPageData {
-  repos: RepoCardData[];
-}
+export type AllReposPageData = ReposPage;
 
 export function AllReposClient({ repos }: AllReposPageData) {
   const sortPreference = useDashboardStore((s) => s.sortPreference);

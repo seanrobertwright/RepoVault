@@ -17,7 +17,6 @@
   "GET /api/chat/[sessionId]",
   "GET /api/compare",
   "GET /api/compare/[id]",
-  "GET /api/dismissed",
   "GET /api/github/actions/artifacts/[artifactId]",
   "GET /api/github/actions/environments",
   "GET /api/github/actions/jobs/[jobId]/logs",

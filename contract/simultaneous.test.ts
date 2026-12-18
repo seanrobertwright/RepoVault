@@ -97,3 +97,40 @@ it("lets only one of two collections take the same new name at once", async () =
   expect(answers.find(({ status }) => status === 400)?.body).toEqual({ error: "Collection already exists" });
   expect(await count("SELECT count(*) AS count FROM Collection WHERE name = 'Twins'")).toBe(1);
 });
+
+it.each([
+  ["feedback", "/api/feedback", { repoFullName: "acme/twins", feedback: "up" }, "RecommendationFeedback"],
+  ["dismissal", "/api/dismissed", { repoFullName: "acme/twins" }, "DismissedRepo"],
+])("keeps one %s of a repo when many requests give it at once", async (_kind, path, json, table) => {
+  await database.reset(SEED);
+
+  const answers = await sendAtOnce("POST", Array(20).fill(path), () => json);
+
+  expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([200]));
+  // Each answer names the one row there is.
+  expect(new Set(answers.map(({ body }) => body.id)).size).toBe(1);
+  expect(await count(`SELECT count(*) AS count FROM ${table} WHERE repoFullName = 'acme/twins'`)).toBe(1);
+});
+
+it("saves one entry when Scout's suggestion is saved many times at once", async () => {
+  await database.reset(SEED);
+  const suggestion = {
+    githubId: 2002,
+    fullName: "acme/twins",
+    name: "twins",
+    owner: "acme",
+    url: "https://github.com/acme/twins",
+    collectionId: "collection-work",
+  };
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/chat/save-repo"), () => suggestion);
+
+  expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([201]));
+  expect(new Set(answers.map(({ body }) => body.repo.id)).size).toBe(1);
+  expect(await count("SELECT count(*) AS count FROM Repo WHERE githubId = 2002")).toBe(1);
+  expect(
+    await count(
+      "SELECT count(*) AS count FROM RepoCollection rc JOIN Repo r ON r.id = rc.repoId WHERE r.githubId = 2002",
+    ),
+  ).toBe(1);
+});

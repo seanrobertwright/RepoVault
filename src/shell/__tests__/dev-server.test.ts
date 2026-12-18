@@ -111,7 +111,10 @@ describe("development server", () => {
     ["/api/github/labels?owner=acme&repo=gadget", "next"],
     ["/api/pages/viewer/graph?owner=acme&repo=gadget", "next"],
     ["/api/pages/projects", "next"],
-    ["/api/repos/r1", "next"],
+    ["/api/repos?limit=9999", "rust"],
+    ["/api/repos/r1/readme", "rust"],
+    ["/api/pages/dashboard", "rust"],
+    ["/api/repos/import-single", "next"],
     ["/api/tagsets", "next"],
     ["/api/authors", "next"],
   ])("sends %s to the backend that backends.json names", async (path, backend) => {

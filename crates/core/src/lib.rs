@@ -12,7 +12,10 @@ mod fields;
 pub mod github;
 mod keys;
 mod migrations;
+mod recommendations;
+pub mod repo_github;
 mod repos;
+mod saved_repos;
 mod schema;
 mod sessions;
 mod tags;
@@ -29,7 +32,13 @@ pub use database::Database;
 pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
 pub use keys::MasterKey;
+pub use recommendations::{Dismissal, Feedback, NewFeedback, RecommendedRepo};
 pub use repos::{PublicRepo, SavedRepo};
+pub use saved_repos::{
+    DashboardPage, ListedRepo, MOST_LISTED, NotesChange, RepoCard, RepoCollectionLink, RepoDetail,
+    RepoDetailPage, RepoFilter, RepoList, ReposPage, SavedNotes, SavedOrPublicRepo,
+    SavedSuggestion, Saving, SuggestedRepo, Suggestion,
+};
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
 };

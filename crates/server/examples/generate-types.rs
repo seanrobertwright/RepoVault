@@ -12,6 +12,11 @@ use repovault_server::api::{
     RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag,
     SearchResults, Session, StarsAndForks, Stats, Success, TagWithCount, Tree, Wiki,
 };
+use repovault_server::api::{
+    ChangeFailure, Contents, DashboardPage, Dismissal, Feedback, Fork, GitHubInfo, NewFeedback,
+    NotesChange, Readme, RecommendedRepo, RepoByFullName, RepoDetailPage, RepoList, ReposPage,
+    SavedNotes, SavedSuggestion, StarState, SuggestedRepo, Thumbnail,
+};
 use specta::Types;
 use specta_typescript::Typescript;
 
@@ -62,7 +67,27 @@ fn generate() -> String {
         .register::<RepoOverviewPage>()
         .register::<RepoFilePage>()
         .register::<RepoBranchesPage>()
-        .register::<RepoCommitsPage>();
+        .register::<RepoCommitsPage>()
+        .register::<RepoList>()
+        .register::<ReposPage>()
+        .register::<DashboardPage>()
+        .register::<RepoDetailPage>()
+        .register::<NotesChange>()
+        .register::<SavedNotes>()
+        .register::<Readme>()
+        .register::<Contents>()
+        .register::<GitHubInfo>()
+        .register::<Thumbnail>()
+        .register::<StarState>()
+        .register::<RepoByFullName>()
+        .register::<Fork>()
+        .register::<ChangeFailure>()
+        .register::<NewFeedback>()
+        .register::<Feedback>()
+        .register::<RecommendedRepo>()
+        .register::<Dismissal>()
+        .register::<SuggestedRepo>()
+        .register::<SavedSuggestion>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)
