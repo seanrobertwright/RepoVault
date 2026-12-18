@@ -8,9 +8,10 @@ use repovault_server::api::{
     AddedRepo, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
     CommitList, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody,
-    Health, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
-    RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag,
-    SearchResults, Session, StarsAndForks, Stats, Success, TagWithCount, Tree, Wiki,
+    Health, IssueList, IssueUpdate, NewCollection, NewCollectionRepo, NewComment, NewIssue,
+    NewRepoCollection, NewRepoTag, NewTag, RepoBranchesPage, RepoCommitsPage, RepoDetails,
+    RepoFilePage, RepoOverviewPage, RepoTag, SearchResults, Session, StarsAndForks, Stats, Success,
+    TagWithCount, Tree, Wiki,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -62,7 +63,11 @@ fn generate() -> String {
         .register::<RepoOverviewPage>()
         .register::<RepoFilePage>()
         .register::<RepoBranchesPage>()
-        .register::<RepoCommitsPage>();
+        .register::<RepoCommitsPage>()
+        .register::<IssueList>()
+        .register::<NewIssue>()
+        .register::<IssueUpdate>()
+        .register::<NewComment>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

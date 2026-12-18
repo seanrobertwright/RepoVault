@@ -266,6 +266,34 @@ export type Health = {
 
 export type HealthStatus = "ok" | "unavailable";
 
+/**  One page of a repo's issues, from `GET /api/github/issues`. */
+export type IssueList = {
+	/**  GitHub's issues, without the pull requests that GitHub lists among them. */
+	items: GitHubJson,
+	/**
+	 *  Whether GitHub filled the page, pull requests included, so that there may be
+	 *  another one.
+	 */
+	hasMore: boolean,
+};
+
+/**
+ *  A change to an issue, the body of `PATCH /api/github/issues/{number}`. Only the fields
+ *  given are sent to GitHub, and `null` clears the body, the state reason or the milestone.
+ */
+export type IssueUpdate = {
+	title?: string | null,
+	body?: string | null,
+	/**  `open` or `closed`. */
+	state?: string | null,
+	/**  Why it was closed or reopened: `completed`, `not_planned` or `reopened`. */
+	state_reason?: string | null,
+	labels?: string[] | null,
+	assignees?: string[] | null,
+	/**  The milestone's number. */
+	milestone?: number | null,
+};
+
 /**  What `POST /api/collections` takes. */
 export type NewCollection = {
 	name?: string | null,
@@ -278,6 +306,24 @@ export type NewCollection = {
 /**  What `POST /api/collections/{id}/repos` takes. */
 export type NewCollectionRepo = {
 	repoId?: string | null,
+};
+
+/**  A new comment, the body of `POST /api/github/issues/{number}/comments`. */
+export type NewComment = {
+	body: string,
+};
+
+/**
+ *  A new issue, the body of `POST /api/github/issues/create`. Only the fields given are
+ *  sent to GitHub.
+ */
+export type NewIssue = {
+	title: string,
+	body?: string | null,
+	labels?: string[] | null,
+	assignees?: string[] | null,
+	/**  The milestone's number. */
+	milestone?: number | null,
 };
 
 /**  What `POST /api/repos/{id}/collections` takes. */

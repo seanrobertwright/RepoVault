@@ -2,10 +2,11 @@
 //!
 //! Every request has a time limit. Redirects aren't followed automatically, so the token
 //! never goes to another site: GitHub's move of a renamed repo to its new address on the
-//! same site is the one step taken by hand. A request that meets a rate limit waits for
-//! it to end and asks again, as many times as the Next.js version did. A `401` means that
-//! GitHub no longer accepts the token, so it is forgotten and the user is asked to sign in
-//! with GitHub again.
+//! same site is the one step taken by hand, and for a write only when GitHub answers `307`
+//! or `308`, which say that it may be sent again unchanged. A request that meets a rate
+//! limit waits for it to end and asks again, as many times as the Next.js version did. A
+//! `401` means that GitHub no longer accepts the token, so it is forgotten and the user is
+//! asked to sign in with GitHub again.
 
 mod address;
 mod cache;
@@ -13,12 +14,12 @@ mod cache;
 use std::{sync::Mutex, time::Duration};
 
 use reqwest::{
-    StatusCode,
+    Method, StatusCode,
     header::{self, HeaderMap, HeaderValue},
 };
 use secrecy::{ExposeSecret, SecretString};
-use serde::de::DeserializeOwned;
-use serde_json::Value;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::{Value, value::RawValue};
 use url::Url;
 
 pub use address::Address;
@@ -272,12 +273,48 @@ fn error_message(body: &[u8]) -> String {
         None => String::new(),
     };
     match data.get("errors") {
-        Some(Value::Array(errors)) => {
-            let errors: Vec<String> = errors.iter().map(Value::to_string).collect();
+        Some(Value::Array(_)) => {
+            // Read again as GitHub wrote it, because `Value` sorts an object's keys and
+            // `JSON.stringify` keeps them in order.
+            #[derive(Deserialize)]
+            struct Errors<'a> {
+                #[serde(borrow)]
+                errors: Vec<&'a RawValue>,
+            }
+            let errors: Vec<String> = serde_json::from_slice::<Errors>(body)
+                .map(|found| {
+                    found
+                        .errors
+                        .iter()
+                        .map(|error| compact(error.get()))
+                        .collect()
+                })
+                .unwrap_or_default();
             format!("{message}: {}{suffix}", errors.join(", "))
         }
         _ => format!("{message}{suffix}"),
     }
+}
+
+/// JSON text without the spaces between its tokens, as `JSON.stringify` writes it.
+fn compact(json: &str) -> String {
+    let mut text = String::with_capacity(json.len());
+    let (mut in_string, mut escaped) = (false, false);
+    for c in json.chars() {
+        if in_string {
+            text.push(c);
+            match (escaped, c) {
+                (true, _) => escaped = false,
+                (false, '\\') => escaped = true,
+                (false, '"') => in_string = false,
+                _ => {}
+            }
+        } else if !c.is_whitespace() {
+            in_string = c == '"';
+            text.push(c);
+        }
+    }
+    text
 }
 
 /// The `rel="next"` address in a `Link` header.
@@ -338,6 +375,22 @@ impl AsUser<'_> {
         cache::get(self, &url).await
     }
 
+    /// Sends `body` as JSON to `address` with `method`, such as `POST`, and reads GitHub's
+    /// answer as JSON. Fails unless GitHub answers with a status from 200 to 299.
+    pub async fn send_json<T: DeserializeOwned>(
+        &self,
+        method: Method,
+        address: &Address,
+        body: &impl Serialize,
+    ) -> Result<T, GitHubError> {
+        let url = self.checked(address)?;
+        let body = serde_json::to_vec(body).map_err(|error| {
+            GitHubError::Failed(format!("The request can't be written: {error}"))
+        })?;
+        let answer = self.send_request(&method, &url, None, Some(&body)).await?;
+        refused_unless_ok(answer)?.json()
+    }
+
     fn checked(&self, address: &Address) -> Result<String, GitHubError> {
         if address.leaves_path() {
             // As GitHub answers for an address it doesn't have.
@@ -353,24 +406,27 @@ impl AsUser<'_> {
     }
 
     async fn get_url(&self, url: &str) -> Result<Answer, GitHubError> {
-        let answer = self.send(url, None).await?;
-        if (200..300).contains(&answer.status) {
-            Ok(answer)
-        } else {
-            Err(GitHubError::Refused(Refusal::from_answer(
-                answer.status,
-                &answer.headers,
-                &answer.body,
-            )))
-        }
+        refused_unless_ok(self.send(url, None).await?)
     }
 
     /// Sends a `GET` for the real address `url`, waiting out rate limits. Any status but
     /// `401` is returned.
     async fn send(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+        self.send_request(&Method::GET, url, etag, None).await
+    }
+
+    /// Sends a request for the real address `url`, waiting out rate limits as Octokit
+    /// does for reads and writes alike. Any status but `401` is returned.
+    async fn send_request(
+        &self,
+        method: &Method,
+        url: &str,
+        etag: Option<&str>,
+        body: Option<&[u8]>,
+    ) -> Result<Answer, GitHubError> {
         let mut retries = 0;
         let answer = loop {
-            let answer = self.send_once(url, etag).await?;
+            let answer = self.send_once(method, url, etag, body).await?;
             // Only a refusal's body is read here: a list can be large.
             let wait = matches!(answer.status, 403 | 429)
                 .then(|| Refusal::from_answer(answer.status, &answer.headers, &answer.body))
@@ -395,12 +451,18 @@ impl AsUser<'_> {
     }
 
     /// One request, and the one same-site redirect that GitHub uses for a renamed repo.
-    async fn send_once(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    async fn send_once(
+        &self,
+        method: &Method,
+        url: &str,
+        etag: Option<&str>,
+        body: Option<&[u8]>,
+    ) -> Result<Answer, GitHubError> {
         let mut sent = self.github.address(url);
-        let mut answer = self.request(&sent, etag).await?;
-        if let Some(next) = same_site_redirect(&answer, &sent) {
+        let mut answer = self.request(method, &sent, etag, body).await?;
+        if let Some(next) = same_site_redirect(&answer, method, &sent) {
             sent = next;
-            answer = self.request(&sent, etag).await?;
+            answer = self.request(method, &sent, etag, body).await?;
         }
         if is_redirect(answer.status) {
             return Err(GitHubError::Failed(
@@ -410,16 +472,27 @@ impl AsUser<'_> {
         Ok(answer)
     }
 
-    async fn request(&self, sent: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    async fn request(
+        &self,
+        method: &Method,
+        sent: &str,
+        etag: Option<&str>,
+        body: Option<&[u8]>,
+    ) -> Result<Answer, GitHubError> {
         let mut request = self
             .github
             .http
-            .get(sent)
+            .request(method.clone(), sent)
             .bearer_auth(self.token.expose_secret())
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
         if let Some(etag) = etag.and_then(|etag| HeaderValue::from_str(etag).ok()) {
             request = request.header(header::IF_NONE_MATCH, etag);
+        }
+        if let Some(body) = body {
+            request = request
+                .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
+                .body(body.to_vec());
         }
         let failed = |error: reqwest::Error| {
             GitHubError::Failed(if error.is_timeout() {
@@ -443,13 +516,31 @@ impl AsUser<'_> {
     }
 }
 
+/// The answer, or GitHub's refusal when its status isn't from 200 to 299.
+fn refused_unless_ok(answer: Answer) -> Result<Answer, GitHubError> {
+    if (200..300).contains(&answer.status) {
+        Ok(answer)
+    } else {
+        Err(GitHubError::Refused(Refusal::from_answer(
+            answer.status,
+            &answer.headers,
+            &answer.body,
+        )))
+    }
+}
+
 fn is_redirect(status: u16) -> bool {
     matches!(status, 301 | 302 | 303 | 307 | 308)
 }
 
-/// Where to send the same `GET` again, if GitHub moved it within the site it was sent to.
-fn same_site_redirect(answer: &Answer, sent: &str) -> Option<String> {
+/// Where to send the same request again, if GitHub moved it within the site it was sent
+/// to. Only `307` and `308` say that a write may be sent again unchanged.
+fn same_site_redirect(answer: &Answer, method: &Method, sent: &str) -> Option<String> {
     if !is_redirect(answer.status) {
+        return None;
+    }
+    let is_read = matches!(*method, Method::GET | Method::HEAD);
+    if !is_read && !matches!(answer.status, 307 | 308) {
         return None;
     }
     let sent = Url::parse(sent).ok()?;
@@ -486,6 +577,16 @@ mod tests {
             r#"Validation Failed: {"code":"missing"}"#
         );
         assert_eq!(error_message(b"plain"), "plain");
+    }
+
+    #[test]
+    fn keeps_the_order_of_githubs_errors_as_json_stringify_does() {
+        assert_eq!(
+            error_message(
+                br#"{"message":"Validation Failed","errors":[ {"resource":"Issue", "field":"title","code":"missing_field","note":"a, b: c"} ]}"#
+            ),
+            r#"Validation Failed: {"resource":"Issue","field":"title","code":"missing_field","note":"a, b: c"}"#
+        );
     }
 
     #[test]

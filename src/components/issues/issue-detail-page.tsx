@@ -24,8 +24,8 @@ export function IssueDetailPage({
   number: number;
 }) {
   const { data: issue, isLoading: issueLoading } = useIssueDetail(owner, repo, issueNumber);
-  const { data: commentsRaw, isLoading: commentsLoading } = useIssueComments(owner, repo, issueNumber);
-  const comments = Array.isArray(commentsRaw) ? commentsRaw : (commentsRaw?.items ?? []);
+  const { data: commentsData, isLoading: commentsLoading } = useIssueComments(owner, repo, issueNumber);
+  const comments = commentsData ?? [];
   const updateMutation = useUpdateIssue(owner, repo, issueNumber);
   const [showCloseDropdown, setShowCloseDropdown] = useState(false);
 
