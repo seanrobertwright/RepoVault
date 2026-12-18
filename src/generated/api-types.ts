@@ -27,6 +27,32 @@ export type AddedRepo = {
 	collection: Collection,
 };
 
+/**  What `POST /api/ai/search` takes. */
+export type AiSearch = {
+	query?: string | null,
+	/**  Only this repo's content, such as `acme/alpha`. */
+	repoFullName?: string | null,
+	/**  Only this kind of content, such as `readme`. */
+	contentType?: string | null,
+};
+
+/**  One piece of content, and how close its embedding is to the query's. */
+export type AiSearchResult = {
+	contentType: string,
+	contentId: string,
+	repoFullName: string,
+	/**
+	 *  The cosine similarity, from -1 to 1. `null` when either embedding is all zeros,
+	 *  or the stored one is shorter than the query's.
+	 */
+	similarity: number | null,
+};
+
+/**  What `POST /api/ai/search` answers: the user's closest content, closest first. */
+export type AiSearchResults = {
+	results: AiSearchResult[],
+};
+
 /**
  *  What `PUT /api/settings/ai` takes. A field that is left out keeps its value. An empty
  *  `apiKey` removes the saved key.

@@ -1,6 +1,14 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { AiSettingsChange, AiSettingsView, Answer, Question, UsageStats } from "@/generated/api-types";
+import type {
+  AiSearch,
+  AiSearchResults,
+  AiSettingsChange,
+  AiSettingsView,
+  Answer,
+  Question,
+  UsageStats,
+} from "@/generated/api-types";
 
 /** Asks the user's AI provider for one answer. */
 async function ask(question: Question, failure: string): Promise<Answer> {
@@ -146,17 +154,17 @@ export function useAIFailureAnalysis() {
 
 export function useSemanticSearch() {
   return useMutation({
-    mutationFn: async (params: { query: string; repoFullName?: string; contentType?: string }) => {
+    mutationFn: async (search: AiSearch) => {
       const res = await fetch("/api/ai/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(params),
+        body: JSON.stringify(search satisfies AiSearch),
       });
       if (!res.ok) {
-        const err = await res.json();
+        const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Search failed");
       }
-      return res.json();
+      return (await res.json()) as AiSearchResults;
     },
   });
 }

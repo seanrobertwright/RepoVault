@@ -1,12 +1,133 @@
-//! AI search: each user's embeddings, ranked by how close they are to a query's.
+//! AI search: each user's embeddings, ranked by how close they are to a query's, which the
+//! user's AI provider makes.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::{Ai, AnswerError, Message, Question, QuestionOptions, Role};
 use crate::{Database, Error};
 
 /// How many of the user's embeddings a search compares, as in the Next.js version.
 const EMBEDDINGS_COMPARED: i32 = 500;
+
+/// How many results a search answers with, as in the Next.js version.
+const RESULTS: usize = 20;
+
+/// How much of the query the provider is sent, in UTF-16 code units as the Next.js version
+/// counted them.
+const QUERY_SENT: usize = 2000;
+
+/// What the provider is asked, unchanged from the Next.js version.
+const EMBEDDING_PROMPT: &str = "You are an embedding generator. Given text, output ONLY a JSON array of 64 floating point numbers between -1 and 1 that represent the semantic meaning of the text. No other output.";
+
+/// What `POST /api/ai/search` takes.
+#[derive(Clone, Debug, Default, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AiSearch {
+    pub query: Option<String>,
+    /// Only this repo's content, such as `acme/alpha`.
+    pub repo_full_name: Option<String>,
+    /// Only this kind of content, such as `readme`.
+    pub content_type: Option<String>,
+}
+
+/// What `POST /api/ai/search` answers: the user's closest content, closest first.
+#[derive(Clone, Debug, PartialEq, Serialize, Type)]
+pub struct AiSearchResults {
+    pub results: Vec<AiSearchResult>,
+}
+
+/// Why a search has no results.
+#[derive(Debug, thiserror::Error)]
+pub enum AiSearchError {
+    #[error("query required")]
+    MissingQuery,
+    /// The user has no provider that can answer, or its answer isn't a list of numbers.
+    #[error("Failed to generate embedding. Is AI configured?")]
+    NoEmbedding,
+    #[error(transparent)]
+    Answer(AnswerError),
+}
+
+impl From<AnswerError> for AiSearchError {
+    fn from(error: AnswerError) -> Self {
+        match error {
+            AnswerError::NotConfigured => Self::NoEmbedding,
+            error => Self::Answer(error),
+        }
+    }
+}
+
+impl Ai {
+    /// Asks the user's provider for the query's embedding, and ranks the user's own
+    /// embeddings against it. The call is recorded to the user, as `embedding`.
+    pub async fn search(
+        &self,
+        user_id: &str,
+        request: &AiSearch,
+    ) -> Result<AiSearchResults, AiSearchError> {
+        let query = request
+            .query
+            .as_deref()
+            .filter(|query| !query.is_empty())
+            .ok_or(AiSearchError::MissingQuery)?;
+        let question = Question {
+            feature: Some("embedding".to_owned()),
+            messages: Some(vec![
+                Message {
+                    role: Role::System,
+                    content: EMBEDDING_PROMPT.to_owned(),
+                },
+                Message {
+                    role: Role::User,
+                    content: first_utf16_units(query, QUERY_SENT).to_owned(),
+                },
+            ]),
+            options: Some(QuestionOptions {
+                max_tokens: Some(500),
+                temperature: Some(0.0),
+            }),
+        };
+        let answer = self.answer(user_id, &question).await?;
+        let embedding = serde_json::from_str::<Vec<f64>>(&answer.content)
+            .ok()
+            .filter(|embedding| !embedding.is_empty())
+            .ok_or(AiSearchError::NoEmbedding)?;
+        let results = self
+            .0
+            .database
+            .search_embeddings(
+                user_id,
+                &EmbeddingSearch {
+                    query: &embedding,
+                    repo_full_name: given(request.repo_full_name.as_deref()),
+                    content_type: given(request.content_type.as_deref()),
+                    limit: RESULTS,
+                },
+            )
+            .await
+            .map_err(|error| AiSearchError::Answer(AnswerError::Database(error)))?;
+        Ok(AiSearchResults { results })
+    }
+}
+
+/// A filter that was given, and isn't empty.
+fn given(filter: Option<&str>) -> Option<&str> {
+    filter.filter(|value| !value.is_empty())
+}
+
+/// The longest start of `text` that is at most `units` UTF-16 code units long, without
+/// splitting a character.
+fn first_utf16_units(text: &str, units: usize) -> &str {
+    let mut counted = 0;
+    for (index, character) in text.char_indices() {
+        counted += character.len_utf16();
+        if counted > units {
+            return &text[..index];
+        }
+    }
+    text
+}
 
 /// Which of the user's embeddings to rank against a query's, and how many to keep.
 #[derive(Clone, Copy, Debug)]
@@ -23,7 +144,7 @@ pub struct EmbeddingSearch<'a> {
 /// One piece of content, and how close its embedding is to the query's.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct SearchResult {
+pub struct AiSearchResult {
     pub content_type: String,
     pub content_id: String,
     pub repo_full_name: String,
@@ -39,7 +160,7 @@ impl Database {
         &self,
         user_id: &str,
         search: &EmbeddingSearch<'_>,
-    ) -> Result<Vec<SearchResult>, Error> {
+    ) -> Result<Vec<AiSearchResult>, Error> {
         let rows: Vec<(String, String, String, Vec<u8>)> = sqlx::query_as(
             "SELECT content_type, content_id, repo_full_name, embedding FROM ai_embedding
              WHERE user_id = ?1
@@ -57,10 +178,10 @@ impl Database {
         // Stored as 32-bit numbers, so the query is compared at that precision too.
         #[allow(clippy::cast_possible_truncation)]
         let query: Vec<f32> = search.query.iter().map(|&value| value as f32).collect();
-        let mut results: Vec<SearchResult> = rows
+        let mut results: Vec<AiSearchResult> = rows
             .into_iter()
             .map(
-                |(content_type, content_id, repo_full_name, embedding)| SearchResult {
+                |(content_type, content_id, repo_full_name, embedding)| AiSearchResult {
                     similarity: cosine_similarity(&query, &read_embedding(&embedding)),
                     content_type,
                     content_id,
@@ -81,12 +202,11 @@ impl Database {
 }
 
 /// An embedding as stored: 32-bit floating-point numbers, least significant byte first,
-/// which is how the Next.js version wrote them too.
+/// which is how the Next.js version wrote them too. Bytes after the last whole number are
+/// left out.
 fn read_embedding(bytes: &[u8]) -> Vec<f32> {
-    bytes
-        .chunks_exact(4)
-        .map(|chunk| f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
-        .collect()
+    let (numbers, _) = bytes.as_chunks::<4>();
+    numbers.iter().map(|&number| f32::from_le_bytes(number)).collect()
 }
 
 /// The cosine similarity of `query` and `stored`, worked out in 64 bits as the Next.js

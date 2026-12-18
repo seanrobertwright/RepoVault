@@ -30,11 +30,11 @@ mod sessions;
 mod tags;
 
 pub use ai::{
-    ANSWER_TIME_LIMIT, Ai, AiConfig, AiSettings, AiSettingsChange, AiSettingsView, Answer,
-    AnswerError, AnswerUsage, AuthType, DefaultKeys, DeploymentMode, EmbeddingSearch,
-    INVALID_ENDPOINT, Message, PROVIDERS, ProviderDescriptor, ProviderError, Question,
-    QuestionOptions, Role, SaveError, SearchResult, Spend, UsageRange, UsageRecord, UsageStats,
-    UsageTotals, available_providers, is_allowed_endpoint,
+    ANSWER_TIME_LIMIT, Ai, AiConfig, AiSearch, AiSearchError, AiSearchResult, AiSearchResults,
+    AiSettings, AiSettingsChange, AiSettingsView, Answer, AnswerError, AnswerUsage, AuthType,
+    DefaultKeys, DeploymentMode, EmbeddingSearch, INVALID_ENDPOINT, Message, PROVIDERS,
+    ProviderDescriptor, ProviderError, Question, QuestionOptions, Role, SaveError, Spend,
+    UsageRange, UsageRecord, UsageStats, UsageTotals, available_providers, is_allowed_endpoint,
 };
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use collections::{

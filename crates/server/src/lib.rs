@@ -295,6 +295,7 @@ pub fn router(
                 .route("/api/settings/ai/usage", get(ai::usage))
                 .route("/api/ai/spend", get(ai::spend))
                 .route("/api/ai/chat", post(ai::chat))
+                .route("/api/ai/search", post(ai::search))
                 .with_state(ai::AiState {
                     database: database.clone(),
                     ai,

@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use repovault_core::{DataDir, Database, EmbeddingSearch, SearchResult};
+use repovault_core::{AiSearchResult, DataDir, Database, EmbeddingSearch};
 use sqlx::{AssertSqlSafe, Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 use tempfile::TempDir;
 
@@ -60,8 +60,8 @@ fn everything() -> EmbeddingSearch<'static> {
     }
 }
 
-fn result(content_type: &str, content_id: &str, similarity: f64) -> SearchResult {
-    SearchResult {
+fn result(content_type: &str, content_id: &str, similarity: f64) -> AiSearchResult {
+    AiSearchResult {
         content_type: content_type.to_owned(),
         content_id: content_id.to_owned(),
         repo_full_name: "ada/vault".to_owned(),

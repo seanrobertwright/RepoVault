@@ -61,6 +61,7 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 
 - `<id:tag-rust>` is a seeded row, and `<id:new-1>` is the first ID the case created.
 - An ID made of a repo's GitHub name, such as `github:acme/gadget`, stays visible, because it is the same on every run.
+- The ID of a repo's content in AI search, such as `README.md` or an issue number, stays visible for the same reason.
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A server's clock can run a few milliseconds ahead of the suite's, so `<time:now>` also covers the second after the request. A timestamp in another format stays visible, so the case fails.
 
 IDs and timestamps inside a column that holds JSON are masked too.

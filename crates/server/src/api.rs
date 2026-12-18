@@ -54,8 +54,9 @@ pub use repovault_core::{
     TagSummary, TagWithCount,
 };
 pub use repovault_core::{
-    AiSettingsChange, AiSettingsView, Answer, AnswerUsage, AuthType, Message, ProviderDescriptor,
-    Question, QuestionOptions, Role, Spend, UsageRecord, UsageStats, UsageTotals,
+    AiSearch, AiSearchResult, AiSearchResults, AiSettingsChange, AiSettingsView, Answer,
+    AnswerUsage, AuthType, Message, ProviderDescriptor, Question, QuestionOptions, Role, Spend,
+    UsageRecord, UsageStats, UsageTotals,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;
