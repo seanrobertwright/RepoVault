@@ -88,6 +88,11 @@ impl Database {
         Ok(vault.vault)
     }
 
+    /// Whether a GitHub account owns the desktop app.
+    pub async fn has_owner(&self) -> Result<bool, Error> {
+        has_owner(&mut *self.pool().acquire().await?).await
+    }
+
     /// Deletes the imported data whose GitHub account hasn't signed in yet, so that the app
     /// starts fresh. Returns `false`, and changes nothing, when there is no such import.
     pub async fn discard_import(&self) -> Result<bool, Error> {
