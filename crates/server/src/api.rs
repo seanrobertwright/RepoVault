@@ -5,7 +5,9 @@ pub use repovault_core::code::{
     Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
     RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,
 };
-pub use repovault_core::issues::{IssueList, IssueUpdate, NewComment, NewIssue};
+pub use repovault_core::issues::{
+    IssueList, IssueUpdate, NewComment, NewIssue, OpenOrClosed, StateReason,
+};
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,

@@ -284,10 +284,9 @@ export type IssueList = {
 export type IssueUpdate = {
 	title?: string | null,
 	body?: string | null,
-	/**  `open` or `closed`. */
-	state?: string | null,
-	/**  Why it was closed or reopened: `completed`, `not_planned` or `reopened`. */
-	state_reason?: string | null,
+	state?: OpenOrClosed | null,
+	/**  Why it was closed or reopened. */
+	state_reason?: StateReason | null,
 	labels?: string[] | null,
 	assignees?: string[] | null,
 	/**  The milestone's number. */
@@ -342,6 +341,9 @@ export type NewTag = {
 	/**  `#ff00ff` when it's left out or empty. */
 	color?: string | null,
 };
+
+/**  The state a change gives an issue. */
+export type OpenOrClosed = "open" | "closed";
 
 /**
  *  What GitHub itself shows of a repo. A repo saved by another user can be in the
@@ -532,6 +534,9 @@ export type StarsAndForks = {
 	 */
 	rateLimitReset?: number | null,
 };
+
+/**  Why an issue was closed or reopened, as GitHub names it. */
+export type StateReason = "completed" | "not_planned" | "duplicate" | "reopened";
 
 /**
  *  A repo's statistics, from `GET /api/github/stats`. GitHub computes them on the first

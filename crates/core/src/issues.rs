@@ -12,6 +12,28 @@ use crate::{
     github::{Address, AsUser, GitHubError},
 };
 
+/// Gives a query enum `parse` and `name` from one table of GitHub's names.
+macro_rules! github_names {
+    ($kind:ident { $($variant:ident => $name:literal),+ $(,)? }) => {
+        impl $kind {
+            /// The value GitHub calls `text`, or `None` for a name GitHub doesn't list.
+            pub fn parse(text: &str) -> Option<Self> {
+                match text {
+                    $($name => Some(Self::$variant),)+
+                    _ => None,
+                }
+            }
+
+            /// GitHub's name for it.
+            fn name(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $name,)+
+                }
+            }
+        }
+    };
+}
+
 /// Which issues a list holds, by their state.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum IssueState {
@@ -21,25 +43,11 @@ pub enum IssueState {
     All,
 }
 
-impl IssueState {
-    /// GitHub's name for it, or `None` for a name GitHub doesn't list.
-    pub fn parse(text: &str) -> Option<Self> {
-        match text {
-            "open" => Some(Self::Open),
-            "closed" => Some(Self::Closed),
-            "all" => Some(Self::All),
-            _ => None,
-        }
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            Self::Open => "open",
-            Self::Closed => "closed",
-            Self::All => "all",
-        }
-    }
-}
+github_names!(IssueState {
+    Open => "open",
+    Closed => "closed",
+    All => "all",
+});
 
 /// What a list of issues is ordered by.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -50,24 +58,11 @@ pub enum IssueSort {
     Comments,
 }
 
-impl IssueSort {
-    pub fn parse(text: &str) -> Option<Self> {
-        match text {
-            "created" => Some(Self::Created),
-            "updated" => Some(Self::Updated),
-            "comments" => Some(Self::Comments),
-            _ => None,
-        }
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            Self::Created => "created",
-            Self::Updated => "updated",
-            Self::Comments => "comments",
-        }
-    }
-}
+github_names!(IssueSort {
+    Created => "created",
+    Updated => "updated",
+    Comments => "comments",
+});
 
 /// Whether a list of issues starts with the first or the last.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -77,22 +72,10 @@ pub enum Direction {
     Desc,
 }
 
-impl Direction {
-    pub fn parse(text: &str) -> Option<Self> {
-        match text {
-            "asc" => Some(Self::Asc),
-            "desc" => Some(Self::Desc),
-            _ => None,
-        }
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            Self::Asc => "asc",
-            Self::Desc => "desc",
-        }
-    }
-}
+github_names!(Direction {
+    Asc => "asc",
+    Desc => "desc",
+});
 
 /// Which page of a repo's issues to list.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -149,6 +132,24 @@ pub struct NewIssue {
     pub milestone: Option<i32>,
 }
 
+/// The state a change gives an issue.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum OpenOrClosed {
+    Open,
+    Closed,
+}
+
+/// Why an issue was closed or reopened, as GitHub names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum StateReason {
+    Completed,
+    NotPlanned,
+    Duplicate,
+    Reopened,
+}
+
 /// A change to an issue, the body of `PATCH /api/github/issues/{number}`. Only the fields
 /// given are sent to GitHub, and `null` clears the body, the state reason or the milestone.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize, Type)]
@@ -163,18 +164,17 @@ pub struct IssueUpdate {
     )]
     #[specta(type = Option<String>, optional)]
     pub body: Option<Option<String>>,
-    /// `open` or `closed`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
-    pub state: Option<String>,
-    /// Why it was closed or reopened: `completed`, `not_planned` or `reopened`.
+    pub state: Option<OpenOrClosed>,
+    /// Why it was closed or reopened.
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    #[specta(type = Option<String>, optional)]
-    pub state_reason: Option<Option<String>>,
+    #[specta(type = Option<StateReason>, optional)]
+    pub state_reason: Option<Option<StateReason>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub labels: Option<Vec<String>>,
@@ -337,5 +337,45 @@ mod tests {
             serde_json::to_value(&update).unwrap(),
             json!({ "title": "New" })
         );
+    }
+
+    #[test]
+    fn an_update_refuses_a_state_or_reason_that_github_does_not_list() {
+        for body in [
+            json!({ "state": "stale" }),
+            json!({ "state": "all" }),
+            json!({ "state": "closed", "state_reason": "bored" }),
+        ] {
+            assert!(
+                serde_json::from_value::<IssueUpdate>(body.clone()).is_err(),
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_update_sends_githubs_names_for_a_state_and_its_reason() {
+        let update: IssueUpdate =
+            serde_json::from_value(json!({ "state": "closed", "state_reason": "not_planned" }))
+                .unwrap();
+        assert_eq!(update.state, Some(OpenOrClosed::Closed));
+        assert_eq!(
+            serde_json::to_value(&update).unwrap(),
+            json!({ "state": "closed", "state_reason": "not_planned" })
+        );
+    }
+
+    #[test]
+    fn a_list_parameter_reads_and_writes_the_same_name() {
+        for state in [IssueState::Open, IssueState::Closed, IssueState::All] {
+            assert_eq!(IssueState::parse(state.name()), Some(state));
+        }
+        for sort in [IssueSort::Created, IssueSort::Updated, IssueSort::Comments] {
+            assert_eq!(IssueSort::parse(sort.name()), Some(sort));
+        }
+        for direction in [Direction::Asc, Direction::Desc] {
+            assert_eq!(Direction::parse(direction.name()), Some(direction));
+        }
+        assert_eq!(IssueState::parse("stale"), None);
     }
 }

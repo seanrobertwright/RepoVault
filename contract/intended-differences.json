@@ -84,7 +84,7 @@
   },
   {
     "title": "Issue requests are checked before they reach GitHub",
-    "reason": "Next.js passed an issue's number, the list's state, sort and direction, and the fields of a new issue, comment or change to GitHub as they came, so GitHub answered 404 or 422, and spread the whole body of a change into Octokit's parameters, where an owner, repo or issue_number in it changed which issue was updated. Rust answers 400 for an issue number that isn't a whole number from 1, a state, sort or direction that GitHub doesn't list, and a body field of the wrong type, and sends GitHub only the fields of an issue that it names. Values from a request are parsed where they arrive.",
+    "reason": "Next.js passed an issue's number, the list's state, sort and direction, and the fields of a new issue, comment or change to GitHub as they came, so GitHub answered 404 or 422, and spread the whole body of a change into Octokit's parameters, where an owner, repo or issue_number in it changed which issue was updated. Rust answers 400 for an issue number that isn't a whole number from 1, a state, sort or direction that GitHub doesn't list, a change whose state or state_reason GitHub doesn't list, and a body field of the wrong type, and sends GitHub only the fields of an issue that it names. Values from a request are parsed where they arrive.",
     "cases": [
       "issues/get-github-issues-number/a-number-that-is-not-a-number",
       "issues/get-github-issues/a-state-that-github-doesnt-know"
