@@ -20,6 +20,7 @@ mod manage;
 mod notifications;
 mod people;
 mod projects;
+mod pulls;
 mod recommendations;
 mod reports;
 mod saved_repos;
@@ -315,6 +316,30 @@ pub fn router(
                 .route("/api/repos/{id}/github-info", get(saved_repos::github_info))
                 .route("/api/repos/{id}/thumbnail", get(saved_repos::thumbnail))
                 .route("/api/chat/save-repo", post(saved_repos::save_suggestion))
+                .route("/api/github/pulls", get(pulls::list))
+                .route("/api/github/pulls/create", post(pulls::create))
+                .route("/api/github/pulls/{number}", get(pulls::detail))
+                .route("/api/github/pulls/{number}/files", get(pulls::files))
+                .route("/api/github/pulls/{number}/comments", get(pulls::comments))
+                .route(
+                    "/api/github/pulls/{number}/comments/reply",
+                    post(pulls::reply),
+                )
+                .route("/api/github/pulls/{number}/reviews", get(pulls::reviews))
+                .route(
+                    "/api/github/pulls/{number}/reviews/comments",
+                    post(pulls::create_review_comment),
+                )
+                .route(
+                    "/api/github/pulls/{number}/reviews/submit",
+                    post(pulls::submit_review),
+                )
+                .route("/api/github/pulls/{number}/merge", put(pulls::merge))
+                .route("/api/github/pulls/{number}/state", patch(pulls::set_state))
+                .route(
+                    "/api/pages/viewer/new-pull-request",
+                    get(pulls::new_pull_request_page),
+                )
                 .with_state(github_handler::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),

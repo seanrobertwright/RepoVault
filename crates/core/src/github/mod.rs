@@ -855,6 +855,15 @@ mod tests {
             error_message(br#"{"message":"Validation Failed","errors":[{"code":"missing"}]}"#),
             r#"Validation Failed: {"code":"missing"}"#
         );
+        // In GitHub's order, as JSON.stringify writes it.
+        assert_eq!(
+            error_message(br#"{"message":"Bad","errors":[ { "z": "a b", "a": "\" }" } ]}"#),
+            r#"Bad: {"z":"a b","a":"\" }"}"#
+        );
+        assert_eq!(
+            error_message(br#"{"message":"Validation Failed","errors":[{"resource":"PullRequest","code":"custom"}]}"#),
+            r#"Validation Failed: {"resource":"PullRequest","code":"custom"}"#
+        );
         assert_eq!(error_message(b"plain"), "plain");
     }
 

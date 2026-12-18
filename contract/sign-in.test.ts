@@ -148,12 +148,17 @@ describe("signing out", () => {
 
 describe("a GitHub token that GitHub refuses", () => {
   // A handler that still lives in Next.js and asks GitHub with the user's token.
-  const pull = "/api/github/pulls/12?owner=acme&repo=alpha";
+  const importRepo = (cookie: string) =>
+    send("/api/repos/import-single", cookie, {
+      next: true,
+      method: "POST",
+      body: JSON.stringify({ fullName: "acme/alpha" }),
+    });
   const githubAnswers = (status: number) =>
     upstream.stub([
       {
         method: "GET",
-        url: "https://api.github.com/repos/acme/alpha/pulls/12",
+        url: "https://api.github.com/repos/acme/alpha",
         reply: { status, json: { message: "Refused" } },
       },
     ]);
@@ -162,7 +167,7 @@ describe("a GitHub token that GitHub refuses", () => {
     const { cookie } = await signIn(client, "user-ada");
     await githubAnswers(401);
 
-    const answer = await send(pull, cookie, { next: true });
+    const answer = await importRepo(cookie);
     expect(answer.status).toBe(401);
     expect(JSON.parse(answer.body)).toEqual({ error: "github_reauth_required" });
     expect(await tokenOf("user-ada")).toBeNull();
@@ -179,7 +184,7 @@ describe("a GitHub token that GitHub refuses", () => {
     const { cookie } = await signIn(client, "user-ada");
     await githubAnswers(status);
 
-    const answer = await send(pull, cookie, { next: true });
+    const answer = await importRepo(cookie);
     expect(answer.status).toBe(status);
     expect(await tokenOf("user-ada")).toBe("token-ada");
     await upstream.takeRequests();

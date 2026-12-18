@@ -1,8 +1,5 @@
 import { CreatePRForm } from "@/components/pulls/create-pr-form";
-
-export interface NewPullRequestPageData {
-  defaultBranch: string;
-}
+import type { NewPullRequestPage as NewPullRequestPageData } from "@/generated/api-types";
 
 export function NewPullRequestPage({
   owner,

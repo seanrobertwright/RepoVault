@@ -56,6 +56,8 @@
       "projects/post-projects-id-repos/malformed-json",
       "projects/post-projects/malformed-json",
       "projects/post-projects/name-that-is-not-text",
+      "pulls/get-github-pulls/a-state-that-pull-requests-dont-have",
+      "pulls/post-github-pulls-create/malformed-json",
       "repos/delete-dismissed/malformed-json",
       "repos/delete-feedback/malformed-json",
       "repos/get-repos/a-page-that-is-not-a-number",
@@ -191,7 +193,8 @@
       "code/get-github-commits/a-page-that-is-not-a-number",
       "code/get-search/a-page-that-is-not-a-number",
       "issues/get-github-issues/a-page-that-is-not-a-number",
-      "notifications/get-github-notifications/a-per-page-above-100"
+      "notifications/get-github-notifications/a-per-page-above-100",
+      "pulls/get-github-pulls/a-page-that-is-not-a-number"
     ]
   },
   {
@@ -272,5 +275,13 @@
     "title": "GET /api/dismissed is gone",
     "reason": "Nothing in the UI read the list of dismissed repos: the trending page only sends POST and DELETE, and reads its dismissals from the database itself. A handler that nothing calls is deleted, not ported (docs/moving-a-route-area-to-rust.md, step 1).",
     "cases": []
+  },
+  {
+    "title": "A pull request's number and merge method are checked before they reach GitHub",
+    "reason": "Next.js read the number in the address with parseInt, so text such as \"twelve\" asked GitHub for pull request NaN, and it passed any merge method on, for GitHub to refuse. Rust answers 400 unless the number is a whole number from 1 and the merge method is merge, squash or rebase. Values from a request are parsed where they arrive.",
+    "cases": [
+      "pulls/get-github-pulls-number/a-number-that-is-not-a-number",
+      "pulls/put-github-pulls-number-merge/a-merge-method-that-github-doesnt-have"
+    ]
   }
 ]

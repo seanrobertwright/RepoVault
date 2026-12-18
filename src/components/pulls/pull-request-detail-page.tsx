@@ -10,6 +10,7 @@ import {
   usePRReviews,
   usePRComments,
   useUpdatePRState,
+  authorOf,
 } from "@/hooks/use-pr";
 import { PRStatusBadge } from "@/components/pulls/pr-status-badge";
 import { PRChecks } from "@/components/pulls/pr-checks";
@@ -51,11 +52,11 @@ export function PullRequestDetailPage({
     repo,
     prNumber
   );
-  const files = Array.isArray(filesData) ? filesData : (filesData?.items ?? []);
+  const files = filesData ?? [];
   const { data: reviewsData } = usePRReviews(owner, repo, prNumber);
-  const reviews = Array.isArray(reviewsData) ? reviewsData : (reviewsData?.items ?? []);
+  const reviews = reviewsData ?? [];
   const { data: commentsData } = usePRComments(owner, repo, prNumber);
-  const comments = Array.isArray(commentsData) ? commentsData : (commentsData?.items ?? []);
+  const comments = commentsData ?? [];
   const updateState = useUpdatePRState(owner, repo, prNumber);
 
   // Loading state
@@ -77,6 +78,8 @@ export function PullRequestDetailPage({
       </div>
     );
   }
+
+  const author = authorOf(pr);
 
   return (
     <div>
@@ -110,14 +113,14 @@ export function PullRequestDetailPage({
         <div className="flex items-center gap-4 flex-wrap text-sm">
           {/* Author */}
           <div className="flex items-center gap-1.5">
-            {pr.user?.avatar_url && (
+            {author?.avatar_url && (
               <img
-                src={pr.user.avatar_url}
-                alt={pr.user.login}
+                src={author.avatar_url}
+                alt={author.login}
                 className="w-5 h-5 rounded-full"
               />
             )}
-            <span className="text-foreground">{pr.user?.login}</span>
+            <span className="text-foreground">{author?.login}</span>
           </div>
 
           {/* Timestamps */}
@@ -188,7 +191,7 @@ export function PullRequestDetailPage({
           {/* AI Summary */}
           <AISummaryButton
             feature="prSummary"
-            content={`PR Title: ${pr.title}\n\nDescription:\n${pr.body || "No description"}\n\nFiles changed: ${files?.length || 0}\n\nDiff summary:\n${files?.map((f: { filename: string; additions: number; deletions: number }) => `${f.filename} (+${f.additions} -${f.deletions})`).join("\n") || "N/A"}`}
+            content={`PR Title: ${pr.title}\n\nDescription:\n${pr.body || "No description"}\n\nFiles changed: ${files?.length || 0}\n\nDiff summary:\n${files?.map((f) => `${f.filename} (+${f.additions} -${f.deletions})`).join("\n") || "N/A"}`}
             systemPrompt="You are a PR reviewer. Summarize this pull request concisely: what it changes, why, and any notable design decisions. Use markdown formatting."
             label="Generate PR Summary"
           />
@@ -214,8 +217,7 @@ export function PullRequestDetailPage({
               <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                 Comments
               </h3>
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {comments.map((comment: any) => (
+              {comments.map((comment) => (
                 <div
                   key={comment.id}
                   className="bg-card border border-border rounded-xl p-4"
@@ -286,7 +288,14 @@ export function PullRequestDetailPage({
           ) : (
             <>
               <PRFileList files={files} />
-              <PRDiffViewer files={files} />
+              <PRDiffViewer
+                files={files}
+                owner={owner}
+                repo={repo}
+                number={prNumber}
+                headSha={pr.head.sha}
+                comments={comments}
+              />
             </>
           )}
         </div>

@@ -135,6 +135,20 @@ export const pageCases: ContractCase[] = [
   },
   {
     handler: "GET /api/pages/viewer/new-pull-request",
+    kind: "other-user",
+    name: "a repo that GitHub refuses to show the user",
+    as: "user-bob",
+    path: `/api/pages/viewer/new-pull-request?${GADGET}`,
+    upstream: [
+      {
+        method: "GET",
+        url: "https://api.github.com/repos/acme/gadget",
+        reply: { status: 403, json: { message: "Resource not accessible by integration" } },
+      },
+    ],
+  },
+  {
+    handler: "GET /api/pages/viewer/new-pull-request",
     kind: "bad-input",
     name: "no repo",
     path: "/api/pages/viewer/new-pull-request?owner=acme",
@@ -144,6 +158,18 @@ export const pageCases: ContractCase[] = [
     kind: "bad-input",
     name: "a name that no repo can have",
     path: "/api/pages/viewer/new-pull-request?owner=acme&repo=..",
+  },
+  {
+    handler: "GET /api/pages/viewer/new-pull-request",
+    kind: "bad-input",
+    name: "a name with a space",
+    path: "/api/pages/viewer/new-pull-request?owner=acme&repo=gad%20get",
+  },
+  {
+    handler: "GET /api/pages/viewer/new-pull-request",
+    kind: "bad-input",
+    name: "a name with a slash",
+    path: "/api/pages/viewer/new-pull-request?owner=acme&repo=gadget%2Fissues",
   },
 
   {

@@ -1,54 +1,26 @@
 "use client";
 import { useState } from "react";
-import { MessageSquare, CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { InlineCommentForm } from "./inline-comment-form";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-
-interface Comment {
-  id: number;
-  body: string;
-  user: { login: string; avatar_url: string } | null;
-  created_at: string;
-  in_reply_to_id?: number;
-}
+import type { ReviewComment } from "@/generated/api-types";
 
 interface ReviewThreadProps {
-  comments: Comment[];
-  resolved?: boolean;
+  comments: ReviewComment[];
   onReply: (body: string) => Promise<void>;
-  onResolve?: () => Promise<void>;
   isReplyPending?: boolean;
 }
 
 export function ReviewThread({
   comments,
-  resolved = false,
   onReply,
-  onResolve,
   isReplyPending = false,
 }: ReviewThreadProps) {
   const [showReply, setShowReply] = useState(false);
-  const [isResolving, setIsResolving] = useState(false);
-
-  const handleResolve = async () => {
-    if (!onResolve) return;
-    setIsResolving(true);
-    try {
-      await onResolve();
-    } finally {
-      setIsResolving(false);
-    }
-  };
 
   return (
-    <div
-      className={`border rounded-md my-2 ${
-        resolved
-          ? "border-border bg-secondary/50 opacity-60"
-          : "border-primary/20 bg-secondary"
-      }`}
-    >
+    <div className="border rounded-md my-2 border-primary/20 bg-secondary">
       {/* Comments */}
       <div className="divide-y divide-border">
         {comments.map((comment) => (
@@ -88,22 +60,6 @@ export function ReviewThread({
           >
             <MessageSquare className="w-3 h-3" />
             Reply
-          </button>
-        )}
-        {onResolve && (
-          <button
-            onClick={handleResolve}
-            disabled={isResolving}
-            className="flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground hover:text-chart-5 ml-auto"
-          >
-            {isResolving ? (
-              <Loader2 className="w-3 h-3 animate-spin" />
-            ) : resolved ? (
-              <Circle className="w-3 h-3" />
-            ) : (
-              <CheckCircle2 className="w-3 h-3" />
-            )}
-            {resolved ? "Unresolve" : "Resolve"}
           </button>
         )}
       </div>

@@ -1,18 +1,10 @@
 "use client";
 
 import { FilePlus, FileEdit, FileX, FileSymlink } from "lucide-react";
-interface PRFile {
-  sha: string;
-  filename: string;
-  status: string;
-  additions: number;
-  deletions: number;
-  changes: number;
-  patch?: string;
-}
+import type { PullFile } from "@/generated/api-types";
 
 interface PRFileListProps {
-  files: PRFile[];
+  files: PullFile[];
 }
 
 function statusIcon(status: string) {

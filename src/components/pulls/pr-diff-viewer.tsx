@@ -8,35 +8,16 @@ import { ChevronDown, ChevronRight, FileCode, MessageSquare } from "lucide-react
 import { AIReviewPanel } from "@/components/ai/ai-review-panel";
 import { InlineCommentForm } from "@/components/pulls/inline-comment-form";
 import { ReviewThread } from "@/components/pulls/review-thread";
+import type { PullFile, ReviewComment } from "@/generated/api-types";
 import { useCreateReviewComment, useReplyToComment } from "@/hooks/use-pr";
 
-interface PRFile {
-  sha: string;
-  filename: string;
-  status: string;
-  additions: number;
-  deletions: number;
-  changes: number;
-  patch?: string;
-}
-
-type ReviewComment = {
-  id: number;
-  body: string;
-  path: string;
-  line: number | null;
-  side: string;
-  user: { login: string; avatar_url: string } | null;
-  created_at: string;
-  in_reply_to_id?: number;
-  diff_hunk?: string;
-};
-
 interface PRDiffViewerProps {
-  files: PRFile[];
+  files: PullFile[];
   owner?: string;
   repo?: string;
   number?: number;
+  /** The pull request's head commit, which a new comment on a line is made at. */
+  headSha?: string;
   comments?: ReviewComment[];
 }
 
@@ -46,19 +27,21 @@ function FileDiffSection({
   owner,
   repo,
   number,
+  headSha,
   fileComments = [],
 }: {
-  file: PRFile;
+  file: PullFile;
   viewType: ViewType;
   owner?: string;
   repo?: string;
   number?: number;
+  headSha?: string;
   fileComments?: ReviewComment[];
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [commentingLine, setCommentingLine] = useState<number | null>(null);
 
-  const canComment = !!(owner && repo && number);
+  const canComment = !!(owner && repo && number && headSha);
 
   const createComment = useCreateReviewComment(
     owner ?? "",
@@ -222,7 +205,7 @@ function FileDiffSection({
                     path: file.filename,
                     line: commentingLine,
                     side: "RIGHT",
-                    commit_id: file.sha,
+                    commit_id: headSha ?? "",
                   });
                   setCommentingLine(null);
                 }}
@@ -244,7 +227,14 @@ function FileDiffSection({
   );
 }
 
-export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDiffViewerProps) {
+export function PRDiffViewer({
+  files,
+  owner,
+  repo,
+  number,
+  headSha,
+  comments = [],
+}: PRDiffViewerProps) {
   const [viewType, setViewType] = useState<ViewType>("unified");
 
   if (files.length === 0) {
@@ -290,6 +280,7 @@ export function PRDiffViewer({ files, owner, repo, number, comments = [] }: PRDi
           owner={owner}
           repo={repo}
           number={number}
+          headSha={headSha}
           fileComments={comments.filter((c) => c.path === file.filename)}
         />
       ))}

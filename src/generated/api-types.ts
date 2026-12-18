@@ -102,6 +102,11 @@ export type ArtifactList = {
 
 export type AuthType = "apiKey" | "cli" | "none";
 
+/**  The branch a pull request merges into. */
+export type BaseBranch = {
+	ref: string,
+};
+
 /**  A file or folder of a repo, from `GET /api/github/blob`. */
 export type Blob = BlobFile | ({ type: DirKind; 
 /**  GitHub's entries for the folder. */
@@ -510,6 +515,39 @@ export type CreatedBranch = {
 	sha: string,
 };
 
+/**  A pull request just created, from `POST /api/github/pulls/create`. */
+export type CreatedPullRequest = {
+	number: number,
+	title: string,
+	state: string,
+	html_url: string,
+	head: HeadBranch,
+	base: BaseBranch,
+	draft: boolean,
+	created_at: string,
+};
+
+/**  A reply just made, from `POST /api/github/pulls/{number}/comments/reply`. */
+export type CreatedReply = {
+	id: number,
+	body: string,
+	user?: Person | null,
+	created_at: string,
+	in_reply_to_id?: number,
+};
+
+/**  A comment just made on a line, from `POST /api/github/pulls/{number}/reviews/comments`. */
+export type CreatedReviewComment = {
+	id: number,
+	body: string,
+	path: string,
+	line?: number | null,
+	side?: string | null,
+	user?: Person | null,
+	created_at: string,
+	diff_hunk: string,
+};
+
 /**  The props of the dashboard, from `GET /api/pages/dashboard`. */
 export type DashboardPage = {
 	/**  The most recently active first. */
@@ -583,6 +621,14 @@ export type DirectoryKind = "directory";
 /**  `POST /api/dismissed`: the user's dismissal of a repo. */
 export type Dismissal = {
 	id: string,
+};
+
+/**  A comment on a line, sent with a review. */
+export type DraftComment = {
+	path: string,
+	line: number,
+	body: string,
+	side?: string | null,
 };
 
 /**  A submodule or a link counts as a file. */
@@ -908,6 +954,12 @@ export type GraphTag = {
 	targetSha: string,
 };
 
+/**  A branch of a pull request, with its last commit. */
+export type HeadBranch = {
+	sha: string,
+	ref: string,
+};
+
 export type Health = {
 	status: HealthStatus,
 };
@@ -1041,6 +1093,29 @@ export type ListedRepo = {
 	repoCollections: RepoCollectionLink[],
 } & SavedRepo;
 
+/**
+ *  A merge, for `PUT /api/github/pulls/{number}/merge`. What is left out is GitHub's
+ *  choice.
+ */
+export type Merge = {
+	merge_method?: MergeMethod | null,
+	/**  The head commit the user saw. GitHub refuses the merge if the head has moved. */
+	sha?: string | null,
+	commit_title?: string | null,
+	commit_message?: string | null,
+};
+
+/**  How a pull request is merged. */
+export type MergeMethod = "merge" | "squash" | "rebase";
+
+/**  GitHub's answer to a merge, from `PUT /api/github/pulls/{number}/merge`. */
+export type Merged = {
+	/**  The commit the merge made. */
+	sha: string,
+	merged: boolean,
+	message: string,
+};
+
 export type Message = {
 	role: Role,
 	content: string,
@@ -1137,6 +1212,38 @@ export type NewProjectRepos = {
 	repos?: NewProjectRepo[] | null,
 } & NewProjectRepo;
 
+/**
+ *  A new pull request, for `POST /api/github/pulls/create`. Every field but `body` and
+ *  `draft` is required, and the handler says so when one is missing or empty.
+ */
+export type NewPullRequest = {
+	owner?: string | null,
+	repo?: string | null,
+	title?: string | null,
+	body?: string | null,
+	/**  The branch with the changes. */
+	head?: string | null,
+	/**  The branch to merge them into. */
+	base?: string | null,
+	draft?: boolean | null,
+};
+
+/**  What the new-pull-request page shows, from `GET /api/pages/viewer/new-pull-request`. */
+export type NewPullRequestPage = {
+	/**  The branch a new pull request merges into, unless the user picks another. */
+	defaultBranch: string,
+};
+
+/**
+ *  A reply to a comment on a line, for `POST /api/github/pulls/{number}/comments/reply`.
+ *  Both are required.
+ */
+export type NewReply = {
+	body?: string | null,
+	/**  The comment that starts the thread. */
+	in_reply_to?: number | null,
+};
+
 /**  What `POST /api/repos/{id}/collections` takes. */
 export type NewRepoCollection = {
 	collectionId?: string | null,
@@ -1145,6 +1252,21 @@ export type NewRepoCollection = {
 /**  What `POST /api/repos/{id}/tags` takes. */
 export type NewRepoTag = {
 	tagId?: string | null,
+};
+
+/**
+ *  A comment on a line of a pull request's diff, for
+ *  `POST /api/github/pulls/{number}/reviews/comments`. `body`, `path` and `commit_id`
+ *  are required.
+ */
+export type NewReviewComment = {
+	body?: string | null,
+	path?: string | null,
+	line?: number | null,
+	/**  `LEFT` for a removed line. Defaults to `RIGHT`. */
+	side?: string | null,
+	/**  The commit the diff shows. */
+	commit_id?: string | null,
 };
 
 /**  What `POST /api/security/reports` takes. */
@@ -1227,6 +1349,12 @@ export type Permissions = {
 	admin: boolean,
 	push: boolean,
 	pull: boolean,
+};
+
+/**  A person on GitHub, as the pull request pages show them. */
+export type Person = {
+	login: string,
+	avatar_url: string,
 };
 
 export type PinnedRepo = {
@@ -1472,6 +1600,63 @@ export type PublicRepo = {
 	latestReleaseAt?: Timestamp | null,
 	/**  The topics, as the JSON text of a list. */
 	topics?: string | null,
+};
+
+/**  One pull request, from `GET /api/github/pulls/{number}`. The names are GitHub's. */
+export type PullDetail = {
+	title: string,
+	body?: string | null,
+	/**  `open` or `closed`. A merged one is closed, with `merged` set. */
+	state: string,
+	draft: boolean,
+	merged: boolean,
+	/**  Null while GitHub is still working it out. */
+	mergeable?: boolean | null,
+	/**  GitHub's word for why it can or can't be merged, such as `clean` or `dirty`. */
+	mergeable_state: string,
+	head: HeadBranch,
+	base: BaseBranch,
+	/**  GitHub's user who opened it, or null for a deleted account. */
+	user: GitHubJson,
+	labels: GitHubJson[],
+	assignees: GitHubJson[],
+	requested_reviewers: GitHubJson[],
+	created_at: string,
+	updated_at: string,
+	merged_at?: string | null,
+	additions: number,
+	deletions: number,
+	changed_files: number,
+	html_url: string,
+};
+
+/**  A file that a pull request changes, from `GET /api/github/pulls/{number}/files`. */
+export type PullFile = {
+	filename: string,
+	/**  GitHub's word for the change, such as `added`, `modified` or `renamed`. */
+	status: string,
+	additions: number,
+	deletions: number,
+	changes: number,
+	/**  The diff. GitHub leaves it out for a binary file or a large diff. */
+	patch?: string | null,
+	/**  For a renamed file, its name before. */
+	previous_filename?: string | null,
+};
+
+/**  One page of a repo's pull requests, from `GET /api/github/pulls`. */
+export type PullList = {
+	/**
+	 *  GitHub's pull requests, the last updated first. Each one also has `mergedState`:
+	 *  `merged` once it is merged, and otherwise its `state`.
+	 */
+	items: GitHubJson[],
+	/**  Whether there is another page after this one. */
+	hasMore: boolean,
+	/**  How many requests GitHub allows before its rate limit, or -1 if it didn't say. */
+	rateLimitRemaining: number,
+	/**  When the rate limit starts again, in seconds since 1970, or 0. */
+	rateLimitReset: number,
 };
 
 /**  What `POST /api/ai/chat` takes. */
@@ -1829,6 +2014,56 @@ export type ReposPage = {
 	repos: RepoCard[],
 };
 
+/**  A review of a pull request, from `GET /api/github/pulls/{number}/reviews`. */
+export type Review = {
+	id: number,
+	user?: Person | null,
+	/**  GitHub's word, such as `APPROVED`, `CHANGES_REQUESTED`, `COMMENTED` or `PENDING`. */
+	state: string,
+	body: string,
+	/**  Missing until the review is submitted. */
+	submitted_at?: string | null,
+	html_url: string,
+};
+
+/**
+ *  A comment on a line of a pull request's diff, from
+ *  `GET /api/github/pulls/{number}/comments`.
+ */
+export type ReviewComment = {
+	/**
+	 *  GitHub's IDs are past 32 bits and below 2^53, so they are sent whole, as a
+	 *  JavaScript number holds them. Only the TypeScript type says `number`.
+	 */
+	id: number,
+	path: string,
+	/**  Null when the line is no longer in the diff. */
+	line?: number | null,
+	/**  `LEFT` for a removed line, `RIGHT` for any other. */
+	side?: string | null,
+	body: string,
+	/**  Null for a deleted account. */
+	user?: Person | null,
+	created_at: string,
+	updated_at: string,
+	diff_hunk: string,
+	/**  The comment that starts the thread, for a reply. */
+	in_reply_to_id?: number,
+};
+
+/**  What a review says of a pull request. */
+export type ReviewEvent = "APPROVE" | "REQUEST_CHANGES" | "COMMENT";
+
+/**
+ *  A review, for `POST /api/github/pulls/{number}/reviews/submit`. `event` is required;
+ *  the handler checks it, so that it can say which ones there are.
+ */
+export type ReviewSubmission = {
+	event?: ReviewEvent | null,
+	body?: string | null,
+	comments?: DraftComment[] | null,
+};
+
 /**  Who wrote a message. */
 export type Role = "system" | "user" | "assistant";
 
@@ -2013,6 +2248,23 @@ export type StarsAndForks = {
 	rateLimitReset?: number | null,
 };
 
+/**
+ *  Closes or reopens a pull request, for `PATCH /api/github/pulls/{number}/state`. The
+ *  handler checks the state, so that it can say which ones there are.
+ */
+export type StateChange = {
+	/**  `open` or `closed`. */
+	state?: string | null,
+};
+
+/**  A pull request just closed or reopened, from `PATCH /api/github/pulls/{number}/state`. */
+export type StateChanged = {
+	number: number,
+	state: string,
+	merged: boolean,
+	updated_at: string,
+};
+
 /**  Why an issue was closed or reopened, as GitHub names it. */
 export type StateReason = "completed" | "not_planned" | "duplicate" | "reopened";
 
@@ -2036,6 +2288,15 @@ export type Subject = {
 	type: string,
 	/**  GitHub's API address of the subject, if it has one. */
 	url?: string | null,
+};
+
+/**  A review just submitted, from `POST /api/github/pulls/{number}/reviews/submit`. */
+export type SubmittedReview = {
+	id: number,
+	state: string,
+	body: string,
+	submitted_at?: string | null,
+	user?: Person | null,
 };
 
 /**  The answer to a change that has nothing else to say. */

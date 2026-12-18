@@ -1,0 +1,22 @@
+{
+  "handler": "POST /api/github/pulls/[number]/comments/reply",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "POST /api/github/pulls/12/comments/reply?owner=acme&repo=gadget",
+  "requestBody": {
+    "body": "Because the next quote ends it.",
+    "in_reply_to": 2200000001
+  },
+  "status": 404,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Not Found - https://docs.github.com/rest/pulls/pulls"
+  },
+  "database": {}
+}
