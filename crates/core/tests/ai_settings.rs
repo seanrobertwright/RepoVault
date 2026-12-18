@@ -1,14 +1,13 @@
 //! Each user's AI settings and usage, and how a database from before they had owners is
 //! shared out.
 
-use std::path::Path;
+mod common;
 
-use repovault_core::{DataDir, Database, FieldKey, MasterKey, OldFieldKey, UsageRange};
+use common::connect;
+use repovault_core::{Database, FieldKey, MasterKey, OldFieldKey, UsageRange};
 use secrecy::ExposeSecret;
-use sqlx::{AssertSqlSafe, Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 use tempfile::TempDir;
 
-const DB_PUSH: &str = include_str!("fixtures/db-push.sql");
 const ONE_USER: &str = include_str!("fixtures/one-user.sql");
 const SEVERAL_USERS: &str = concat!(
     include_str!("fixtures/one-user.sql"),
@@ -22,22 +21,6 @@ const PLAIN: &str = "a plain API value";
 const MADE_BY_TYPESCRIPT: &str =
     "eLH1iQW7hT7FwD5WgW1/vw==:v4ZZqOgouYiEsRajjUXxOw==:4tuQErVQ83tHhOJllePJ25g=";
 
-async fn connect(file: &Path) -> SqliteConnection {
-    let options = SqliteConnectOptions::new()
-        .filename(file)
-        .create_if_missing(true);
-    SqliteConnection::connect_with(&options).await.unwrap()
-}
-
-async fn run_sql(file: &Path, sql: &str) {
-    let mut db = connect(file).await;
-    sqlx::raw_sql(AssertSqlSafe(format!("BEGIN;{sql}COMMIT;")))
-        .execute(&mut db)
-        .await
-        .unwrap_or_else(|error| panic!("{error}"));
-    db.close().await.unwrap();
-}
-
 /// A database that the last Node release left, opened by this program with the old key
 /// set, as the server does at every start.
 struct Adopted {
@@ -47,13 +30,7 @@ struct Adopted {
 }
 
 async fn adopt(rows: &str) -> Adopted {
-    let folder = tempfile::tempdir().unwrap();
-    let file = folder.path().join("dev.db");
-    run_sql(&file, DB_PUSH).await;
-    run_sql(&file, rows).await;
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
-        .await
-        .unwrap();
+    let (database, folder) = common::adopt(rows).await;
     let key = FieldKey::new(&MasterKey::generate());
     database
         .re_encrypt_fields(&OldFieldKey::new(OLD_KEY), &key)

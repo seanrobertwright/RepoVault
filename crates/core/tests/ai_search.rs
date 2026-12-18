@@ -1,13 +1,11 @@
 //! Each user's embeddings for AI search, and how a database from before they had owners
 //! is shared out.
 
-use std::path::Path;
+mod common;
 
-use repovault_core::{AiSearchResult, DataDir, Database, EmbeddingSearch};
-use sqlx::{AssertSqlSafe, Connection, SqliteConnection, sqlite::SqliteConnectOptions};
-use tempfile::TempDir;
+use common::adopt;
+use repovault_core::{AiSearchResult, EmbeddingSearch};
 
-const DB_PUSH: &str = include_str!("fixtures/db-push.sql");
 const ONE_USER: &str = include_str!("fixtures/one-user.sql");
 const SEVERAL_USERS: &str = concat!(
     include_str!("fixtures/one-user.sql"),
@@ -26,30 +24,6 @@ const MADE_BY_TYPESCRIPT: &str =
 const QUERY: [f64; 3] = [0.9, -0.2, 0.4];
 const README_SIMILARITY: f64 = 0.8342656651783329;
 const ISSUE_SIMILARITY: f64 = -0.3111631153680572;
-
-async fn run_sql(file: &Path, sql: &str) {
-    let options = SqliteConnectOptions::new()
-        .filename(file)
-        .create_if_missing(true);
-    let mut db = SqliteConnection::connect_with(&options).await.unwrap();
-    sqlx::raw_sql(AssertSqlSafe(format!("BEGIN;{sql}COMMIT;")))
-        .execute(&mut db)
-        .await
-        .unwrap_or_else(|error| panic!("{error}"));
-    db.close().await.unwrap();
-}
-
-/// A database that the last Node release left, opened by this program.
-async fn adopt(rows: &str) -> (Database, TempDir) {
-    let folder = tempfile::tempdir().unwrap();
-    let file = folder.path().join("dev.db");
-    run_sql(&file, DB_PUSH).await;
-    run_sql(&file, rows).await;
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
-        .await
-        .unwrap();
-    (database, folder)
-}
 
 fn everything() -> EmbeddingSearch<'static> {
     EmbeddingSearch {

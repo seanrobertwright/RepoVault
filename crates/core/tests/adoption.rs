@@ -8,30 +8,20 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use common::{apply_prisma_migrations, connect, folder, schema};
+use common::{DB_PUSH, apply_prisma_migrations, connect, folder, run_sql, schema};
 use repovault_core::{DataDir, Database, Error};
 use sqlx::{AssertSqlSafe, Connection, migrate::Migrator};
 use tempfile::TempDir;
 
-/// What `prisma migrate deploy` and `prisma db push` make. See
+/// What `prisma migrate deploy` makes; `DB_PUSH` is what `prisma db push` makes. See
 /// scripts/gen-adoption-fixtures.mjs.
 const MIGRATE_DEPLOY: &str = include_str!("fixtures/migrate-deploy.sql");
-const DB_PUSH: &str = include_str!("fixtures/db-push.sql");
 
 const ONE_USER: &str = include_str!("fixtures/one-user.sql");
 const SEVERAL_USERS: &str = concat!(
     include_str!("fixtures/one-user.sql"),
     include_str!("fixtures/several-users.sql")
 );
-
-async fn run_sql(file: &Path, sql: &str) {
-    let mut db = connect(file).await;
-    sqlx::raw_sql(AssertSqlSafe(format!("BEGIN;{sql}COMMIT;")))
-        .execute(&mut db)
-        .await
-        .unwrap_or_else(|error| panic!("{error}"));
-    db.close().await.unwrap();
-}
 
 /// Starts RepoVault's database in this folder, and stops it again.
 async fn open(folder: &Path) -> Result<(), Error> {

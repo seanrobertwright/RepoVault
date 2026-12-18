@@ -1,9 +1,17 @@
 //! What the database tests share.
 
+// Each test file is its own crate and uses only some of these.
+#![allow(dead_code)]
+
 use std::{fs, path::Path};
 
-use sqlx::{Connection, Row, SqliteConnection, sqlite::SqliteConnectOptions};
+use repovault_core::{DataDir, Database};
+use sqlx::{AssertSqlSafe, Connection, Row, SqliteConnection, sqlite::SqliteConnectOptions};
 use tempfile::TempDir;
+
+/// The tables `prisma db push` made for the last Node release. See
+/// scripts/gen-adoption-fixtures.mjs.
+pub const DB_PUSH: &str = include_str!("../fixtures/db-push.sql");
 
 pub fn folder() -> TempDir {
     tempfile::tempdir().unwrap()
@@ -15,6 +23,28 @@ pub async fn connect(file: &Path) -> SqliteConnection {
         .filename(file)
         .create_if_missing(true);
     SqliteConnection::connect_with(&options).await.unwrap()
+}
+
+/// Runs `sql` in one transaction.
+pub async fn run_sql(file: &Path, sql: &str) {
+    let mut db = connect(file).await;
+    sqlx::raw_sql(AssertSqlSafe(format!("BEGIN;{sql}COMMIT;")))
+        .execute(&mut db)
+        .await
+        .unwrap_or_else(|error| panic!("{error}"));
+    db.close().await.unwrap();
+}
+
+/// A database that the last Node release left, with these rows, opened by this program.
+pub async fn adopt(rows: &str) -> (Database, TempDir) {
+    let folder = folder();
+    let file = folder.path().join("dev.db");
+    run_sql(&file, DB_PUSH).await;
+    run_sql(&file, rows).await;
+    let database = Database::open(DataDir::open(folder.path()).unwrap())
+        .await
+        .unwrap();
+    (database, folder)
 }
 
 /// Makes a database by running the first `count` Prisma migrations, or all if there are fewer.
