@@ -30,7 +30,9 @@ pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
 pub use keys::MasterKey;
 pub use repos::{PublicRepo, SavedRepo};
-pub use sessions::{GitHubUser, SESSION_LIFETIME, SessionToken, SignedIn, random_text};
+pub use sessions::{
+    GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
+};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
 
 /// Text that is missing when it is empty, as `||` treats it in JavaScript and as the

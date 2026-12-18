@@ -58,3 +58,31 @@ pub struct SessionUser {
     pub email: Option<String>,
     pub image: Option<String>,
 }
+
+/// From `POST /api/auth/desktop/start`: the sign-in to ask about.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopSignInStarted {
+    pub login_id: String,
+}
+
+/// From `GET /api/auth/desktop/status/{loginId}`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum DesktopSignInStatus {
+    /// GitHub hasn't sent the browser back yet.
+    Waiting,
+    /// The one-time code that `POST /api/auth/desktop/complete` exchanges for the session
+    /// cookie, within a minute and once.
+    Ready { code: String },
+    /// Why signing in failed, as a code that the login page explains.
+    Failed { error: String },
+}
+
+/// The body of `POST /api/auth/desktop/complete`.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopSignInCompletion {
+    pub login_id: String,
+    pub code: String,
+}
