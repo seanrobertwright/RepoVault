@@ -1,5 +1,6 @@
 //! RepoVault's domain logic and database. The web server and the desktop app share them.
 
+pub mod actions;
 mod ai;
 mod allowlist;
 mod backup;

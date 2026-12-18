@@ -124,6 +124,17 @@ const ROUTES: Array<[string, string[]]> = [
     ],
   ],
   ["/api/github/projects?owner=acme&repo=refused", ["POST /graphql"]],
+  ["/api/github/actions/workflows?owner=acme&repo=refused", ["/repos/acme/refused/actions/workflows"]],
+  ["/api/github/actions/runs?owner=acme&repo=refused", ["/repos/acme/refused/actions/runs?page=1&per_page=20"]],
+  ["/api/github/actions/runs/5?owner=acme&repo=refused", ["/repos/acme/refused/actions/runs/5"]],
+  ["/api/github/actions/runs/5/jobs?owner=acme&repo=refused", ["/repos/acme/refused/actions/runs/5/jobs?per_page=100"]],
+  ["/api/github/actions/runs/5/artifacts?owner=acme&repo=refused", ["/repos/acme/refused/actions/runs/5/artifacts"]],
+  ["/api/github/actions/jobs/7/logs?owner=acme&repo=refused", ["/repos/acme/refused/actions/jobs/7/logs"]],
+  ["/api/github/actions/artifacts/9?owner=acme&repo=refused", ["/repos/acme/refused/actions/artifacts/9/zip"]],
+  ["/api/github/actions/environments?owner=acme&repo=refused", ["/repos/acme/refused/environments"]],
+  ["/api/github/actions/runners?owner=acme&repo=refused", ["/repos/acme/refused/actions/runners"]],
+  ["/api/github/actions/secrets?owner=acme&repo=refused", ["/repos/acme/refused/actions/secrets"]],
+  ["/api/github/actions/variables?owner=acme&repo=refused", ["/repos/acme/refused/actions/variables"]],
 ];
 
 /** GitHub's answer to each path, a GET unless it starts with another method, as in "POST /graphql". */

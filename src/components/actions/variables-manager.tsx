@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useVariables, useCreateVariable, useUpdateVariable, useDeleteVariable } from "@/hooks/use-actions";
 import { Trash2, Plus, Pencil } from "lucide-react";
+import { fromGitHub } from "@/lib/github-json";
 
 export function VariablesManager({ owner, repo }: { owner: string; repo: string }) {
   const { data, isLoading } = useVariables(owner, repo);
@@ -14,7 +15,9 @@ export function VariablesManager({ owner, repo }: { owner: string; repo: string 
   const [editingName, setEditingName] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
 
-  const variables = data?.variables || [];
+  const variables = (data?.variables ?? []).map((variable) =>
+    fromGitHub<{ name: string; value: string; updated_at: string }>(variable),
+  );
   const restricted = Boolean(data?.restricted);
 
   const handleCreate = () => {
@@ -53,7 +56,7 @@ export function VariablesManager({ owner, repo }: { owner: string; repo: string 
       )}
       {isLoading ? <div className="p-4 text-gray-400">Loading...</div> : (
         <div className="divide-y divide-gray-800">
-          {variables.map((v: { name: string; value: string; updated_at: string }) => (
+          {variables.map((v) => (
             <div key={v.name} className="flex items-center justify-between px-4 py-3">
               <div className="flex-1">
                 <span className="text-white font-mono text-sm">{v.name}</span>

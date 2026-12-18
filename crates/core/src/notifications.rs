@@ -257,7 +257,8 @@ impl AsUser<'_> {
     /// Marks one thread read.
     pub async fn mark_thread_read(&self, thread_id: i64) -> Result<ThreadRead, GitHubError> {
         let address = Address::new(&["notifications", "threads", &thread_id.to_string()]);
-        self.change(Method::PATCH, &address, None).await?;
+        self.change(Method::PATCH, &address, None::<&serde_json::Value>)
+            .await?;
         Ok(ThreadRead {
             success: true,
             thread_id,
@@ -270,7 +271,8 @@ impl AsUser<'_> {
             Some((owner, name)) => Address::new(&["repos", owner, name, "notifications"]),
             None => Address::new(&["notifications"]),
         };
-        self.change(Method::PUT, &address, None).await?;
+        self.change(Method::PUT, &address, None::<&serde_json::Value>)
+            .await?;
         Ok(())
     }
 }
