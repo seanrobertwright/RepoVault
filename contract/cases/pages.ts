@@ -83,6 +83,13 @@ export const pageCases: ContractCase[] = [
     name: "ignores a parameter asking for another user",
     path: "/api/pages/dashboard?userId=user-bob",
   },
+  {
+    handler: "GET /api/pages/dashboard",
+    kind: "success",
+    name: "nothing saved yet",
+    path: "/api/pages/dashboard",
+    sql: ["DELETE FROM Repo WHERE userId = 'user-ada'"],
+  },
 
   {
     handler: "GET /api/pages/viewer/new-pull-request",
@@ -419,6 +426,14 @@ export const pageCases: ContractCase[] = [
     kind: "other-user",
     name: "another user's",
     path: "/api/pages/repos/repo-bob",
+  },
+  {
+    handler: "GET /api/pages/repos/[id]",
+    kind: "other-user",
+    name: "its owner sees only their own tags and collections on it",
+    as: "user-bob",
+    path: "/api/pages/repos/repo-bob",
+    sql: ["INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')"],
   },
   {
     handler: "GET /api/pages/repos/[id]",

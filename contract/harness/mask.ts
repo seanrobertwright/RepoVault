@@ -1,7 +1,7 @@
 /**
  * Makes recorded responses and database changes the same on every run, and safe
- * to commit. `createMask` hides IDs and timestamps. `scrub` removes tokens and
- * personal data.
+ * to commit. `createMask` hides IDs and timestamps. `scrub` removes tokens,
+ * personal data and the text of stack traces.
  */
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -55,6 +55,8 @@ function parseJsonText(text: string): Json | undefined {
 export function scrub(value: Json): Json {
   return mapStrings(value, (text, field) => {
     if (text !== "" && SECRET_FIELD.test(field)) return "<token>";
+    // A stack trace names folders on the machine that ran the server, so only its presence is kept.
+    if (text !== "" && field === "stack") return "<stack trace>";
     if (/^set-cookie$/i.test(field)) return text.replace(COOKIE_VALUE, "$1$2=<token>");
     if (/^location$/i.test(field)) text = text.replace(RANDOM_PARAMETER, "$1<random>");
     const withoutTokens = TOKENS.reduce((result, token) => result.replace(token, "<token>"), text);

@@ -1,0 +1,26 @@
+{
+  "handler": "GET /api/repos/[id]/contents",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/repos/repo-alpha/contents?path=my%20docs%2Fpart%20%231&ref=feature%2F1",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "type": "directory",
+    "items": [
+      {
+        "name": "a.md",
+        "path": "my docs/part #1/a.md",
+        "type": "file",
+        "size": 7
+      }
+    ]
+  },
+  "database": {}
+}

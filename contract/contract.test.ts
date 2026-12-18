@@ -5,6 +5,7 @@ import { authCases } from "./cases/auth";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
 import { pageCases } from "./cases/pages";
+import { repoCases } from "./cases/repos";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
@@ -24,6 +25,7 @@ const AREAS: Record<string, ContractCase[]> = {
   code: codeCases,
   collections: collectionCases,
   pages: pageCases,
+  repos: repoCases,
   security: securityCases,
   tags: tagCases,
 };

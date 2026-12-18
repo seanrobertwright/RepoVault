@@ -1,0 +1,85 @@
+{
+  "handler": "GET /api/repos",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "GET /api/repos",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "repos": [
+      {
+        "id": "<id:repo-bob>",
+        "githubId": 1003,
+        "fullName": "bobs/gamma",
+        "name": "gamma",
+        "owner": "bobs",
+        "description": "About gamma",
+        "url": "https://github.com/bobs/gamma",
+        "homepage": null,
+        "language": "Rust",
+        "stargazersCount": 12,
+        "forksCount": 0,
+        "openIssuesCount": 0,
+        "isArchived": false,
+        "isFork": false,
+        "source": "fork",
+        "lastActivityAt": "<time:earlier>",
+        "latestRelease": null,
+        "latestReleaseAt": null,
+        "notes": "Only for Bob",
+        "thumbnailUrl": null,
+        "parentFullName": null,
+        "behindBy": null,
+        "aheadBy": null,
+        "forkCheckedAt": null,
+        "userId": "<id:user-bob>",
+        "topics": null,
+        "createdAt": "<time:earlier>",
+        "updatedAt": "<time:earlier>",
+        "repoTags": [
+          {
+            "id": "<id:label-bob-bob>",
+            "repoId": "<id:repo-bob>",
+            "tagId": "<id:tag-bob>",
+            "tag": {
+              "id": "<id:tag-bob>",
+              "name": "bob",
+              "color": "#ff00ff",
+              "userId": "<id:user-bob>",
+              "createdAt": "<time:earlier>"
+            }
+          }
+        ],
+        "repoCollections": [
+          {
+            "id": "<id:link-bob-bob>",
+            "repoId": "<id:repo-bob>",
+            "collectionId": "<id:collection-bob>",
+            "collection": {
+              "id": "<id:collection-bob>",
+              "name": "Bob's",
+              "description": null,
+              "icon": null,
+              "color": "#00ffff",
+              "sortOrder": 0,
+              "userId": "<id:user-bob>",
+              "createdAt": "<time:earlier>",
+              "updatedAt": "<time:earlier>"
+            }
+          }
+        ]
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "limit": 30,
+    "totalPages": 1
+  },
+  "database": {}
+}

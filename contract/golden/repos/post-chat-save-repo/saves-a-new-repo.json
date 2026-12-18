@@ -1,0 +1,94 @@
+{
+  "handler": "POST /api/chat/save-repo",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/chat/save-repo",
+  "requestBody": {
+    "githubId": 2001,
+    "fullName": "acme/gadget",
+    "name": "gadget",
+    "owner": "acme",
+    "description": "Sent by the Scout page",
+    "url": "https://github.com/acme/gadget",
+    "language": "Go",
+    "stargazersCount": 99,
+    "forksCount": 9
+  },
+  "status": 201,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true,
+    "repo": {
+      "id": "<id:new-1>",
+      "githubId": 2001,
+      "fullName": "acme/gadget",
+      "name": "gadget",
+      "owner": "acme",
+      "description": "Sent by the Scout page",
+      "url": "https://github.com/acme/gadget",
+      "homepage": null,
+      "language": "Go",
+      "stargazersCount": 99,
+      "forksCount": 9,
+      "openIssuesCount": 0,
+      "isArchived": false,
+      "isFork": false,
+      "source": "manual",
+      "lastActivityAt": null,
+      "latestRelease": null,
+      "latestReleaseAt": null,
+      "notes": null,
+      "thumbnailUrl": null,
+      "parentFullName": null,
+      "behindBy": null,
+      "aheadBy": null,
+      "forkCheckedAt": null,
+      "userId": "<id:user-ada>",
+      "topics": null,
+      "createdAt": "<time:now>",
+      "updatedAt": "<time:now>"
+    }
+  },
+  "database": {
+    "Repo": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "githubId": 2001,
+          "fullName": "acme/gadget",
+          "name": "gadget",
+          "owner": "acme",
+          "description": "Sent by the Scout page",
+          "url": "https://github.com/acme/gadget",
+          "homepage": null,
+          "language": "Go",
+          "stargazersCount": 99,
+          "forksCount": 9,
+          "openIssuesCount": 0,
+          "isArchived": 0,
+          "isFork": 0,
+          "source": "manual",
+          "lastActivityAt": null,
+          "latestRelease": null,
+          "latestReleaseAt": null,
+          "notes": null,
+          "userId": "<id:user-ada>",
+          "createdAt": "<time:now>",
+          "updatedAt": "<time:now>",
+          "thumbnailUrl": null,
+          "topics": null,
+          "aheadBy": null,
+          "behindBy": null,
+          "forkCheckedAt": null,
+          "parentFullName": null
+        }
+      ]
+    }
+  }
+}
