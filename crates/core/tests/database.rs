@@ -8,14 +8,15 @@ use common::{apply_prisma_migrations, connect, folder, schema};
 use repovault_core::{DataDir, Database};
 use sqlx::Connection;
 
-/// Tables that migrations after the Prisma schema add. The TypeScript code doesn't use them
-/// through Prisma.
-const ADDED_LATER: [&str; 5] = [
+/// Tables and indexes that migrations after the Prisma schema add. The TypeScript code
+/// doesn't use them through Prisma.
+const ADDED_LATER: [&str; 6] = [
     "auth_session",
     "allowlist_entry",
     "github_response_cache",
     "desktop_owner",
     "desktop_sign_in_code",
+    "SyncJob_one_unfinished_per_repo",
 ];
 
 #[tokio::test]

@@ -18,7 +18,7 @@ import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { RateLimitNotice } from "@/components/rate-limit-notice";
 import { errorMessage } from "@/lib/errors";
-import type { StarsAndForks } from "@/generated/api-types";
+import type { StarsAndForks, UserSettings } from "@/generated/api-types";
 
 interface ForYouRepo {
   githubId: number;
@@ -226,7 +226,7 @@ function TrendingClientInner() {
       try {
         const settingsRes = await fetch("/api/settings/sync");
         if (settingsRes.ok) {
-          const settingsData = await settingsRes.json();
+          const settingsData: UserSettings = await settingsRes.json();
           repoLimit = settingsData.trendingRepoCount ?? 10;
           recLimit = settingsData.recommendedRepoCount ?? 10;
           setTrendingLimit(repoLimit);

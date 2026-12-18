@@ -17,7 +17,10 @@ mod migrations;
 mod repos;
 mod schema;
 mod sessions;
+mod sync;
 mod tags;
+mod user_settings;
+mod work;
 
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use collections::{
@@ -36,7 +39,10 @@ pub use repos::{PublicRepo, SavedRepo};
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
 };
+pub use sync::{SyncAlreadyRunning, SyncJobStatus, SyncStart, SyncStarted, SyncStatus};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
+pub use user_settings::{InvalidSetting, SettingsChange, UserSettings};
+pub use work::{RunningWork, WorkKind};
 
 /// Text that is missing when it is empty, as `||` treats it in JavaScript and as the
 /// Next.js handlers treated their parameters.

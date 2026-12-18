@@ -12,8 +12,9 @@ pub use repovault_core::{
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
     CollectionSummary, CollectionWithCount, CollectionsPage, GraphBranch, GraphCommitMeta,
     GraphData, GraphTag, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
-    PublicRepo, RepoCollectionCount, RepoInCollection, RepoTag, RepoTagCount, SavedRepo, Tag,
-    TagSummary, TagWithCount,
+    PublicRepo, RepoCollectionCount, RepoInCollection, RepoTag, RepoTagCount, SavedRepo,
+    SettingsChange, SyncAlreadyRunning, SyncJobStatus, SyncStarted, SyncStatus, Tag, TagSummary,
+    TagWithCount, UserSettings,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;

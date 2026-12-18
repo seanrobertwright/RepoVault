@@ -85,30 +85,6 @@ const eslintConfig = defineConfig([
       "no-restricted-syntax": ["error", ...NEXT_DYNAMIC_IMPORTS],
     },
   },
-  // LAYOUT-01: the pure layout engine must never import Pixi or React.
-  // persist.ts is the sole exception (it may import Prisma, but never Pixi/React).
-  {
-    files: ["src/lib/graph/layout/**/*.ts"],
-    ignores: ["src/lib/graph/layout/persist.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            NEXT_IMPORTS,
-            {
-              group: ["pixi.js", "@pixi/*", "pixi-viewport"],
-              message: "LAYOUT-01: layout engine must not import Pixi.",
-            },
-            {
-              group: ["react", "react-dom", "react/*"],
-              message: "LAYOUT-01: layout engine must not import React.",
-            },
-          ],
-        },
-      ],
-    },
-  },
   // The contract suite must pass against any backend, so it knows only HTTP and the
   // database file.
   {

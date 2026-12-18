@@ -5,6 +5,7 @@ import { useRouter } from "@/shell/navigation";
 import { DownloadCloud, Loader2 } from "lucide-react";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { errorMessage } from "@/lib/errors";
+import type { SettingsChange } from "@/generated/api-types";
 
 export function ImportButton() {
   const router = useRouter();
@@ -50,7 +51,7 @@ export function ImportButton() {
       await fetch("/api/settings/sync", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lastSyncedAt: now }),
+        body: JSON.stringify({ lastSyncedAt: now } satisfies SettingsChange),
       });
 
       setStatus(`Done! Own: ${ownedData.stats?.created + ownedData.stats?.updated}, Stars: ${data.stats?.created + data.stats?.updated}, Forks: ${forkData.stats?.created + forkData.stats?.updated}, Releases: ${releaseData.stats?.updated}`);

@@ -30,7 +30,9 @@
   "GET /api/pages/viewer/overview",
   "GET /api/repos/{id}/collections",
   "GET /api/search",
+  "GET /api/settings/sync",
   "GET /api/sync/repo/{owner}/{name}/graph",
+  "GET /api/sync/repo/{owner}/{name}/status",
   "GET /api/tags",
   "PATCH /api/collections/{id}",
   "POST /api/auth/signout",
@@ -38,5 +40,7 @@
   "POST /api/collections/{id}/repos",
   "POST /api/repos/{id}/collections",
   "POST /api/repos/{id}/tags",
-  "POST /api/tags"
+  "POST /api/sync/repo/{owner}/{name}",
+  "POST /api/tags",
+  "PUT /api/settings/sync"
 ]

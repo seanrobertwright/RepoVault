@@ -13,10 +13,10 @@
  * Bump `CLASSIFYING_VERSION` to force a full re-classify on next run.
  *
  * Shared-queue invariant: enqueues each batch via `queue.add(...)` from
- * @/lib/graph/sync/queue; does NOT create a new PQueue.
+ * ./classifier/github-queue; does NOT create a new PQueue.
  */
 import { prisma } from "@/lib/prisma";
-import { queue } from "@/lib/graph/sync/queue";
+import { queue } from "@/lib/graph/classifier/github-queue";
 import { logUsage } from "@/lib/ai/usage-tracker";
 import { chunkCommits, invokePythonAgent } from "./classifier/batch";
 import {

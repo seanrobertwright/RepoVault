@@ -1,14 +1,14 @@
 /**
  * Diff-summary fetcher — GET /repos/{owner}/{name}/commits/{sha} via the
- * shared p-queue (SYNC-11 invariant) and user's GitHub token.
+ * classifier's GitHub queue and the user's GitHub token.
  *
  * Truncation rule (CONTEXT.md §"Diff representation"):
  *   - files.length > 500 OR sum(additions+deletions) > 10000
  *     → sort desc by total line delta, keep top 50, emit truncatedFiles meta.
  *   - Below threshold: truncatedFiles=null, full file list.
  */
-import { queueFetch } from "@/lib/graph/sync/queue";
-import { withGitHubToken } from "@/lib/graph/sync/token";
+import { queueFetch } from "./github-queue";
+import { withGitHubToken } from "./github-token";
 import type { DiffFile, DiffSummary } from "./types";
 
 const FILE_COUNT_THRESHOLD = 500;

@@ -201,6 +201,13 @@ impl Refusal {
         self.reset
     }
 
+    /// When a rate limit ends: what `retry-after` says, or else `x-ratelimit-reset`.
+    pub fn ends_at(&self) -> Option<Timestamp> {
+        self.retry_after()
+            .or(self.reset)
+            .and_then(Timestamp::from_unix_seconds)
+    }
+
     fn retry_after(&self) -> Option<i64> {
         let text = self.retry_after.as_deref()?.trim();
         if let Ok(seconds) = text.parse::<i64>() {
@@ -338,6 +345,42 @@ impl AsUser<'_> {
         cache::get(self, &url).await
     }
 
+    /// Asks GitHub's GraphQL API, and returns the answer's `data`. An answer with errors
+    /// fails, as it does with Octokit.
+    pub async fn graphql(&self, query: &str, variables: Value) -> Result<Value, GitHubError> {
+        let url = format!("{}/graphql", address::API);
+        let body = serde_json::json!({ "query": query, "variables": variables });
+        let answer = self.send(&url, None, Some(&body)).await?;
+        if !(200..300).contains(&answer.status) {
+            return Err(GitHubError::Refused(Refusal::from_answer(
+                answer.status,
+                &answer.headers,
+                &answer.body,
+            )));
+        }
+        let mut answer: Value = answer.json()?;
+        let errors: Vec<String> = match answer.get("errors") {
+            Some(Value::Array(errors)) => errors
+                .iter()
+                .map(|error| match error.get("message") {
+                    Some(Value::String(message)) => message.clone(),
+                    _ => error.to_string(),
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        if !errors.is_empty() {
+            return Err(GitHubError::Failed(format!(
+                "Request failed due to following response errors:\n - {}",
+                errors.join("\n - ")
+            )));
+        }
+        Ok(answer
+            .get_mut("data")
+            .map(Value::take)
+            .unwrap_or(Value::Null))
+    }
+
     fn checked(&self, address: &Address) -> Result<String, GitHubError> {
         if address.leaves_path() {
             // As GitHub answers for an address it doesn't have.
@@ -353,7 +396,7 @@ impl AsUser<'_> {
     }
 
     async fn get_url(&self, url: &str) -> Result<Answer, GitHubError> {
-        let answer = self.send(url, None).await?;
+        let answer = self.send(url, None, None).await?;
         if (200..300).contains(&answer.status) {
             Ok(answer)
         } else {
@@ -365,12 +408,17 @@ impl AsUser<'_> {
         }
     }
 
-    /// Sends a `GET` for the real address `url`, waiting out rate limits. Any status but
-    /// `401` is returned.
-    async fn send(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    /// Sends a `GET` for the real address `url`, or a `POST` of `body` as JSON, waiting out
+    /// rate limits. Any status but `401` is returned.
+    async fn send(
+        &self,
+        url: &str,
+        etag: Option<&str>,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
         let mut retries = 0;
         let answer = loop {
-            let answer = self.send_once(url, etag).await?;
+            let answer = self.send_once(url, etag, body).await?;
             // Only a refusal's body is read here: a list can be large.
             let wait = matches!(answer.status, 403 | 429)
                 .then(|| Refusal::from_answer(answer.status, &answer.headers, &answer.body))
@@ -394,13 +442,21 @@ impl AsUser<'_> {
         Ok(answer)
     }
 
-    /// One request, and the one same-site redirect that GitHub uses for a renamed repo.
-    async fn send_once(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    /// One request, and for a `GET` the one same-site redirect that GitHub uses for a
+    /// renamed repo.
+    async fn send_once(
+        &self,
+        url: &str,
+        etag: Option<&str>,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
         let mut sent = self.github.address(url);
-        let mut answer = self.request(&sent, etag).await?;
-        if let Some(next) = same_site_redirect(&answer, &sent) {
+        let mut answer = self.request(&sent, etag, body).await?;
+        if body.is_none()
+            && let Some(next) = same_site_redirect(&answer, &sent)
+        {
             sent = next;
-            answer = self.request(&sent, etag).await?;
+            answer = self.request(&sent, etag, body).await?;
         }
         if is_redirect(answer.status) {
             return Err(GitHubError::Failed(
@@ -410,11 +466,17 @@ impl AsUser<'_> {
         Ok(answer)
     }
 
-    async fn request(&self, sent: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
-        let mut request = self
-            .github
-            .http
-            .get(sent)
+    async fn request(
+        &self,
+        sent: &str,
+        etag: Option<&str>,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
+        let request = match body {
+            Some(body) => self.github.http.post(sent).json(body),
+            None => self.github.http.get(sent),
+        };
+        let mut request = request
             .bearer_auth(self.token.expose_secret())
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
