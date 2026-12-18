@@ -3,7 +3,6 @@
 
 use axum::{
     Json,
-    body::Bytes,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
@@ -14,7 +13,7 @@ use serde_json::Value;
 
 use crate::{
     user_github::{GitHubState, as_user, bad_request, json_or_failed, reauth_required},
-    vault::{Answer, OrServerError, User, error, non_empty, success},
+    vault::{Answer, Body, OrServerError, User, error, non_empty, success},
 };
 
 /// A `500` with `message`, unless GitHub refused the token.
@@ -34,11 +33,15 @@ pub(crate) async fn saved(State(state): State<GitHubState>, user: User) -> Answe
 
 /// `POST /api/user-vault` with `{ "login": "..." }`: follows someone on GitHub and saves
 /// them. They are saved even when GitHub doesn't follow them, as the Next.js handler did.
-pub(crate) async fn save(State(state): State<GitHubState>, user: User, body: Bytes) -> Answer {
+///
+/// The token is checked before the body is read.
+pub(crate) async fn save(
+    State(state): State<GitHubState>,
+    user: User,
+    body: Result<Body<Value>, Response>,
+) -> Answer {
     let github = as_user(&state, &user).await?;
-    let Ok(body) = serde_json::from_slice::<Value>(&body) else {
-        return Err(bad_request("Invalid request body"));
-    };
+    let Body(body) = body?;
     let Some(login) = body
         .get("login")
         .and_then(Value::as_str)

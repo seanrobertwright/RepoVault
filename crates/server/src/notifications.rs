@@ -3,15 +3,14 @@
 use axum::{
     body::Bytes,
     extract::{Path, Query, State},
-    http::StatusCode,
 };
-use repovault_core::notifications::NotificationFilter;
+use repovault_core::notifications::{NotificationFilter, ReadAll};
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::{
     user_github::{GitHubState, as_user, bad_request, failed, json_or_failed, number},
-    vault::{Answer, User, error, success},
+    vault::{Answer, User, success},
 };
 
 #[derive(Deserialize)]
@@ -73,20 +72,19 @@ pub(crate) async fn mark_all_read(
     body: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let body: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-    let repo = match body.get("repo") {
-        None | Some(Value::Null) => None,
-        Some(Value::String(repo)) if repo.is_empty() => None,
-        Some(Value::String(repo)) => {
+    let not_owner_name = || bad_request("repo must be owner/name");
+    let read_all = match serde_json::from_slice::<Value>(&body) {
+        Ok(body) if body.is_object() => ReadAll::deserialize(body).map_err(|_| not_owner_name())?,
+        _ => ReadAll::default(),
+    };
+    let repo = match read_all.repo.as_deref().filter(|repo| !repo.is_empty()) {
+        None => None,
+        Some(repo) => {
             let mut parts = repo.split('/');
-            match (parts.next(), parts.next()) {
-                (Some(owner), Some(name)) if !owner.is_empty() && !name.is_empty() => {
-                    Some((owner, name))
-                }
-                _ => return Err(bad_request("repo must be owner/name")),
-            }
+            let owner = parts.next().filter(|owner| !owner.is_empty());
+            let name = parts.next().filter(|name| !name.is_empty());
+            Some(owner.zip(name).ok_or_else(not_owner_name)?)
         }
-        Some(_) => return Err(error(StatusCode::BAD_REQUEST, "repo must be owner/name")),
     };
     match github.mark_all_read(repo).await {
         Ok(()) => Ok(success()),
