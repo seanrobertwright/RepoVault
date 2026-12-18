@@ -150,8 +150,8 @@ impl Database {
     }
 
     /// Lays out the repo's commits again, keeping the positions that are current and
-    /// whose commits are reachable, and stores where they all go. A sync does this when
-    /// it ends.
+    /// whose commits are reachable, and stores where they all go. A sync that changed the
+    /// history does this after it ends.
     pub(crate) async fn store_layout(&self, user_id: &str, repo_id: &str) -> Result<(), Error> {
         let mut transaction = self.pool().begin().await?;
         let commits = layout_input(&mut transaction, user_id, repo_id).await?;

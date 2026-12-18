@@ -101,17 +101,33 @@ fn read<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, Failure> {
     serde_json::from_value(value).map_err(|error| Failure::Unexpected(error.to_string()))
 }
 
-/// Runs the sync, and records how it ended.
+/// What a sync that didn't fail did.
+#[derive(Debug, PartialEq, Eq)]
+enum Synced {
+    /// Nothing was pushed since the last sync, so nothing changed.
+    UpToDate,
+    /// It stored what GitHub has, so the graph needs laying out again.
+    Changed,
+}
+
+/// Runs the sync and records how it ended. A sync that changed the history then lays
+/// out the graph again. As in Next.js, the job is already `completed` by then, and a
+/// layout that fails is only logged: the graph keeps its old layout until the next sync.
 pub(crate) async fn run(database: Database, github: Arc<GitHub>, job: Job) {
-    let failure = match sync(&database, &github, &job).await {
-        Ok(()) => None,
+    let (synced, failure) = match sync(&database, &github, &job).await {
+        Ok(synced) => (synced, None),
         Err(failure) => {
             tracing::warn!(job = job.id, %failure, "A sync failed");
-            Some(failure.to_string())
+            (Synced::UpToDate, Some(failure.to_string()))
         }
     };
     if let Err(error) = database.finish_sync(&job, failure.as_deref()).await {
         tracing::error!(job = job.id, %error, "A sync's end couldn't be recorded");
+    }
+    if synced == Synced::Changed
+        && let Err(error) = database.store_layout(&job.user_id, &job.repo_id).await
+    {
+        tracing::error!(job = job.id, %error, "A synced repo couldn't be laid out");
     }
 }
 
@@ -208,7 +224,7 @@ fn subject(message: &str) -> String {
         .collect()
 }
 
-async fn sync(database: &Database, github: &GitHub, job: &Job) -> Result<(), Failure> {
+async fn sync(database: &Database, github: &GitHub, job: &Job) -> Result<Synced, Failure> {
     database.mark_sync_running(job).await?;
     let Some(user) = github.as_user(database, &job.user_id).await? else {
         return Err(Failure::NoToken);
@@ -223,7 +239,7 @@ async fn sync(database: &Database, github: &GitHub, job: &Job) -> Result<(), Fai
         && pushed_at.is_some_and(|pushed| pushed <= *last_synced)
     {
         // Nothing was pushed since the last sync.
-        return Ok(());
+        return Ok(Synced::UpToDate);
     }
     let old_tip = last.and_then(|(tip, _)| tip);
 
@@ -315,8 +331,7 @@ async fn sync(database: &Database, github: &GitHub, job: &Job) -> Result<(), Fai
     database
         .save_sync_state(job, new_tip.or(old_tip.as_deref()), count, branches.len())
         .await?;
-    database.store_layout(&job.user_id, &job.repo_id).await?;
-    Ok(())
+    Ok(Synced::Changed)
 }
 
 /// The default branch's commits, newest first, stored a page at a time. Returns their
