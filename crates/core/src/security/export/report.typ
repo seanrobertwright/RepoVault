@@ -4,13 +4,6 @@
 #let report = json("/report.json")
 
 #let grey = rgb("#6b7280")
-#let colours = (
-  critical: rgb("#dc2626"),
-  high: rgb("#ea580c"),
-  medium: rgb("#ca8a04"),
-  low: rgb("#2563eb"),
-  info: grey,
-)
 
 #set document(title: report.title)
 #set page(paper: "a4", margin: 40pt)
@@ -37,7 +30,7 @@
 #for group in report.groups {
   block(above: 12pt, below: 4pt, text(size: 12pt, weight: "bold", group.name))
   for finding in group.findings {
-    let colour = colours.at(finding.severity, default: rgb("#cccccc"))
+    let colour = rgb(finding.colour)
     block(
       above: 0pt,
       below: 6pt,

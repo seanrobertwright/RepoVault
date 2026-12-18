@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
 
-use super::Report;
+use super::{Report, Severity};
 use crate::Error;
 
 /// The kinds of file a report can be exported as.
@@ -126,6 +126,9 @@ struct StoredFinding {
 struct Item {
     /// As the scan wrote it, such as `high`.
     severity: String,
+    /// `severity` when it is one the scans give. A report's JSON may hold any text.
+    #[serde(skip)]
+    level: Option<Severity>,
     message: String,
     dismissed: bool,
     /// Shown only for a dismissed finding.
@@ -169,8 +172,50 @@ struct Contents {
     groups: Vec<Group>,
 }
 
-/// The severities, in the order the files list them.
-const SEVERITIES: [&str; 5] = ["critical", "high", "medium", "low", "info"];
+impl Severity {
+    /// The severities, in the order the files list them.
+    const ALL: [Self; 5] = [
+        Self::Critical,
+        Self::High,
+        Self::Medium,
+        Self::Low,
+        Self::Info,
+    ];
+
+    /// `critical`, as reports store it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Critical => "critical",
+            Self::High => "high",
+            Self::Medium => "medium",
+            Self::Low => "low",
+            Self::Info => "info",
+        }
+    }
+
+    /// The severity a report's text names, if it names one.
+    fn named(text: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|severity| severity.name() == text)
+    }
+
+    /// `Critical`.
+    fn label(self) -> String {
+        capitalised(self.name())
+    }
+
+    /// The colour of its label in Word and PDF, as hex RGB.
+    fn colour(self) -> &'static str {
+        match self {
+            Self::Critical => "DC2626",
+            Self::High => "EA580C",
+            Self::Medium => "CA8A04",
+            Self::Low => "2563EB",
+            Self::Info => "6B7280",
+        }
+    }
+}
 
 /// Some text, or `None` for no text or an empty one.
 fn filled(text: Option<&String>) -> Option<String> {
@@ -205,7 +250,7 @@ impl Contents {
             tests_failed: report.tests_failed.unwrap_or(0),
             reviewed_on: report.reviewed_at.map(|date| date.long_date()),
             review_notes: filled(report.review_notes.as_ref()),
-            counts: SEVERITIES.map(|severity| match counts.get(severity) {
+            counts: Severity::ALL.map(|severity| match counts.get(severity.name()) {
                 Some(Value::String(text)) => text.clone(),
                 Some(value) => value.to_string(),
                 // When there are counts, the Next.js code showed a missing one so.
@@ -226,6 +271,7 @@ fn groups(findings: Vec<StoredFinding>) -> Vec<Group> {
             .unwrap_or_default();
         let dismissed = finding.status.as_deref() == Some("dismissed");
         let item = Item {
+            level: Severity::named(&finding.severity),
             severity: finding.severity,
             message: finding.message,
             dismissed,
@@ -245,6 +291,28 @@ fn groups(findings: Vec<StoredFinding>) -> Vec<Group> {
         }
     }
     groups
+}
+
+impl Contents {
+    /// `80 / 100`, or `N/A / 100` without a score.
+    fn scanner_score(&self) -> String {
+        let score = self
+            .score
+            .map_or("N/A".to_owned(), |score| score.to_string());
+        format!("{score} / 100")
+    }
+
+    /// `70 / 100 (WARNING)`, when the review changed the score.
+    fn reviewed_score(&self) -> Option<String> {
+        let (score, grade) = self.reviewed.as_ref()?;
+        let grade = grade.as_deref().unwrap_or_default().to_uppercase();
+        Some(format!("{score} / 100 ({grade})"))
+    }
+}
+
+/// The text in capitals, or `N/A` without one.
+fn upper_or_none(text: Option<&String>) -> String {
+    text.map_or("N/A".to_owned(), |text| text.to_uppercase())
 }
 
 /// `File: install.sh (line 3)`'s text after the label.

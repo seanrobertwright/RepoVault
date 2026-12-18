@@ -201,6 +201,23 @@ fn docx_paragraphs(docx: &[u8]) -> Vec<String> {
         .collect()
 }
 
+/// Each finding's label, such as `[HIGH]`, with its colour, in a Word file.
+fn label_colours(docx: &[u8]) -> BTreeSet<(String, String)> {
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(docx)).unwrap();
+    let mut xml = String::new();
+    std::io::Read::read_to_string(&mut archive.by_name("word/document.xml").unwrap(), &mut xml)
+        .unwrap();
+    let colour = Regex::new(r#"<w:color w:val="([0-9A-Fa-f]{6})""#).unwrap();
+    let label = Regex::new(r"<w:t(?:\s[^>]*)?>(\[[A-Z]+\])").unwrap();
+    xml.split("</w:r>")
+        .filter_map(|run| {
+            let label = label.captures(run)?[1].to_owned();
+            let colour = colour.captures(run)?[1].to_uppercase();
+            Some((label, colour))
+        })
+        .collect()
+}
+
 fn unescape(text: &str) -> String {
     text.replace("&lt;", "<")
         .replace("&gt;", ">")
@@ -263,6 +280,18 @@ async fn the_word_file_holds_the_same_paragraphs_as_today() {
     let after_table = today.iter().position(|text| text == "Info").unwrap() + 2;
     today.insert(after_table, heading);
     assert_eq!(docx_paragraphs(&docx), today);
+}
+
+#[tokio::test]
+async fn the_word_file_colours_each_severity_as_today() {
+    let app = app().await;
+    app.save_report("report-1", |_| {}).await;
+
+    let (_, docx) = app.export("report-1", "docx").await;
+
+    let today = label_colours(TODAY_DOCX);
+    assert!(!today.is_empty(), "today's file has no coloured labels");
+    assert_eq!(label_colours(&docx), today);
 }
 
 /// Typst markup, Word's XML and line breaks, as a scanned repo could write them.

@@ -18,7 +18,7 @@ use typst::{
 use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions;
 
-use super::{Contents, Group, Item, SEVERITIES, capitalised, file_and_line, review_note};
+use super::{Contents, Group, Item, Severity, file_and_line, review_note, upper_or_none};
 use crate::Error;
 
 const LAYOUT: &str = include_str!("report.typ");
@@ -32,8 +32,8 @@ struct Row {
 
 #[derive(Serialize)]
 struct Finding {
-    /// Its colour.
-    severity: String,
+    /// The colour of its bar, as `#dc2626`.
+    colour: String,
     /// `[HIGH] API key`.
     headline: String,
     dismissed: bool,
@@ -65,14 +65,10 @@ fn row(label: &str, value: String) -> Row {
     }
 }
 
-fn upper_or_none(text: Option<&String>) -> String {
-    text.map_or("N/A".to_owned(), |text| text.to_uppercase())
-}
-
 fn finding(item: &Item) -> Finding {
     let dismissed = if item.dismissed { " [DISMISSED]" } else { "" };
     Finding {
-        severity: item.severity.clone(),
+        colour: format!("#{}", item.level.map_or("CCCCCC", Severity::colour)),
         headline: format!(
             "[{}]{dismissed} {}",
             item.severity.to_uppercase(),
@@ -92,19 +88,10 @@ fn finding(item: &Item) -> Finding {
 fn data(report: &Contents) -> Data {
     let mut rows = vec![
         row("Date:", report.date.clone()),
-        row(
-            "Scanner Score:",
-            format!(
-                "{} / 100",
-                report
-                    .score
-                    .map_or("N/A".to_owned(), |score| score.to_string())
-            ),
-        ),
+        row("Scanner Score:", report.scanner_score()),
     ];
-    if let Some((score, grade)) = &report.reviewed {
-        let grade = grade.as_deref().unwrap_or_default().to_uppercase();
-        rows.push(row("Reviewed Score:", format!("{score} / 100 ({grade})")));
+    if let Some(reviewed) = report.reviewed_score() {
+        rows.push(row("Reviewed Score:", reviewed));
     }
     rows.push(row("Grade:", upper_or_none(report.grade.as_ref())));
     rows.push(row(
@@ -120,11 +107,11 @@ fn data(report: &Contents) -> Data {
     Data {
         title: format!("Security Report: {}", report.repo_name),
         rows,
-        severities: SEVERITIES
+        severities: Severity::ALL
             .iter()
             .zip(&report.counts)
             .map(|(severity, count)| Row {
-                label: capitalised(severity),
+                label: severity.label(),
                 value: count.clone(),
             })
             .collect(),

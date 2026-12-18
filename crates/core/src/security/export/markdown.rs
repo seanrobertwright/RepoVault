@@ -4,18 +4,18 @@
 //! can't start a heading, list or table of its own, or leave the code it is shown in.
 //! Text without line breaks or Markdown's own characters comes out as it did before.
 
-use super::{Contents, SEVERITIES};
+use super::{Contents, Severity};
 
-/// `🔴 Critical` for `critical`. Other severities are shown as they are.
-fn badge(severity: &str) -> String {
-    match severity {
-        "critical" => "🔴 Critical".to_owned(),
-        "high" => "🟠 High".to_owned(),
-        "medium" => "🟡 Medium".to_owned(),
-        "low" => "🔵 Low".to_owned(),
-        "info" => "ℹ️ Info".to_owned(),
-        other => inline(other),
-    }
+/// `🔴 Critical`.
+fn badge(severity: Severity) -> String {
+    let icon = match severity {
+        Severity::Critical => "🔴",
+        Severity::High => "🟠",
+        Severity::Medium => "🟡",
+        Severity::Low => "🔵",
+        Severity::Info => "ℹ️",
+    };
+    format!("{icon} {}", severity.label())
 }
 
 /// `CRITICAL` for the grades the scan gives. Other grades are shown as they are.
@@ -80,12 +80,7 @@ pub(super) fn write(report: &Contents) -> String {
     push(format!("# Security Report: {}", inline(&report.repo_name)));
     push(String::new());
     push(format!("**Date:** {}", report.date));
-    push(format!(
-        "**Scanner Score:** {} / 100",
-        report
-            .score
-            .map_or("N/A".to_owned(), |score| score.to_string())
-    ));
+    push(format!("**Scanner Score:** {}", report.scanner_score()));
     if let Some((score, grade)) = &report.reviewed {
         push(format!(
             "**Reviewed Score:** {score} / 100 ({})",
@@ -121,7 +116,7 @@ pub(super) fn write(report: &Contents) -> String {
     push(String::new());
     push("| Severity | Count |".to_owned());
     push("|----------|-------|".to_owned());
-    for (severity, count) in SEVERITIES.iter().zip(&report.counts) {
+    for (severity, count) in Severity::ALL.into_iter().zip(&report.counts) {
         push(format!("| {} | {} |", badge(severity), inline(count)));
     }
     push(String::new());
@@ -143,7 +138,8 @@ pub(super) fn write(report: &Contents) -> String {
             };
             lines.push(format!(
                 "- {before}{}: {}{after}",
-                badge(&item.severity),
+                // Other severities are shown as they are.
+                item.level.map_or_else(|| inline(&item.severity), badge),
                 inline(&item.message)
             ));
             if let Some(note) = &item.review_note {
