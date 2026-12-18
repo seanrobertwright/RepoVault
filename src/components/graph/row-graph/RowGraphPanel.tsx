@@ -20,9 +20,9 @@ import {
   GraphNetworkErrorState,
 } from "@/components/graph/graph-states";
 import type {
-  GraphDataDTO,
-  GraphCommitMetaDTO,
-} from "@/lib/graph/graph-data";
+  GraphData,
+  GraphCommitMeta,
+} from "@/generated/api-types";
 import { buildRowItems } from "./row-graph-model";
 import {
   layoutRowItems,
@@ -58,7 +58,7 @@ export default function RowGraphPanel({
   onSelectCommit,
   onCloseCommit,
 }: {
-  data: GraphDataDTO;
+  data: GraphData;
   owner: string;
   repo: string;
   /**
@@ -98,13 +98,13 @@ export default function RowGraphPanel({
       owner,
       name: repo,
       hasData,
-      lastSyncedAt: data.lastSyncedAt,
+      lastSyncedAt: data.lastSyncedAt ?? null,
     });
 
   // sha → per-commit meta (types/domains/explanation) for the drawer, derived from
   // the SAME data the rows already hold (no new fetch).
   const metaBySha = useMemo(() => {
-    const m = new Map<string, GraphCommitMetaDTO>();
+    const m = new Map<string, GraphCommitMeta>();
     for (const c of data.commitMeta) m.set(c.sha, c);
     return m;
   }, [data.commitMeta]);

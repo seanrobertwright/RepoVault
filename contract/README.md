@@ -43,6 +43,8 @@ Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler 
 
 Requests that are sent together are in `simultaneous.test.ts`. They have no golden files, because the answers depend on which one is handled first.
 
+A commit graph of 10,000 commits is in `large-graph.test.ts`. It has no golden file, because the answer is too big for one. It checks that a stored layout is read as it is, and not computed again.
+
 What the handlers that ask GitHub do across requests is in `github.test.ts`: an answer cached for one user is never given to another, and a token that GitHub refuses with a `401` is forgotten.
 
 Finding a saved repo's thumbnail is in `thumbnail.test.ts`. It is a `GET` that keeps the image's address in `Repo.thumbnailUrl`, so that GitHub is asked once, and `get-may-change.json` can't allow that without allowing the whole table.

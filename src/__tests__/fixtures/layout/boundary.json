@@ -1,0 +1,98 @@
+{
+  "name": "boundary",
+  "description": "A slice of a longer history: some parents are not in it.",
+  "commits": [
+    {"sha": "x2", "committerDate": 1700000060000, "parentShas": ["x1"], "unreachable": false},
+    {"sha": "x3", "committerDate": 1700000120000, "parentShas": ["x2"], "unreachable": false},
+    {"sha": "y3", "committerDate": 1700000180000, "parentShas": ["x2"], "unreachable": false},
+    {"sha": "x4", "committerDate": 1700000240000, "parentShas": ["x3", "outside"], "unreachable": false},
+    {"sha": "x5", "committerDate": 1700000300000, "parentShas": ["x4", "y3"], "unreachable": false}
+  ],
+  "refs": { "branches": [], "tags": [] },
+  "expected": {
+    "positions": [
+      {
+        "sha": "x2",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "x3",
+        "laneIdx": 0,
+        "row": 1,
+        "unreachable": false
+      },
+      {
+        "sha": "y3",
+        "laneIdx": 1,
+        "row": 2,
+        "unreachable": false
+      },
+      {
+        "sha": "x4",
+        "laneIdx": 0,
+        "row": 3,
+        "unreachable": false
+      },
+      {
+        "sha": "x5",
+        "laneIdx": 0,
+        "row": 4,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "x2",
+        "parentSha": "x1",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "x3",
+        "parentSha": "x2",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "x4",
+        "parentSha": "x3",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "x4",
+        "parentSha": "outside",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 2
+      },
+      {
+        "childSha": "x5",
+        "parentSha": "x4",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "x5",
+        "parentSha": "y3",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 1
+      },
+      {
+        "childSha": "y3",
+        "parentSha": "x2",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 0
+      }
+    ],
+    "laneCount": 2
+  }
+}

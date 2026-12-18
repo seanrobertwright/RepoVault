@@ -28,6 +28,8 @@ export default defineConfig({
           name: "app",
           include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "contract/harness/**/*.test.ts"],
           exclude: ["node_modules", "e2e", "src/shell/**"],
+          // Some tests start git, ESLint or Node, which takes more than 5 s on a busy machine.
+          testTimeout: 20_000,
         },
       },
       // The shell, with the same import rules as its build.

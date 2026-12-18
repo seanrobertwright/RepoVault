@@ -1,0 +1,84 @@
+{
+  "name": "same-dates",
+  "description": "Commits made in the same second are ordered by SHA.",
+  "commits": [
+    {"sha": "e0", "committerDate": 1700000000000, "parentShas": [], "unreachable": false},
+    {"sha": "e3", "committerDate": 1700000060000, "parentShas": ["e0"], "unreachable": false},
+    {"sha": "e1", "committerDate": 1700000060000, "parentShas": ["e0"], "unreachable": false},
+    {"sha": "e2", "committerDate": 1700000060000, "parentShas": ["e0"], "unreachable": false},
+    {"sha": "e4", "committerDate": 1700000120000, "parentShas": ["e1", "e3"], "unreachable": false}
+  ],
+  "refs": { "branches": [], "tags": [] },
+  "expected": {
+    "positions": [
+      {
+        "sha": "e0",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "e3",
+        "laneIdx": 1,
+        "row": 1,
+        "unreachable": false
+      },
+      {
+        "sha": "e2",
+        "laneIdx": 2,
+        "row": 2,
+        "unreachable": false
+      },
+      {
+        "sha": "e1",
+        "laneIdx": 0,
+        "row": 3,
+        "unreachable": false
+      },
+      {
+        "sha": "e4",
+        "laneIdx": 0,
+        "row": 4,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "e1",
+        "parentSha": "e0",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "e2",
+        "parentSha": "e0",
+        "parentIndex": 0,
+        "fromLane": 2,
+        "toLane": 0
+      },
+      {
+        "childSha": "e3",
+        "parentSha": "e0",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 0
+      },
+      {
+        "childSha": "e4",
+        "parentSha": "e1",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "e4",
+        "parentSha": "e3",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 1
+      }
+    ],
+    "laneCount": 3
+  }
+}

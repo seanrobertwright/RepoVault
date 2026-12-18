@@ -8,7 +8,7 @@ use repovault_server::api::{
     AddedRepo, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
     CommitList, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody,
-    Health, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
+    GraphData, Health, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
     RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag,
     SearchResults, Session, StarsAndForks, Stats, Success, TagWithCount, Tree, Wiki,
 };
@@ -87,7 +87,8 @@ fn generate() -> String {
         .register::<RecommendedRepo>()
         .register::<Dismissal>()
         .register::<SuggestedRepo>()
-        .register::<SavedSuggestion>();
+        .register::<SavedSuggestion>()
+        .register::<GraphData>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

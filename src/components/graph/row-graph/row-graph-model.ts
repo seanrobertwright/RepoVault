@@ -1,7 +1,7 @@
 /**
  * Pure, framework-free view-models for the GitGowen row-graph (24-11).
  *
- * This module maps the ownership-scoped `GraphDataDTO` into an ordered list of
+ * This module maps the ownership-scoped `GraphData` into an ordered list of
  * render-ready row items — one per (reachable) commit, plus day separators. It is
  * intentionally React/Pixi/DOM-free so it unit-tests as plain functions (RESEARCH
  * Pitfall 5); the presentational components (Task 2) and the panel (Task 3)
@@ -18,9 +18,9 @@ import { primaryType } from "@/components/graph/scene/badge-palette";
 import { initialsFor } from "@/components/graph/scene/avatar-url";
 import { sanitizeChipLabel } from "@/components/graph/scene/scene-math";
 import type {
-  GraphDataDTO,
-  GraphCommitMetaDTO,
-} from "@/lib/graph/graph-data";
+  GraphData,
+  GraphCommitMeta,
+} from "@/generated/api-types";
 
 /** Parsed conventional-commit subject parts (never throws). */
 export interface ConventionalSubject {
@@ -153,11 +153,11 @@ export function dayLabelFor(epochMs: number, now = Date.now()): string {
  * defaults to a safe empty.
  */
 export function buildRowItems(
-  data: GraphDataDTO,
+  data: GraphData,
   { showUnreachable, now = Date.now() }: BuildRowItemsOptions
 ): RowItem[] {
   // sha → per-commit decoration metadata.
-  const metaBySha = new Map<string, GraphCommitMetaDTO>();
+  const metaBySha = new Map<string, GraphCommitMeta>();
   for (const m of data.commitMeta) metaBySha.set(m.sha, m);
 
   // sha → branch/tag chips anchored to that commit.

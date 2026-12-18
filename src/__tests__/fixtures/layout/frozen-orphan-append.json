@@ -1,0 +1,140 @@
+{
+  "name": "frozen-orphan-append",
+  "description": "Both histories of the orphan graph are stored, then each gets a new commit and a branch.",
+  "commits": [
+    {"sha": "c01", "committerDate": 1700000000000, "parentShas": [], "unreachable": false},
+    {"sha": "c02", "committerDate": 1700000060000, "parentShas": ["c01"], "unreachable": false},
+    {"sha": "c03", "committerDate": 1700000120000, "parentShas": ["c02"], "unreachable": false},
+    {"sha": "d01", "committerDate": 1700000030000, "parentShas": [], "unreachable": false},
+    {"sha": "d02", "committerDate": 1700000090000, "parentShas": ["d01"], "unreachable": false},
+    {"sha": "c04", "committerDate": 1700000240000, "parentShas": ["c03"], "unreachable": false},
+    {"sha": "d03", "committerDate": 1700000300000, "parentShas": ["d02"], "unreachable": false},
+    {"sha": "d04", "committerDate": 1700000360000, "parentShas": ["d01"], "unreachable": false},
+    {"sha": "c05", "committerDate": 1700000420000, "parentShas": ["c04", "d04"], "unreachable": false}
+  ],
+  "refs": { "branches": [], "tags": [] },
+  "frozen": [
+    {"sha": "c01", "laneIdx": 0, "row": 0},
+    {"sha": "d01", "laneIdx": 1, "row": 1},
+    {"sha": "c02", "laneIdx": 0, "row": 2},
+    {"sha": "d02", "laneIdx": 1, "row": 3},
+    {"sha": "c03", "laneIdx": 0, "row": 4}
+  ],
+  "expected": {
+    "positions": [
+      {
+        "sha": "c01",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "d01",
+        "laneIdx": 1,
+        "row": 1,
+        "unreachable": false
+      },
+      {
+        "sha": "c02",
+        "laneIdx": 0,
+        "row": 2,
+        "unreachable": false
+      },
+      {
+        "sha": "d02",
+        "laneIdx": 1,
+        "row": 3,
+        "unreachable": false
+      },
+      {
+        "sha": "c03",
+        "laneIdx": 0,
+        "row": 4,
+        "unreachable": false
+      },
+      {
+        "sha": "c04",
+        "laneIdx": 2,
+        "row": 5,
+        "unreachable": false
+      },
+      {
+        "sha": "d03",
+        "laneIdx": 1,
+        "row": 6,
+        "unreachable": false
+      },
+      {
+        "sha": "d04",
+        "laneIdx": 3,
+        "row": 7,
+        "unreachable": false
+      },
+      {
+        "sha": "c05",
+        "laneIdx": 2,
+        "row": 8,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "c02",
+        "parentSha": "c01",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "c03",
+        "parentSha": "c02",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "c04",
+        "parentSha": "c03",
+        "parentIndex": 0,
+        "fromLane": 2,
+        "toLane": 0
+      },
+      {
+        "childSha": "c05",
+        "parentSha": "c04",
+        "parentIndex": 0,
+        "fromLane": 2,
+        "toLane": 2
+      },
+      {
+        "childSha": "c05",
+        "parentSha": "d04",
+        "parentIndex": 1,
+        "fromLane": 2,
+        "toLane": 3
+      },
+      {
+        "childSha": "d02",
+        "parentSha": "d01",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 1
+      },
+      {
+        "childSha": "d03",
+        "parentSha": "d02",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 1
+      },
+      {
+        "childSha": "d04",
+        "parentSha": "d01",
+        "parentIndex": 0,
+        "fromLane": 3,
+        "toLane": 1
+      }
+    ],
+    "laneCount": 4
+  }
+}

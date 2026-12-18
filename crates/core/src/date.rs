@@ -57,7 +57,7 @@ impl Timestamp {
         self.0.timestamp()
     }
 
-    /// Milliseconds since 1970.
+    /// Milliseconds since 1970, which the commit graph sends dates in.
     pub fn unix_millis(&self) -> i64 {
         self.0.timestamp_millis()
     }

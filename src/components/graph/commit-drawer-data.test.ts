@@ -5,7 +5,7 @@ import {
   deriveParents,
   BADGE_COLORS,
 } from "./commit-drawer-data";
-import type { Edge } from "@/lib/graph/layout";
+import type { GraphEdge as Edge } from "@/generated/api-types";
 
 const edge = (
   childSha: string,
