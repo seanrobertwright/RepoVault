@@ -148,6 +148,10 @@ pub fn router(
                 )
                 .route("/api/security/reports/{id}/status", get(reports::status))
                 .route(
+                    "/api/security/reports/{id}/export",
+                    get(reports::export_report),
+                )
+                .route(
                     "/api/security/scan-local-skills",
                     post(reports::scan_local_skills),
                 )

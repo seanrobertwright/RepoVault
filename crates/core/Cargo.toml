@@ -16,6 +16,7 @@ base64 = "0.23.1"
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 flate2 = "1.1.11"
 crypto_box = { version = "0.9", features = ["getrandom", "seal", "std"] }
+docx-rs = { version = "0.4.22", default-features = false }
 futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 getrandom = "0.4.4"
 hex = "0.4.3"
@@ -34,6 +35,10 @@ tempfile.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["io-util"] }
 tracing.workspace = true
+typst = "0.15.1"
+typst-assets = { version = "0.15.1", features = ["fonts"] }
+typst-layout = "0.15.1"
+typst-pdf = "0.15.1"
 url.workspace = true
 
 [dev-dependencies]

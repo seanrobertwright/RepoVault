@@ -81,6 +81,7 @@
   "GET /api/search",
   "GET /api/security/reports",
   "GET /api/security/reports/{id}",
+  "GET /api/security/reports/{id}/export",
   "GET /api/security/reports/{id}/status",
   "GET /api/settings/ai",
   "GET /api/settings/ai/usage",

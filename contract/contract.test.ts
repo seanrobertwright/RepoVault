@@ -8,6 +8,7 @@ import { authCases } from "./cases/auth";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
 import { compareCases } from "./cases/compare";
+import { exportCases } from "./cases/exports";
 import { graphCases } from "./cases/graph";
 import { insightCases } from "./cases/insights";
 import { issueCases } from "./cases/issues";
@@ -21,6 +22,7 @@ import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
 import { ownerOf, urlFor } from "./harness/backends";
+import { describeFile } from "./harness/binary";
 import { originHeader } from "./harness/browser";
 import { type ContractCase, goldenName, servesPath } from "./harness/case";
 import { connect, diff } from "./harness/database";
@@ -38,6 +40,7 @@ const AREAS: Record<string, ContractCase[]> = {
   code: codeCases,
   collections: collectionCases,
   compare: compareCases,
+  exports: exportCases,
   graph: graphCases,
   insights: insightCases,
   issues: issueCases,
@@ -191,13 +194,15 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
     }),
     body: json === undefined ? text : JSON.stringify(json),
   });
-  const content = await response.text();
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const content = new TextDecoder().decode(bytes);
   if (rest.settled !== undefined) await settle(rest.settled);
   const finishedAt = Date.now();
   const changes = withoutVaryingValues(diff(before, await database.snapshot()), rest.varies ?? []);
 
   const mask = createMask({ seededIds: SEEDED_IDS, startedAt, finishedAt });
-  const isJson = response.headers.get("content-type")?.includes("json");
+  const contentType = response.headers.get("content-type") ?? "";
+  const isJson = contentType.includes("json");
   const result = {
     handler,
     kind,
@@ -208,7 +213,7 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
     headers: Object.fromEntries(
       HEADERS.flatMap((name) => (response.headers.has(name) ? [[name, response.headers.get(name)]] : [])),
     ),
-    body: mask(isJson ? JSON.parse(content) : content, "response"),
+    body: mask(isJson ? JSON.parse(content) : (describeFile(contentType, bytes) ?? content), "response"),
     database: mask(
       Object.fromEntries(Object.entries(changes).filter(([table]) => !CACHES.has(table))) as unknown as Json,
       "database",

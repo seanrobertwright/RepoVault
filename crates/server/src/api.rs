@@ -34,7 +34,7 @@ pub use repovault_core::people::{
     Followers, Language, NewFollowedUser, PinnedRepo, UserList, UserProfile, UserSummary,
 };
 pub use repovault_core::security::{
-    Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
+    ExportFormat, Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
 };
 pub use repovault_core::{
     AddedProjectRepos, ComparableRepo, ComparePage, ComparedRepo, ComparedRepoName, Comparison,

@@ -277,9 +277,7 @@ All export formats (markdown, PDF, DOCX) include:
 - `src/lib/security/scanners/index.ts` — register skill-audit scanner
 - `src/lib/security/orchestrator.ts` — dismissal persistence logic on scan creation
 - `src/lib/security/scoring.ts` — reviewed score calculation helper
-- `src/lib/security/export/markdown.ts` — include review data
-- `src/lib/security/export/pdf.ts` — include review data
-- `src/lib/security/export/docx.ts` — include review data
+- Exports include review data. Since #66, reports are exported in Rust, by `export` in `crates/core/src/security/export/mod.rs`
 - `src/components/security/report-detail.tsx` — finding review UI, dual score, sign-off
 - `src/components/security/new-report-dialog.tsx` — "Scan My Local Skills" option
 - `src/components/security/security-reports-client.tsx` — local skills button
