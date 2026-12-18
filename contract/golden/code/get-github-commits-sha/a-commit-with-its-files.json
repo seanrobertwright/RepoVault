@@ -1,0 +1,53 @@
+{
+  "handler": "GET /api/github/commits/[sha]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/commits/c0ffee?owner=acme&repo=gadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "sha": "c0ffee",
+    "message": "Fix the parser\n\nIt stopped at the first quote.",
+    "author": {
+      "name": "Ada",
+      "email": "ada@example.com",
+      "date": "2026-01-02T09:00:00Z",
+      "avatar_url": "https://avatars.githubusercontent.com/u/101",
+      "login": "ada"
+    },
+    "committer": {
+      "name": "GitHub",
+      "date": "2026-01-02T09:05:00Z",
+      "login": "web-flow"
+    },
+    "stats": {
+      "additions": 3,
+      "deletions": 1,
+      "total": 4
+    },
+    "files": [
+      {
+        "filename": "src/parse.rs",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "patch": "@@ -1 +1 @@"
+      },
+      {
+        "filename": "logo.png",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "patch": null
+      }
+    ],
+    "html_url": "https://github.com/acme/gadget/commit/c0ffee"
+  },
+  "database": {}
+}

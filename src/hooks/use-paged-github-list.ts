@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { CommitList } from "@/generated/api-types";
 
 interface PagedList<T> {
   url: string;
@@ -31,7 +32,8 @@ export function usePagedGitHubList<T>(
       try {
         const res = await fetch(`${url}&page=${page}&per_page=25`, { credentials: "include" });
         if (!res.ok) throw new Error(`Error ${res.status}`);
-        const data = await res.json();
+        // Every paged list of GitHub's answers as the commits do.
+        const data: Omit<CommitList, "items"> & { items: T[] } = await res.json();
         if (cancelled) return;
         setList((prev) => ({
           ...prev,

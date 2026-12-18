@@ -3317,9 +3317,12 @@ dependencies = [
  "aes-gcm",
  "base64 0.23.1",
  "chrono",
+ "futures-util",
  "getrandom 0.4.4",
  "hex",
  "hkdf",
+ "percent-encoding",
+ "reqwest",
  "secrecy",
  "serde",
  "serde_json",
@@ -3329,6 +3332,8 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "tracing",
+ "url",
 ]
 
 [[package]]

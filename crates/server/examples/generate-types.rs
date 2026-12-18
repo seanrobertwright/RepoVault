@@ -5,10 +5,12 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, Collection, CollectionChanges, CollectionDetail, CollectionDetailPage,
-    CollectionSummary, CollectionWithCount, CollectionsPage, ErrorBody, GraphData, Health,
-    NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag, RepoTag, Session,
-    Success, TagWithCount,
+    AddedRepo, Blob, BranchList, Checks, Collection, CollectionChanges, CollectionDetail,
+    CollectionDetailPage, CollectionSummary, CollectionWithCount, CollectionsPage, CommitDetail,
+    CommitList, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody,
+    GraphData, Health, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
+    RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag,
+    SearchResults, Session, StarsAndForks, Stats, Success, TagWithCount, Tree, Wiki,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -24,6 +26,9 @@ fn file() -> PathBuf {
 /// Types that these use are included too.
 fn generate() -> String {
     let types = Types::default()
+        .register::<DesktopSignInCompletion>()
+        .register::<DesktopSignInStarted>()
+        .register::<DesktopSignInStatus>()
         .register::<ErrorBody>()
         .register::<Health>()
         .register::<Session>()
@@ -43,6 +48,21 @@ fn generate() -> String {
         .register::<NewRepoCollection>()
         .register::<CollectionsPage>()
         .register::<CollectionDetailPage>()
+        .register::<RepoDetails>()
+        .register::<Tree>()
+        .register::<Blob>()
+        .register::<BranchList>()
+        .register::<CommitList>()
+        .register::<CommitDetail>()
+        .register::<Checks>()
+        .register::<Stats>()
+        .register::<Wiki>()
+        .register::<StarsAndForks>()
+        .register::<SearchResults>()
+        .register::<RepoOverviewPage>()
+        .register::<RepoFilePage>()
+        .register::<RepoBranchesPage>()
+        .register::<RepoCommitsPage>()
         .register::<GraphData>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")

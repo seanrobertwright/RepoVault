@@ -419,11 +419,18 @@ To keep the data from the Next.js app, stop that app, then put its `dev.db` in t
 
 ### The desktop app
 
-`crates/desktop` shows the same UI and API in a Windows window, with [Tauri](https://tauri.app). So far it only shows the sign-in screen, because signing in needs the API. It needs Windows 10 or 11 with WebView2, which Windows 11 has, and [Rust](https://rustup.rs) with the Visual Studio C++ build tools.
+`crates/desktop` shows the same UI and API in a Windows window, with [Tauri](https://tauri.app). It needs Windows 10 or 11 with WebView2, which Windows 11 has, and [Rust](https://rustup.rs) with the Visual Studio C++ build tools.
 
 ```bash
 npm run desktop  # builds the UI, then the app, and opens it
 ```
+
+The desktop app signs in with its own GitHub OAuth App, not the web server's. Its callback URL is `http://127.0.0.1/api/auth/callback/github`, because GitHub lets a loopback callback use any port. Set `REPOVAULT_DESKTOP_GITHUB_CLIENT_ID` and `REPOVAULT_DESKTOP_GITHUB_CLIENT_SECRET` when you build the app, and they're built into it. A development build also reads them when it starts, so you can use your own OAuth App without building again. Without them, the app starts but can't sign anyone in. Anyone can read the secret in the program, so PKCE is what keeps a sign-in safe.
+
+- Signing in opens GitHub in the system browser, and listens on a random port of `127.0.0.1` for up to five minutes for GitHub to send the browser back. Only one sign-in runs at a time: starting another ends the one before. Then the browser says you can close the tab, the port closes and the window comes to the front.
+- The login page gets a one-time code, which works once, for one minute, for that sign-in only, and exchanges it for the session cookie. Neither the session token nor the GitHub token reaches the UI's scripts.
+- The first GitHub account that signs in owns the app, and no other account can sign in. The database holds one owner at most.
+- The session cookie lasts 30 days of use, like the web's, and the window keeps it across restarts.
 
 - The window loads everything from `http://app.localhost`, which is a custom scheme and not a server. Each request goes straight to the `Router` in `crates/server`, so no port is open. Requests for another host get a `421`.
 - The database, the WebView2 profile and the window's last place are in `%LOCALAPPDATA%\com.repovault.desktop`. `REPOVAULT_DATA_DIR` names another folder.

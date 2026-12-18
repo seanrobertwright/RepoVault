@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { BookOpen, ExternalLink, FileText } from "lucide-react";
+import type { Wiki } from "@/generated/api-types";
 import { skeletonWidth } from "@/lib/skeleton-width";
 
 const sanitizeSchema = {
@@ -59,7 +60,7 @@ export function WikiTab({ owner, name }: WikiTabProps) {
           `/api/github/wiki?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}`
         );
         if (!res.ok) throw new Error("Failed to load wiki");
-        const data = await res.json();
+        const data: Wiki = await res.json();
         if (cancelled) return;
         setPages(data.pages || []);
         setHasWiki(data.hasWiki !== false);
@@ -94,8 +95,8 @@ export function WikiTab({ owner, name }: WikiTabProps) {
           `/api/github/wiki?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}&page=${encodeURIComponent(pageName)}`
         );
         if (!res.ok) throw new Error("Failed to load page");
-        const data = await res.json();
-        if (!cancelled) setPageContent(data.content);
+        const data: Wiki = await res.json();
+        if (!cancelled) setPageContent(data.content ?? null);
       } catch {
         if (!cancelled) setPageContent("*Failed to load this page.*");
       } finally {

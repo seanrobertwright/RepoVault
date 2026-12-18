@@ -45,6 +45,8 @@ Requests that are sent together are in `simultaneous.test.ts`. They have no gold
 
 A commit graph of 10,000 commits is in `large-graph.test.ts`. It has no golden file, because the answer is too big for one. It checks that a stored layout is read as it is, and not computed again.
 
+What the handlers that ask GitHub do across requests is in `github.test.ts`: an answer cached for one user is never given to another, and a token that GitHub refuses with a `401` is forgotten.
+
 Signing in step by step, as a browser does, is in `sign-in.test.ts`. It follows one cookie across both backends. The sign-in cases in `cases/auth.ts` reach the callback with a state cookie that `harness/sign-in.ts` signs with the master key the suite gives the Rust server.
 
 How the server answers every address that isn't a handler's is in `ui.test.ts`: the files of the built UI, its page, and a `404` below `/api`.
@@ -58,6 +60,8 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A timestamp in another format stays visible, so the case fails.
 
 IDs and timestamps inside a column that holds JSON are masked too.
+
+The rows of the GitHub response caches, `GithubCache` and `github_response_cache`, are left out. They hold whatever GitHub answered and when, and each backend has its own table.
 
 Tokens, cookie values, and email addresses outside `example.com` are removed before a file is written. So are the random state and PKCE challenge in an address that sends the browser to GitHub, and the backends' own addresses, which change on every run.
 

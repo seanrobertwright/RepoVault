@@ -1,6 +1,10 @@
 //! The requests and responses of the API. The UI's types in `src/generated/api-types.ts`
 //! are generated from these, so list each new one in `examples/generate-types.rs`.
 
+pub use repovault_core::code::{
+    Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
+    RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,
+};
 pub use repovault_core::layout::{Edge as GraphEdge, Position as GraphPosition};
 
 pub use repovault_core::{
@@ -56,4 +60,32 @@ pub struct SessionUser {
     pub name: Option<String>,
     pub email: Option<String>,
     pub image: Option<String>,
+}
+
+/// From `POST /api/auth/desktop/start`: the sign-in to ask about.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopSignInStarted {
+    pub login_id: String,
+}
+
+/// From `GET /api/auth/desktop/status/{loginId}`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum DesktopSignInStatus {
+    /// GitHub hasn't sent the browser back yet.
+    Waiting,
+    /// The one-time code that `POST /api/auth/desktop/complete` exchanges for the session
+    /// cookie, within a minute and once.
+    Ready { code: String },
+    /// Why signing in failed, as a code that the login page explains.
+    Failed { error: String },
+}
+
+/// The body of `POST /api/auth/desktop/complete`.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopSignInCompletion {
+    pub login_id: String,
+    pub code: String,
 }

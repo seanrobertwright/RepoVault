@@ -62,6 +62,18 @@ impl Timestamp {
         self.0.timestamp_millis()
     }
 
+    /// The time `earlier` was, as a duration before this one. Zero if it is later.
+    pub fn since(&self, earlier: &Self) -> TimeDelta {
+        (self.0 - earlier.0).max(TimeDelta::zero())
+    }
+
+    /// Reads a date in the form HTTP headers use, such as `Wed, 21 Oct 2026 07:28:00 GMT`.
+    pub fn from_http_date(text: &str) -> Option<Self> {
+        DateTime::parse_from_rfc2822(text.trim())
+            .ok()
+            .map(|date| Self::from_utc(date.to_utc()))
+    }
+
     /// `2026-03-01T09-30-00-250Z`, for the names of files. They sort by time.
     pub(crate) fn file_name(&self) -> String {
         self.0.format("%Y-%m-%dT%H-%M-%S-%3fZ").to_string()

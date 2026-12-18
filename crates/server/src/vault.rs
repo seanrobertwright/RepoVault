@@ -57,10 +57,7 @@ where
     }
 }
 
-/// Text that the Next.js handlers treated as missing when it was empty.
-pub(crate) fn non_empty(text: Option<String>) -> Option<String> {
-    text.filter(|text| !text.is_empty())
-}
+pub(crate) use repovault_core::non_empty;
 
 /// The answer's message when the user has no saved repo with the ID in the path.
 pub(crate) const NO_REPO: &str = "Repo not found";
