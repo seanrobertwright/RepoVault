@@ -3,13 +3,11 @@
   "GET /api/ai/cli-status",
   "GET /api/chat",
   "GET /api/chat/[sessionId]",
-  "GET /api/security/reports/[id]/export",
   "GET /api/settings/claude-login",
   "GET /api/trending",
   "PATCH /api/chat/[sessionId]",
   "PATCH /api/settings/claude-login",
   "POST /api/ai/cli-status",
-  "POST /api/ai/search",
   "POST /api/chat",
   "POST /api/chat/[sessionId]/messages/stream",
   "POST /api/classify/repo/[owner]/[name]",
@@ -19,6 +17,5 @@
   "POST /api/import/releases",
   "POST /api/import/stars",
   "POST /api/repos/import-single",
-  "POST /api/security/scan-local-skills",
   "POST /api/settings/claude-login"
 ]

@@ -164,7 +164,8 @@ class RunningApp {
     const { status, stdout } = spawnSync(
       "docker",
       ["exec", this.id, "node", "-e", REQUEST, path, cookie],
-      { encoding: "utf8" },
+      // The third-party notices are over a megabyte, spawnSync's default limit.
+      { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     return status === 0 ? (JSON.parse(stdout) as Answer) : null;
   }
@@ -175,7 +176,10 @@ class RunningApp {
       if (this.get("/login")?.status === 200) return;
       await new Promise((done) => setTimeout(done, 1000));
     }
-    const { stdout, stderr } = spawnSync("docker", ["logs", this.id], { encoding: "utf8" });
+    const { stdout, stderr } = spawnSync("docker", ["logs", this.id], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
     throw new Error(`The app did not start:\n${stdout}${stderr}`);
   }
 }

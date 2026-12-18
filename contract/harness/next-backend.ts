@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { OLD_AI_ENCRYPTION_KEY } from "./ai-keys";
-import { freePort } from "./rust-backend";
+import { freePort, homeEnv } from "./rust-backend";
 
 /** What the server printed, for finding out why a case got a 500. Git ignores it. */
 const LOG = resolve("contract/server.log");
@@ -42,6 +42,22 @@ export function createDataDir() {
   return { dir, databaseUrl, remove };
 }
 
+/**
+ * Makes a home folder for the servers in the OS temp folder. The local skills scan reads
+ * it, and each case puts there the files it needs.
+ */
+export function createHomeDir() {
+  const dir = mkdtempSync(join(tmpdir(), "repovault-contract-home-"));
+  const remove = () => {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch (error) {
+      console.warn(`[contract] Could not remove ${dir}:`, error);
+    }
+  };
+  return { dir, remove };
+}
+
 /** Builds the UI and the Next.js app, the two steps of `npm run build`. */
 export function buildNext() {
   console.log("[contract] Building the app");
@@ -54,7 +70,7 @@ export function buildNext() {
  * Starts the server that the last Node image ran, on the database, with the fake
  * upstream server as its internet.
  */
-export async function startNext(upstreamUrl: string, databaseUrl: string) {
+export async function startNext(upstreamUrl: string, databaseUrl: string, homeDir: string) {
   const port = await freePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const log = openSync(LOG, "w");
@@ -79,6 +95,7 @@ export async function startNext(upstreamUrl: string, databaseUrl: string) {
         OPENAI_API_KEY: "",
         GOOGLE_GENERATIVE_AI_API_KEY: "",
         CONTRACT_UPSTREAM_URL: upstreamUrl,
+        ...homeEnv(homeDir),
       },
       stdio: ["ignore", log, log],
     },

@@ -23,7 +23,7 @@ To test a server that is already running, set all three of these:
 | `CONTRACT_DATABASE_URL` | Its database, for example `file:/tmp/contract.db`, with the tables already made. **Every case deletes all data in it.** The suite refuses a database with users it didn't create. |
 | `CONTRACT_UPSTREAM_PORT` | The port on `127.0.0.1` where it expects the fake upstream server, which the suite starts |
 
-Set `CONTRACT_BACKEND=rust` as well when that server is the Rust one. Set `CONTRACT_RUST_URL` to send the routes that Rust owns to a second server.
+Set `CONTRACT_BACKEND=rust` as well when that server is the Rust one. Set `CONTRACT_HOME_DIR` to that server's home folder for the cases that put files there; every case empties it. Set `CONTRACT_RUST_URL` to send the routes that Rust owns to a second server.
 
 ## What a case checks
 
@@ -36,6 +36,8 @@ A case is an entry in `cases/`. For each one, the suite:
 5. After a `GET`, fails if a table outside `get-may-change.json` changed. GitHub's sign-in callback is the one `GET` that may change more, because it signs the user in.
 
 A case can add `headers` that replace the suite's own, such as another `cookie` or `origin`, or that leave one out with `null`, and `sql` to run after the seed.
+
+The suite gives both backends a home folder of their own, through `HOME` and `USERPROFILE`. A case can name files to put in it with `home`, as the local skills scan's cases do. The folder is emptied before every case, and recordings name it `<home>`.
 
 A request that starts work in the background, such as a security scan or a sync, names that work in `settled`: SQL that returns rows while it is still going. The suite reads the database once it returns none. Columns in `varies`, such as how long a scan took, show `<varies>`. A timestamp written while the suite waits counts as `<time:now>`.
 
@@ -63,6 +65,7 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 
 - `<id:tag-rust>` is a seeded row, and `<id:new-1>` is the first ID the case created.
 - An ID made of a repo's GitHub name, such as `github:acme/gadget`, stays visible, because it is the same on every run.
+- The ID of a repo's content in AI search, such as `README.md` or an issue number, stays visible for the same reason.
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A server's clock can run a few milliseconds ahead of the suite's, so `<time:now>` also covers the second after the request. A timestamp in another format stays visible, so the case fails.
 - In the database, a timestamp in the form that SQLite's `CURRENT_TIMESTAMP` default writes, such as `2026-01-01 09:00:00`, is `<sqlite-time:now>` or `<sqlite-time:earlier>`. A port that writes the other form fails.
 

@@ -119,8 +119,43 @@ const usage = (
   created_at: createdAt,
 });
 
+/**
+ * An embedding for AI search, as serializeEmbedding in the deleted
+ * src/lib/ai/embeddings.ts stored it: 32-bit numbers, least significant byte first. The
+ * cases' query is [1, 0, 0, 0], so each one's similarity is easy to work out.
+ */
+const embedding = (values: number[]) => Buffer.from(new Float32Array(values).buffer);
+
 const ADAS_MODEL: [string, string] = ["anthropic", "claude-sonnet-4-20250514"];
 const BOBS_MODEL: [string, string] = ["openai-compat", "gpt-4o-mini"];
+
+/** The piece of content an embedding is of: its repo, its kind and its ID. */
+type Content = [repoFullName: string, contentType: string, contentId: string];
+
+const EMBEDDING_MODEL = "claude-sonnet-4-20250514";
+
+/** An embedding in the table that Next.js shares between everyone. */
+const oldEmbedding = (id: number, [repoFullName, contentType, contentId]: Content, values: number[]) => ({
+  id,
+  repoFullName,
+  contentType,
+  contentId,
+  embedding: embedding(values),
+  model: EMBEDDING_MODEL,
+  createdAt: CREATED,
+});
+
+/** An embedding as the Rust server stores it, for the user it belongs to. */
+const userEmbedding = (id: number, userId: string, [repo_full_name, content_type, content_id]: Content, values: number[]) => ({
+  id,
+  user_id: userId,
+  repo_full_name,
+  content_type,
+  content_id,
+  embedding: embedding(values),
+  model: EMBEDDING_MODEL,
+  created_at: CREATED,
+});
 
 export const SEED: Seed = {
   User: [
@@ -304,6 +339,22 @@ export const SEED: Seed = {
     usage(3, "user-bob", "prSummary", BOBS_MODEL, 0.25, RECENT),
     // Made before usage had owners, so it counts for nobody.
     usage(4, null, "prSummary", ADAS_MODEL, 1, RECENT),
+  ],
+  // The embeddings that Next.js shares between everyone. Unique by repo and content, so
+  // Bob's embedding of acme/alpha's README replaced Ada's.
+  Embedding: [
+    oldEmbedding(1, ["acme/alpha", "readme", "README.md"], [0, 1, 0, 0]),
+    oldEmbedding(2, ["acme/alpha", "issue", "12"], [1, 0, 0, 0]),
+    oldEmbedding(3, ["acme/beta", "readme", "README.md"], [0.5, 0.5, 0.5, 0.5]),
+    oldEmbedding(4, ["bobs/gamma", "readme", "README.md"], [-1, 0, 0, 0]),
+  ],
+  // Each user's own embeddings. Both have one of acme/alpha's README.
+  ai_embedding: [
+    userEmbedding(1, "user-ada", ["acme/alpha", "readme", "README.md"], [3, 4, 0, 0]),
+    userEmbedding(2, "user-ada", ["acme/alpha", "issue", "12"], [1, 0, 0, 0]),
+    userEmbedding(3, "user-ada", ["acme/beta", "readme", "README.md"], [0.5, 0.5, 0.5, 0.5]),
+    userEmbedding(4, "user-bob", ["acme/alpha", "readme", "README.md"], [0, 1, 0, 0]),
+    userEmbedding(5, "user-bob", ["bobs/gamma", "readme", "README.md"], [-1, 0, 0, 0]),
   ],
   // Ada saved Grace, then Linus. Bob saved Margaret.
   FollowedUser: [

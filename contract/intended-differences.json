@@ -30,6 +30,7 @@
       "actions/put-github-actions-secrets/malformed-json",
       "ai/get-settings-ai-usage/a-start-that-is-not-a-date",
       "ai/post-ai-chat/malformed-json",
+      "ai/post-ai-search/malformed-json",
       "collections/patch-collections-id/malformed-json",
       "collections/patch-collections-id/name-already-used",
       "collections/patch-collections-id/order-that-is-not-a-number",
@@ -89,14 +90,15 @@
   },
   {
     "title": "An AI provider's failures get typed answers",
-    "reason": "Next.js answered 500 with the provider's raw error, after the SDK's own retries. Rust makes one request, and answers 429 with Retry-After when the provider limits requests, 504 when it doesn't answer in time, and 502 for other failures, so the UI can say whether to wait or switch. Spec #34, \"AI providers\".",
+    "reason": "Next.js answered 500 with the provider's raw error, after the SDK's own retries. Rust makes one request, and answers 429 with Retry-After when the provider limits requests, 504 when it doesn't answer in time, and 502 for other failures, so the UI can say whether to wait or switch. Spec #34, \"AI providers\". AI search on Next.js answered 400 \"Failed to generate embedding\" for any failure, and now answers the same way as a single answer.",
     "cases": [
-      "ai/post-ai-chat/the-provider-is-rate-limiting"
+      "ai/post-ai-chat/the-provider-is-rate-limiting",
+      "ai/post-ai-search/the-provider-is-rate-limiting"
     ]
   },
   {
     "title": "Per-user saved repos, AI settings, AI usage, embeddings and GitHub cache",
-    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey).",
+    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey). Since #69 AI search ranks only the user's own embeddings, in the ai_embedding table, and asks the user's own provider for the query's embedding.",
     "cases": [
       "ai/get-ai-spend/another-users-spend-and-limit",
       "ai/get-ai-spend/ignores-a-parameter-asking-for-another-user",
@@ -114,6 +116,12 @@
       "ai/post-ai-chat/answers-with-the-users-own-address-and-key",
       "ai/post-ai-chat/answers-with-the-users-own-key-and-records-the-call",
       "ai/post-ai-chat/the-default-key-from-the-environment-recorded-to-the-caller",
+      "ai/post-ai-search/a-user-who-saved-nothing-has-no-provider",
+      "ai/post-ai-search/an-answer-that-is-not-a-list-of-numbers",
+      "ai/post-ai-search/only-one-repos-readmes",
+      "ai/post-ai-search/the-default-key-from-the-environment-recorded-to-the-caller",
+      "ai/post-ai-search/the-users-closest-content-first-with-the-call-recorded",
+      "ai/post-ai-search/two-users-with-the-same-repo-each-see-their-own",
       "ai/put-settings-ai/a-local-server-on-this-computer",
       "ai/put-settings-ai/a-user-who-saved-nothing-gets-settings-of-their-own",
       "ai/put-settings-ai/an-empty-key-removes-the-saved-one",
@@ -141,8 +149,8 @@
     "cases": []
   },
   {
-    "title": "A scan names the checks that haven't moved to Rust yet",
-    "reason": "Only the secrets, licence and dependency checks have moved (#64). Until the others move (#65), choosing one adds an info finding that says it didn't run, and the check counts as failed, as a skipped GitHub check did in Next.js. GitHub's checks of a repo outside the vault are skipped with Next.js's own finding. crates/server/tests/scans.rs says_which_checks_have_not_moved_yet covers it.",
+    "title": "A skill audit never follows a link out of the folder it reads",
+    "reason": "Next.js followed links through stat, so a skill folder, SKILL.md or context file that was a link to a file elsewhere on the machine was read as if it were inside. Rust treats any of them that leads out of the folder being audited (the unpacked repo, or the home folder in a local skills scan) as missing. A link that stays inside is still followed, and directory listings never follow links, as before. No golden case has a link, so the Rust tests the_skill_audit_never_follows_a_link_out_of_the_folder in crates/core/tests/scanners.rs and the_local_skills_scan_never_follows_a_link_out_of_the_home_folder in crates/server/tests/scans.rs cover it.",
     "cases": []
   },
   {
@@ -257,6 +265,16 @@
       "manage/put-github-star/a-token-that-github-no-longer-accepts",
       "projects/post-projects-id-repos/a-token-that-github-refuses"
     ]
+  },
+  {
+    "title": "Text from a scanned repo can't change an exported report's Markdown",
+    "reason": "Next.js wrote a finding's message, file and code as they were, so a repo could start its own heading or list, or leave the code block it was in. Rust escapes Markdown's characters in such text, writes it on one line, and puts code between more backticks than it holds. Text without line breaks or those characters is written as before. Issue #66.",
+    "cases": ["exports/get-security-reports-id-export/text-from-the-repo-cant-change-the-markdowns-structure"]
+  },
+  {
+    "title": "An exported Word file puts the severity table under its heading",
+    "reason": "Next.js appended the severity table after every paragraph, so the \"Findings\" heading came between \"Severity Summary\" and its table. Rust writes the table straight after \"Severity Summary\". The sections, paragraphs and table are otherwise those of today's file. The golden file of a Word export holds only <docx>, so the Rust test the_word_file_holds_the_same_paragraphs_as_today in crates/server/tests/exports.rs covers it. Issue #66.",
+    "cases": []
   },
   {
     "title": "The sign-in endpoints change",

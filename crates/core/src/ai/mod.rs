@@ -1,5 +1,5 @@
-//! Each user's AI settings, keys, usage and spend, and single answers from the API-key
-//! providers.
+//! Each user's AI settings, keys, usage and spend, single answers from the API-key
+//! providers, and AI search of their own embeddings.
 //!
 //! Every query names the user, so nobody reads or spends another user's key or usage. A
 //! key from the environment serves everyone who has none of their own, and its calls are
@@ -7,6 +7,7 @@
 
 mod client;
 mod providers;
+mod search;
 mod settings;
 mod usage;
 
@@ -22,6 +23,7 @@ pub use providers::{
     AuthType, DeploymentMode, PROVIDERS, ProviderDescriptor, available_providers,
     is_allowed_endpoint,
 };
+pub use search::{AiSearch, AiSearchError, AiSearchResult, AiSearchResults, EmbeddingSearch};
 pub use settings::{AiSettings, AiSettingsChange};
 pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 

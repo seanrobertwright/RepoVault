@@ -81,7 +81,7 @@ pub enum SyncStart {
 }
 
 /// The statuses of a sync that hasn't finished, for `status IN {UNFINISHED}`. The
-/// partial unique index in migration `0013_one_sync_per_repo.sql` names the same two.
+/// partial unique index in migration `0014_one_sync_per_repo.sql` names the same two.
 pub(super) const UNFINISHED: &str = "('queued', 'running')";
 
 /// The ID of the user's repo with a `fullName`, binding the name and then the user.

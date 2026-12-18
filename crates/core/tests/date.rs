@@ -84,3 +84,11 @@ async fn goes_in_and_out_of_the_database_as_text() {
     assert!(by_default <= Timestamp::now() && by_default > saved);
     db.close().await.unwrap();
 }
+
+#[test]
+fn writes_the_day_as_a_reader_does_in_utc() {
+    let late = "2026-03-01T23:30:00-05:00".parse::<Timestamp>().unwrap();
+    assert_eq!(late.long_date(), "March 2, 2026");
+    let early = "2026-11-09 08:00:00".parse::<Timestamp>().unwrap();
+    assert_eq!(early.long_date(), "November 9, 2026");
+}

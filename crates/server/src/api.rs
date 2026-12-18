@@ -40,7 +40,7 @@ pub use repovault_core::pulls::{
 };
 pub use repovault_core::repo_github::{Contents, GitHubInfo, Readme, Thumbnail};
 pub use repovault_core::security::{
-    Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
+    ExportFormat, Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
 };
 pub use repovault_core::{
     AddedProjectRepos, ComparableRepo, ComparePage, ComparedRepo, ComparedRepoName, Comparison,
@@ -61,10 +61,11 @@ pub use repovault_core::{
     TagWithCount, UserSettings,
 };
 pub use repovault_core::{
-    AiSettingsChange, AiSettingsView, Answer, AnswerUsage, AuthType, DashboardPage, Dismissal,
-    Feedback, Message, NewFeedback, NotesChange, ProviderDescriptor, Question, QuestionOptions,
-    RecommendedRepo, RepoDetailPage, RepoList, ReposPage, Role, SavedNotes, SavedSuggestion, Spend,
-    SuggestedRepo, UsageRecord, UsageStats, UsageTotals,
+    AiSearch, AiSearchResult, AiSearchResults, AiSettingsChange, AiSettingsView, Answer,
+    AnswerUsage, AuthType, DashboardPage, Dismissal, Feedback, Message, NewFeedback, NotesChange,
+    ProviderDescriptor, Question, QuestionOptions, RecommendedRepo, RepoDetailPage, RepoList,
+    ReposPage, Role, SavedNotes, SavedSuggestion, Spend, SuggestedRepo, UsageRecord, UsageStats,
+    UsageTotals,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;

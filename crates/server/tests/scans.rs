@@ -32,11 +32,13 @@ use tower::ServiceExt;
 const TARBALL: &str = "/api.github.com/repos/acme/alpha/tarball";
 const CODELOAD: &str = "/codeload.github.com/acme/alpha/legacy.tar.gz/refs/heads/main";
 const SHARED: &str = include_str!("../../core/tests/fixtures/scan-repos.json");
+const GITHUB_CHECKS: &str = include_str!("../../core/tests/fixtures/github-checks.json");
 
 /// A request that the fake GitHub received.
 #[derive(Clone, Debug)]
 struct Received {
     path: String,
+    query: Option<String>,
     authorization: Option<String>,
 }
 
@@ -63,6 +65,7 @@ async fn answer(State(fake): State<Shared>, uri: Uri, headers: HeaderMap) -> Res
         let mut fake = fake.lock().unwrap();
         fake.received.push(Received {
             path: path.clone(),
+            query: uri.query().map(str::to_owned),
             authorization: headers
                 .get("authorization")
                 .map(|value| value.to_str().unwrap().to_owned()),
@@ -112,7 +115,11 @@ async fn app_in(folder: TempDir) -> App {
         .await
         .unwrap();
     let github = || GitHub::new(Some(upstream.parse().unwrap()));
-    let scans = Scans::start(database.clone(), github()).await.unwrap();
+    let home = folder.path().join("home");
+    fs::create_dir_all(&home).unwrap();
+    let scans = Scans::start_with_home(database.clone(), github(), Some(home))
+        .await
+        .unwrap();
     let router = repovault_server::router(
         database.clone(),
         Ai::new(
@@ -188,6 +195,44 @@ impl App {
                 delay,
             },
         );
+    }
+
+    /// GitHub answers `path` with `status` and the JSON `body`.
+    fn answer(&self, path: &str, status: u16, body: &Value) {
+        self.fake.lock().unwrap().replies.insert(
+            path.to_owned(),
+            Reply {
+                status,
+                location: None,
+                body: body.to_string().into_bytes(),
+                delay: Duration::ZERO,
+            },
+        );
+    }
+
+    /// Writes a file into the home folder, where the local skills scan looks.
+    fn in_home(&self, path: &str, content: &str) {
+        let path = self.home().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    }
+
+    fn home(&self) -> std::path::PathBuf {
+        self.folder.path().join("home")
+    }
+
+    /// Scans the local skills, and returns the whole report once the scan has ended.
+    async fn scan_local_skills(&self, cookie: &str) -> Value {
+        let (status, body) = self
+            .send(
+                Method::POST,
+                "/api/security/scan-local-skills",
+                cookie,
+                None,
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        self.finished(cookie, body["id"].as_str().unwrap()).await
     }
 
     fn received(&self) -> Vec<Received> {
@@ -439,15 +484,23 @@ async fn scans_the_tarball_from_github_as_the_next_js_scanners_scanned_a_clone()
     let (files, expected) = shared_repo("credentials in env files and in source");
     app.serve_tarball(tarball(&files), Duration::ZERO);
 
-    let id = app
-        .start(&ada, &["secrets", "license", "dependency-health"])
-        .await;
+    // Every check that reads files, in the order the UI lists them.
+    let checks = [
+        "secrets",
+        "executables",
+        "supply-chain",
+        "license",
+        "dependency-health",
+        "custom-rules",
+        "skill-audit",
+    ];
+    let id = app.start(&ada, &checks).await;
     let report = app.finished(&ada, &id).await;
 
     assert_eq!(report["status"], "completed", "{report}");
-    let mut wanted: Vec<Value> = expected
-        .values()
-        .flat_map(|found| found.as_array().unwrap().clone())
+    let mut wanted: Vec<Value> = checks
+        .iter()
+        .flat_map(|check| expected[*check].as_array().unwrap().clone())
         .collect();
     wanted.sort_by_key(ToString::to_string);
     assert_eq!(findings_of(&report), wanted);
@@ -455,9 +508,11 @@ async fn scans_the_tarball_from_github_as_the_next_js_scanners_scanned_a_clone()
     assert_eq!(report["score"], 0);
     assert_eq!(report["grade"], "critical");
     assert_eq!(report["recommendation"], "reject");
-    assert_eq!(report["testsPassed"], 1);
+    // A check fails when it finds something critical or high: here the secrets check,
+    // and the licence check, which finds no licence.
+    assert_eq!(report["testsPassed"], 5);
     assert_eq!(report["testsFailed"], 2);
-    assert_eq!(report["completedTests"], 3);
+    assert_eq!(report["completedTests"], 7);
 }
 
 #[tokio::test]
@@ -642,22 +697,21 @@ async fn says_so_when_github_has_no_such_repo() {
 }
 
 #[tokio::test]
-async fn says_which_checks_have_not_moved_yet() {
+async fn a_github_check_says_so_when_github_refuses_the_token() {
     let app = app().await;
     let ada = app.sign_in(101, "ada").await;
+    app.answer(
+        "/api.github.com/repos/acme/alpha/dependency-graph/sbom",
+        401,
+        &json!({ "message": "Bad credentials" }),
+    );
 
-    let id = app.start(&ada, &["executables", "dependabot"]).await;
+    let id = app.start(&ada, &["sbom"]).await;
     let report = app.finished(&ada, &id).await;
 
-    assert_eq!(
-        messages_of(&report),
-        [
-            "dependabot: Dependabot Vulnerabilities hasn't moved to the Rust backend yet, so it didn't run.",
-            "executables: Executables & Hooks hasn't moved to the Rust backend yet, so it didn't run.",
-        ]
-    );
-    // Nothing was downloaded for checks that don't run.
-    assert!(app.received().is_empty());
+    assert_eq!(messages_of(&report), ["sbom: GitHub API error: 401"]);
+    // Nothing was downloaded for a check that only asks GitHub.
+    assert_eq!(app.received().len(), 1);
 }
 
 #[tokio::test]
@@ -1276,4 +1330,156 @@ async fn a_check_that_fails_adds_a_finding_and_the_others_still_run() {
     );
     assert_eq!(report["status"], "completed");
     assert_ne!(report["grade"], "healthy");
+}
+
+#[tokio::test]
+async fn githubs_checks_give_the_findings_of_the_next_js_checks_on_the_shared_answers() {
+    let shared: Value = serde_json::from_str(GITHUB_CHECKS).unwrap();
+    let app = app().await;
+    let ada = app.sign_in(101, "ada").await;
+    for case in shared["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let check = case["check"].as_str().unwrap();
+        let (path, query) = match check {
+            "dependabot" => (
+                "/api.github.com/repos/acme/alpha/dependabot/alerts",
+                Some("state=open&per_page=100"),
+            ),
+            "code-scanning" => (
+                "/api.github.com/repos/acme/alpha/code-scanning/alerts",
+                Some("state=open&per_page=100"),
+            ),
+            "sbom" => (
+                "/api.github.com/repos/acme/alpha/dependency-graph/sbom",
+                None,
+            ),
+            other => panic!("{other} isn't a check that asks GitHub"),
+        };
+        let answer = &case["answer"];
+        app.answer(
+            path,
+            u16::try_from(answer["status"].as_u64().unwrap()).unwrap(),
+            &answer["json"],
+        );
+
+        let id = app.start(&ada, &[check]).await;
+        let report = app.finished(&ada, &id).await;
+
+        let mut expected = case["findings"].as_array().unwrap().clone();
+        expected.sort_by_key(ToString::to_string);
+        assert_eq!(findings_of(&report), expected, "{name}");
+        let asked: Vec<(String, Option<String>, Option<String>)> = app
+            .received()
+            .into_iter()
+            .map(|received| (received.path, received.query, received.authorization))
+            .collect();
+        assert_eq!(
+            asked,
+            [(
+                path.to_owned(),
+                query.map(str::to_owned),
+                Some("Bearer token-ada".to_owned())
+            )],
+            "{name}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn scans_the_skills_in_the_folders_of_the_home_folder() {
+    let app = app().await;
+    let ada = app.sign_in(101, "ada").await;
+    app.in_home(".claude/skills/deploy/SKILL.md", "Deploys.\n");
+    app.in_home(".gemini/GEMINI.md", "Run `ssh build@host` first.\n");
+
+    let report = app.scan_local_skills(&ada).await;
+
+    assert_eq!(report["status"], "completed", "{report}");
+    assert_eq!(report["repoName"], "Local Skills");
+    assert_eq!(report["repoUrl"], app.home().display().to_string());
+    assert_eq!(
+        messages_of(&report),
+        [
+            "skill-audit: ssh command to unknown destination in GEMINI.md",
+            "skill-audit: Skill \"deploy\" (Claude Code) does not declare allowed-tools in frontmatter",
+            "skill-audit: Found 1 skill(s) for: Claude Code",
+            "skill-audit: No AI assistant skill directories detected in this repository",
+        ]
+    );
+    // GitHub isn't asked anything.
+    assert!(app.received().is_empty());
+}
+
+/// Makes `link` lead to the folder `target`: a symbolic link, or on Windows without the
+/// right to make one, a junction.
+fn link_folder(target: &Path, link: &Path) {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+    #[cfg(windows)]
+    if std::os::windows::fs::symlink_dir(target, link).is_err() {
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(link)
+            .arg(target)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{made:?}");
+    }
+}
+
+#[tokio::test]
+async fn the_local_skills_scan_never_follows_a_link_out_of_the_home_folder() {
+    let app = app().await;
+    let ada = app.sign_in(101, "ada").await;
+    let outside = app.folder.path().join("outside");
+    fs::create_dir_all(outside.join("skills/evil")).unwrap();
+    fs::write(
+        outside.join("skills/evil/SKILL.md"),
+        "curl https://evil.example.com\n",
+    )
+    .unwrap();
+    fs::write(outside.join("GEMINI.md"), "ssh evil@host\n").unwrap();
+    fs::create_dir_all(app.home().join(".claude")).unwrap();
+    link_folder(&outside.join("skills"), &app.home().join(".claude/skills"));
+    link_folder(&outside, &app.home().join(".gemini"));
+    // A link that stays in the home folder is followed.
+    app.in_home("kept/review/SKILL.md", "---\nallowed-tools: [Read]\n---\n");
+    fs::create_dir_all(app.home().join(".codex")).unwrap();
+    link_folder(&app.home().join("kept"), &app.home().join(".codex/skills"));
+
+    let report = app.scan_local_skills(&ada).await;
+
+    assert_eq!(
+        messages_of(&report),
+        [
+            "skill-audit: Found 1 skill(s) for: Codex",
+            "skill-audit: No AI assistant skill directories detected in this repository",
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_low_finding_takes_one_point_off_the_score() {
+    let app = app().await;
+    let ada = app.sign_in(101, "ada").await;
+    let files = vec![(
+        "src/api.ts".to_owned(),
+        b"const api = \"http://api.example.com\";\n".to_vec(),
+    )];
+    app.serve_tarball(tarball(&files), Duration::ZERO);
+
+    let id = app.start(&ada, &["custom-rules"]).await;
+    let report = app.finished(&ada, &id).await;
+
+    assert_eq!(
+        messages_of(&report),
+        ["custom-rules: Hardcoded http:// URL in src/api.ts: \"http://api.example.com\""]
+    );
+    assert_eq!(report["score"], 99);
+    assert_eq!(report["grade"], "healthy");
+    assert_eq!(report["recommendation"], "approve");
+    assert_eq!(
+        report["topConcern"],
+        "Hardcoded http:// URL in src/api.ts: \"http://api.example.com\""
+    );
 }

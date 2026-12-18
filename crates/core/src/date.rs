@@ -97,6 +97,11 @@ impl Timestamp {
             .map(|date| Self::from_utc(date.to_utc()))
     }
 
+    /// `March 1, 2026`, the day in UTC as a reader writes it, for exported reports.
+    pub fn long_date(&self) -> String {
+        self.0.format("%B %-d, %Y").to_string()
+    }
+
     /// `2026-03-01T09-30-00-250Z`, for the names of files. They sort by time.
     pub(crate) fn file_name(&self) -> String {
         self.0.format("%Y-%m-%dT%H-%M-%S-%3fZ").to_string()

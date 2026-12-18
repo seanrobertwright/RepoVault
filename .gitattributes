@@ -24,3 +24,7 @@ src/generated/rust-notices.json text eol=lf
 
 # The generator always writes these with LF.
 crates/core/tests/fixtures/*.sql text eol=lf
+
+# TanStack Router writes its generated route tree with LF. A CRLF checkout would
+# show it as modified after every build.
+src/shell/routeTree.gen.ts text eol=lf

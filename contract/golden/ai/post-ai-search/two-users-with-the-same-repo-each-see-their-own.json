@@ -1,0 +1,50 @@
+{
+  "handler": "POST /api/ai/search",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "POST /api/ai/search",
+  "requestBody": {
+    "query": "a Rust parser",
+    "repoFullName": "acme/alpha"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "results": [
+      {
+        "contentType": "issue",
+        "contentId": "12",
+        "repoFullName": "acme/alpha",
+        "similarity": 1
+      },
+      {
+        "contentType": "readme",
+        "contentId": "README.md",
+        "repoFullName": "acme/alpha",
+        "similarity": 0
+      }
+    ]
+  },
+  "database": {
+    "AIUsage": {
+      "added": [
+        {
+          "id": 3,
+          "feature": "embedding",
+          "provider": "anthropic",
+          "model": "claude-sonnet-4-20250514",
+          "inputTokens": 120,
+          "outputTokens": 30,
+          "costEstimate": 0.00081,
+          "createdAt": "<time:now>"
+        }
+      ]
+    }
+  }
+}

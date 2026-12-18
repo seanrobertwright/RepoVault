@@ -2,8 +2,8 @@ import type { AIProviderType } from "./types";
 
 /**
  * One AI provider, as the TypeScript AI features that still read the shared settings
- * (Scout chat, AI search and recommendations) construct it. The settings page and the
- * single-answer route moved to Rust (#68), whose `crates/core/src/ai/providers.rs` is
+ * (Scout chat and recommendations) construct it. The settings page, the single-answer
+ * route (#68) and AI search (#69) moved to Rust, whose `crates/core/src/ai/providers.rs` is
  * the list the UI shows. This one goes when those features move too.
  */
 export interface ProviderDescriptor {

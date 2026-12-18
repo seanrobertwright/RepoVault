@@ -26,6 +26,9 @@ export async function freePort(): Promise<number> {
   return port;
 }
 
+/** The variables that name the home folder: `HOME` on Linux and `USERPROFILE` on Windows. */
+export const homeEnv = (homeDir: string) => ({ HOME: homeDir, USERPROFILE: homeDir });
+
 /** The environment without the settings the server reads, so a developer's own don't reach it. */
 function withoutSettings(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const read =
@@ -39,13 +42,13 @@ const binary = resolve("target/debug", process.platform === "win32" ? "repovault
 
 /**
  * Builds the Rust server unless `skipBuild` is set, then starts it on the data folder,
- * which holds the database as `dev.db`. It brings the database up to date before it
+ * which holds the database as `dev.db`, with `homeDir` as its home folder. It brings the database up to date before it
  * answers, so start it before anything else opens the database.
  */
 export async function startRust(
   dataDir: string,
   upstreamUrl: string,
-  { skipBuild }: { skipBuild: boolean },
+  { skipBuild, homeDir }: { skipBuild: boolean; homeDir: string },
 ) {
   if (!skipBuild) {
     console.log("[contract] Building the Rust server");
@@ -71,6 +74,7 @@ export async function startRust(
       LOG_LEVEL: "debug",
       // A key for everyone who has none of their own.
       OPENROUTER_API_KEY: DEFAULT_OPENROUTER_KEY,
+      ...homeEnv(homeDir),
     },
     stdio: ["ignore", log, log],
   });
