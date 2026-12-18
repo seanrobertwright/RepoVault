@@ -1,0 +1,35 @@
+{
+  "handler": "PUT /api/github/repos/branch-protection",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "PUT /api/github/repos/branch-protection",
+  "requestBody": {
+    "owner": "acme",
+    "repo": "gadget",
+    "required_status_checks": {
+      "strict": true,
+      "contexts": [
+        "ci-ok"
+      ]
+    },
+    "enforce_admins": true,
+    "required_pull_request_reviews": {
+      "required_approving_review_count": 1,
+      "dismiss_stale_reviews": true
+    },
+    "restrictions": null,
+    "required_linear_history": true
+  },
+  "status": 400,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "owner, repo, and branch required"
+  },
+  "database": {}
+}

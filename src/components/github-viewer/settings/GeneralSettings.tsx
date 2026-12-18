@@ -3,6 +3,9 @@
 import { useState, useEffect } from "react";
 import { Settings, Save, Loader2 } from "lucide-react";
 import { useTimer } from "@/hooks/use-timer";
+import type { GitHubJson, RepoSettingsChange } from "@/generated/api-types";
+import { refusalMessage } from "@/lib/request-error";
+import { fromGitHub } from "@/lib/github-json";
 
 interface GeneralSettingsProps {
   owner: string;
@@ -43,11 +46,12 @@ export function GeneralSettings({ owner, name }: GeneralSettingsProps) {
           { credentials: "include" }
         );
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          if (!cancelled) setError(data.error || `Error ${res.status}`);
+          const message = await refusalMessage(res, `Error ${res.status}`);
+          if (!cancelled) setError(message);
           return;
         }
-        const data = await res.json();
+        const answer: GitHubJson = await res.json();
+        const data = fromGitHub<RepoSettings>(answer);
         if (cancelled) return;
         setSettings({
           name: data.name,
@@ -85,11 +89,10 @@ export function GeneralSettings({ owner, name }: GeneralSettingsProps) {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ owner, repo: name, ...settings }),
+        body: JSON.stringify({ owner, repo: name, ...settings } satisfies RepoSettingsChange),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || `Error ${res.status}`);
+        setError(await refusalMessage(res, `Error ${res.status}`));
         return;
       }
       setSuccess(true);

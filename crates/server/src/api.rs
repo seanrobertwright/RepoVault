@@ -20,6 +20,11 @@ pub use repovault_core::insights::{
 pub use repovault_core::issues::{
     IssueList, IssueUpdate, NewComment, NewIssue, OpenOrClosed, StateReason,
 };
+pub use repovault_core::manage::{
+    BranchProtection, CollaboratorAdded, CollaboratorChange, Collaborators, CreatedBranch,
+    DeletedFile, FileChange, FileCommit, FileDeletion, Fork, ForkSync, ForkSynced, GitHubRepoName,
+    NewBranch, RepoSettingsChange, SavedFile, SavedFileContent, Starred,
+};
 pub use repovault_core::notifications::{
     Notification, NotificationList, NotificationRepo, Priority, ReadAll, Subject, ThreadRead,
     UnreadCount,
@@ -56,6 +61,25 @@ pub struct ErrorBody {
 #[derive(Debug, Deserialize, Serialize, Type)]
 pub struct ScanStarted {
     pub id: String,
+}
+
+/// The answer when GitHub's rate limit left no requests.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RateLimited {
+    pub error: String,
+    /// When the rate limit ends, in seconds since 1970, if GitHub said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[specta(type = Option<i32>)]
+    pub rate_limit_reset: Option<i64>,
+}
+
+/// The answer when GitHub refused because the user's token lacks a right. Signing in with
+/// GitHub again can grant it. The token is kept, and the user stays signed in to GitHub.
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct PermissionNeeded {
+    pub error: String,
+    pub reauth: bool,
 }
 
 /// The answer to a change that has nothing else to say.
