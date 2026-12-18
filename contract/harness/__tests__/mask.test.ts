@@ -31,6 +31,12 @@ describe("mask", () => {
     ).toEqual({ createdAt: "<time:earlier>", updatedAt: "<time:now>" });
   });
 
+  it("counts a time a backend wrote a moment after the response as this case's, because clocks differ", () => {
+    expect(
+      mask()({ updatedAt: "2026-06-01T12:00:00.300Z", expires: "2026-06-01T12:00:01.100Z" }, "response"),
+    ).toEqual({ updatedAt: "<time:now>", expires: "<time:later>" });
+  });
+
   it("leaves a timestamp in the wrong format visible, so that the case fails", () => {
     const stored = "2026-01-01T00:00:00.000+00:00";
     expect(mask()({ createdAt: stored }, "response")).toEqual({ createdAt: stored });

@@ -33,7 +33,7 @@
           "to": {
             "model": "gpt-4o",
             "api_key": "<token>",
-            "updated_at": "<time:later>"
+            "updated_at": "<time:now>"
           }
         }
       ]

@@ -12,6 +12,11 @@ const TIMESTAMP = {
   database: /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00$/,
 };
 
+/**
+ * How far a backend's clock may run ahead of the suite's. A backend reads the time with
+ * another call than Node does, which can be a few milliseconds ahead on Windows.
+ */
+const CLOCK_SKEW_MS = 1000;
 const ID_FIELD = /^id$|Id$|_id$/;
 /** Fields that end in "Id" but hold a fixed name, so a case must see their value. */
 const NAME_FIELD = /^testId$/;
@@ -89,7 +94,7 @@ export function createMask(options: {
       if (TIMESTAMP[place].test(text)) {
         const time = Date.parse(text);
         if (time < options.startedAt) return "<time:earlier>";
-        return time <= options.finishedAt ? "<time:now>" : "<time:later>";
+        return time <= options.finishedAt + CLOCK_SKEW_MS ? "<time:now>" : "<time:later>";
       }
       return text;
     });
