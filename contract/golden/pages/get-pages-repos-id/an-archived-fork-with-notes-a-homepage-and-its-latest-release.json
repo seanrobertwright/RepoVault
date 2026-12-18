@@ -1,0 +1,87 @@
+{
+  "handler": "GET /api/pages/repos/[id]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/pages/repos/repo-beta",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "repo": {
+      "id": "<id:repo-beta>",
+      "name": "beta",
+      "owner": "acme",
+      "fullName": "acme/beta",
+      "description": "About beta",
+      "url": "https://github.com/acme/beta",
+      "homepage": "https://beta.example",
+      "language": "Rust",
+      "stargazersCount": 34,
+      "forksCount": 0,
+      "openIssuesCount": 2,
+      "isArchived": true,
+      "isFork": true,
+      "parentFullName": "upstream/beta",
+      "behindBy": 4,
+      "source": "fork",
+      "lastActivityAt": "<time:earlier>",
+      "latestRelease": "v1.2.0",
+      "latestReleaseAt": "<time:earlier>",
+      "notes": "Read the docs first",
+      "tags": [
+        {
+          "id": "<id:tag-archive>",
+          "name": "archive",
+          "color": "#ff00ff"
+        },
+        {
+          "id": "<id:tag-rust>",
+          "name": "rust",
+          "color": "#ff8800"
+        }
+      ],
+      "collections": [
+        {
+          "id": "<id:collection-later>",
+          "name": "Later",
+          "color": "#00ffff"
+        }
+      ]
+    },
+    "availableTags": [
+      {
+        "id": "<id:tag-archive>",
+        "name": "archive",
+        "color": "#ff00ff"
+      },
+      {
+        "id": "<id:tag-rust>",
+        "name": "rust",
+        "color": "#ff8800"
+      }
+    ],
+    "availableCollections": [
+      {
+        "id": "<id:collection-later>",
+        "name": "Later",
+        "color": "#00ffff"
+      },
+      {
+        "id": "<id:collection-older>",
+        "name": "Older",
+        "color": "#00ffff"
+      },
+      {
+        "id": "<id:collection-work>",
+        "name": "Work",
+        "color": "#123456"
+      }
+    ]
+  },
+  "database": {}
+}
