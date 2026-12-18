@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
+import { isDeepStrictEqual } from "node:util";
 import type { Json } from "./mask";
 
 /** A request the fake upstream server expects, and its answer. */
@@ -9,6 +10,11 @@ export interface Stub {
   url: string;
   /** Text the request body must contain, for example the name of a GraphQL query. */
   bodyIncludes?: string;
+  /**
+   * The JSON the request body must be, exactly, in any key order. Cases of a handler
+   * that changes something at GitHub name it, so that they check what is sent.
+   */
+  body?: Json;
   reply: {
     /** Defaults to 200. */
     status?: number;
@@ -50,6 +56,15 @@ async function readBody(request: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+/** Whether `text` is JSON equal to `expected`, whatever the order of its keys. */
+function sameJson(text: string, expected: Json): boolean {
+  try {
+    return isDeepStrictEqual(JSON.parse(text), expected);
+  } catch {
+    return false;
+  }
+}
+
 function content(reply: Stub["reply"]): { type: string; body: string | Buffer } {
   if (reply.text !== undefined) return { type: "text/plain; charset=utf-8", body: reply.text };
   if (reply.base64 !== undefined) return { type: "application/octet-stream", body: Buffer.from(reply.base64, "base64") };
@@ -86,7 +101,8 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
       (candidate) =>
         candidate.method === method &&
         normalise(candidate.url) === url &&
-        body.includes(candidate.bodyIncludes ?? ""),
+        body.includes(candidate.bodyIncludes ?? "") &&
+        (candidate.body === undefined || sameJson(body, candidate.body)),
     );
     requests.push({ method, url, expected: stub !== undefined });
     if (!stub) {
