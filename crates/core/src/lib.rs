@@ -10,7 +10,9 @@ pub mod date;
 mod error;
 mod fields;
 pub mod github;
+mod graph;
 mod keys;
+pub mod layout;
 mod migrations;
 mod repos;
 mod schema;
@@ -28,6 +30,7 @@ pub use data_dir::DataDir;
 pub use database::Database;
 pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
+pub use graph::{GraphBranch, GraphCommitMeta, GraphData, GraphTag};
 pub use keys::MasterKey;
 pub use repos::{PublicRepo, SavedRepo};
 pub use sessions::{

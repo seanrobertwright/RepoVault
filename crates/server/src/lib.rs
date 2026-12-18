@@ -7,6 +7,7 @@ mod cookies;
 mod desktop_sign_in;
 mod failure;
 mod github;
+mod graph;
 mod health;
 mod security;
 mod sign_in;
@@ -87,6 +88,8 @@ pub fn router(
         )
         .route("/api/pages/collections", get(collections::list_page))
         .route("/api/pages/collections/{id}", get(collections::detail_page))
+        .route("/api/pages/viewer/graph", get(graph::page))
+        .route("/api/sync/repo/{owner}/{name}/graph", get(graph::of_repo))
         .route(
             "/api/tags",
             get(tags::list).post(tags::create).delete(tags::delete),

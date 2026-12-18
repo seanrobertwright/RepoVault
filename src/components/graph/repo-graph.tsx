@@ -2,10 +2,10 @@
 
 import { useCommitUrlState } from "@/components/graph/use-commit-url-state";
 import RowGraphPanel from "@/components/graph/row-graph/RowGraphPanel";
-import type { GraphDataDTO } from "@/lib/graph/graph-data";
+import type { GraphData } from "@/generated/api-types";
 
 export interface RepoGraphProps {
-  data: GraphDataDTO;
+  data: GraphData;
   owner: string;
   repo: string;
 }

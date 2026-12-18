@@ -12,7 +12,7 @@ import {
   DOT_RADIUS,
 } from "./row-graph-geometry";
 import { RowGraphList } from "./RowGraphList";
-import type { GraphDataDTO } from "@/lib/graph/graph-data";
+import type { GraphData } from "@/generated/api-types";
 
 let restoreVirtualizer: () => void;
 beforeAll(() => {
@@ -41,7 +41,7 @@ function metaFor(sha: string, partial: Partial<{ subject: string; description: s
   };
 }
 
-function fixture(): GraphDataDTO {
+function fixture(): GraphData {
   return {
     positions: [
       { sha: "aaa", laneIdx: 0, row: 0, unreachable: false },

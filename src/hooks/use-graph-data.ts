@@ -1,15 +1,15 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import type { GraphDataDTO } from "@/lib/graph/graph-data";
+import type { GraphData } from "@/generated/api-types";
 
 /**
- * Client fetch of the ownership-scoped `GraphDataDTO` so the graph can render
+ * Client fetch of the ownership-scoped `GraphData` so the graph can render
  * inline in the slide-in viewer. Mirrors `useCommitDetail`'s conventions (same
  * query idiom, credentials, error shape). The endpoint runs the userId-scoped
  * gate + the 24-09 lazy layout backfill server-side.
  */
 export function useGraphData(owner: string, name: string, enabled = true) {
-  return useQuery<GraphDataDTO>({
+  return useQuery<GraphData>({
     queryKey: ["graph-data", owner, name],
     queryFn: async () => {
       const res = await fetch(
