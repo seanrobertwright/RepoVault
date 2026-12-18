@@ -67,11 +67,10 @@ pub(crate) fn unpack(archive: &Path, folder: &Path) -> Result<(), UnpackError> {
         let mut file = match File::create(&target) {
             Ok(file) => file,
             // A name that this system doesn't allow, such as `aux` or `a:b` on Windows.
-            Err(error) if error.kind() == io::ErrorKind::InvalidFilename => {
-                tracing::warn!(path = %path.display(), "Left out a file whose name isn't allowed here");
-                continue;
-            }
-            Err(error) if cfg!(windows) && error.kind() == io::ErrorKind::InvalidInput => {
+            Err(error)
+                if error.kind() == io::ErrorKind::InvalidFilename
+                    || (cfg!(windows) && error.kind() == io::ErrorKind::InvalidInput) =>
+            {
                 tracing::warn!(path = %path.display(), "Left out a file whose name isn't allowed here");
                 continue;
             }

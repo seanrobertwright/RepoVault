@@ -426,7 +426,7 @@ fn dependency_health(folder: &Path) -> io::Result<Vec<Finding>> {
 }
 
 /// JSON with the keys of each object in JavaScript's order.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 enum Json {
     Object(Vec<(String, Json)>),
     Array(Vec<Json>),
@@ -465,29 +465,14 @@ impl Json {
         match self {
             Self::Object(fields) => fields
                 .iter()
-                .map(|(key, value)| (key.clone(), value.copy()))
+                .map(|(key, value)| (key.clone(), value.clone()))
                 .collect(),
             Self::Array(items) => items
                 .iter()
                 .enumerate()
-                .map(|(index, item)| (index.to_string(), item.copy()))
+                .map(|(index, item)| (index.to_string(), item.clone()))
                 .collect(),
             _ => Vec::new(),
-        }
-    }
-
-    fn copy(&self) -> Self {
-        match self {
-            Self::Object(fields) => Self::Object(
-                fields
-                    .iter()
-                    .map(|(key, value)| (key.clone(), value.copy()))
-                    .collect(),
-            ),
-            Self::Array(items) => Self::Array(items.iter().map(Self::copy).collect()),
-            Self::String(text) => Self::String(text.clone()),
-            Self::Null => Self::Null,
-            Self::Other => Self::Other,
         }
     }
 }

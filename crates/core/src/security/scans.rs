@@ -535,6 +535,9 @@ fn not_moved(check: Check) -> Finding {
     )
 }
 
+/// Why a scan failed when GitHub refuses the user's token, or the user has none.
+const SIGN_IN_AGAIN: &str = "GitHub no longer accepts your sign-in. Sign in with GitHub again";
+
 /// Downloads and unpacks the repo, or says why that failed.
 async fn download(
     inner: &Inner,
@@ -542,7 +545,7 @@ async fn download(
     repo_name: &str,
 ) -> Result<Arc<TempDir>, String> {
     let Some(github) = github else {
-        return Err("GitHub no longer accepts your sign-in. Sign in with GitHub again".to_owned());
+        return Err(SIGN_IN_AGAIN.to_owned());
     };
     let (owner, repo) = owner_and_repo(repo_name).expect("checked when the scan started");
     let address = Address::new(&["repos", owner, repo, "tarball"]);
@@ -550,9 +553,7 @@ async fn download(
         .download_address(&address)
         .await
         .map_err(|error| match error {
-            GitHubError::TokenRefused => {
-                "GitHub no longer accepts your sign-in. Sign in with GitHub again".to_owned()
-            }
+            GitHubError::TokenRefused => SIGN_IN_AGAIN.to_owned(),
             error if error.refusal(404).is_some() => {
                 format!("GitHub has no repo {repo_name} that your account can see")
             }
