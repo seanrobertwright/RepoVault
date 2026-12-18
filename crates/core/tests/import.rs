@@ -451,3 +451,20 @@ async fn an_import_still_waits_for_its_account_after_a_restart() {
         .unwrap();
     assert_eq!(grace, None);
 }
+
+/// The desktop app runs the import on a task of its own.
+#[tokio::test]
+async fn an_import_can_run_on_a_task_of_its_own() {
+    let (_web, source) = web_database(MIGRATE_DEPLOY, ONE_USER).await;
+    let Desktop {
+        folder: _folder,
+        database,
+        key,
+    } = desktop().await;
+    let imported =
+        tokio::spawn(async move { database.import_web_database(&source, None, &key).await })
+            .await
+            .unwrap()
+            .unwrap();
+    assert_eq!(imported.github_id, "1001");
+}

@@ -1,5 +1,6 @@
 //! What the UI can ask the app to do. A command also has to be listed in `build.rs`, and
-//! the main window may use it only if `capabilities/main.json` allows it.
+//! the main window may use it only if `capabilities/main.json` allows it. Importing the
+//! web version's database is the other command, in `import.rs`.
 
 use std::path::PathBuf;
 

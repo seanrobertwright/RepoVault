@@ -43,9 +43,7 @@ impl Database {
         key: &FieldKey,
     ) -> Result<ImportedVault, Error> {
         // Checked again when the rows are copied.
-        if has_owner(&mut *self.pool().acquire().await?).await? {
-            return Err(owned());
-        }
+        self.check_import_allowed().await?;
         let staging = tempfile::Builder::new()
             .prefix(STAGING_PREFIX)
             .tempdir_in(self.folder())
@@ -56,36 +54,25 @@ impl Database {
         let copy = staging.path().join("import.db");
         copy_with_journals(source, &copy)
             .map_err(|error| refused(&format!("it can't be copied: {error}")))?;
-        let vault = async {
-            bring_copy_up_to_date(&copy).await?;
-            check(&copy).await
-        }
-        .await
-        .map_err(as_refusal)?;
+        let vault = check_copy(&copy).await.map_err(as_refusal)?;
         prepare(&copy, old_key, key).await?;
 
         let mut db = self.pool().acquire().await?.detach();
-        let copied = async {
-            let path = copy
-                .to_str()
-                .ok_or_else(|| Error::ImportRefused("its path isn't valid Unicode".to_owned()))?;
-            sqlx::query("ATTACH DATABASE ? AS import")
-                .bind(path)
-                .execute(&mut db)
-                .await?;
-            let copied = copy_rows(&mut db, &vault).await;
-            sqlx::query("DETACH DATABASE import")
-                .execute(&mut db)
-                .await?;
-            copied
-        }
-        .await;
+        let copied = copy_attached(&mut db, &copy, &vault).await;
         db.close().await?;
         copied.map_err(|error| match error {
             Error::ImportRefused(_) => error,
             error => refused(&format!("its rows couldn't be copied: {error}")),
         })?;
         Ok(vault.vault)
+    }
+
+    /// Refuses an import, which is allowed only while no GitHub account owns the app.
+    pub async fn check_import_allowed(&self) -> Result<(), Error> {
+        if self.has_owner().await? {
+            return Err(owned());
+        }
+        Ok(())
     }
 
     /// Whether a GitHub account owns the desktop app.
@@ -154,6 +141,34 @@ fn with_suffix(file: &Path, suffix: &str) -> PathBuf {
 struct Found {
     user_id: String,
     vault: ImportedVault,
+}
+
+/// Brings the copy up to date, then checks it.
+async fn check_copy(copy: &Path) -> Result<Found, Error> {
+    // sqlx's migrator makes a future that the compiler can't prove `Send`, so it runs on a
+    // thread of its own, and the import can still run on any task.
+    let file = copy.to_owned();
+    let runtime = tokio::runtime::Handle::current();
+    tokio::task::spawn_blocking(move || runtime.block_on(bring_copy_up_to_date(&file)))
+        .await
+        .map_err(|error| refused(&format!("it couldn't be brought up to date: {error}")))??;
+    check(copy).await
+}
+
+/// Attaches the copy to the connection, copies its rows, and detaches it again.
+async fn copy_attached(db: &mut SqliteConnection, copy: &Path, found: &Found) -> Result<(), Error> {
+    let path = copy
+        .to_str()
+        .ok_or_else(|| refused("its path isn't valid Unicode"))?;
+    sqlx::query("ATTACH DATABASE ? AS import")
+        .bind(path)
+        .execute(&mut *db)
+        .await?;
+    let copied = copy_rows(db, found).await;
+    sqlx::query("DETACH DATABASE import")
+        .execute(&mut *db)
+        .await?;
+    copied
 }
 
 /// Checks that the copy has one user with a linked GitHub account, and returns them.
