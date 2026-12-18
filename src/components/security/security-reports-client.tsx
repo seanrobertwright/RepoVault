@@ -2,7 +2,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "@/shell/navigation";
-import { useSecurityReports, useCreateReport, useDeleteReport } from "@/hooks/use-security-reports";
+import {
+  ScanNotStarted,
+  useCreateReport,
+  useDeleteReport,
+  useScanLocalSkills,
+  useSecurityReports,
+} from "@/hooks/use-security-reports";
 import { useToast } from "@/components/ui/toast";
 import { ReportList } from "@/components/security/report-list";
 import { NewReportDialog } from "@/components/security/new-report-dialog";
@@ -24,6 +30,7 @@ export function SecurityReportsClient() {
 
   const { data: rawReports, isLoading } = useSecurityReports(filters);
   const createReport = useCreateReport();
+  const scanLocalSkills = useScanLocalSkills();
   const deleteReport = useDeleteReport();
   const { showToast } = useToast();
 
@@ -107,18 +114,16 @@ export function SecurityReportsClient() {
 
   const handleScanLocalSkills = useCallback(async () => {
     try {
-      const res = await fetch("/api/security/scan-local-skills", { method: "POST" });
-      if (res.ok) {
-        showToast({ type: "success", message: "Local skills scan started" });
-      } else if (res.status === 429) {
-        showToast({ type: "error", message: "Max concurrent scans reached. Wait for a scan to finish." });
-      } else {
-        showToast({ type: "error", message: "Failed to start local skills scan" });
-      }
-    } catch {
-      showToast({ type: "error", message: "Failed to start local skills scan" });
+      await scanLocalSkills.mutateAsync();
+      showToast({ type: "success", message: "Local skills scan started" });
+    } catch (error) {
+      const busy = error instanceof ScanNotStarted && error.status === 429;
+      showToast({
+        type: "error",
+        message: busy ? "Max concurrent scans reached. Wait for a scan to finish." : "Failed to start local skills scan",
+      });
     }
-  }, [showToast]);
+  }, [scanLocalSkills, showToast]);
 
   return (
     <div className="flex flex-col gap-6 p-6">

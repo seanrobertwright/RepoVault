@@ -34,6 +34,7 @@
     { "prefix": "/api/security/reports/*/findings", "backend": "next" },
     { "prefix": "/api/security/reports/*/sign-off", "backend": "next" },
     { "prefix": "/api/security/reports", "backend": "rust" },
+    { "prefix": "/api/security/scan-local-skills", "backend": "rust" },
     { "prefix": "/api/github/notifications", "backend": "rust" },
     { "prefix": "/api/user-vault", "backend": "rust" },
     { "prefix": "/api/github/users", "backend": "rust" },

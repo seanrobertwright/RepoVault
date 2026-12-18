@@ -114,6 +114,7 @@
   "POST /api/repos/{id}/collections",
   "POST /api/repos/{id}/tags",
   "POST /api/security/reports",
+  "POST /api/security/scan-local-skills",
   "POST /api/tags",
   "POST /api/user-vault",
   "PUT /api/github/actions/secrets",

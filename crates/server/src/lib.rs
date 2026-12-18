@@ -151,6 +151,10 @@ pub fn router(
                     "/api/security/reports/{id}/export",
                     get(reports::export_report),
                 )
+                .route(
+                    "/api/security/scan-local-skills",
+                    post(reports::scan_local_skills),
+                )
                 .with_state(reports::ReportsState {
                     database: database.clone(),
                     scans,

@@ -1,5 +1,6 @@
 //! `/api/security/reports`: starting a security scan, following it, and listing, opening,
-//! exporting and deleting reports.
+//! exporting and deleting reports. `/api/security/scan-local-skills`: scanning the skills
+//! installed in the home folder.
 
 use axum::{
     Json,
@@ -170,4 +171,21 @@ pub(crate) async fn export_report(
         headers.insert(header::CONTENT_DISPOSITION, disposition);
     }
     Ok(response)
+}
+
+/// `POST /api/security/scan-local-skills`: starts a scan of the skills installed in the
+/// home folder, which runs in the background. It counts towards the user's two running
+/// scans. A body is ignored.
+pub(crate) async fn scan_local_skills(
+    State(state): State<ReportsState>,
+    User(user): User,
+) -> Answer {
+    match state.scans.begin_local_skills(&user).await.or_500()? {
+        Started::Scan(id) => Ok((StatusCode::CREATED, Json(ScanStarted { id })).into_response()),
+        Started::TooMany => Err(error(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Maximum concurrent scans reached. Wait for a scan to finish.",
+        )),
+        Started::Invalid(invalid) => Err(error(StatusCode::BAD_REQUEST, &invalid.to_string())),
+    }
 }

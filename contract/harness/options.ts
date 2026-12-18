@@ -1,3 +1,5 @@
+import { isAbsolute } from "node:path";
+
 export type Backend = "next" | "rust";
 
 /** Which backend to test, from the environment. */
@@ -7,7 +9,14 @@ export type Options =
   /** Use a server that is already running, and a Rust one for the routes it owns if given. */
   | {
       backend: Backend;
-      external: { baseUrl: string; rustUrl?: string; databaseUrl: string; upstreamPort: number };
+      external: {
+        baseUrl: string;
+        rustUrl?: string;
+        databaseUrl: string;
+        upstreamPort: number;
+        /** The server's home folder, where the cases put the skills they scan. */
+        homeDir?: string;
+      };
     };
 
 export function parseOptions(env: Record<string, string | undefined>): Options {
@@ -41,6 +50,10 @@ export function parseOptions(env: Record<string, string | undefined>): Options {
   if (rust !== undefined && (!/^https?:/.test(rust) || !URL.canParse(rust))) {
     throw new Error("CONTRACT_RUST_URL must be the http(s) address of the running Rust server.");
   }
+  const home = env.CONTRACT_HOME_DIR;
+  if (home !== undefined && !isAbsolute(home)) {
+    throw new Error("CONTRACT_HOME_DIR must be the full path of the running server's home folder.");
+  }
   return {
     backend,
     external: {
@@ -48,6 +61,7 @@ export function parseOptions(env: Record<string, string | undefined>): Options {
       ...(rust !== undefined && { rustUrl: new URL(rust).origin }),
       databaseUrl: database,
       upstreamPort,
+      ...(home !== undefined && { homeDir: home }),
     },
   };
 }

@@ -80,12 +80,6 @@ impl Check {
             _ => Group::Local,
         }
     }
-
-    /// Whether the Rust backend runs this check. The others haven't moved from the
-    /// TypeScript backend yet (#65), so a scan that asks for one says that it didn't run.
-    pub fn has_moved(self) -> bool {
-        matches!(self, Self::Secrets | Self::License | Self::DependencyHealth)
-    }
 }
 
 impl fmt::Display for Check {
@@ -195,9 +189,14 @@ impl Finding {
         self
     }
 
-    pub(crate) fn at_line(mut self, line: usize, snippet: String) -> Self {
+    pub(crate) fn at_line(self, line: usize, snippet: String) -> Self {
+        let mut finding = self.on_line(line);
+        finding.code_snippet = Some(snippet);
+        finding
+    }
+
+    pub(crate) fn on_line(mut self, line: usize) -> Self {
         self.line = Some(i32::try_from(line).unwrap_or(i32::MAX));
-        self.code_snippet = Some(snippet);
         self
     }
 

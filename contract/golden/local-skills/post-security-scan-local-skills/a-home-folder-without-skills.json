@@ -1,0 +1,52 @@
+{
+  "handler": "POST /api/security/scan-local-skills",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/security/scan-local-skills",
+  "status": 201,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>"
+  },
+  "database": {
+    "SecurityReport": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "userId": "<id:user-ada>",
+          "repoName": "Local Skills",
+          "repoUrl": "<home>",
+          "isExternal": 0,
+          "commitSha": null,
+          "preset": "custom",
+          "selectedTests": "[\"skill-audit\"]",
+          "status": "completed",
+          "completedTests": 1,
+          "totalTests": 1,
+          "score": 100,
+          "grade": "healthy",
+          "recommendation": "approve",
+          "recommendationReason": "No significant security issues detected",
+          "topConcern": null,
+          "severityCounts": "{\"critical\":0,\"high\":0,\"medium\":0,\"low\":0,\"info\":1}",
+          "testsPassed": 1,
+          "testsFailed": 0,
+          "duration": "<varies>",
+          "findings": "[{\"testId\":\"skill-audit\",\"testName\":\"Skill Security Audit\",\"severity\":\"info\",\"message\":\"No AI assistant skill directories detected in this repository\"}]",
+          "createdAt": "<time:now>",
+          "updatedAt": "<time:now>",
+          "reviewNotes": null,
+          "reviewedAt": null,
+          "reviewedGrade": null,
+          "reviewedScore": null
+        }
+      ]
+    }
+  }
+}
