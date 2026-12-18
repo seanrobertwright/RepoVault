@@ -251,6 +251,11 @@
     "cases": ["exports/get-security-reports-id-export/text-from-the-repo-cant-change-the-markdowns-structure"]
   },
   {
+    "title": "An exported Word file puts the severity table under its heading",
+    "reason": "Next.js appended the severity table after every paragraph, so the \"Findings\" heading came between \"Severity Summary\" and its table. Rust writes the table straight after \"Severity Summary\". The sections, paragraphs and table are otherwise those of today's file. The golden file of a Word export holds only <docx>, so the Rust test the_word_file_holds_the_same_paragraphs_as_today in crates/server/tests/exports.rs covers it. Issue #66.",
+    "cases": []
+  },
+  {
     "title": "The sign-in endpoints change",
     "reason": "Auth.js is replaced by our own sessions. Spec #34, \"Sign-in and sessions\".",
     "cases": []
