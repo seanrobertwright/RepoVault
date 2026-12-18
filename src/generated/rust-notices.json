@@ -637,6 +637,12 @@
    "text": 38
   },
   {
+   "name": "filetime",
+   "version": "0.2.30",
+   "licence": "Apache-2.0",
+   "text": 7
+  },
+  {
    "name": "flate2",
    "version": "1.1.11",
    "licence": "Apache-2.0",
@@ -1823,6 +1829,12 @@
    "version": "0.38.0",
    "licence": "Apache-2.0",
    "text": 5
+  },
+  {
+   "name": "tar",
+   "version": "0.4.47",
+   "licence": "Apache-2.0",
+   "text": 7
   },
   {
    "name": "tauri",
