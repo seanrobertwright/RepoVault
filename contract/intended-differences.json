@@ -24,6 +24,8 @@
       "collections/post-collections/malformed-json",
       "collections/post-collections/name-that-is-not-text",
       "collections/post-repos-id-collections/malformed-json",
+      "pulls/get-github-pulls/a-state-that-pull-requests-dont-have",
+      "pulls/post-github-pulls-create/malformed-json",
       "tags/post-repos-id-tags/malformed-json",
       "tags/post-tags/malformed-json",
       "tags/post-tags/name-that-is-not-text"
@@ -75,7 +77,16 @@
     "reason": "Next.js put page and per_page into GitHub's address as they came, so text such as \"two\" reached GitHub, which answered with the first page. Rust answers 400 unless page is a whole number from 1 and per_page one from 1 to 100. Values from a request are parsed where they arrive.",
     "cases": [
       "code/get-github-commits/a-page-that-is-not-a-number",
-      "code/get-search/a-page-that-is-not-a-number"
+      "code/get-search/a-page-that-is-not-a-number",
+      "pulls/get-github-pulls/a-page-that-is-not-a-number"
+    ]
+  },
+  {
+    "title": "A pull request's number and merge method are checked before they reach GitHub",
+    "reason": "Next.js read the number in the address with parseInt, so text such as \"twelve\" asked GitHub for pull request NaN, and it passed any merge method on, for GitHub to refuse. Rust answers 400 unless the number is a whole number from 1 and the merge method is merge, squash or rebase. Values from a request are parsed where they arrive.",
+    "cases": [
+      "pulls/get-github-pulls-number/a-number-that-is-not-a-number",
+      "pulls/put-github-pulls-number-merge/a-merge-method-that-github-doesnt-have"
     ]
   },
   {
@@ -92,7 +103,7 @@
   },
   {
     "title": "A GitHub 401 becomes github_reauth_required",
-    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for the code browsing routes.",
+    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for the routes that read from GitHub, and crates/server/tests/github.rs for a change sent to GitHub.",
     "cases": []
   },
   {

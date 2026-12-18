@@ -140,6 +140,36 @@ describe("pull request page", () => {
     expect(sent).toEqual({ method: "PUT", merge_method: "merge", sha: "c0ffee" });
   });
 
+  it("comments on a line of the diff at the commit on screen", async () => {
+    let sent: unknown;
+    pullsApi({
+      "/api/github/pulls/8/reviews/comments": (init) => {
+        sent = JSON.parse(String(init?.body));
+        return Response.json({ id: 2200000001, body: "Why one?", path: "src/search.ts", line: 1 });
+      },
+    });
+    openShell("/octo/busy/pulls/8");
+    fireEvent.click(await screen.findByRole("button", { name: /Files changed/ }));
+    await screen.findByText(/found = 1/);
+
+    // The gutter of the added line, whose new number is 1.
+    const gutters = [...document.querySelectorAll<HTMLElement>("td.diff-gutter-insert")];
+    fireEvent.click(gutters[gutters.length - 1]);
+    const box = await screen.findByPlaceholderText("Comment on src/search.ts:1...");
+    fireEvent.change(box, { target: { value: "Why one?" } });
+    fireEvent.click(within(box.closest("form")!).getByRole("button", { name: "Comment" }));
+
+    await waitFor(() =>
+      expect(sent).toEqual({
+        body: "Why one?",
+        path: "src/search.ts",
+        line: 1,
+        side: "RIGHT",
+        commit_id: "c0ffee",
+      }),
+    );
+  });
+
   it("says why a notification led here until the user dismisses it", async () => {
     pullsApi();
     openShell("/octo/busy/pulls/8?reason=review_requested");

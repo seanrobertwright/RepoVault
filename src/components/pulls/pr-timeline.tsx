@@ -9,25 +9,20 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import type { Person, Review } from "@/generated/api-types";
 
 interface TimelineEvent {
   type: "review" | "comment" | "commit";
   id: number | string;
   timestamp: string;
-  user?: { login: string; avatar_url: string } | null;
+  user?: Person | null;
   body?: string;
   state?: string;
   sha?: string;
 }
 
 interface PRTimelineProps {
-  reviews: Array<{
-    id: number;
-    user: { login: string; avatar_url: string } | null;
-    state: string;
-    body: string;
-    submitted_at: string;
-  }>;
+  reviews: Review[];
 }
 
 export function PRTimeline({ reviews }: PRTimelineProps) {
@@ -38,7 +33,8 @@ export function PRTimeline({ reviews }: PRTimelineProps) {
       items.push({
         type: "review",
         id: r.id,
-        timestamp: r.submitted_at,
+        // A review not yet submitted has no time.
+        timestamp: r.submitted_at ?? "",
         user: r.user,
         body: r.body,
         state: r.state,

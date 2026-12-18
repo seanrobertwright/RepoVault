@@ -16,6 +16,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { usePRDetailView, useAddPRComment } from "@/hooks/use-pr-detail";
+import { authorOf } from "@/hooks/use-pr";
 import { PRStatusBadge } from "@/components/pulls/pr-status-badge";
 import { PRTimeline } from "@/components/pulls/pr-timeline";
 import { PRFileList } from "@/components/pulls/pr-file-list";
@@ -101,6 +102,7 @@ export function PRDetail({
     );
   }
 
+  const author = authorOf(pr);
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     {
       id: "conversation",
@@ -153,17 +155,17 @@ export function PRDetail({
         </div>
 
         {/* Author */}
-        {pr.user && (
+        {author && (
           <div className="flex items-center gap-2">
-            {pr.user.avatar_url && (
+            {author.avatar_url && (
               <img
-                src={pr.user.avatar_url}
-                alt={pr.user.login}
+                src={author.avatar_url}
+                alt={author.login}
                 className="w-4 h-4 rounded-full border border-border"
               />
             )}
-            <span className="text-xs text-muted-foreground">{pr.user.login}</span>
-            <FollowUserButton login={pr.user.login} />
+            <span className="text-xs text-muted-foreground">{author.login}</span>
+            <FollowUserButton login={author.login} />
           </div>
         )}
 
@@ -270,6 +272,7 @@ export function PRDetail({
               owner={owner}
               repo={name}
               number={number}
+              headSha={pr.head.sha}
               comments={comments}
             />
           </>

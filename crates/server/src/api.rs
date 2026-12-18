@@ -5,6 +5,11 @@ pub use repovault_core::code::{
     Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
     RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,
 };
+pub use repovault_core::pulls::{
+    CreatedPullRequest, CreatedReply, CreatedReviewComment, Merge, Merged, NewPullRequest,
+    NewPullRequestPage, NewReply, NewReviewComment, PullDetail, PullFile, PullList, Review,
+    ReviewComment, ReviewSubmission, StateChange, StateChanged, SubmittedReview,
+};
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,

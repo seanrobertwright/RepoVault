@@ -39,7 +39,10 @@ fn reauth_required() -> Response {
 }
 
 /// GitHub as the user sees it, or the answer for a user without a GitHub token.
-async fn as_user<'a>(state: &'a CodeState, user: &'a User) -> Result<AsUser<'a>, Response> {
+pub(crate) async fn as_user<'a>(
+    state: &'a CodeState,
+    user: &'a User,
+) -> Result<AsUser<'a>, Response> {
     match state.github.as_user(&state.database, &user.0).await {
         Ok(Some(github)) => Ok(github),
         Ok(None) => Err(reauth_required()),
@@ -49,7 +52,7 @@ async fn as_user<'a>(state: &'a CodeState, user: &'a User) -> Result<AsUser<'a>,
 
 /// The answer for a failure that the handler doesn't answer itself: GitHub's own status
 /// and message for a `4xx`, and otherwise a `500`.
-fn failed(failure: GitHubError) -> Response {
+pub(crate) fn failed(failure: GitHubError) -> Response {
     match failure {
         GitHubError::TokenRefused => reauth_required(),
         GitHubError::Refused(refusal) if (400..500).contains(&refusal.status) => {
@@ -79,12 +82,12 @@ fn unexpected(failure: &GitHubError) -> Response {
     error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
 }
 
-fn bad_request(message: &str) -> Response {
+pub(crate) fn bad_request(message: &str) -> Response {
     error(StatusCode::BAD_REQUEST, message)
 }
 
 /// A whole number from `least` to `most`, or `default` when the parameter is missing.
-fn number(text: Option<String>, default: u32, least: u32, most: u32) -> Option<u32> {
+pub(crate) fn number(text: Option<String>, default: u32, least: u32, most: u32) -> Option<u32> {
     match non_empty(text) {
         None => Some(default),
         Some(text) => text
@@ -211,7 +214,7 @@ pub(crate) async fn content(
 }
 
 /// The answer of the two cached lists when GitHub doesn't give the list.
-fn list_failed(failure: GitHubError) -> Response {
+pub(crate) fn list_failed(failure: GitHubError) -> Response {
     match &failure {
         GitHubError::TokenRefused => reauth_required(),
         GitHubError::Refused(refusal) if refusal.status == 404 => (
@@ -438,7 +441,7 @@ fn is_repo_name(name: &str) -> bool {
 
 /// The owner and repo of a page's query, or the answer when they are missing or no repo
 /// can have them. `required` names other parameters the page can't do without.
-fn page_repo<'a>(
+pub(crate) fn page_repo<'a>(
     query: &'a PageQuery,
     required: &[(&str, &Option<String>)],
 ) -> Result<(&'a str, &'a str), Response> {
@@ -462,12 +465,12 @@ fn page_repo<'a>(
     Ok((owner, repo))
 }
 
-fn not_found() -> Response {
+pub(crate) fn not_found() -> Response {
     error(StatusCode::NOT_FOUND, "Not found")
 }
 
 /// The page's props, or `404` when GitHub doesn't have the repo or the user may not see it.
-fn page_answer<T: serde::Serialize>(page: Result<Option<T>, GitHubError>) -> Answer {
+pub(crate) fn page_answer<T: serde::Serialize>(page: Result<Option<T>, GitHubError>) -> Answer {
     match page {
         Ok(Some(page)) => Ok(Json(page).into_response()),
         Ok(None) => Err(not_found()),

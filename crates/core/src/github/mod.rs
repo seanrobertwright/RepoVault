@@ -13,12 +13,12 @@ mod cache;
 use std::{sync::Mutex, time::Duration};
 
 use reqwest::{
-    StatusCode,
+    Method, StatusCode,
     header::{self, HeaderMap, HeaderValue},
 };
 use secrecy::{ExposeSecret, SecretString};
-use serde::de::DeserializeOwned;
-use serde_json::Value;
+use serde::{Serialize, de::DeserializeOwned};
+use serde_json::{Value, value::RawValue};
 use url::Url;
 
 pub use address::Address;
@@ -271,13 +271,36 @@ fn error_message(body: &[u8]) -> String {
         Some(other) => format!(" - {other}"),
         None => String::new(),
     };
-    match data.get("errors") {
-        Some(Value::Array(errors)) => {
-            let errors: Vec<String> = errors.iter().map(Value::to_string).collect();
+    // Each error as JSON.stringify writes it, with GitHub's keys in GitHub's order.
+    #[derive(serde::Deserialize)]
+    struct Errors {
+        errors: Vec<Box<RawValue>>,
+    }
+    match serde_json::from_slice::<Errors>(body) {
+        Ok(Errors { errors }) => {
+            let errors: Vec<String> = errors.iter().map(|error| compact(error.get())).collect();
             format!("{message}: {}{suffix}", errors.join(", "))
         }
-        _ => format!("{message}{suffix}"),
+        Err(_) => format!("{message}{suffix}"),
     }
+}
+
+/// JSON text without the spaces and line breaks between its tokens.
+fn compact(json: &str) -> String {
+    let mut text = String::with_capacity(json.len());
+    let (mut in_string, mut escaped) = (false, false);
+    for c in json.chars() {
+        if in_string {
+            in_string = escaped || c != '"';
+            escaped = !escaped && c == '\\';
+        } else if c.is_ascii_whitespace() {
+            continue;
+        } else {
+            in_string = c == '"';
+        }
+        text.push(c);
+    }
+    text
 }
 
 /// The `rel="next"` address in a `Link` header.
@@ -365,12 +388,56 @@ impl AsUser<'_> {
         }
     }
 
+    /// Sends `body` as JSON to `address` with `method`, and reads GitHub's answer as JSON.
+    /// Fails unless GitHub answers with a status from 200 to 299. A change is never
+    /// cached.
+    pub async fn change<T: DeserializeOwned>(
+        &self,
+        method: ChangeMethod,
+        address: &Address,
+        body: &impl Serialize,
+    ) -> Result<T, GitHubError> {
+        let url = self.checked(address)?;
+        let body = serde_json::to_vec(body).map_err(|error| {
+            GitHubError::Failed(format!("The request can't be written: {error}"))
+        })?;
+        let answer = self
+            .send_request(&Outgoing {
+                method: method.method(),
+                url: &url,
+                etag: None,
+                body: Some(&body),
+            })
+            .await?;
+        if (200..300).contains(&answer.status) {
+            answer.json()
+        } else {
+            Err(GitHubError::Refused(Refusal::from_answer(
+                answer.status,
+                &answer.headers,
+                &answer.body,
+            )))
+        }
+    }
+
     /// Sends a `GET` for the real address `url`, waiting out rate limits. Any status but
     /// `401` is returned.
     async fn send(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+        self.send_request(&Outgoing {
+            method: Method::GET,
+            url,
+            etag,
+            body: None,
+        })
+        .await
+    }
+
+    /// Sends a request, waiting out rate limits. Any status but `401` is returned.
+    async fn send_request(&self, outgoing: &Outgoing<'_>) -> Result<Answer, GitHubError> {
+        let url = outgoing.url;
         let mut retries = 0;
         let answer = loop {
-            let answer = self.send_once(url, etag).await?;
+            let answer = self.send_once(outgoing).await?;
             // Only a refusal's body is read here: a list can be large.
             let wait = matches!(answer.status, 403 | 429)
                 .then(|| Refusal::from_answer(answer.status, &answer.headers, &answer.body))
@@ -395,12 +462,12 @@ impl AsUser<'_> {
     }
 
     /// One request, and the one same-site redirect that GitHub uses for a renamed repo.
-    async fn send_once(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
-        let mut sent = self.github.address(url);
-        let mut answer = self.request(&sent, etag).await?;
-        if let Some(next) = same_site_redirect(&answer, &sent) {
+    async fn send_once(&self, outgoing: &Outgoing<'_>) -> Result<Answer, GitHubError> {
+        let mut sent = self.github.address(outgoing.url);
+        let mut answer = self.request(outgoing, &sent).await?;
+        if let Some(next) = same_site_redirect(&answer, &sent, &outgoing.method) {
             sent = next;
-            answer = self.request(&sent, etag).await?;
+            answer = self.request(outgoing, &sent).await?;
         }
         if is_redirect(answer.status) {
             return Err(GitHubError::Failed(
@@ -410,16 +477,24 @@ impl AsUser<'_> {
         Ok(answer)
     }
 
-    async fn request(&self, sent: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    async fn request(&self, outgoing: &Outgoing<'_>, sent: &str) -> Result<Answer, GitHubError> {
         let mut request = self
             .github
             .http
-            .get(sent)
+            .request(outgoing.method.clone(), sent)
             .bearer_auth(self.token.expose_secret())
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
-        if let Some(etag) = etag.and_then(|etag| HeaderValue::from_str(etag).ok()) {
+        if let Some(etag) = outgoing
+            .etag
+            .and_then(|etag| HeaderValue::from_str(etag).ok())
+        {
             request = request.header(header::IF_NONE_MATCH, etag);
+        }
+        if let Some(body) = outgoing.body {
+            request = request
+                .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
+                .body(body.to_vec());
         }
         let failed = |error: reqwest::Error| {
             GitHubError::Failed(if error.is_timeout() {
@@ -443,13 +518,43 @@ impl AsUser<'_> {
     }
 }
 
+/// How a change is sent to GitHub.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChangeMethod {
+    Post,
+    Put,
+    Patch,
+}
+
+impl ChangeMethod {
+    fn method(self) -> Method {
+        match self {
+            Self::Post => Method::POST,
+            Self::Put => Method::PUT,
+            Self::Patch => Method::PATCH,
+        }
+    }
+}
+
+/// One request to GitHub, before the address is changed for tests.
+struct Outgoing<'r> {
+    method: Method,
+    url: &'r str,
+    etag: Option<&'r str>,
+    body: Option<&'r [u8]>,
+}
+
 fn is_redirect(status: u16) -> bool {
     matches!(status, 301 | 302 | 303 | 307 | 308)
 }
 
-/// Where to send the same `GET` again, if GitHub moved it within the site it was sent to.
-fn same_site_redirect(answer: &Answer, sent: &str) -> Option<String> {
+/// Where to send the same request again, if GitHub moved it within the site it was sent
+/// to. Only `307` and `308` say that a change may be sent again unchanged.
+fn same_site_redirect(answer: &Answer, sent: &str, method: &Method) -> Option<String> {
     if !is_redirect(answer.status) {
+        return None;
+    }
+    if method != Method::GET && !matches!(answer.status, 307 | 308) {
         return None;
     }
     let sent = Url::parse(sent).ok()?;
@@ -484,6 +589,15 @@ mod tests {
         assert_eq!(
             error_message(br#"{"message":"Validation Failed","errors":[{"code":"missing"}]}"#),
             r#"Validation Failed: {"code":"missing"}"#
+        );
+        // In GitHub's order, as JSON.stringify writes it.
+        assert_eq!(
+            error_message(br#"{"message":"Bad","errors":[ { "z": "a b", "a": "\" }" } ]}"#),
+            r#"Bad: {"z":"a b","a":"\" }"}"#
+        );
+        assert_eq!(
+            error_message(br#"{"message":"Validation Failed","errors":[{"resource":"PullRequest","code":"custom"}]}"#),
+            r#"Validation Failed: {"resource":"PullRequest","code":"custom"}"#
         );
         assert_eq!(error_message(b"plain"), "plain");
     }

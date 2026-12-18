@@ -12,6 +12,7 @@ mod fields;
 pub mod github;
 mod keys;
 mod migrations;
+pub mod pulls;
 mod repos;
 mod schema;
 mod sessions;

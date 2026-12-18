@@ -8,6 +8,7 @@ mod desktop_sign_in;
 mod failure;
 mod github;
 mod health;
+mod pulls;
 mod security;
 mod sign_in;
 mod tags;
@@ -20,7 +21,7 @@ use axum::{
     Json, Router,
     http::StatusCode,
     middleware::{from_fn, from_fn_with_state, map_response},
-    routing::{any, get, post},
+    routing::{any, get, patch, post, put},
 };
 use repovault_core::{Database, github::GitHub};
 
@@ -114,6 +115,30 @@ pub fn router(
                 .route("/api/pages/viewer/file", get(code::file_page))
                 .route("/api/pages/viewer/branches", get(code::branches_page))
                 .route("/api/pages/viewer/commits", get(code::commits_page))
+                .route("/api/github/pulls", get(pulls::list))
+                .route("/api/github/pulls/create", post(pulls::create))
+                .route("/api/github/pulls/{number}", get(pulls::detail))
+                .route("/api/github/pulls/{number}/files", get(pulls::files))
+                .route("/api/github/pulls/{number}/comments", get(pulls::comments))
+                .route(
+                    "/api/github/pulls/{number}/comments/reply",
+                    post(pulls::reply),
+                )
+                .route("/api/github/pulls/{number}/reviews", get(pulls::reviews))
+                .route(
+                    "/api/github/pulls/{number}/reviews/comments",
+                    post(pulls::create_review_comment),
+                )
+                .route(
+                    "/api/github/pulls/{number}/reviews/submit",
+                    post(pulls::submit_review),
+                )
+                .route("/api/github/pulls/{number}/merge", put(pulls::merge))
+                .route("/api/github/pulls/{number}/state", patch(pulls::set_state))
+                .route(
+                    "/api/pages/viewer/new-pull-request",
+                    get(pulls::new_pull_request_page),
+                )
                 .with_state(code::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),

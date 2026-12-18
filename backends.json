@@ -23,6 +23,8 @@
     { "prefix": "/api/pages/viewer/file", "backend": "rust" },
     { "prefix": "/api/pages/viewer/branches", "backend": "rust" },
     { "prefix": "/api/pages/viewer/commits", "backend": "rust" },
+    { "prefix": "/api/github/pulls", "backend": "rust" },
+    { "prefix": "/api/pages/viewer/new-pull-request", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {
