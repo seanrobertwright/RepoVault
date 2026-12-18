@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup as cleanupShell, fireEvent, screen, waitFor } from "@testing-library/react";
 import { closeShell, fakeApi, installBrowser, openShell, SESSION, signedOut } from "./open-shell";
 
 beforeEach(installBrowser);
@@ -103,5 +103,104 @@ describe("a GitHub token that GitHub refused", () => {
     expect(await screen.findByText("Sign in with GitHub again")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/");
     expect(api.count("GET /api/auth/session")).toBeGreaterThan(1);
+  });
+});
+
+describe("signing in to the desktop app", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke: vi.fn() });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** The desktop API, with the answers the status endpoint gives in turn. */
+  function desktopApi(statuses: unknown[], overrides: Parameters<typeof fakeApi>[0] = {}) {
+    const answers = [...statuses];
+    return fakeApi({
+      ...signedOut,
+      "/api/auth/desktop/start": () => Response.json({ loginId: "login-1" }),
+      "/api/auth/desktop/status/login-1": () => Response.json(answers.length > 1 ? answers.shift() : answers[0]),
+      "/api/auth/desktop/complete": () => new Response(null, { status: 204 }),
+      ...overrides,
+    });
+  }
+
+  async function clickSignIn() {
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in with GitHub" }));
+  }
+
+  it("waits for the browser, exchanges the one-time code, then opens the page asked for", async () => {
+    const api = desktopApi([{ status: "waiting" }, { status: "waiting" }, { status: "ready", code: "one-time" }]);
+    openShell("/login?callbackUrl=%2F%3Fowned%3D1");
+    const page = watchDocumentNavigation();
+
+    await clickSignIn();
+    expect(await screen.findByText(/Finish signing in in your browser/)).toBeInTheDocument();
+    await waitFor(() => expect(page.assign).toHaveBeenCalledWith("/?owned=1"));
+
+    expect(api.count("POST /api/auth/desktop/start")).toBe(1);
+    expect(api.count("GET /api/auth/desktop/status/login-1")).toBe(3);
+    expect(api.sent("POST /api/auth/desktop/complete").map((r) => r.body)).toEqual([
+      { loginId: "login-1", code: "one-time" },
+    ]);
+  });
+
+  it.each([
+    ["sign_in_expired", "Signing in took too long. Please try again."],
+    ["not_owner", "This RepoVault belongs to another GitHub account. Sign in with the account that set it up."],
+    ["state_mismatch", "That sign-in didn't start on this page, so it was stopped. Please try again."],
+  ])("explains a sign-in that failed with %s, and tries again", async (error, message) => {
+    const api = desktopApi([{ status: "failed", error }]);
+    openShell("/login");
+
+    await clickSignIn();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(api.count("POST /api/auth/desktop/complete")).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(api.count("POST /api/auth/desktop/start")).toBe(2));
+  });
+
+  it.each([
+    ["port_unavailable", "RepoVault couldn't open a port on this computer for GitHub to come back to."],
+    ["browser_unavailable", "RepoVault couldn't open your browser."],
+  ])("explains a sign-in that couldn't start because of %s", async (error, message) => {
+    const api = desktopApi([], {
+      "/api/auth/desktop/start": () => Response.json({ error }, { status: 503 }),
+    });
+    openShell("/login");
+
+    await clickSignIn();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(api.count("GET /api/auth/desktop/status/login-1")).toBe(0);
+  });
+
+  it("explains a code that no longer works", async () => {
+    desktopApi([{ status: "ready", code: "late" }], {
+      "/api/auth/desktop/complete": () => Response.json({ error: "sign_in_code_invalid" }, { status: 400 }),
+    });
+    openShell("/login");
+    const page = watchDocumentNavigation();
+
+    await clickSignIn();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Signing in took too long. Please try again.");
+    expect(page.assign).not.toHaveBeenCalled();
+  });
+
+  it("asks a user whose GitHub token was refused to sign in again on the login page", async () => {
+    const api = desktopApi([{ status: "ready", code: "one-time" }], {
+      "/api/auth/session": () => Response.json({ ...SESSION, githubReauthRequired: true }),
+    });
+    openShell("/?owned=1");
+    const link = await screen.findByRole("link", { name: "Sign in with GitHub again" });
+    expect(link).toHaveAttribute("href", "/login?callbackUrl=%2F%3Fowned%3D1");
+
+    cleanupShell();
+    openShell("/login?callbackUrl=%2F%3Fowned%3D1");
+    const page = watchDocumentNavigation();
+    await clickSignIn();
+    await waitFor(() => expect(page.assign).toHaveBeenCalledWith("/?owned=1"));
+    expect(api.count("POST /api/auth/desktop/complete")).toBe(1);
   });
 });

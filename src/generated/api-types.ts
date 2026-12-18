@@ -124,6 +124,29 @@ export type CollectionsPage = {
 	initialCollections: CollectionCard[],
 };
 
+/**  The body of `POST /api/auth/desktop/complete`. */
+export type DesktopSignInCompletion = {
+	loginId: string,
+	code: string,
+};
+
+/**  From `POST /api/auth/desktop/start`: the sign-in to ask about. */
+export type DesktopSignInStarted = {
+	loginId: string,
+};
+
+/**  From `GET /api/auth/desktop/status/{loginId}`. */
+export type DesktopSignInStatus = 
+/**  GitHub hasn't sent the browser back yet. */
+{ status: "waiting" } | 
+/**
+ *  The one-time code that `POST /api/auth/desktop/complete` exchanges for the session
+ *  cookie, within a minute and once.
+ */
+{ status: "ready"; code: string } | 
+/**  Why signing in failed, as a code that the login page explains. */
+{ status: "failed"; error: string };
+
 /**  The body of an error response from `/api`. */
 export type ErrorBody = {
 	error: string,

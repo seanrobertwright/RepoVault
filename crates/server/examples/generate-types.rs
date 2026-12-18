@@ -6,9 +6,9 @@ use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
     AddedRepo, Collection, CollectionChanges, CollectionDetail, CollectionDetailPage,
-    CollectionSummary, CollectionWithCount, CollectionsPage, ErrorBody, Health, NewCollection,
-    NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag, RepoTag, Session, Success,
-    TagWithCount,
+    CollectionSummary, CollectionWithCount, CollectionsPage, DesktopSignInCompletion,
+    DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Health, NewCollection, NewCollectionRepo,
+    NewRepoCollection, NewRepoTag, NewTag, RepoTag, Session, Success, TagWithCount,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -24,6 +24,9 @@ fn file() -> PathBuf {
 /// Types that these use are included too.
 fn generate() -> String {
     let types = Types::default()
+        .register::<DesktopSignInCompletion>()
+        .register::<DesktopSignInStarted>()
+        .register::<DesktopSignInStatus>()
         .register::<ErrorBody>()
         .register::<Health>()
         .register::<Session>()

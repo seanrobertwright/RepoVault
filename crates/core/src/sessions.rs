@@ -19,6 +19,9 @@ pub const SESSION_LIFETIME: TimeDelta = Duration::days(30);
 /// A session is renewed at most this often, so that it isn't written on every request.
 const RENEW_AFTER: TimeDelta = Duration::days(1);
 
+/// How long the code that finishes a desktop sign-in works.
+pub const SIGN_IN_CODE_LIFETIME: TimeDelta = Duration::seconds(60);
+
 /// The value of a session cookie.
 #[derive(Debug)]
 pub struct SessionToken(SecretString);
@@ -80,22 +83,62 @@ impl Database {
         &self,
         user_id: &str,
     ) -> Result<Option<(SessionToken, Timestamp)>, Error> {
-        let token = SessionToken::generate();
-        let now = Timestamp::now();
-        let expires = now.plus(SESSION_LIFETIME);
-        let started = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
-             SELECT ?2, ?1, ?3, ?4 WHERE {}",
-            allows_user("?1")
-        )))
+        start_session(&mut *self.pool().acquire().await?, user_id).await
+    }
+
+    /// Makes the one-time code that finishes the desktop sign-in `login_id` for the user,
+    /// and forgets the codes of every other sign-in. The code works for
+    /// [`SIGN_IN_CODE_LIFETIME`].
+    pub async fn issue_sign_in_code(
+        &self,
+        login_id: &str,
+        user_id: &str,
+    ) -> Result<SessionToken, Error> {
+        let code = SessionToken::generate();
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        sqlx::query("DELETE FROM desktop_sign_in_code")
+            .execute(&mut *transaction)
+            .await?;
+        sqlx::query(
+            "INSERT INTO desktop_sign_in_code (code_hash, login_id, user_id, expires_at)
+             VALUES (?, ?, ?, ?)",
+        )
+        .bind(SessionToken::hash(code.expose()))
+        .bind(login_id)
         .bind(user_id)
-        .bind(SessionToken::hash(token.expose()))
-        .bind(expires)
-        .bind(now)
-        .execute(self.pool())
-        .await?
-        .rows_affected();
-        Ok((started == 1).then_some((token, expires)))
+        .bind(Timestamp::now().plus(SIGN_IN_CODE_LIFETIME))
+        .execute(&mut *transaction)
+        .await?;
+        transaction.commit().await?;
+        Ok(code)
+    }
+
+    /// Exchanges a code from [`Database::issue_sign_in_code`] for a session, as
+    /// [`Database::start_session`] starts one. Returns `None` for a code that isn't the
+    /// one of the sign-in `login_id`, has expired, or was used before. The code is deleted
+    /// in the same transaction, so it works once.
+    pub async fn start_session_with_code(
+        &self,
+        login_id: &str,
+        code: &str,
+    ) -> Result<Option<(SessionToken, Timestamp)>, Error> {
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        let found: Option<(String, Timestamp)> = sqlx::query_as(
+            "DELETE FROM desktop_sign_in_code WHERE code_hash = ? AND login_id = ?
+             RETURNING user_id, expires_at",
+        )
+        .bind(SessionToken::hash(code))
+        .bind(login_id)
+        .fetch_optional(&mut *transaction)
+        .await?;
+        let started = match found {
+            Some((user_id, expires)) if Timestamp::now() < expires => {
+                start_session(&mut transaction, &user_id).await?
+            }
+            _ => None,
+        };
+        transaction.commit().await?;
+        Ok(started)
     }
 
     /// Finds the user that a token signs in, and renews the session if it was last
@@ -187,66 +230,36 @@ impl Database {
             transaction.rollback().await?;
             return Ok(None);
         }
-        let existing: Option<String> = sqlx::query_scalar(
-            r#"SELECT id FROM "User" WHERE githubId = ?1
-               UNION ALL
-               SELECT userId FROM Account WHERE provider = 'github' AND providerAccountId = ?1
-               LIMIT 1"#,
-        )
-        .bind(&github_id)
-        .fetch_optional(&mut *transaction)
-        .await?;
+        let user_id = link_github_account(&mut transaction, github, access_token, scope).await?;
+        transaction.commit().await?;
+        Ok(Some(user_id))
+    }
 
-        let user_id = match existing {
-            Some(id) => {
-                // Fills an ID that Auth.js left empty, unless another user has it.
-                sqlx::query(
-                    r#"UPDATE "User" SET githubId = ?1
-                       WHERE id = ?2 AND githubId IS NULL
-                         AND NOT EXISTS (SELECT 1 FROM "User" WHERE githubId = ?1)"#,
-                )
-                .bind(&github_id)
-                .bind(&id)
-                .execute(&mut *transaction)
-                .await?;
-                id
-            }
-            None => {
-                let id = new_id();
-                // The email column is unique. An address that another user already has
-                // is left out rather than refusing the sign-in.
-                sqlx::query(
-                    r#"INSERT INTO "User" (id, name, email, image, githubId)
-                       VALUES (?1, ?2,
-                               CASE WHEN EXISTS (SELECT 1 FROM "User" WHERE email = ?3)
-                                    THEN NULL ELSE ?3 END,
-                               ?4, ?5)"#,
-                )
-                .bind(&id)
-                .bind(github.name.as_deref().unwrap_or(&github.login))
-                .bind(&github.email)
-                .bind(&github.avatar_url)
-                .bind(&github_id)
-                .execute(&mut *transaction)
-                .await?;
-                id
-            }
-        };
-
-        sqlx::query(
-            r#"INSERT INTO Account (id, userId, type, provider, providerAccountId, access_token,
-                                    token_type, scope)
-               VALUES (?1, ?2, 'oauth', 'github', ?3, ?4, 'bearer', ?5)
-               ON CONFLICT (provider, providerAccountId)
-               DO UPDATE SET access_token = excluded.access_token, scope = excluded.scope"#,
-        )
-        .bind(new_id())
-        .bind(&user_id)
-        .bind(&github_id)
-        .bind(access_token.expose_secret())
-        .bind(scope)
-        .execute(&mut *transaction)
-        .await?;
+    /// Signs in to the desktop app, which belongs to the first GitHub account that signs
+    /// in to it. Finds or creates the user as [`Database::sign_in_with_github`] does, and
+    /// returns their ID, or `None` for any account other than the owner, which then
+    /// changes nothing. `desktop_owner` holds one row at most, so two accounts that sign
+    /// in at the same time can't both become the owner.
+    pub async fn sign_in_owner(
+        &self,
+        github: &GitHubUser,
+        access_token: &SecretString,
+        scope: &str,
+    ) -> Result<Option<String>, Error> {
+        let github_id = github.id.to_string();
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        sqlx::query("INSERT INTO desktop_owner (github_id) VALUES (?) ON CONFLICT DO NOTHING")
+            .bind(&github_id)
+            .execute(&mut *transaction)
+            .await?;
+        let owner: String = sqlx::query_scalar("SELECT github_id FROM desktop_owner")
+            .fetch_one(&mut *transaction)
+            .await?;
+        if owner != github_id {
+            transaction.rollback().await?;
+            return Ok(None);
+        }
+        let user_id = link_github_account(&mut transaction, github, access_token, scope).await?;
         transaction.commit().await?;
         Ok(Some(user_id))
     }
@@ -262,6 +275,105 @@ impl Database {
         .await?;
         Ok(())
     }
+}
+
+/// Finds the user with this GitHub account, or creates one, and stores the token and
+/// scopes that GitHub just gave, inside a transaction that signs the account in. Returns
+/// the user's ID.
+///
+/// An existing user is found by their numeric GitHub ID, in `User.githubId` or in their
+/// linked account, so that a renamed GitHub account keeps its data.
+async fn link_github_account(
+    connection: &mut sqlx::SqliteConnection,
+    github: &GitHubUser,
+    access_token: &SecretString,
+    scope: &str,
+) -> Result<String, Error> {
+    let github_id = github.id.to_string();
+    let existing: Option<String> = sqlx::query_scalar(
+        r#"SELECT id FROM "User" WHERE githubId = ?1
+               UNION ALL
+               SELECT userId FROM Account WHERE provider = 'github' AND providerAccountId = ?1
+               LIMIT 1"#,
+    )
+    .bind(&github_id)
+    .fetch_optional(&mut *connection)
+    .await?;
+
+    let user_id = match existing {
+        Some(id) => {
+            // Fills an ID that Auth.js left empty, unless another user has it.
+            sqlx::query(
+                r#"UPDATE "User" SET githubId = ?1
+                       WHERE id = ?2 AND githubId IS NULL
+                         AND NOT EXISTS (SELECT 1 FROM "User" WHERE githubId = ?1)"#,
+            )
+            .bind(&github_id)
+            .bind(&id)
+            .execute(&mut *connection)
+            .await?;
+            id
+        }
+        None => {
+            let id = new_id();
+            // The email column is unique. An address that another user already has
+            // is left out rather than refusing the sign-in.
+            sqlx::query(
+                r#"INSERT INTO "User" (id, name, email, image, githubId)
+                       VALUES (?1, ?2,
+                               CASE WHEN EXISTS (SELECT 1 FROM "User" WHERE email = ?3)
+                                    THEN NULL ELSE ?3 END,
+                               ?4, ?5)"#,
+            )
+            .bind(&id)
+            .bind(github.name.as_deref().unwrap_or(&github.login))
+            .bind(&github.email)
+            .bind(&github.avatar_url)
+            .bind(&github_id)
+            .execute(&mut *connection)
+            .await?;
+            id
+        }
+    };
+
+    sqlx::query(
+        r#"INSERT INTO Account (id, userId, type, provider, providerAccountId, access_token,
+                                    token_type, scope)
+               VALUES (?1, ?2, 'oauth', 'github', ?3, ?4, 'bearer', ?5)
+               ON CONFLICT (provider, providerAccountId)
+               DO UPDATE SET access_token = excluded.access_token, scope = excluded.scope"#,
+    )
+    .bind(new_id())
+    .bind(&user_id)
+    .bind(&github_id)
+    .bind(access_token.expose_secret())
+    .bind(scope)
+    .execute(&mut *connection)
+    .await?;
+    Ok(user_id)
+}
+
+/// Starts a session for the user, unless the allowlist doesn't let them in.
+async fn start_session(
+    connection: &mut sqlx::SqliteConnection,
+    user_id: &str,
+) -> Result<Option<(SessionToken, Timestamp)>, Error> {
+    let token = SessionToken::generate();
+    let now = Timestamp::now();
+    let expires = now.plus(SESSION_LIFETIME);
+    let started = sqlx::query(sqlx::AssertSqlSafe(format!(
+        "INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
+         SELECT ?2, ?1, ?3, ?4 WHERE {}",
+        allows_user("?1")
+    )))
+    .bind(user_id)
+    .bind(SessionToken::hash(token.expose()))
+    .bind(expires)
+    .bind(now)
+    .execute(&mut *connection)
+    .await?
+    .rows_affected();
+    Ok((started == 1).then_some((token, expires)))
 }
 
 #[derive(sqlx::FromRow)]
