@@ -56,7 +56,8 @@ describe("CI workflow", () => {
 
   it("builds the desktop app and runs all the Rust tests on Windows, when the change needs it", () => {
     const { windows, changes } = ci.jobs;
-    expect(windows?.["runs-on"]).toMatch(/^windows-/);
+    // GitHub's Windows image, unless WINDOWS_RUNNER names a self-hosted runner.
+    expect(windows?.["runs-on"]).toBe("${{ vars.WINDOWS_RUNNER || 'windows-2025' }}");
     expect(windows?.if).toBe("needs.changes.outputs.windows == 'true'");
     expect(changes.outputs?.windows).toBe("${{ steps.jobs.outputs.windows }}");
     expect(windows?.steps?.map((step) => step.run)).toEqual(
