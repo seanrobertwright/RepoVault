@@ -3,63 +3,25 @@
 //! Each handler first checks that the user has a GitHub token, as the Next.js handlers
 //! did, and then reads its parameters.
 
-use std::sync::Arc;
-
 use axum::{
     Json,
-    extract::{FromRef, Path, Query, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
 use repovault_core::{
-    Database,
     code::{RepoFilePage, SearchEndpoint, WikiPageFound},
-    github::{AsUser, GitHub, GitHubError},
+    github::GitHubError,
 };
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::vault::{Answer, User, error, non_empty, server_error};
-
-#[derive(Clone)]
-pub(crate) struct CodeState {
-    pub database: Database,
-    pub github: Arc<GitHub>,
-}
-
-impl FromRef<CodeState> for Database {
-    fn from_ref(state: &CodeState) -> Self {
-        state.database.clone()
-    }
-}
-
-/// What the UI gets when the user must sign in with GitHub again. They stay signed in.
-fn reauth_required() -> Response {
-    error(StatusCode::UNAUTHORIZED, "github_reauth_required")
-}
-
-/// GitHub as the user sees it, or the answer for a user without a GitHub token.
-async fn as_user<'a>(state: &'a CodeState, user: &'a User) -> Result<AsUser<'a>, Response> {
-    match state.github.as_user(&state.database, &user.0).await {
-        Ok(Some(github)) => Ok(github),
-        Ok(None) => Err(reauth_required()),
-        Err(failure) => Err(server_error(&failure)),
-    }
-}
-
-/// The answer for a failure that the handler doesn't answer itself: GitHub's own status
-/// and message for a `4xx`, and otherwise a `500`.
-fn failed(failure: GitHubError) -> Response {
-    match failure {
-        GitHubError::TokenRefused => reauth_required(),
-        GitHubError::Refused(refusal) if (400..500).contains(&refusal.status) => {
-            let status = StatusCode::from_u16(refusal.status).unwrap_or(StatusCode::BAD_REQUEST);
-            error(status, &refusal.message)
-        }
-        GitHubError::Database(failure) => server_error(&failure),
-        failure => unexpected(&failure),
-    }
-}
+use crate::{
+    github_handler::{
+        CodeState, as_user, bad_request, failed, number, reauth_required, unexpected,
+    },
+    vault::{Answer, User, error, non_empty},
+};
 
 /// [`failed`], except that GitHub's `status` gets `message` with the same status, as the
 /// Next.js handler answered it.
@@ -70,27 +32,6 @@ fn failed_with(failure: GitHubError, status: u16, message: &str) -> Response {
             message,
         ),
         None => failed(failure),
-    }
-}
-
-/// A `500` for a failure the user can't do anything about.
-fn unexpected(failure: &GitHubError) -> Response {
-    tracing::error!(%failure, "A request to GitHub failed");
-    error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
-}
-
-fn bad_request(message: &str) -> Response {
-    error(StatusCode::BAD_REQUEST, message)
-}
-
-/// A whole number from `least` to `most`, or `default` when the parameter is missing.
-fn number(text: Option<String>, default: u32, least: u32, most: u32) -> Option<u32> {
-    match non_empty(text) {
-        None => Some(default),
-        Some(text) => text
-            .parse()
-            .ok()
-            .filter(|number| (least..=most).contains(number)),
     }
 }
 

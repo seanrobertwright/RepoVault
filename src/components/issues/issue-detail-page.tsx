@@ -13,6 +13,7 @@ import { MilestoneBadge } from "@/components/issues/milestone-badge";
 import { IssueComment } from "@/components/issues/issue-comment";
 import { CommentForm } from "@/components/issues/comment-form";
 import { timeAgoLong as timeAgo } from "@/lib/format";
+import type { StateReason } from "@/generated/api-types";
 
 export function IssueDetailPage({
   owner,
@@ -24,16 +25,16 @@ export function IssueDetailPage({
   number: number;
 }) {
   const { data: issue, isLoading: issueLoading } = useIssueDetail(owner, repo, issueNumber);
-  const { data: commentsRaw, isLoading: commentsLoading } = useIssueComments(owner, repo, issueNumber);
-  const comments = Array.isArray(commentsRaw) ? commentsRaw : (commentsRaw?.items ?? []);
+  const { data: commentsData, isLoading: commentsLoading } = useIssueComments(owner, repo, issueNumber);
+  const comments = commentsData ?? [];
   const updateMutation = useUpdateIssue(owner, repo, issueNumber);
   const [showCloseDropdown, setShowCloseDropdown] = useState(false);
 
-  const handleClose = async (reason?: string) => {
+  const handleClose = async (reason: StateReason = "completed") => {
     setShowCloseDropdown(false);
     await updateMutation.mutateAsync({
       state: "closed",
-      state_reason: reason || "completed",
+      state_reason: reason,
     });
   };
 

@@ -28,6 +28,9 @@
     { "prefix": "/api/settings/ai", "backend": "rust" },
     { "prefix": "/api/ai/spend", "backend": "rust" },
     { "prefix": "/api/ai/chat", "backend": "rust" },
+    { "prefix": "/api/github/issues", "backend": "rust" },
+    { "prefix": "/api/github/labels", "backend": "rust" },
+    { "prefix": "/api/github/milestones", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {

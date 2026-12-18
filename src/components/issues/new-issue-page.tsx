@@ -18,9 +18,9 @@ export function NewIssuePage({
   const creating = createMutation.isPending;
   const error = createMutation.error;
   const { data: labelsData } = useLabels(owner, repo);
-  const availableLabels: Array<{ name: string; color: string; description?: string }> = Array.isArray(labelsData) ? labelsData : [];
+  const availableLabels = labelsData ?? [];
   const { data: milestonesData } = useMilestones(owner, repo);
-  const availableMilestones: Array<{ number: number; title: string }> = Array.isArray(milestonesData) ? milestonesData : [];
+  const availableMilestones = milestonesData ?? [];
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");

@@ -8,8 +8,10 @@ mod cookies;
 mod desktop_sign_in;
 mod failure;
 mod github;
+mod github_handler;
 mod graph;
 mod health;
+mod issues;
 mod security;
 mod sign_in;
 mod tags;
@@ -119,7 +121,19 @@ pub fn router(
                 .route("/api/pages/viewer/file", get(code::file_page))
                 .route("/api/pages/viewer/branches", get(code::branches_page))
                 .route("/api/pages/viewer/commits", get(code::commits_page))
-                .with_state(code::CodeState {
+                .route("/api/github/issues", get(issues::list))
+                .route("/api/github/issues/create", post(issues::create))
+                .route(
+                    "/api/github/issues/{number}",
+                    get(issues::detail).patch(issues::update),
+                )
+                .route(
+                    "/api/github/issues/{number}/comments",
+                    get(issues::comments).post(issues::add_comment),
+                )
+                .route("/api/github/labels", get(issues::labels))
+                .route("/api/github/milestones", get(issues::milestones))
+                .with_state(github_handler::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),
                 }),

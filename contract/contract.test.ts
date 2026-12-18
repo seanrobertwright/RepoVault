@@ -6,6 +6,7 @@ import { authCases } from "./cases/auth";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
 import { graphCases } from "./cases/graph";
+import { issueCases } from "./cases/issues";
 import { pageCases } from "./cases/pages";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
@@ -27,6 +28,7 @@ const AREAS: Record<string, ContractCase[]> = {
   code: codeCases,
   collections: collectionCases,
   graph: graphCases,
+  issues: issueCases,
   pages: pageCases,
   security: securityCases,
   tags: tagCases,

@@ -12,6 +12,7 @@ mod error;
 mod fields;
 pub mod github;
 mod graph;
+pub mod issues;
 mod keys;
 pub mod layout;
 mod migrations;
