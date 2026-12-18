@@ -9,15 +9,15 @@ import {
   type CommitRowVM,
 } from "./row-graph-model";
 import type {
-  GraphDataDTO,
-  GraphCommitMetaDTO,
-} from "@/lib/graph/graph-data";
+  GraphData,
+  GraphCommitMeta,
+} from "@/generated/api-types";
 
 // A fixed "now" so relative/day labels are deterministic: 2026-07-10T12:00 local.
 const NOW = new Date("2026-07-10T12:00:00").getTime();
 const dayMs = 86_400_000;
 
-function meta(partial: Partial<GraphCommitMetaDTO> & { sha: string }): GraphCommitMetaDTO {
+function meta(partial: Partial<GraphCommitMeta> & { sha: string }): GraphCommitMeta {
   return {
     authorLogin: null,
     authorName: "Sean Wright",
@@ -31,7 +31,7 @@ function meta(partial: Partial<GraphCommitMetaDTO> & { sha: string }): GraphComm
   };
 }
 
-function dto(partial: Partial<GraphDataDTO>): GraphDataDTO {
+function dto(partial: Partial<GraphData>): GraphData {
   return {
     positions: [],
     edges: [],

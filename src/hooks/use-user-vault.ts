@@ -1,6 +1,23 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
+import type {
+  Contributions,
+  FollowedUser,
+  FollowedUsers,
+  Followers,
+  NewFollowedUser,
+  Success,
+  UserList,
+  UserProfile,
+} from "@/generated/api-types";
+
+export type {
+  Contributions as ContributionData,
+  Follower,
+  UserProfile,
+  UserSummary as SearchUser,
+} from "@/generated/api-types";
 
 // --- Followed Users CRUD ---
 
@@ -10,9 +27,7 @@ export function useFollowedUsers() {
     queryFn: async () => {
       const res = await fetch("/api/user-vault");
       if (!res.ok) throw new Error("Failed to fetch followed users");
-      return res.json() as Promise<{
-        users: Array<{ id: string; login: string; followedAt: string }>;
-      }>;
+      return res.json() as Promise<FollowedUsers>;
     },
     staleTime: 2 * 60 * 1000,
   });
@@ -25,10 +40,10 @@ export function useFollowUser() {
       const res = await fetch("/api/user-vault", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ login }),
+        body: JSON.stringify({ login } satisfies NewFollowedUser),
       });
       if (!res.ok) throw new Error("Failed to follow user");
-      return res.json();
+      return res.json() as Promise<FollowedUser>;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["followed-users"] });
@@ -44,7 +59,7 @@ export function useUnfollowUser() {
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Failed to unfollow user");
-      return res.json();
+      return res.json() as Promise<Success>;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["followed-users"] });
@@ -54,24 +69,6 @@ export function useUnfollowUser() {
 
 // --- GitHub User Profile ---
 
-export interface UserProfile {
-  login: string;
-  avatar_url: string;
-  name: string | null;
-  bio: string | null;
-  public_repos: number;
-  followers: number;
-  following: number;
-  company: string | null;
-  location: string | null;
-  blog: string | null;
-  pinnedRepos: Array<{
-    name: string;
-    description: string | null;
-    stargazerCount: number;
-    primaryLanguage: { name: string; color: string } | null;
-  }>;
-}
 
 export function useUserProfile(login: string | null) {
   return useQuery({
@@ -88,16 +85,6 @@ export function useUserProfile(login: string | null) {
 
 // --- Contribution Calendar ---
 
-export interface ContributionData {
-  totalContributions: number;
-  weeks: Array<{
-    contributionDays: Array<{
-      date: string;
-      count: number;
-      color: string;
-    }>;
-  }>;
-}
 
 export function useUserContributions(login: string | null) {
   return useQuery({
@@ -105,7 +92,7 @@ export function useUserContributions(login: string | null) {
     queryFn: async () => {
       const res = await fetch(`/api/github/users/${encodeURIComponent(login!)}/contributions`);
       if (!res.ok) throw new Error("Failed to fetch contributions");
-      return res.json() as Promise<ContributionData>;
+      return res.json() as Promise<Contributions>;
     },
     enabled: !!login,
     staleTime: 10 * 60 * 1000,
@@ -114,11 +101,6 @@ export function useUserContributions(login: string | null) {
 
 // --- Followers (who follows me) ---
 
-export interface Follower {
-  login: string;
-  avatar_url: string;
-  followingBack: boolean;
-}
 
 export function useFollowers() {
   return useQuery({
@@ -126,7 +108,7 @@ export function useFollowers() {
     queryFn: async () => {
       const res = await fetch("/api/github/users/followers");
       if (!res.ok) throw new Error("Failed to fetch followers");
-      return res.json() as Promise<{ followers: Follower[] }>;
+      return res.json() as Promise<Followers>;
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -134,14 +116,6 @@ export function useFollowers() {
 
 // --- User Search (debounced) ---
 
-export interface SearchUser {
-  login: string;
-  avatar_url: string;
-  name: string | null;
-  bio: string | null;
-  public_repos: number;
-  followers: number;
-}
 
 export function useUserSearch(query: string) {
   const [debouncedQuery, setDebouncedQuery] = useState(query);
@@ -158,7 +132,7 @@ export function useUserSearch(query: string) {
         `/api/github/users?search=${encodeURIComponent(debouncedQuery)}`
       );
       if (!res.ok) throw new Error("Failed to search users");
-      return res.json() as Promise<{ users: SearchUser[] }>;
+      return res.json() as Promise<UserList>;
     },
     enabled: debouncedQuery.length >= 2,
     staleTime: 60 * 1000,
@@ -173,7 +147,7 @@ export function useUserSuggestions() {
     queryFn: async () => {
       const res = await fetch("/api/github/users?suggest=true");
       if (!res.ok) throw new Error("Failed to fetch suggestions");
-      return res.json() as Promise<{ users: SearchUser[] }>;
+      return res.json() as Promise<UserList>;
     },
     staleTime: 10 * 60 * 1000,
   });

@@ -17,10 +17,24 @@ describe("mask", () => {
     expect(m([{ id: "cm2" }], "database")).toEqual([{ id: "<id:new-2>" }]);
   });
 
+  it("keeps the name of an AI provider visible, because it is the same on every run", () => {
+    expect(mask()([{ id: "anthropic" }, { id: "openai-compat" }, { id: "cm1" }], "response")).toEqual([
+      { id: "anthropic" },
+      { id: "openai-compat" },
+      { id: "<id:new-1>" },
+    ]);
+  });
+
   it("tells a timestamp from this case apart from an older one", () => {
     expect(
       mask()({ createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-06-01T12:00:00.020Z" }, "response"),
     ).toEqual({ createdAt: "<time:earlier>", updatedAt: "<time:now>" });
+  });
+
+  it("counts a time a backend wrote a moment after the response as this case's, because clocks differ", () => {
+    expect(
+      mask()({ updatedAt: "2026-06-01T12:00:00.300Z", expires: "2026-06-01T12:00:01.100Z" }, "response"),
+    ).toEqual({ updatedAt: "<time:now>", expires: "<time:later>" });
   });
 
   it("leaves a timestamp in the wrong format visible, so that the case fails", () => {
@@ -65,12 +79,20 @@ describe("scrub", () => {
 
   it("removes fields that hold secrets, whatever their value looks like", () => {
     expect(
-      scrub({ access_token: "opaque", sessionToken: "opaque", token_hash: "ab12", apiKey: "", refresh_token: null }),
+      scrub({
+        access_token: "opaque",
+        sessionToken: "opaque",
+        token_hash: "ab12",
+        apiKey: "",
+        api_key: "iv:tag:value",
+        refresh_token: null,
+      }),
     ).toEqual({
       access_token: "<token>",
       sessionToken: "<token>",
       token_hash: "<token>",
       apiKey: "",
+      api_key: "<token>",
       refresh_token: null,
     });
   });

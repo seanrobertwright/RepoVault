@@ -21,6 +21,21 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ComparisonTable } from "@/components/compare/comparison-table";
 import { ComparisonCharts } from "@/components/compare/comparison-charts";
 import { ActivityTimeline } from "@/components/compare/activity-timeline";
+import type { RepoDetails } from "@/generated/api-types";
+
+/** A repo from GitHub, in the shape of a saved one. */
+function toCompareRepo(details: RepoDetails): CompareRepoData {
+  return {
+    ...details,
+    description: details.description ?? null,
+    language: details.language ?? null,
+    homepage: details.homepage ?? null,
+    lastActivityAt: details.lastActivityAt ?? null,
+    latestRelease: details.latestRelease ?? null,
+    latestReleaseAt: details.latestReleaseAt ?? null,
+    createdAt: details.createdAt ?? "",
+  };
+}
 
 // Color assignment for compared repos
 const REPO_COLORS = ["#00e5ff", "#ff4081", "#7c4dff", "#ffab00", "#00e676", "#ff6e40"];
@@ -76,9 +91,10 @@ export function CompareClient({
     fetch(`/api/github/repo?fullName=${encodeURIComponent(addRepo)}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch repo");
-        return res.json();
+        return res.json() as Promise<RepoDetails>;
       })
-      .then((repo: CompareRepoData) => {
+      .then((details) => {
+        const repo = toCompareRepo(details);
         setAllRepos((prev) => {
           if (prev.some((r) => r.id === repo.id)) return prev;
           return [...prev, repo];

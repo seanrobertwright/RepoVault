@@ -1,0 +1,34 @@
+{
+  "handler": "GET /api/github/commits/[sha]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/commits/beef?owner=acme&repo=gadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "sha": "beef",
+    "message": "Start",
+    "author": {
+      "name": null,
+      "email": null,
+      "date": null,
+      "avatar_url": null,
+      "login": null
+    },
+    "committer": {
+      "name": null,
+      "date": null,
+      "login": null
+    },
+    "stats": null,
+    "files": [],
+    "html_url": "https://github.com/acme/gadget/commit/beef"
+  },
+  "database": {}
+}

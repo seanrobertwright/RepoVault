@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { BarChart3, Loader2, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
+import type { Stats } from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 import { languageColors } from "@/lib/language-colors";
 
 /* ---------- Types ---------- */
@@ -269,7 +271,7 @@ export function InsightsTab({ owner, name, onRateLimitUpdate }: InsightsTabProps
         throw new Error(`Failed to fetch stats (${res.status})`);
       }
 
-      const json = await res.json() as StatsData;
+      const json: Stats = await res.json();
 
       if (json.status === "computing") {
         setComputing(true);
@@ -277,7 +279,13 @@ export function InsightsTab({ owner, name, onRateLimitUpdate }: InsightsTabProps
       }
 
       setComputing(false);
-      setData(json);
+      setData({
+        status: json.status,
+        contributors: fromGitHub<ContributorStat[]>(json.contributors),
+        commitActivity: fromGitHub<WeeklyActivity[]>(json.commitActivity),
+        codeFrequency: fromGitHub<CodeFrequencyWeek[]>(json.codeFrequency),
+        languages: fromGitHub<Record<string, number>>(json.languages),
+      });
       return true; // done
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load insights");

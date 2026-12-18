@@ -7,8 +7,8 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode, header::HeaderMap},
 };
-use repovault_core::{DataDir, Database, FieldKey, MasterKey};
-use repovault_server::{Build, Environment, GitHubSignIn, Instance, SignIn, Ui};
+use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey, MasterKey, github::GitHub};
+use repovault_server::{Build, Environment, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -52,10 +52,12 @@ async fn app_for(build: Build) -> App {
     let sign_in = (build == Build::Web).then(|| {
         SignIn::new(
             GitHubSignIn {
-                client_id: "client-id".to_owned(),
-                client_secret: "client-password".to_owned().into(),
+                github: GitHubCredentials {
+                    client_id: "client-id".to_owned(),
+                    client_secret: "client-password".to_owned().into(),
+                    upstream: None,
+                },
                 public_url: ORIGIN.parse().unwrap(),
-                upstream: None,
             },
             &master_key,
         )
@@ -63,10 +65,19 @@ async fn app_for(build: Build) -> App {
     App {
         router: repovault_server::router(
             database.clone(),
+            Ai::new(
+                database.clone(),
+                FieldKey::new(&MasterKey::generate()),
+                AiConfig::default(),
+            ),
             Ui::open(&ui).unwrap(),
             build,
-            sign_in,
+            sign_in.map(Into::into),
             instance,
+            GitHub::new(None),
+            repovault_core::security::Scans::start(database.clone(), GitHub::new(None))
+                .await
+                .unwrap(),
         ),
         database,
         _folder: folder,
@@ -299,15 +310,6 @@ async fn the_desktop_app_answers_only_requests_for_its_own_host() {
         );
         assert_eq!(headers["x-content-type-options"], "nosniff", "{address}");
     }
-}
-
-/// The UI shows the sign-in page when there is no session.
-#[tokio::test]
-async fn nobody_is_signed_in_to_the_desktop_app() {
-    let app = app_for(Build::Desktop).await;
-    let (status, headers, body) = app.get(&format!("{DESKTOP}/api/auth/session")).await;
-    assert_eq!((status, body.as_str()), (StatusCode::OK, "null"));
-    assert_eq!(headers["content-type"], "application/json");
 }
 
 #[tokio::test]

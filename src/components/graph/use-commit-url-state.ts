@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "@/shell/navigation";
-import type { Position } from "@/lib/graph/layout";
+import type { GraphPosition } from "@/generated/api-types";
 import { resolveCommitSha } from "./commit-sha";
 
 /**
@@ -17,7 +17,7 @@ import { resolveCommitSha } from "./commit-sha";
  * never reaches `useCommitDetail`, the router, or any fetch. `openCommit` writes
  * a sha the caller took from `pos.sha` (a rendered dot), never from user input.
  */
-export function useCommitUrlState(positions: Position[]): {
+export function useCommitUrlState(positions: GraphPosition[]): {
   activeSha: string | null;
   openCommit: (sha: string) => void;
   closeCommit: () => void;

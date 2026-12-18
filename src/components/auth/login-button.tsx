@@ -6,12 +6,16 @@ import { cn } from "@/lib/utils";
 interface LoginButtonProps {
   loading?: boolean;
   className?: string;
+  /** What a click does instead of leaving for GitHub's sign-in page. */
+  onClick?: () => void;
+  label?: string;
 }
 
-export function LoginButton({ loading = false, className }: LoginButtonProps) {
+export function LoginButton({ loading = false, className, onClick, label = "Sign in with GitHub" }: LoginButtonProps) {
   return (
     <button
-      onClick={() => signIn("github")}
+      type="button"
+      onClick={onClick ?? (() => signIn("github"))}
       disabled={loading}
       className={cn(
         "group relative inline-flex items-center justify-center gap-3 rounded-lg bg-primary px-6 py-3 font-mono text-sm font-semibold text-primary-foreground transition-all duration-300",
@@ -36,7 +40,7 @@ export function LoginButton({ loading = false, className }: LoginButtonProps) {
           />
         </svg>
       )}
-      <span>Sign in with GitHub</span>
+      <span>{label}</span>
     </button>
   );
 }

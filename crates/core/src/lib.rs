@@ -1,21 +1,38 @@
 //! RepoVault's domain logic and database. The web server and the desktop app share them.
 
+mod ai;
 mod allowlist;
 mod backup;
+pub mod code;
 mod collections;
 mod data_dir;
 mod database;
 pub mod date;
 mod error;
 mod fields;
+pub mod github;
+mod graph;
+pub mod insights;
 mod instance_settings;
+pub mod issues;
 mod keys;
+pub mod layout;
 mod migrations;
+pub mod notifications;
+pub mod people;
 mod repos;
 mod schema;
+pub mod security;
 mod sessions;
 mod tags;
 
+pub use ai::{
+    ANSWER_TIME_LIMIT, Ai, AiConfig, AiSettings, AiSettingsChange, AiSettingsView, Answer,
+    AnswerError, AnswerUsage, AuthType, DefaultKeys, DeploymentMode, INVALID_ENDPOINT, Message,
+    PROVIDERS, ProviderDescriptor, ProviderError, Question, QuestionOptions, Role, SaveError,
+    Spend, UsageRange, UsageRecord, UsageStats, UsageTotals, available_providers,
+    is_allowed_endpoint,
+};
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use collections::{
     AddedRepo, Change, Collection, CollectionCard, CollectionChanges, CollectionDetail,
@@ -27,13 +44,22 @@ pub use data_dir::DataDir;
 pub use database::Database;
 pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
+pub use graph::{GraphBranch, GraphCommitMeta, GraphData, GraphTag};
 pub use instance_settings::{
     Changed, Editors, InstanceChange, InstanceSetting, ReadOnly, Standing, Warning,
 };
 pub use keys::MasterKey;
 pub use repos::{PublicRepo, SavedRepo};
-pub use sessions::{GitHubUser, SESSION_LIFETIME, SessionToken, SignedIn, random_text};
+pub use sessions::{
+    GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
+};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
+
+/// Text that is missing when it is empty, as `||` treats it in JavaScript and as the
+/// Next.js handlers treated their parameters.
+pub fn non_empty<T: AsRef<str>>(text: Option<T>) -> Option<T> {
+    text.filter(|text| !text.as_ref().is_empty())
+}
 
 /// An opaque ID for a new row. The Prisma schema leaves IDs to the program.
 pub(crate) fn new_id() -> String {

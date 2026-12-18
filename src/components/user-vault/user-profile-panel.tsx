@@ -196,7 +196,7 @@ export function UserProfilePanel({
                       <span
                         className="w-2 h-2 rounded-full"
                         style={{
-                          backgroundColor: repo.primaryLanguage.color,
+                          backgroundColor: repo.primaryLanguage.color ?? undefined,
                         }}
                       />
                       <span className="text-[10px] text-muted-foreground">

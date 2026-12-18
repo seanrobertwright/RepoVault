@@ -3,6 +3,7 @@ import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { OLD_AI_ENCRYPTION_KEY } from "./ai-keys";
 import { freePort } from "./rust-backend";
 
 /** What the server printed, for finding out why a case got a 500. Git ignores it. */
@@ -73,6 +74,7 @@ export async function startNext(upstreamUrl: string, databaseUrl: string) {
         // The origin that requests which change something must come from (src/proxy.ts).
         REPOVAULT_PUBLIC_URL: baseUrl,
         DATABASE_URL: databaseUrl,
+        AI_ENCRYPTION_KEY: OLD_AI_ENCRYPTION_KEY,
         ANTHROPIC_API_KEY: "",
         OPENAI_API_KEY: "",
         GOOGLE_GENERATIVE_AI_API_KEY: "",

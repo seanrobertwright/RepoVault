@@ -1,37 +1,8 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import type { CommitDetail, CommitFile } from "@/generated/api-types";
 
-export interface CommitFile {
-  filename: string;
-  status: string;
-  additions: number;
-  deletions: number;
-  patch: string | null;
-}
-
-export interface CommitDetail {
-  sha: string;
-  message: string;
-  author: {
-    name: string | null;
-    email: string | null;
-    date: string | null;
-    avatar_url: string | null;
-    login: string | null;
-  };
-  committer: {
-    name: string | null;
-    date: string | null;
-    login: string | null;
-  };
-  stats: {
-    additions: number;
-    deletions: number;
-    total: number;
-  } | null;
-  files: CommitFile[];
-  html_url: string;
-}
+export type { CommitDetail, CommitFile };
 
 export function useCommitDetail(
   owner: string,
@@ -49,7 +20,8 @@ export function useCommitDetail(
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || `Error ${res.status}`);
       }
-      return res.json();
+      const detail: CommitDetail = await res.json();
+      return detail;
     },
     enabled: !!sha,
     staleTime: 5 * 60 * 1000,

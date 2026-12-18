@@ -17,6 +17,8 @@
     "title": "Bad input gets a 4xx",
     "reason": "Next.js answers 500 when it can't read or use the input. The bar for replacing a handler is a 4xx, set in #23.",
     "cases": [
+      "ai/get-settings-ai-usage/a-start-that-is-not-a-date",
+      "ai/post-ai-chat/malformed-json",
       "collections/patch-collections-id/malformed-json",
       "collections/patch-collections-id/name-already-used",
       "collections/patch-collections-id/order-that-is-not-a-number",
@@ -24,15 +26,68 @@
       "collections/post-collections/malformed-json",
       "collections/post-collections/name-that-is-not-text",
       "collections/post-repos-id-collections/malformed-json",
+      "insights/get-github-analytics/days-that-is-not-a-number",
+      "issues/patch-github-issues-number/malformed-json",
+      "issues/post-github-issues-create/malformed-json",
+      "issues/post-github-issues-number-comments/malformed-json",
+      "people/post-user-vault/malformed-json",
+      "scans/post-security-reports/malformed-json",
       "tags/post-repos-id-tags/malformed-json",
       "tags/post-tags/malformed-json",
       "tags/post-tags/name-that-is-not-text"
     ]
   },
   {
+    "title": "A body that isn't JSON gets one message",
+    "reason": "Next.js passes on the message of JSON.parse, which depends on the version of Node. Rust answers \"Invalid request body\", as for every route it serves.",
+    "cases": [
+      "ai/put-settings-ai/malformed-json"
+    ]
+  },
+  {
+    "title": "Gemini by API key replaces the Gemini CLI provider",
+    "reason": "Spec #34, \"AI providers\": Gemini is a new API-key provider at Google's OpenAI-compatible address. Migration 0005 moves people on the Gemini CLI provider to it, and the settings answer asks them for a key (movedFromGeminiCli). The CLI provider can no longer be chosen, and the list of providers has Gemini in its place.",
+    "cases": [
+      "ai/get-settings-ai/moved-from-the-gemini-cli-and-asked-for-a-key",
+      "ai/put-settings-ai/gemini-with-an-api-key",
+      "ai/put-settings-ai/the-gemini-cli-provider-which-is-gone"
+    ]
+  },
+  {
+    "title": "An AI provider's failures get typed answers",
+    "reason": "Next.js answered 500 with the provider's raw error, after the SDK's own retries. Rust makes one request, and answers 429 with Retry-After when the provider limits requests, 504 when it doesn't answer in time, and 502 for other failures, so the UI can say whether to wait or switch. Spec #34, \"AI providers\".",
+    "cases": [
+      "ai/post-ai-chat/the-provider-is-rate-limiting"
+    ]
+  },
+  {
     "title": "Per-user saved repos, AI settings, AI usage, embeddings and GitHub cache",
-    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\".",
-    "cases": []
+    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey).",
+    "cases": [
+      "ai/get-ai-spend/another-users-spend-and-limit",
+      "ai/get-ai-spend/ignores-a-parameter-asking-for-another-user",
+      "ai/get-ai-spend/no-calls-today-and-the-default-limit",
+      "ai/get-ai-spend/todays-spend-and-the-users-limit",
+      "ai/get-settings-ai-usage/another-user-sees-only-their-own",
+      "ai/get-settings-ai-usage/between-two-dates",
+      "ai/get-settings-ai-usage/the-users-calls-newest-first-with-totals",
+      "ai/get-settings-ai/a-user-who-saved-nothing-has-no-provider-and-no-key",
+      "ai/get-settings-ai/another-user-sees-only-their-own",
+      "ai/get-settings-ai/ignores-a-parameter-asking-for-another-user",
+      "ai/get-settings-ai/no-key-of-their-own-and-a-default-key-from-the-environment",
+      "ai/get-settings-ai/the-users-own-choices-without-the-key",
+      "ai/post-ai-chat/a-user-who-saved-nothing-has-no-provider",
+      "ai/post-ai-chat/answers-with-the-users-own-address-and-key",
+      "ai/post-ai-chat/answers-with-the-users-own-key-and-records-the-call",
+      "ai/post-ai-chat/the-default-key-from-the-environment-recorded-to-the-caller",
+      "ai/put-settings-ai/a-local-server-on-this-computer",
+      "ai/put-settings-ai/a-user-who-saved-nothing-gets-settings-of-their-own",
+      "ai/put-settings-ai/an-empty-key-removes-the-saved-one",
+      "ai/put-settings-ai/changes-only-the-users-own-settings",
+      "ai/put-settings-ai/ignores-a-field-naming-another-user",
+      "ai/put-settings-ai/keeps-the-saved-key-when-none-is-sent",
+      "ai/put-settings-ai/with-every-field"
+    ]
   },
   {
     "title": "The thumbnail route no longer returns a stack trace",
@@ -41,8 +96,32 @@
   },
   {
     "title": "Stuck-scan clean-up leaves GET /api/security/reports",
-    "reason": "A GET must not change the user's own data. The clean-up becomes a background task. Spec #34 and #23.",
+    "reason": "A GET must not change the user's own data. The clean-up becomes a background task, which fails the scans a stopped server left when it starts, and every five minutes the scans that haven't changed for half an hour. Spec #34 and #23. No golden case can show a task that runs on its own, so the Rust tests listing_reports_leaves_a_stuck_scan_as_it_is, the_clean_up_fails_scans_that_stopped_changing_half_an_hour_ago and fails_the_scans_a_stopped_server_left_and_removes_their_folders_at_startup in crates/server/tests/scans.rs cover it.",
     "cases": []
+  },
+  {
+    "title": "A security scan downloads the repo from GitHub instead of cloning it with git",
+    "reason": "Spec #34, \"Background work\": nothing depends on git. The tarball is asked of GitHub with the user's token, and fetched from where GitHub sends it without the token. So only a repo on GitHub can be scanned: repoName must be owner/repo, which Rust checks before the scan starts, where Next.js cloned any https address on GitHub, GitLab or Bitbucket. A download that fails says so in each check's finding, as a clone that failed did. Next.js cloned from the real GitHub, which no golden case can reach, so the Rust tests in crates/server/tests/scans.rs cover the download.",
+    "cases": []
+  },
+  {
+    "title": "A scan names the checks that haven't moved to Rust yet",
+    "reason": "Only the secrets, licence and dependency checks have moved (#64). Until the others move (#65), choosing one adds an info finding that says it didn't run, and the check counts as failed, as a skipped GitHub check did in Next.js. GitHub's checks of a repo outside the vault are skipped with Next.js's own finding. crates/server/tests/scans.rs says_which_checks_have_not_moved_yet covers it.",
+    "cases": []
+  },
+  {
+    "title": "An unknown check is refused before the scan starts",
+    "reason": "Next.js started the scan and recorded a high finding for a check that doesn't exist. Rust answers 400, because values from a request are parsed where they arrive.",
+    "cases": [
+      "scans/post-security-reports/an-unknown-check"
+    ]
+  },
+  {
+    "title": "A search for reports matches the text as it is",
+    "reason": "Next.js passed the search to SQL's LIKE as it came, so % and _ matched any text and a search for % listed every report. Rust escapes them.",
+    "cases": [
+      "scans/get-security-reports/a-search-for-a-percent-sign"
+    ]
   },
   {
     "title": "Requests with a missing or wrong Origin, and cross-site requests, are refused",
@@ -71,8 +150,45 @@
     ]
   },
   {
+    "title": "Page numbers are checked before they reach GitHub",
+    "reason": "Next.js put page and per_page into GitHub's address as they came, so text such as \"two\" reached GitHub, which answered with the first page. Rust answers 400 unless page is a whole number from 1 and per_page one from 1 to 100. Values from a request are parsed where they arrive.",
+    "cases": [
+      "code/get-github-commits/a-page-that-is-not-a-number",
+      "code/get-search/a-page-that-is-not-a-number",
+      "issues/get-github-issues/a-page-that-is-not-a-number",
+      "notifications/get-github-notifications/a-per-page-above-100"
+    ]
+  },
+  {
+    "title": "Issue requests are checked before they reach GitHub",
+    "reason": "Next.js passed an issue's number, the list's state, sort and direction, and the fields of a new issue, comment or change to GitHub as they came, so GitHub answered 404 or 422, and spread the whole body of a change into Octokit's parameters, where an owner, repo or issue_number in it changed which issue was updated. Rust answers 400 for an issue number that isn't a whole number from 1, a state, sort or direction that GitHub doesn't list, a change whose state or state_reason GitHub doesn't list, and a body field of the wrong type, and sends GitHub only the fields of an issue that it names. Values from a request are parsed where they arrive.",
+    "cases": [
+      "issues/get-github-issues-number/a-number-that-is-not-a-number",
+      "issues/get-github-issues/a-state-that-github-doesnt-know"
+    ]
+  },
+  {
+    "title": "A repo that isn't owner/name is refused before GitHub is asked",
+    "reason": "Next.js split the repo at its slash and sent the parts it got to GitHub, so a name without a slash asked GitHub for /repos/<name>//notifications and passed on its 404. Rust answers 400. Values from a request are parsed where they arrive.",
+    "cases": [
+      "notifications/put-github-notifications-read-all/a-repo-that-is-not-owner-name"
+    ]
+  },
+  {
+    "title": "Lists from GitHub are read to their last page",
+    "reason": "Next.js read only the first 100 of the user's forks, so a repo forked beyond them showed as not forked. Spec #34, \"Structure\": the GitHub client follows pages to the end.",
+    "cases": [
+      "code/get-github-status/forks-on-a-second-page"
+    ]
+  },
+  {
+    "title": "A GitHub rate limit that lasts more than a minute fails at once",
+    "reason": "Octokit waited out a rate limit however long it lasted, up to an hour, and held the request open all that time. Rust keeps Octokit's retry counts but waits at most 60 seconds; a longer limit answers 429 with its reset, which the UI already shows. The contract fake's reset is in the past, so no golden case can show it; the Rust test does_not_hold_a_request_for_a_limit_that_ends_in_more_than_a_minute in crates/server/tests/github.rs covers it.",
+    "cases": []
+  },
+  {
     "title": "A GitHub 401 becomes github_reauth_required",
-    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\".",
+    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for each route it lists. Next.js answered some of them with a 500, an empty list or a feature that is off, such as user search, the analytics and the security overview.",
     "cases": []
   },
   {

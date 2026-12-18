@@ -5,7 +5,6 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
-import type { GraphDataDTO } from "@/lib/graph/graph-data";
 import type { ComparePageData } from "@/components/compare/types";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
 import type { ProjectDetailPageData } from "@/components/projects/project-detail-client";
@@ -13,11 +12,15 @@ import type { ProjectsPageData } from "@/components/projects/projects-client";
 import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
 import type { AllReposPageData } from "@/components/repos/all-repos-client";
 import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
-import type { RepoBranchesPageData } from "@/components/viewer/repo-branches";
-import type { RepoCommitsPageData } from "@/components/viewer/repo-commits";
-import type { RepoFilePageData } from "@/components/viewer/repo-file";
-import type { RepoOverviewPageData } from "@/components/viewer/repo-overview";
-import type { CollectionDetailPage, CollectionsPage } from "@/generated/api-types";
+import type {
+  CollectionDetailPage,
+  CollectionsPage,
+  GraphData,
+  RepoBranchesPage,
+  RepoCommitsPage,
+  RepoFilePage,
+  RepoOverviewPage,
+} from "@/generated/api-types";
 import type { RepoAddress } from "@/lib/repo-code-address";
 import { RequestError } from "@/lib/request-error";
 import { sessionQuery } from "./session";
@@ -81,24 +84,24 @@ export const newPullRequestPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<NewPullRequestPageData>("viewer/new-pull-request", { owner, repo });
 
 export const repoOverviewPage = ({ owner, repo }: RepoAddress) =>
-  pageQuery<RepoOverviewPageData>("viewer/overview", { owner, repo });
+  pageQuery<RepoOverviewPage>("viewer/overview", { owner, repo });
 
 export const repoBranchesPage = ({ owner, repo }: RepoAddress) =>
-  pageQuery<RepoBranchesPageData>("viewer/branches", { owner, repo });
+  pageQuery<RepoBranchesPage>("viewer/branches", { owner, repo });
 
 export const repoCommitsPage = ({ owner, repo }: RepoAddress, path?: string) =>
-  pageQuery<RepoCommitsPageData>("viewer/commits", { owner, repo, ...(path && { path }) });
+  pageQuery<RepoCommitsPage>("viewer/commits", { owner, repo, ...(path && { path }) });
 
 export const repoGraphPage = ({ owner, repo }: RepoAddress) =>
-  pageQuery<GraphDataDTO>("viewer/graph", { owner, repo });
+  pageQuery<GraphData>("viewer/graph", { owner, repo });
 
 /** A file, with its text colored in the browser. */
 export const repoFilePage = ({ owner, repo }: RepoAddress, branch: string, path: string) =>
   queryOptions({
     queryKey: ["page", "viewer/file", { owner, repo, branch, path }],
     queryFn: async () => {
-      const file = await fetchPage<RepoFilePageData>("viewer/file", { owner, repo, branch, path });
-      if (file.type !== "file" || file.content === null) return { file, highlightedHtml: "" };
+      const file = await fetchPage<RepoFilePage>("viewer/file", { owner, repo, branch, path });
+      if (file.type !== "file" || file.content == null) return { file, highlightedHtml: "" };
       const { getLanguageFromPath, highlightCode } = await import("@/lib/shiki");
       return { file, highlightedHtml: await highlightCode(file.content, getLanguageFromPath(path)) };
     },

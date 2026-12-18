@@ -266,8 +266,8 @@ async fn standing(
     Ok(Standing {
         people_on_allowlist: people.unsigned_abs(),
         on_allowlist,
-        // #77 records who owns the desktop app. Until then nobody does, and nobody can
-        // sign in to it either.
+        // `desktop_owner` records who owns the desktop app, but the desktop app doesn't
+        // serve these settings yet, so nobody counts as its owner here.
         owner: false,
     })
 }

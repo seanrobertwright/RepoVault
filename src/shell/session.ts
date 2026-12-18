@@ -41,9 +41,18 @@ function pageToReturnTo(): string {
   return returnPath(pathname + search + hash) ?? "/";
 }
 
-/** The address that starts GitHub sign-in and comes back to `page`. */
+/** Whether this is the desktop app, which signs in through the system browser. */
+export function isDesktop(): boolean {
+  return Boolean(window.__TAURI_INTERNALS__);
+}
+
+/**
+ * The address that starts GitHub sign-in and comes back to `page`. In the desktop app,
+ * that is the login page, which signs in through the system browser.
+ */
 export function signInAddress(page = pageToReturnTo()): string {
-  return `/api/auth/signin/github?${new URLSearchParams({ callbackUrl: page })}`;
+  const search = new URLSearchParams({ callbackUrl: page });
+  return isDesktop() ? `/login?${search}` : `/api/auth/signin/github?${search}`;
 }
 
 /** Leaves for GitHub's sign-in page, which comes back to the page asked for. */

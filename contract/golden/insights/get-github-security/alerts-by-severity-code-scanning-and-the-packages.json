@@ -1,0 +1,102 @@
+{
+  "handler": "GET /api/github/security",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/security?owner=acme&repo=gadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "dependabot": {
+      "status": "ok",
+      "total": 4,
+      "bySeverity": {
+        "critical": 1,
+        "high": 2,
+        "medium": 0,
+        "low": 1
+      },
+      "alerts": [
+        {
+          "number": 1,
+          "state": "open",
+          "package": {
+            "ecosystem": "npm",
+            "name": "package-1"
+          },
+          "severity": "high",
+          "summary": "Prototype pollution",
+          "url": "https://github.com/acme/gadget/security/dependabot/1"
+        },
+        {
+          "number": 2,
+          "state": "open",
+          "package": {
+            "ecosystem": "npm",
+            "name": "package-2"
+          },
+          "severity": "critical",
+          "summary": "Remote code execution",
+          "url": "https://github.com/acme/gadget/security/dependabot/2"
+        },
+        {
+          "number": 3,
+          "state": "open",
+          "summary": "No details",
+          "url": "https://github.com/acme/gadget/security/dependabot/3"
+        },
+        {
+          "number": 4,
+          "state": "open",
+          "package": {
+            "ecosystem": "npm",
+            "name": "package-4"
+          },
+          "severity": "high",
+          "summary": "Regular expression denial of service",
+          "url": "https://github.com/acme/gadget/security/dependabot/4"
+        }
+      ]
+    },
+    "codeScanning": {
+      "status": "ok",
+      "total": 1,
+      "alerts": [
+        {
+          "number": 5,
+          "state": "open",
+          "rule": "SQL injection",
+          "severity": "error",
+          "tool": "CodeQL",
+          "url": "https://github.com/acme/gadget/security/code-scanning/5"
+        }
+      ]
+    },
+    "sbom": {
+      "status": "ok",
+      "packages": [
+        {
+          "name": "npm:lodash",
+          "version": "4.17.20",
+          "ecosystem": "npm"
+        },
+        {
+          "name": "",
+          "version": "unknown",
+          "ecosystem": "unknown"
+        },
+        {
+          "name": "com.github.acme:gadget",
+          "version": "unknown",
+          "ecosystem": "unknown"
+        }
+      ]
+    }
+  },
+  "database": {}
+}

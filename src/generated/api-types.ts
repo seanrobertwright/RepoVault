@@ -10,10 +10,140 @@ export type AddedRepo = {
 	collection: Collection,
 };
 
+/**
+ *  What `PUT /api/settings/ai` takes. A field that is left out keeps its value. An empty
+ *  `apiKey` removes the saved key.
+ */
+export type AiSettingsChange = {
+	provider?: string | null,
+	apiKey?: string | null,
+	model?: string | null,
+	endpointUrl?: string | null,
+	features?: { [key in string]: boolean } | null,
+};
+
+/**  What `GET /api/settings/ai` answers. It never holds a key. */
+export type AiSettingsView = {
+	provider: string,
+	model: string,
+	endpointUrl: string,
+	features: { [key in string]: boolean },
+	/**  The provider can answer: it needs no key, or there is one. */
+	isConfigured: boolean,
+	/**  The user saved a key of their own. */
+	hasApiKey: boolean,
+	/**  A key from the environment serves the user's provider at its own address. */
+	hasDefaultKey: boolean,
+	/**  The user was moved from the Gemini CLI provider, and must enter a Gemini key. */
+	movedFromGeminiCli: boolean,
+	/**  Always true: keys are encrypted with the installation's own key. */
+	encryptionConfigured: boolean,
+	availableProviders: ProviderDescriptor[],
+};
+
 export type AllowlistSetting = {
 	/**  Numeric GitHub IDs, then logins in lower case. Empty lets everyone in. */
 	entries: string[],
 	setByEnvironment: boolean,
+};
+
+/**  From `GET /api/github/analytics`. */
+export type Analytics = {
+	period: Period,
+	deploymentFrequency: DeploymentFrequency,
+	leadTime: LeadTime,
+	changeFailureRate: ChangeFailureRate,
+	busFactor: BusFactor,
+	commits: CommitCount,
+};
+
+/**  What `POST /api/ai/chat` answers. */
+export type Answer = {
+	content: string,
+	model: string,
+	usage: AnswerUsage,
+};
+
+export type AnswerUsage = {
+	inputTokens: number,
+	outputTokens: number,
+};
+
+export type AuthType = "apiKey" | "cli" | "none";
+
+/**  A file or folder of a repo, from `GET /api/github/blob`. */
+export type Blob = BlobFile | ({ type: DirKind; 
+/**  GitHub's entries for the folder. */
+entries: GitHubJson[] }) & { data?: never } | 
+/**  A submodule or a symbolic link, as GitHub describes it. */
+({ type: string; data: GitHubJson }) & { entries?: never };
+
+export type BlobFile = {
+	type: FileKind,
+	name: string,
+	path: string,
+	size: number,
+	sha: string,
+	/**  The file's text. Null when GitHub sent none, as for a file of more than 1 MB. */
+	content?: string | null,
+	encoding?: string | null,
+	downloadUrl?: string | null,
+	htmlUrl?: string | null,
+};
+
+/**  A list that GitHub answered for a cached request, from `GET /api/github/branches`. */
+export type BranchList = {
+	/**  GitHub's branches, each with its `name`, `commit` and `protected`. */
+	items: GitHubJson,
+	/**  How many requests GitHub allows before its rate limit, or -1 if it didn't say. */
+	rateLimitRemaining: number,
+	/**  When the rate limit starts again, in seconds since 1970, or 0. */
+	rateLimitReset: number,
+};
+
+export type BusFactor = {
+	/**  The fewest authors who made half of the period's commits. */
+	factor: number,
+	/**  Up to five, with the most commits first. */
+	topContributors: Contributor[],
+};
+
+export type ChangeFailureRate = {
+	/**  The percentage of the period's deployments whose latest status is a failure. */
+	rate: number,
+	totalDeployments: number,
+	failed: number,
+};
+
+/**  What GitHub's checks and statuses say about a commit, from `GET /api/github/checks`. */
+export type Checks = {
+	/**  GitHub's check runs. */
+	checkRuns: GitHubJson,
+	combinedStatus: CombinedStatus,
+};
+
+export type CodeScanning = {
+	status: FeatureStatus,
+	message?: string | null,
+	/**  The open alerts, up to 100. */
+	total: number,
+	/**  The first 20. */
+	alerts: CodeScanningAlert[],
+};
+
+/**
+ *  A code scanning alert. Each field is GitHub's own, as GitHub sent it, and missing when
+ *  GitHub left it out.
+ */
+export type CodeScanningAlert = {
+	number?: number | null,
+	state?: string | null,
+	/**  The rule's description. */
+	rule?: string | null,
+	severity?: string | null,
+	/**  The name of the tool that found it. */
+	tool?: string | null,
+	url?: string | null,
 };
 
 export type Collection = {
@@ -130,9 +260,298 @@ export type CollectionsPage = {
 	initialCollections: CollectionCard[],
 };
 
+export type CombinedStatus = {
+	/**  `success`, `pending` or `failure`. */
+	state: GitHubJson,
+	/**  GitHub's statuses. */
+	statuses: GitHubJson,
+};
+
+export type CommitAuthor = {
+	name?: string | null,
+	email?: string | null,
+	date?: string | null,
+	avatar_url?: string | null,
+	login?: string | null,
+};
+
+export type CommitCommitter = {
+	name?: string | null,
+	date?: string | null,
+	login?: string | null,
+};
+
+export type CommitCount = {
+	/**  Up to the first 100 of the period. */
+	total: number,
+	authors: number,
+};
+
+/**
+ *  One commit with its changes, from `GET /api/github/commits/{sha}`. The names are
+ *  GitHub's.
+ */
+export type CommitDetail = {
+	sha: string,
+	message: string,
+	author: CommitAuthor,
+	committer: CommitCommitter,
+	stats?: CommitStats | null,
+	files: CommitFile[],
+	html_url: string,
+};
+
+export type CommitFile = {
+	filename: string,
+	status: string,
+	additions: number,
+	deletions: number,
+	patch?: string | null,
+};
+
+/**  One page of a branch's commits, from `GET /api/github/commits`. */
+export type CommitList = {
+	/**  GitHub's commits, newest first. */
+	items: GitHubJson,
+	/**  Whether there is another page after this one. */
+	hasMore: boolean,
+	rateLimitRemaining: number,
+	rateLimitReset: number,
+};
+
+export type CommitStats = {
+	additions: number,
+	deletions: number,
+	total: number,
+};
+
+export type ContributionDay = {
+	/**  `YYYY-MM-DD`, as GitHub sends it. */
+	date: string,
+	count: number,
+	/**  The colour GitHub gives the day. */
+	color: string,
+};
+
+export type ContributionWeek = {
+	contributionDays: ContributionDay[],
+};
+
+/**
+ *  A contribution calendar, from `GET /api/github/users/{login}/contributions`. Empty for
+ *  a login that isn't a user's, such as an organisation's.
+ */
+export type Contributions = {
+	totalContributions: number,
+	weeks: ContributionWeek[],
+};
+
+export type Contributor = {
+	/**  The GitHub login, or the name in the commit, or `unknown`. */
+	name: string,
+	commits: number,
+};
+
+export type Dependabot = {
+	status: FeatureStatus,
+	/**  Why there is no data, when there is none. */
+	message?: string | null,
+	/**  The open alerts, up to 100. */
+	total: number,
+	/**  The open alerts of each severity. Those without one count as `low`. */
+	bySeverity: { [key in string]: number },
+	/**  The first 20. */
+	alerts: DependabotAlert[],
+};
+
+/**
+ *  A Dependabot alert. Each field is GitHub's own, as GitHub sent it, and missing when
+ *  GitHub left it out.
+ */
+export type DependabotAlert = {
+	number?: number | null,
+	state?: string | null,
+	/**  The package's `ecosystem` and `name`. */
+	package?: GitHubJson | null,
+	severity?: string | null,
+	summary?: string | null,
+	url?: string | null,
+};
+
+export type DeploymentFrequency = {
+	/**  Deployments a week, to one decimal place. TypeScript's `number`. */
+	perWeek: number,
+	total: number,
+};
+
+/**  The body of `POST /api/auth/desktop/complete`. */
+export type DesktopSignInCompletion = {
+	loginId: string,
+	code: string,
+};
+
+/**  From `POST /api/auth/desktop/start`: the sign-in to ask about. */
+export type DesktopSignInStarted = {
+	loginId: string,
+};
+
+/**  From `GET /api/auth/desktop/status/{loginId}`. */
+export type DesktopSignInStatus = 
+/**  GitHub hasn't sent the browser back yet. */
+{ status: "waiting" } | 
+/**
+ *  The one-time code that `POST /api/auth/desktop/complete` exchanges for the session
+ *  cookie, within a minute and once.
+ */
+{ status: "ready"; code: string } | 
+/**  Why signing in failed, as a code that the login page explains. */
+{ status: "failed"; error: string };
+
+export type DirKind = "dir";
+
+export type DirectoryKind = "directory";
+
 /**  The body of an error response from `/api`. */
 export type ErrorBody = {
 	error: string,
+};
+
+/**  Whether GitHub gave a security feature's data, from `GET /api/github/security`. */
+export type FeatureStatus = "ok" | "not_enabled" | "no_access" | "error";
+
+export type FileKind = "file";
+
+/**
+ *  One problem a check found, as reports keep it in their `findings` JSON. The fields
+ *  are in the order the TypeScript code wrote them.
+ */
+export type Finding = {
+	testId: string,
+	testName: string,
+	severity: Severity,
+	message: string,
+	file?: string | null,
+	line?: number | null,
+	codeSnippet?: string | null,
+	remediation?: string | null,
+	status?: FindingStatus | null,
+	reviewNote?: string | null,
+	/**  ISO text, as the review wrote it. */
+	reviewedAt?: string | null,
+	/**  `auto` when a dismissal was carried over from an earlier report. */
+	dismissedFrom?: string | null,
+	previousReportId?: string | null,
+};
+
+/**  What the user made of a finding. */
+export type FindingStatus = "open" | "acknowledged" | "dismissed";
+
+/**  Someone on the user's saved list. */
+export type FollowedUser = {
+	id: string,
+	userId: string,
+	/**  Their GitHub login. */
+	login: string,
+	followedAt: Timestamp,
+};
+
+/**  From `GET /api/user-vault`. */
+export type FollowedUsers = {
+	/**  The latest saved first. */
+	users: FollowedUser[],
+};
+
+/**  Someone who follows the user, from `GET /api/github/users/followers`. */
+export type Follower = {
+	login: string,
+	avatar_url: string,
+	/**  Whether the user follows them too. */
+	followingBack: boolean,
+};
+
+/**  From `GET /api/github/users/followers`. */
+export type Followers = {
+	/**  In GitHub's order. */
+	followers: Follower[],
+};
+
+/**
+ *  GitHub's own JSON, passed on as GitHub sent it. Only its TypeScript form uses this
+ *  type: the fields that hold it are `serde_json::Value`.
+ */
+export type GitHubJson = null | boolean | number | string | GitHubJson[] | { [key in string]: GitHubJson };
+
+/**  A branch, for its chip in the graph. */
+export type GraphBranch = {
+	name: string,
+	headSha: string,
+	isDefault: boolean,
+};
+
+/**  What the graph shows of a commit besides its place. */
+export type GraphCommitMeta = {
+	sha: string,
+	authorLogin?: string | null,
+	authorName: string,
+	/**
+	 *  The classification's types, as the JSON text of a list, or `null` when the commit
+	 *  isn't classified.
+	 */
+	types?: string | null,
+	/**  The classification's domains, as the JSON text of a list, or `null`. */
+	domains?: string | null,
+	explanation?: string | null,
+	/**  The first line of the message. */
+	subject: string,
+	/**  The first line after it that isn't blank, without spaces at either end, or `""`. */
+	description: string,
+	/**
+	 *  Milliseconds since 1970. The TypeScript type is `number`, which holds it exactly,
+	 *  and is what specta writes for an `i32`. An `f64` would also allow `null`.
+	 */
+	committedAt: number,
+};
+
+/**  What `GET /api/sync/repo/{owner}/{name}/graph` and `GET /api/pages/viewer/graph` send. */
+export type GraphData = {
+	/**  By commit SHA. */
+	positions: GraphPosition[],
+	/**  By child SHA, then parent SHA. Only those whose commits both have a position. */
+	edges: GraphEdge[],
+	laneCount: number,
+	/**  The head of the default branch, which the graph shows in the leftmost lane. */
+	defaultBranchHeadSha?: string | null,
+	branches: GraphBranch[],
+	tags: GraphTag[],
+	/**  By commit SHA. */
+	commitMeta: GraphCommitMeta[],
+	/**  When the repo was last synced, in milliseconds since 1970, or `null` if never. */
+	lastSyncedAt?: number | null,
+	/**  Whether the user chose to see AI explanations of commits. */
+	aiExplanationsEnabled: boolean,
+};
+
+/**  The line from a commit to one of its parents. The UI calls it `GraphEdge`. */
+export type GraphEdge = {
+	childSha: string,
+	parentSha: string,
+	parentIndex: number,
+	fromLane: number,
+	toLane: number,
+};
+
+/**  A commit's place in the graph. The UI calls it `GraphPosition`. */
+export type GraphPosition = {
+	sha: string,
+	laneIdx: number,
+	row: number,
+	unreachable: boolean,
+};
+
+/**  A tag, for its chip in the graph. */
+export type GraphTag = {
+	name: string,
+	targetSha: string,
 };
 
 export type Health = {
@@ -199,6 +618,50 @@ export type InstanceSettingsRefusal = {
 	field?: InstanceField | null,
 };
 
+/**  One page of a repo's issues, from `GET /api/github/issues`. */
+export type IssueList = {
+	/**  GitHub's issues, without the pull requests that GitHub lists among them. */
+	items: GitHubJson,
+	/**
+	 *  Whether GitHub filled the page, pull requests included, so that there may be
+	 *  another one.
+	 */
+	hasMore: boolean,
+};
+
+/**
+ *  A change to an issue, the body of `PATCH /api/github/issues/{number}`. Only the fields
+ *  given are sent to GitHub, and `null` clears the body, the state reason or the milestone.
+ */
+export type IssueUpdate = {
+	title?: string | null,
+	body?: string | null,
+	state?: OpenOrClosed | null,
+	/**  Why it was closed or reopened. */
+	state_reason?: StateReason | null,
+	labels?: string[] | null,
+	assignees?: string[] | null,
+	/**  The milestone's number. */
+	milestone?: number | null,
+};
+
+export type Language = {
+	name: string,
+	color?: string | null,
+};
+
+export type LeadTime = {
+	/**  From opening to merging a pull request, to one decimal place. TypeScript's `number`. */
+	avgHours: number,
+	/**  How many merged pull requests it is worked out from. */
+	samples: number,
+};
+
+export type Message = {
+	role: Role,
+	content: string,
+};
+
 /**  What `POST /api/collections` takes. */
 export type NewCollection = {
 	name?: string | null,
@@ -213,6 +676,29 @@ export type NewCollectionRepo = {
 	repoId?: string | null,
 };
 
+/**  A new comment, the body of `POST /api/github/issues/{number}/comments`. */
+export type NewComment = {
+	body: string,
+};
+
+/**  The body of `POST /api/user-vault`. */
+export type NewFollowedUser = {
+	login: string,
+};
+
+/**
+ *  A new issue, the body of `POST /api/github/issues/create`. Only the fields given are
+ *  sent to GitHub.
+ */
+export type NewIssue = {
+	title: string,
+	body?: string | null,
+	labels?: string[] | null,
+	assignees?: string[] | null,
+	/**  The milestone's number. */
+	milestone?: number | null,
+};
+
 /**  What `POST /api/repos/{id}/collections` takes. */
 export type NewRepoCollection = {
 	collectionId?: string | null,
@@ -223,11 +709,136 @@ export type NewRepoTag = {
 	tagId?: string | null,
 };
 
+/**  What `POST /api/security/reports` takes. */
+export type NewScan = {
+	/**  The repo on GitHub, as `owner/repo`. */
+	repoName?: string | null,
+	repoUrl?: string | null,
+	/**  A repo that isn't in the user's vault. GitHub's own checks are skipped for it. */
+	isExternal?: boolean | null,
+	/**  `quick`, `full` or `custom`, as the UI chose. Defaults to `custom`. */
+	preset?: string | null,
+	/**  The IDs of the checks to run. */
+	selectedTests?: string[] | null,
+};
+
 /**  What `POST /api/tags` takes. */
 export type NewTag = {
 	name?: string | null,
 	/**  `#ff00ff` when it's left out or empty. */
 	color?: string | null,
+};
+
+/**  One notification, from `GET /api/github/notifications`. */
+export type Notification = {
+	/**  GitHub's thread ID. */
+	id: string,
+	reason: string,
+	subject: Subject,
+	repository: NotificationRepo,
+	unread: boolean,
+	/**  As GitHub wrote it. */
+	updated_at: string,
+	priority: Priority,
+	/**  Where the notification leads: a page of the app, or GitHub. */
+	internalUrl: string,
+	/**  Whether `internalUrl` is a page of the app. */
+	isInternalLink: boolean,
+};
+
+/**  A page of notifications, from `GET /api/github/notifications`. */
+export type NotificationList = {
+	/**  The most urgent first, and the latest first among equals. */
+	items: Notification[],
+	/**  Whether the page was full, so that another may follow. */
+	hasMore: boolean,
+	/**  GitHub's `x-ratelimit-remaining`, or 0 if it didn't say. */
+	rateLimitRemaining: number,
+};
+
+export type NotificationRepo = {
+	full_name: string,
+	owner: string,
+	name: string,
+};
+
+/**  The state a change gives an issue. */
+export type OpenOrClosed = "open" | "closed";
+
+export type Period = {
+	days: number,
+	/**  The start of the period. */
+	since: Timestamp,
+};
+
+export type PinnedRepo = {
+	name: string,
+	description?: string | null,
+	stargazerCount: number,
+	primaryLanguage?: Language | null,
+};
+
+/**  How soon a notification needs the user, from its reason. */
+export type Priority = "urgent" | "high" | "normal" | "low";
+
+export type Project = {
+	id: string,
+	title: string,
+	description?: string | null,
+	url: string,
+	closed: boolean,
+	number: number,
+	/**  Up to 50. */
+	items: ProjectItem[],
+};
+
+export type ProjectItem = {
+	id: string,
+	/**  GitHub's kind of item, such as `ISSUE` or `DRAFT_ISSUE`. */
+	type: string,
+	/**  `Untitled` when it has none. */
+	title: string,
+	/**  The issue's or pull request's, missing for a draft. */
+	number?: number | null,
+	state?: string | null,
+	url?: string | null,
+	/**  The value of the project's `Status` field, or `No Status`. */
+	status: string,
+};
+
+/**  From `GET /api/github/projects`. */
+export type Projects = {
+	/**  Up to 10, the latest updated first. */
+	projects: Project[],
+	/**  The user's token may not read projects, so the list is empty. */
+	scopeError: boolean,
+};
+
+/**  One provider, as the settings page shows it. */
+export type ProviderDescriptor = {
+	/**  What the settings store. */
+	id: string,
+	label: string,
+	/**  For the status indicator. */
+	shortLabel: string,
+	/**
+	 *  Filled in when the user picks the provider. Only for providers whose address the
+	 *  user may change.
+	 */
+	defaultEndpoint?: string | null,
+	/**  Used when the user leaves the model empty. */
+	defaultModel: string,
+	/**  The models to choose from. Without them, the user types a model's name. */
+	models?: string[] | null,
+	authType: AuthType,
+	isCliProvider: boolean,
+	availableInRemote: boolean,
+	requiresApiKey: boolean,
+	/**  The key sent to a provider that needs none, such as a local server. */
+	placeholderKey?: string | null,
+	endpointEditable: boolean,
+	cliDescription?: string | null,
+	cliEnvVar?: string | null,
 };
 
 /**
@@ -255,6 +866,27 @@ export type PublicRepo = {
 	latestReleaseAt?: Timestamp | null,
 	/**  The topics, as the JSON text of a list. */
 	topics?: string | null,
+};
+
+/**  What `POST /api/ai/chat` takes. */
+export type Question = {
+	/**  The feature asking, which the user can turn off. */
+	feature?: string | null,
+	messages?: Message[] | null,
+	options?: QuestionOptions | null,
+};
+
+export type QuestionOptions = {
+	/**  4,096 when it's left out. */
+	maxTokens?: number | null,
+	/**  0.7 when it's left out. */
+	temperature?: number | null,
+};
+
+/**  The body of `PUT /api/github/notifications/read-all`. */
+export type ReadAll = {
+	/**  `owner/name` to mark only that repo's notifications read. */
+	repo?: string | null,
 };
 
 export type ReadOnlyReason = 
@@ -286,16 +918,98 @@ export type RefusalCode =
 /**  An empty allowlist isn't allowed on a server that other computers can reach. `400`. */
 "opens_to_everyone";
 
+export type RepoBranch = {
+	name: string,
+	isDefault: boolean,
+	isProtected: boolean,
+};
+
+/**  The props of a repo's branch list, from `GET /api/pages/viewer/branches`. */
+export type RepoBranchesPage = {
+	branches: RepoBranch[],
+};
+
 /**  How many repos a collection holds, in the form the Next.js version sent it. */
 export type RepoCollectionCount = {
 	repoCollections: number,
 };
+
+export type RepoCommit = {
+	sha: string,
+	/**  The first line of the message. */
+	subject: string,
+	authorName?: string | null,
+	authorAvatarUrl?: string | null,
+	date?: string | null,
+	url: string,
+};
+
+/**  The props of a repo's commit list, from `GET /api/pages/viewer/commits`. */
+export type RepoCommitsPage = {
+	commits: RepoCommit[],
+};
+
+/**  A GitHub repo, from `GET /api/github/repo`, in the shape of a saved repo's card. */
+export type RepoDetails = {
+	/**  `github:<owner>/<name>`, because the repo may not be saved. */
+	id: string,
+	name: string,
+	owner: string,
+	fullName: string,
+	description?: string | null,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	openIssuesCount: number,
+	isArchived: boolean,
+	isFork: boolean,
+	parentFullName?: string | null,
+	defaultBranch: string,
+	/**
+	 *  For a fork, how many commits its default branch is behind its parent's, when
+	 *  GitHub can compare them.
+	 */
+	behindBy?: number | null,
+	/**  Always `github`. */
+	source: string,
+	url: string,
+	homepage?: string | null,
+	lastActivityAt?: string | null,
+	/**  Always null: a repo on GitHub has no release loaded here. */
+	latestRelease?: string | null,
+	latestReleaseAt?: string | null,
+	createdAt?: string | null,
+};
+
+/**  The props of a file's page, from `GET /api/pages/viewer/file`. */
+export type RepoFilePage = ({ type: DirectoryKind }) & { content?: never; downloadUrl?: never; htmlUrl?: never; name?: never; sha?: never; size?: never } | { type: FileKind; name: string; size: number; sha: string; 
+/**  The text of the file. Null when it is an image, empty or too large. */
+content?: string | null; downloadUrl?: string | null; htmlUrl?: string | null };
 
 /**
  *  A repo in a collection. The user's own repo shows everything, another user's only
  *  what GitHub shows.
  */
 export type RepoInCollection = SavedRepo | PublicRepo;
+
+export type RepoOverview = {
+	description?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	watchersCount: number,
+	license?: string | null,
+	pushedAt?: string | null,
+	topics: string[],
+	homepage?: string | null,
+	url: string,
+};
+
+/**  The props of a repo's home page, from `GET /api/pages/viewer/overview`. */
+export type RepoOverviewPage = {
+	repo: RepoOverview,
+	/**  The README's Markdown, or null without one. */
+	readme?: string | null,
+};
 
 /**  A tag on a repo. */
 export type RepoTag = {
@@ -308,6 +1022,83 @@ export type RepoTag = {
 export type RepoTagCount = {
 	repoTags: number,
 };
+
+/**  A whole report. */
+export type Report = {
+	id: string,
+	userId: string,
+	repoName: string,
+	repoUrl: string,
+	isExternal: boolean,
+	commitSha?: string | null,
+	preset: string,
+	/**  The IDs of the checks, as a JSON list. */
+	selectedTests: string,
+	/**  `pending`, `running`, `completed` or `failed`. */
+	status: string,
+	completedTests: number,
+	totalTests: number,
+	score?: number | null,
+	grade?: string | null,
+	recommendation?: string | null,
+	recommendationReason?: string | null,
+	topConcern?: string | null,
+	/**  How many findings of each severity, as a JSON object. */
+	severityCounts?: string | null,
+	testsPassed?: number | null,
+	testsFailed?: number | null,
+	/**  How long the scan took, in milliseconds. */
+	duration?: number | null,
+	/**  The findings, as a JSON list of `Finding`. */
+	findings?: string | null,
+	reviewedScore?: number | null,
+	reviewedGrade?: string | null,
+	reviewedAt?: Timestamp | null,
+	reviewNotes?: string | null,
+	createdAt: Timestamp,
+	updatedAt: Timestamp,
+};
+
+/**  How far a scan has got, from `GET /api/security/reports/{id}/status`. */
+export type ReportProgress = {
+	status: string,
+	completedTests: number,
+	totalTests: number,
+	score?: number | null,
+	grade?: string | null,
+};
+
+/**  A report in the list. */
+export type ReportSummary = {
+	id: string,
+	repoName: string,
+	repoUrl: string,
+	isExternal: boolean,
+	preset: string,
+	/**  The IDs of the checks, as a JSON list. */
+	selectedTests: string,
+	/**  `pending`, `running`, `completed` or `failed`. */
+	status: string,
+	completedTests: number,
+	totalTests: number,
+	score?: number | null,
+	/**  `critical`, `warning` or `healthy`. */
+	grade?: string | null,
+	/**  `reject`, `review` or `approve`. */
+	recommendation?: string | null,
+	topConcern?: string | null,
+	/**  How many findings of each severity, as a JSON object. */
+	severityCounts?: string | null,
+	testsPassed?: number | null,
+	testsFailed?: number | null,
+	reviewedScore?: number | null,
+	reviewedGrade?: string | null,
+	reviewedAt?: Timestamp | null,
+	createdAt: Timestamp,
+};
+
+/**  Who wrote a message. */
+export type Role = "system" | "user" | "assistant";
 
 /**  A repo the user saved, with what only they may see. */
 export type SavedRepo = {
@@ -323,10 +1114,46 @@ export type SavedRepo = {
 	updatedAt: Timestamp,
 } & PublicRepo;
 
+/**  The repo's software bill of materials. */
+export type Sbom = {
+	status: FeatureStatus,
+	message?: string | null,
+	packages: SbomPackage[],
+};
+
+export type SbomPackage = {
+	name: string,
+	/**  `unknown` when GitHub doesn't say. */
+	version: string,
+	/**  From the package URL, such as `npm`, or `unknown`. */
+	ecosystem: string,
+};
+
+/**  From `POST /api/security/reports`: the report that the scan writes. */
+export type ScanStarted = {
+	id: string,
+};
+
+/**  What GitHub found, from `GET /api/search`. */
+export type SearchResults = ({ totalCount: number; incompleteResults: boolean; 
+/**  GitHub's items, whose shape depends on what was searched. */
+items: GitHubJson }) & { rateLimited?: never; resetAt?: never } | 
+/**  GitHub's rate limit stopped the search. */
+({ rateLimited: boolean; 
+/**  When the limit ends, in seconds since 1970, if GitHub said. */
+resetAt?: number | null }) & { incompleteResults?: never; items?: never; totalCount?: never };
+
 /**  A setting whose value is never sent back. */
 export type SecretSetting = {
 	isSet: boolean,
 	setByEnvironment: boolean,
+};
+
+/**  From `GET /api/github/security`. */
+export type SecurityOverview = {
+	dependabot: Dependabot,
+	codeScanning: CodeScanning,
+	sbom: Sbom,
 };
 
 /**  The signed-in user, from `GET /api/auth/session`, which answers `null` without one. */
@@ -346,6 +1173,61 @@ export type SessionUser = {
 	name?: string | null,
 	email?: string | null,
 	image?: string | null,
+};
+
+export type Severity = "critical" | "high" | "medium" | "low" | "info";
+
+/**
+ *  What `GET /api/ai/spend` answers: what the user's AI calls cost in the last day, and
+ *  their daily limit.
+ */
+export type Spend = {
+	/**  In US cents, rounded. */
+	spendCents: number,
+	capCents: number,
+	/**  A day from now, when today's calls stop counting. */
+	resumesAt: Timestamp,
+};
+
+export type StarAndFork = {
+	starred: boolean,
+	forked: boolean,
+};
+
+/**  Whether the user starred and forked each repo, from `GET /api/github/status`. */
+export type StarsAndForks = {
+	/**  By the repo's `owner/name`. Missing when no repos were asked about. */
+	statuses?: { [key in string]: StarAndFork } | null,
+	/**
+	 *  When a star check met GitHub's rate limit: when the limit ends, in seconds since
+	 *  1970. That repo shows as not starred.
+	 */
+	rateLimitReset?: number | null,
+};
+
+/**  Why an issue was closed or reopened, as GitHub names it. */
+export type StateReason = "completed" | "not_planned" | "duplicate" | "reopened";
+
+/**
+ *  A repo's statistics, from `GET /api/github/stats`. GitHub computes them on the first
+ *  request, and until they are ready the answer says to ask again.
+ */
+export type Stats = ({ status: StatsComputing; 
+/**  Seconds to wait before asking again. */
+retryAfter: number }) & { codeFrequency?: never; commitActivity?: never; contributors?: never; languages?: never } | 
+/**  GitHub's own statistics. Each is empty when GitHub didn't give it. */
+({ status: StatsReady; contributors: GitHubJson; commitActivity: GitHubJson; codeFrequency: GitHubJson; languages: GitHubJson }) & { retryAfter?: never };
+
+export type StatsComputing = "computing";
+
+export type StatsReady = "ready";
+
+export type Subject = {
+	title: string,
+	/**  GitHub's kind of subject, such as `PullRequest`. */
+	type: string,
+	/**  GitHub's API address of the subject, if it has one. */
+	url?: string | null,
 };
 
 /**  The answer to a change that has nothing else to say. */
@@ -385,8 +1267,101 @@ export type TextSetting = {
 	setByEnvironment: boolean,
 };
 
+/**  From `PATCH /api/github/notifications/{threadId}/read`. */
+export type ThreadRead = {
+	success: boolean,
+	/**  GitHub's thread IDs pass 32 bits. TypeScript's `number` holds them. */
+	threadId: number,
+};
+
 /**
  *  A moment in UTC, to the millisecond. The API sends it as ISO text, such as
  *  `2026-03-01T09:30:00.250Z`.
  */
 export type Timestamp = string;
+
+/**  Every file and folder of a commit or branch, from `GET /api/github/tree`. */
+export type Tree = {
+	sha: string,
+	/**  GitHub's entries, each with its `path`, `mode`, `type`, `sha` and, for a file, `size`. */
+	tree: GitHubJson[],
+	/**  Whether GitHub left entries out, because there were too many. */
+	truncated: boolean,
+};
+
+/**  From `GET /api/github/notifications/unread-count`: up to 100. */
+export type UnreadCount = {
+	count: number,
+};
+
+/**  One AI call. */
+export type UsageRecord = {
+	id: number,
+	feature: string,
+	provider: string,
+	model: string,
+	inputTokens: number,
+	outputTokens: number,
+	/**  In US dollars. */
+	costEstimate: number | null,
+	createdAt: Timestamp,
+};
+
+/**
+ *  What `GET /api/settings/ai/usage` answers: the user's latest 100 calls in the range,
+ *  newest first, and the totals of all their calls in the range.
+ */
+export type UsageStats = {
+	records: UsageRecord[],
+	totals: UsageTotals,
+};
+
+export type UsageTotals = {
+	inputTokens: number,
+	outputTokens: number,
+	/**  In US dollars. */
+	totalCost: number | null,
+	requestCount: number,
+};
+
+/**  From `GET /api/github/users?search` and `?suggest`. */
+export type UserList = {
+	users: UserSummary[],
+};
+
+/**  From `GET /api/github/users?login`. */
+export type UserProfile = {
+	login: string,
+	avatar_url: string,
+	name?: string | null,
+	bio?: string | null,
+	public_repos: number,
+	followers: number,
+	following: number,
+	company?: string | null,
+	location?: string | null,
+	blog?: string | null,
+	/**  Up to six, empty when GitHub doesn't give them. */
+	pinnedRepos: PinnedRepo[],
+};
+
+/**  Someone GitHub found, or suggests, from `GET /api/github/users?search` and `?suggest`. */
+export type UserSummary = {
+	login: string,
+	avatar_url: string,
+	name?: string | null,
+	bio?: string | null,
+	public_repos: number,
+	followers: number,
+};
+
+/**  A repo's wiki, from `GET /api/github/wiki`: one page, or the list of pages. */
+export type Wiki = ({ 
+/**  The page's Markdown. */
+content: string; name: string }) & { hasWiki?: never; pages?: never } | ({ pages: WikiPage[]; hasWiki: boolean }) & { content?: never; name?: never };
+
+export type WikiPage = {
+	/**  The path without `.md`. */
+	name: string,
+	path: string,
+};

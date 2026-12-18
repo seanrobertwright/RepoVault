@@ -1,14 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import type { AiSettingsView, ProviderDescriptor } from "@/generated/api-types";
 import { address, closeShell, fakeApi, installBrowser, openShell } from "./open-shell";
 
 beforeEach(installBrowser);
 afterEach(closeShell);
 
+const keyProvider = (id: string, label: string, rest: Partial<ProviderDescriptor> = {}): ProviderDescriptor => ({
+  id,
+  label,
+  shortLabel: label,
+  defaultModel: "",
+  authType: "apiKey",
+  isCliProvider: false,
+  availableInRemote: true,
+  requiresApiKey: true,
+  endpointEditable: false,
+  ...rest,
+});
 const PROVIDERS = [
-  { id: "none", label: "None" },
-  { id: "anthropic", label: "Anthropic" },
-  { id: "openrouter", label: "OpenRouter" },
+  keyProvider("none", "Disabled", { authType: "none", requiresApiKey: false }),
+  keyProvider("anthropic", "Claude (API Key)", { models: ["claude-test"] }),
+  keyProvider("openrouter", "OpenRouter (API Key)", { endpointEditable: true }),
+  keyProvider("gemini", "Gemini (API Key)", { models: ["gemini-2.5-flash"] }),
 ];
 const AI = {
   provider: "anthropic",
@@ -16,12 +30,17 @@ const AI = {
   endpointUrl: "",
   features: {},
   hasApiKey: true,
+  hasDefaultKey: false,
   isConfigured: true,
+  movedFromGeminiCli: false,
+  encryptionConfigured: true,
   availableProviders: PROVIDERS,
-};
-const aiApi = () =>
+} satisfies AiSettingsView;
+const aiApi = (ai: AiSettingsView = AI) =>
   fakeApi({
-    "/api/settings/ai": () => Response.json(AI),
+    "/api/settings/ai": () => Response.json(ai),
+    "/api/settings/ai/usage": () =>
+      Response.json({ records: [], totals: { inputTokens: 0, outputTokens: 0, totalCost: 0, requestCount: 0 } }),
     "/api/settings/sync": () => Response.json({ syncInterval: 21600000, lastSyncedAt: null }),
   });
 
@@ -59,5 +78,33 @@ describe("settings", () => {
       provider: "openrouter",
       model: "octo/model",
     });
+  });
+
+  it("asks for the user's own key when their provider has none", async () => {
+    aiApi({ ...AI, hasApiKey: false, isConfigured: false });
+    openShell("/settings/ai");
+
+    expect(await screen.findByText(/^Enter your own API key for this provider\. Each person/)).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(screen.getByLabelText(/^API Key/)).toHaveAttribute("placeholder", "Enter API key");
+  });
+
+  it("asks someone moved from the Gemini CLI for a Gemini key", async () => {
+    aiApi({ ...AI, provider: "gemini", model: "gemini-2.5-flash", hasApiKey: false, isConfigured: false, movedFromGeminiCli: true });
+    openShell("/settings/ai");
+
+    expect(await screen.findByText(/^The Gemini CLI provider is no longer available/)).toHaveAttribute("role", "status");
+    expect(screen.queryByText(/^Enter your own API key/)).toBeNull();
+    expect(screen.getByLabelText("Provider")).toHaveValue("gemini");
+  });
+
+  it("says when the server's own key is used, and doesn't ask for one", async () => {
+    aiApi({ ...AI, hasApiKey: false, hasDefaultKey: true });
+    openShell("/settings/ai");
+
+    expect(await screen.findByText("The server's own key is used until you save one of yours.")).toBeVisible();
+    expect(screen.queryByText(/^Enter your own API key/)).toBeNull();
   });
 });

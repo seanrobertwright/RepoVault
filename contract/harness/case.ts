@@ -26,6 +26,13 @@ export interface ContractCase {
   sql?: string[];
   /** The requests the handler makes to other services. Any other request fails the case. */
   upstream?: Stub[];
+  /**
+   * For a request that starts work in the background, such as a scan: SQL that returns
+   * rows while the work is still going. The suite reads the database once it returns none.
+   */
+  settled?: string;
+  /** Columns whose values differ on every run, such as how long a scan took. */
+  varies?: string[];
 }
 
 /** The path of the case's golden file, without its extension. */

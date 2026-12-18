@@ -1,0 +1,194 @@
+{
+  "handler": "GET /api/pages/viewer/graph",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/pages/viewer/graph?owner=acme&repo=alpha",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "positions": [
+      {
+        "sha": "sha-first",
+        "laneIdx": 0,
+        "row": 0,
+        "unreachable": false
+      },
+      {
+        "sha": "sha-lost",
+        "laneIdx": 2,
+        "row": 3,
+        "unreachable": true
+      },
+      {
+        "sha": "sha-merge",
+        "laneIdx": 0,
+        "row": 4,
+        "unreachable": false
+      },
+      {
+        "sha": "sha-second",
+        "laneIdx": 0,
+        "row": 1,
+        "unreachable": false
+      },
+      {
+        "sha": "sha-side",
+        "laneIdx": 1,
+        "row": 2,
+        "unreachable": false
+      }
+    ],
+    "edges": [
+      {
+        "childSha": "sha-lost",
+        "parentSha": "sha-second",
+        "parentIndex": 0,
+        "fromLane": 2,
+        "toLane": 0
+      },
+      {
+        "childSha": "sha-merge",
+        "parentSha": "sha-second",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "sha-merge",
+        "parentSha": "sha-side",
+        "parentIndex": 1,
+        "fromLane": 0,
+        "toLane": 1
+      },
+      {
+        "childSha": "sha-second",
+        "parentSha": "sha-first",
+        "parentIndex": 0,
+        "fromLane": 0,
+        "toLane": 0
+      },
+      {
+        "childSha": "sha-side",
+        "parentSha": "sha-first",
+        "parentIndex": 0,
+        "fromLane": 1,
+        "toLane": 0
+      }
+    ],
+    "laneCount": 3,
+    "defaultBranchHeadSha": "sha-merge",
+    "branches": [
+      {
+        "name": "main",
+        "headSha": "sha-merge",
+        "isDefault": true
+      },
+      {
+        "name": "side",
+        "headSha": "sha-side",
+        "isDefault": false
+      }
+    ],
+    "tags": [
+      {
+        "name": "v1.0.0",
+        "targetSha": "sha-second"
+      }
+    ],
+    "commitMeta": [
+      {
+        "sha": "sha-first",
+        "authorLogin": "ada",
+        "authorName": "Ada",
+        "types": null,
+        "domains": null,
+        "explanation": null,
+        "subject": "Start",
+        "description": "",
+        "committedAt": 1767258000000
+      },
+      {
+        "sha": "sha-lost",
+        "authorLogin": null,
+        "authorName": "Grace",
+        "types": null,
+        "domains": null,
+        "explanation": null,
+        "subject": "Pushed over",
+        "description": "",
+        "committedAt": 1767355200000
+      },
+      {
+        "sha": "sha-merge",
+        "authorLogin": null,
+        "authorName": "Grace",
+        "types": "[\"feat\"]",
+        "domains": "[\"graph\"]",
+        "explanation": "Joins the side road",
+        "subject": "Merge the side road",
+        "description": "",
+        "committedAt": 1767430800000
+      },
+      {
+        "sha": "sha-second",
+        "authorLogin": "ada",
+        "authorName": "Ada",
+        "types": null,
+        "domains": null,
+        "explanation": null,
+        "subject": "Go on",
+        "description": "And say why",
+        "committedAt": 1767344400000
+      },
+      {
+        "sha": "sha-side",
+        "authorLogin": null,
+        "authorName": "Grace",
+        "types": null,
+        "domains": null,
+        "explanation": null,
+        "subject": "Try a side road",
+        "description": "Then come back",
+        "committedAt": 1767268800000
+      }
+    ],
+    "lastSyncedAt": 1767438000000,
+    "aiExplanationsEnabled": true
+  },
+  "database": {
+    "CommitLayout": {
+      "added": [
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-side",
+          "x": 1,
+          "y": 2,
+          "laneIdx": 1,
+          "layoutVersion": 1
+        },
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-lost",
+          "x": 2,
+          "y": 3,
+          "laneIdx": 2,
+          "layoutVersion": 1
+        },
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-merge",
+          "x": 0,
+          "y": 4,
+          "laneIdx": 0,
+          "layoutVersion": 1
+        }
+      ]
+    }
+  }
+}

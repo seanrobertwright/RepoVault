@@ -6,10 +6,9 @@ import { CheckCircle2, AlertCircle, Loader2, Brain, Zap, Palette, RefreshCw, Che
 import { ThemeSwitcherFull } from "@/components/layout/theme-switcher";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { TagCreator } from "@/components/tags/tag-creator";
-import type { TagWithCount } from "@/generated/api-types";
+import type { AiSettingsView, ProviderDescriptor, Question, TagWithCount } from "@/generated/api-types";
 import { AIFeaturesCard } from "./ai-features-card";
 import { timeAgo } from "@/lib/format";
-import { getProviderDescriptor } from "@/lib/ai/provider-registry";
 
 export function SettingsClient() {
   const [aiStatus, setAiStatus] = useState<{
@@ -17,6 +16,7 @@ export function SettingsClient() {
     provider: string;
     model: string;
     isConfigured: boolean;
+    providers: ProviderDescriptor[];
     connected: boolean | null;
     error: string | null;
   }>({
@@ -24,9 +24,12 @@ export function SettingsClient() {
     provider: "none",
     model: "",
     isConfigured: false,
+    providers: [],
     connected: null,
     error: null,
   });
+  const providerLabel =
+    aiStatus.providers.find(({ id }) => id === aiStatus.provider)?.label ?? aiStatus.provider;
   const [testing, setTesting] = useState(false);
 
   // Check AI provider status on load
@@ -35,12 +38,13 @@ export function SettingsClient() {
       try {
         const res = await fetch("/api/settings/ai");
         if (res.ok) {
-          const data = await res.json();
+          const data = (await res.json()) as AiSettingsView;
           setAiStatus({
             checking: false,
             provider: data.provider || "none",
             model: data.model || "",
-            isConfigured: data.isConfigured || false,
+            isConfigured: data.isConfigured,
+            providers: data.availableProviders,
             connected: null,
             error: null,
           });
@@ -65,7 +69,7 @@ export function SettingsClient() {
           feature: "connectionTest",
           messages: [{ role: "user", content: "Respond with only the word: connected" }],
           options: { maxTokens: 10, temperature: 0 },
-        }),
+        } satisfies Question),
       });
       if (res.ok) {
         setAiStatus((s) => ({ ...s, connected: true, error: null }));
@@ -152,7 +156,7 @@ export function SettingsClient() {
                 ) : aiStatus.connected === true ? (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    Connected to {getProviderDescriptor(aiStatus.provider)?.label ?? aiStatus.provider}
+                    Connected to {providerLabel}
                     {aiStatus.model && ` (${aiStatus.model})`}
                   </>
                 ) : aiStatus.connected === false ? (
@@ -163,7 +167,7 @@ export function SettingsClient() {
                 ) : (
                   <>
                     <Zap className="w-4 h-4" />
-                    {getProviderDescriptor(aiStatus.provider)?.label ?? aiStatus.provider} configured
+                    {providerLabel} configured
                     {aiStatus.model && ` (${aiStatus.model})`}
                     {" — click Test Connection to verify"}
                   </>

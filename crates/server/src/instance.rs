@@ -25,12 +25,9 @@ use crate::{
         SecretSetting, TextSetting,
     },
     cookies,
-    reply::{no_store, server_error, unauthorized},
     sign_in::SESSION_COOKIE,
+    vault::{no_store, server_error, unauthorized},
 };
-
-/// What [`server_error`] logs.
-const NOT_READ_OR_SAVED: &str = "The instance settings couldn't be read or saved";
 
 /// What the instance settings need from the program that serves them.
 pub struct Instance {
@@ -201,7 +198,7 @@ async fn signed_in(database: &Database, headers: &HeaderMap) -> Result<String, R
     match database.find_session(token).await {
         Ok(Some(signed_in)) => Ok(signed_in.user_id),
         Ok(None) => Err(unauthorized()),
-        Err(error) => Err(server_error(&error, NOT_READ_OR_SAVED)),
+        Err(error) => Err(server_error(&error)),
     }
 }
 
@@ -213,7 +210,7 @@ pub(crate) async fn read(State(state): State<InstanceState>, headers: HeaderMap)
     };
     match settings(&state, &user_id).await {
         Ok(settings) => no_store(Json(settings)),
-        Err(error) => server_error(&error, NOT_READ_OR_SAVED),
+        Err(error) => server_error(&error),
     }
 }
 
@@ -234,7 +231,7 @@ pub(crate) async fn change(
     {
         Ok(Ok(())) => {}
         Ok(Err(read_only)) => return refuse_read_only(read_only),
-        Err(error) => return server_error(&error, NOT_READ_OR_SAVED),
+        Err(error) => return server_error(&error),
     }
     let Ok(request) = serde_json::from_slice::<InstanceSettingsChange>(&body) else {
         return refuse(
@@ -262,7 +259,7 @@ pub(crate) async fn change(
             }
             match settings(&state, &user_id).await {
                 Ok(settings) => no_store(Json(settings)),
-                Err(error) => server_error(&error, NOT_READ_OR_SAVED),
+                Err(error) => server_error(&error),
             }
         }
         Ok(Changed::ReadOnly(read_only)) => refuse_read_only(read_only),
@@ -296,7 +293,7 @@ pub(crate) async fn change(
              can reach this server. Add at least one GitHub login or numeric ID."
                 .to_owned(),
         ),
-        Err(error) => server_error(&error, NOT_READ_OR_SAVED),
+        Err(error) => server_error(&error),
     }
 }
 

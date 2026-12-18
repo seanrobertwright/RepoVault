@@ -5,14 +5,22 @@ import type { Json } from "./mask";
 /** A request the fake upstream server expects, and its answer. */
 export interface Stub {
   method: string;
-  /** The real URL, for example https://api.github.com/user. Query parameters can be in any order. */
+  /**
+   * The real URL, for example https://api.github.com/user. Query parameters can be in any
+   * order. A parameter whose value is `<any>` matches any value, such as a time the
+   * backend works out from the clock.
+   */
   url: string;
   /** Text the request body must contain, for example the name of a GraphQL query. */
   bodyIncludes?: string;
+  /** Headers the request must have, with these exact values, such as the key of an AI API. */
+  headers?: Record<string, string>;
   reply: {
     /** Defaults to 200. */
     status?: number;
     headers?: Record<string, string>;
+    /** How long to wait before answering, to keep work that waits for it going. */
+    delayMs?: number;
   } & (
     | { json?: Json; text?: never; base64?: never }
     | { text: string; json?: never; base64?: never }
@@ -42,6 +50,18 @@ function normalise(url: string): string {
   const parsed = new URL(url);
   parsed.searchParams.sort();
   return parsed.href;
+}
+
+const ANY = "<any>";
+
+/** Whether `url`, already normalised, is the stub's URL. */
+function matches(stubUrl: string, url: string): boolean {
+  const wanted = new URL(stubUrl);
+  const got = new URL(url);
+  for (const [name, value] of wanted.searchParams) {
+    if (value === ANY && got.searchParams.has(name)) got.searchParams.set(name, ANY);
+  }
+  return normalise(wanted.href) === normalise(got.href);
 }
 
 async function readBody(request: IncomingMessage): Promise<string> {
@@ -85,8 +105,11 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
     const stub = stubs.find(
       (candidate) =>
         candidate.method === method &&
-        normalise(candidate.url) === url &&
-        body.includes(candidate.bodyIncludes ?? ""),
+        matches(candidate.url, url) &&
+        body.includes(candidate.bodyIncludes ?? "") &&
+        Object.entries(candidate.headers ?? {}).every(
+          ([name, value]) => request.headers[name.toLowerCase()] === value,
+        ),
     );
     requests.push({ method, url, expected: stub !== undefined });
     if (!stub) {
@@ -96,6 +119,7 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
       return;
     }
 
+    if (stub.reply.delayMs) await new Promise((resolve) => setTimeout(resolve, stub.reply.delayMs));
     const { type, body: answer } = content(stub.reply);
     const headers: Record<string, string> = { "content-type": type, ...stub.reply.headers };
     // The client follows a redirect without passing through the preload again.

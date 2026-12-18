@@ -14,6 +14,8 @@ import { GeneralSettings } from "./settings/GeneralSettings";
 import { CollaboratorsSettings } from "./settings/CollaboratorsSettings";
 import { BranchRulesSettings } from "./settings/BranchRulesSettings";
 import { DangerZoneSettings } from "./settings/DangerZoneSettings";
+import type { BranchList } from "@/generated/api-types";
+import { branchesOf } from "@/hooks/use-pr";
 
 interface ManagementTabProps {
   owner: string;
@@ -64,9 +66,9 @@ export function ManagementTab({
           return;
         }
 
-        const data = await res.json();
+        const data: BranchList = await res.json();
         if (cancelled) return;
-        setBranches(data.items);
+        setBranches(branchesOf(data));
         if (onRateLimitUpdate) {
           onRateLimitUpdate(data.rateLimitRemaining, data.rateLimitReset);
         }

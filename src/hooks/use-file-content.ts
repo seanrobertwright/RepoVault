@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { getLanguageFromPath, highlightCode } from "@/lib/shiki";
+import type { Blob } from "@/generated/api-types";
 import { isImageFile, isBinaryContent } from "@/lib/file-utils";
 
 const MAX_DISPLAY_LINES = 2000;
@@ -28,12 +29,14 @@ export function useFileContent(owner: string, repo: string, path: string, ref?: 
       if (ref) params.set("ref", ref);
       const res = await fetch(`/api/github/blob?${params}`);
       if (!res.ok) throw new Error("Failed to fetch file");
-      const data = await res.json();
+      const blob: Blob = await res.json();
+      // A folder, a submodule or a link has none of a file's fields.
+      const data = "sha" in blob ? blob : null;
 
-      const name = data.name ?? path.split("/").pop() ?? "";
-      const size = data.size ?? 0;
-      const downloadUrl = data.downloadUrl ?? null;
-      const htmlUrl = data.htmlUrl ?? null;
+      const name = data?.name ?? path.split("/").pop() ?? "";
+      const size = data?.size ?? 0;
+      const downloadUrl = data?.downloadUrl ?? null;
+      const htmlUrl = data?.htmlUrl ?? null;
 
       // Image files: detect by extension, skip content processing
       if (isImageFile(path)) {
@@ -52,7 +55,7 @@ export function useFileContent(owner: string, repo: string, path: string, ref?: 
       }
 
       // Binary files: GitHub API returns null content for binary files
-      if (isBinaryContent(data.content)) {
+      if (isBinaryContent(data?.content ?? null)) {
         return {
           type: "binary",
           name, path, size,
@@ -68,7 +71,7 @@ export function useFileContent(owner: string, repo: string, path: string, ref?: 
       }
 
       // Text files: truncate before highlighting
-      const rawContent = data.content as string;
+      const rawContent = data?.content ?? "";
       const allLines = rawContent.split("\n");
       const totalLineCount = allLines.length;
       const truncated = totalLineCount > MAX_DISPLAY_LINES;

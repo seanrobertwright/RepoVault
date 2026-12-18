@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { installVirtualizerJsdom } from "@/__tests__/helpers/virtualizer-jsdom";
-import type { GraphDataDTO } from "@/lib/graph/graph-data";
+import type { GraphData } from "@/generated/api-types";
 
 // useGraphSync fetches settings/status through react-query; stub it to an inert
 // idle controller so the panel renders the list surface directly (no network).
@@ -75,7 +75,7 @@ function metaFor(sha: string, subject = "chore: x") {
   };
 }
 
-function dto(partial: Partial<GraphDataDTO>): GraphDataDTO {
+function dto(partial: Partial<GraphData>): GraphData {
   return {
     positions: [],
     edges: [],
@@ -90,7 +90,7 @@ function dto(partial: Partial<GraphDataDTO>): GraphDataDTO {
   };
 }
 
-function withGhost(): GraphDataDTO {
+function withGhost(): GraphData {
   return dto({
     positions: [
       { sha: "aaa", laneIdx: 0, row: 0, unreachable: false },
@@ -105,7 +105,7 @@ function withGhost(): GraphDataDTO {
 
 // Selection is controlled by the caller; default to a closed, no-op controller.
 function panel(
-  data: GraphDataDTO,
+  data: GraphData,
   overrides: {
     activeSha?: string | null;
     onSelectCommit?: (sha: string) => void;
@@ -177,7 +177,7 @@ describe("RowGraphPanel", () => {
   // 24-12 — controlled row selection.
   const SHA_A = "a".repeat(40);
   const SHA_B = "b".repeat(40);
-  function withShas(): GraphDataDTO {
+  function withShas(): GraphData {
     return dto({
       positions: [
         { sha: SHA_A, laneIdx: 0, row: 0, unreachable: false },

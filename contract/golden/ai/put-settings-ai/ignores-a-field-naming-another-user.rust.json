@@ -1,0 +1,40 @@
+{
+  "handler": "PUT /api/settings/ai",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "PUT /api/settings/ai",
+  "requestBody": {
+    "userId": "user-bob",
+    "model": "claude-haiku-4-20250506"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "ai_settings": {
+      "changed": [
+        {
+          "key": {
+            "user_id": "<id:user-ada>"
+          },
+          "from": {
+            "model": "claude-sonnet-4-20250514",
+            "updated_at": "<time:earlier>"
+          },
+          "to": {
+            "model": "claude-haiku-4-20250506",
+            "updated_at": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}

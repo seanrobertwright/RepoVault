@@ -1,6 +1,20 @@
 "use client";
 import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { BranchList, Checks } from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 import { RequestError } from "@/lib/request-error";
+
+/** A branch as GitHub lists it. */
+export interface GitHubBranch {
+  name: string;
+  protected: boolean;
+  commit: { sha: string };
+}
+
+/** The first 100 branches, with GitHub's own fields. */
+export function branchesOf(list: BranchList): GitHubBranch[] {
+  return fromGitHub<GitHubBranch[]>(list.items);
+}
 
 function prUrl(owner: string, repo: string, number: number, path: string = "") {
   const base = `/api/github/pulls/${number}${path}?owner=${owner}&repo=${repo}`;
@@ -77,7 +91,8 @@ export function usePRChecks(owner: string, repo: string, sha: string) {
     queryFn: async () => {
       const res = await fetch(`/api/github/checks?owner=${owner}&repo=${repo}&ref=${sha}`);
       if (!res.ok) throw new Error("Failed to fetch checks");
-      return res.json();
+      const checks: Checks = await res.json();
+      return checks;
     },
     staleTime: 30 * 1000,
     enabled: !!sha,
@@ -280,7 +295,8 @@ export function useBranches(owner: string, repo: string) {
         `/api/github/branches?owner=${owner}&repo=${repo}`
       );
       if (!res.ok) throw new Error("Failed to fetch branches");
-      return res.json();
+      const list: BranchList = await res.json();
+      return { ...list, items: branchesOf(list) };
     },
     staleTime: 5 * 60 * 1000,
   });

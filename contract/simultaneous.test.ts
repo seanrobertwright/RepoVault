@@ -4,10 +4,11 @@ import { urlFor } from "./harness/backends";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
 import { signIn } from "./harness/sign-in";
+import { upstreamClient } from "./harness/upstream";
 
 /** Requests sent together. Their answers depend on their order, so they have no golden files. */
 
-const { servers, databaseUrl } = inject("contract");
+const { servers, databaseUrl, upstreamUrl } = inject("contract");
 // The route these send to is still in Next.js.
 const baseUrl = servers.next;
 const client = createClient({ url: databaseUrl });
@@ -97,3 +98,54 @@ it("lets only one of two collections take the same new name at once", async () =
   expect(answers.find(({ status }) => status === 400)?.body).toEqual({ error: "Collection already exists" });
   expect(await count("SELECT count(*) AS count FROM Collection WHERE name = 'Twins'")).toBe(1);
 });
+
+it("keeps one row of AI settings for a user whose first saves arrive at once", async () => {
+  await database.reset(SEED);
+  await client.execute("DELETE FROM ai_settings WHERE user_id = 'user-ada'");
+  const paths = Array(20).fill("/api/settings/ai");
+
+  const answers = await sendAtOnce("PUT", paths, (index) => ({ model: `model-${index}` }));
+
+  expect(answers).toEqual(Array(20).fill({ status: 200, body: { success: true } }));
+  expect(await count("SELECT count(*) AS count FROM ai_settings WHERE user_id = 'user-ada'")).toBe(1);
+});
+
+it("lets a user run two scans at most when many start at once", async () => {
+  await database.reset(SEED);
+  // The seeded scan that is still running would count as one.
+  await client.execute("UPDATE SecurityReport SET status = 'failed' WHERE status = 'running'");
+  // GitHub answers slowly, so the scans that start are still running while the others ask.
+  const upstream = upstreamClient(upstreamUrl);
+  await upstream.stub([
+    {
+      method: "GET",
+      url: "https://api.github.com/repos/acme/alpha/tarball",
+      reply: { status: 404, json: { message: "Not Found" }, delayMs: 3_000 },
+    },
+  ]);
+  const scan = {
+    repoName: "acme/alpha",
+    repoUrl: "https://github.com/acme/alpha",
+    isExternal: false,
+    preset: "quick",
+    selectedTests: ["secrets"],
+  };
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/security/reports"), () => scan);
+
+  expect(answers.filter(({ status }) => status === 201)).toHaveLength(2);
+  expect(answers.filter(({ status }) => status !== 201)).toEqual(
+    Array(18).fill({
+      status: 429,
+      body: { error: "Maximum concurrent reports reached. Wait for current scans to finish." },
+    }),
+  );
+  expect(await count("SELECT count(*) AS count FROM SecurityReport WHERE status IN ('pending', 'running')")).toBe(2);
+
+  // The next case may not see these scans' requests.
+  for (let waited = 0; await count("SELECT count(*) AS count FROM SecurityReport WHERE status IN ('pending', 'running')"); waited += 100) {
+    if (waited > 20_000) throw new Error("The scans didn't end");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  await upstream.takeRequests();
+}, 30_000);

@@ -1,11 +1,22 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
+mod ai;
 pub mod api;
+mod code;
 mod collections;
 mod cookies;
+mod desktop_sign_in;
+mod failure;
+mod github;
+mod github_handler;
+mod graph;
 mod health;
+mod insights;
 mod instance;
-mod reply;
+mod issues;
+mod notifications;
+mod people;
+mod reports;
 mod security;
 mod sign_in;
 mod tags;
@@ -18,26 +29,55 @@ use axum::{
     Json, Router,
     http::StatusCode,
     middleware::{from_fn, from_fn_with_state, map_response},
-    routing::{any, get, post},
+    routing::{any, get, patch, post, put},
 };
-use repovault_core::{Database, Editors};
+use repovault_core::{Ai, Database, Editors, github::GitHub, security::Scans};
 
+pub use desktop_sign_in::{DesktopSignIn, DesktopWindow, TIME_LIMIT};
+pub use github::GitHubCredentials;
 pub use instance::{
     ALLOWLIST_VARIABLE, Environment, Instance, check as check_instance_setting,
     variable as instance_variable,
 };
-pub use security::{Build, DESKTOP_HOST};
+pub use security::{Build, DESKTOP_HOST, DESKTOP_ORIGIN};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};
 
-/// Serves the API and the UI. The web server gives `sign_in` and `instance`, which the
-/// desktop app doesn't have yet (#77).
+/// How people sign in: on the web with GitHub's redirect, and in the desktop app through
+/// the system browser.
+pub enum SignInFlow {
+    Web(SignIn),
+    Desktop(DesktopSignIn),
+}
+
+impl From<SignIn> for SignInFlow {
+    fn from(sign_in: SignIn) -> Self {
+        Self::Web(sign_in)
+    }
+}
+
+impl From<DesktopSignIn> for SignInFlow {
+    fn from(sign_in: DesktopSignIn) -> Self {
+        Self::Desktop(sign_in)
+    }
+}
+
+/// Serves the API and the UI. Without `sign_in`, nobody can sign in. `instance` serves the
+/// Settings → Instance page, which only the web server has so far. `github` asks GitHub for
+/// the signed-in user, and `scans` runs their security scans.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "each part is a different type, so the compiler catches a swapped argument"
+)]
 pub fn router(
     database: Database,
+    ai: Ai,
     ui: Ui,
     build: Build,
-    sign_in: Option<SignIn>,
+    sign_in: Option<SignInFlow>,
     instance: Option<Instance>,
+    github: GitHub,
+    scans: Scans,
 ) -> Router {
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
@@ -68,6 +108,8 @@ pub fn router(
         )
         .route("/api/pages/collections", get(collections::list_page))
         .route("/api/pages/collections/{id}", get(collections::detail_page))
+        .route("/api/pages/viewer/graph", get(graph::page))
+        .route("/api/sync/repo/{owner}/{name}/graph", get(graph::of_repo))
         .route(
             "/api/tags",
             get(tags::list).post(tags::create).delete(tags::delete),
@@ -76,8 +118,95 @@ pub fn router(
             "/api/repos/{id}/tags",
             post(tags::add_to_repo).delete(tags::remove_from_repo),
         )
-        .with_state(database.clone());
-    let mut origin = None;
+        .with_state(database.clone())
+        .merge(
+            Router::new()
+                .route(
+                    "/api/security/reports",
+                    get(reports::list).post(reports::create),
+                )
+                .route(
+                    "/api/security/reports/{id}",
+                    get(reports::detail).delete(reports::delete),
+                )
+                .route("/api/security/reports/{id}/status", get(reports::status))
+                .with_state(reports::ReportsState {
+                    database: database.clone(),
+                    scans,
+                }),
+        )
+        .merge(
+            Router::new()
+                .route("/api/github/repo", get(code::repo))
+                .route("/api/github/tree", get(code::tree))
+                .route("/api/github/blob", get(code::blob))
+                .route("/api/github/content", get(code::content))
+                .route("/api/github/branches", get(code::branches))
+                .route("/api/github/commits", get(code::commits))
+                .route("/api/github/commits/{sha}", get(code::commit))
+                .route("/api/github/checks", get(code::checks))
+                .route("/api/github/stats", get(code::stats))
+                .route("/api/github/wiki", get(code::wiki))
+                .route("/api/github/status", get(code::status))
+                .route("/api/search", get(code::search))
+                .route("/api/pages/viewer/overview", get(code::overview_page))
+                .route("/api/pages/viewer/file", get(code::file_page))
+                .route("/api/pages/viewer/branches", get(code::branches_page))
+                .route("/api/pages/viewer/commits", get(code::commits_page))
+                .route("/api/github/issues", get(issues::list))
+                .route("/api/github/issues/create", post(issues::create))
+                .route(
+                    "/api/github/issues/{number}",
+                    get(issues::detail).patch(issues::update),
+                )
+                .route(
+                    "/api/github/issues/{number}/comments",
+                    get(issues::comments).post(issues::add_comment),
+                )
+                .route("/api/github/labels", get(issues::labels))
+                .route("/api/github/milestones", get(issues::milestones))
+                .route("/api/github/notifications", get(notifications::list))
+                .route(
+                    "/api/github/notifications/unread-count",
+                    get(notifications::unread_count),
+                )
+                .route(
+                    "/api/github/notifications/{thread_id}/read",
+                    patch(notifications::mark_read),
+                )
+                .route(
+                    "/api/github/notifications/read-all",
+                    put(notifications::mark_all_read),
+                )
+                .route(
+                    "/api/user-vault",
+                    get(people::saved).post(people::save).delete(people::forget),
+                )
+                .route("/api/github/users", get(people::users))
+                .route("/api/github/users/followers", get(people::followers))
+                .route("/api/github/analytics", get(insights::analytics))
+                .route("/api/github/security", get(insights::security))
+                .route("/api/github/projects", get(insights::projects))
+                .route(
+                    "/api/github/users/{login}/contributions",
+                    get(people::contributions),
+                )
+                .with_state(github_handler::CodeState {
+                    database: database.clone(),
+                    github: Arc::new(github),
+                }),
+        )
+        .merge(
+            Router::new()
+                .route("/api/settings/ai", get(ai::settings).put(ai::save))
+                .route("/api/settings/ai/usage", get(ai::usage))
+                .route("/api/ai/spend", get(ai::spend))
+                .route("/api/ai/chat", post(ai::chat))
+                .with_state(ai::AiState {
+                    database: database.clone(),
+                    ai,
+                }),
+        );
     if let Some(instance) = instance {
         let state = instance::InstanceState {
             database: database.clone(),
@@ -96,38 +225,76 @@ pub fn router(
                 .with_state(state),
         );
     }
-    if let Some(sign_in) = sign_in {
-        origin = Some(Arc::<str>::from(sign_in.origin()));
-        let state = sign_in::AuthState {
-            database,
-            service: Arc::new(sign_in),
-        };
-        router = router.merge(
-            Router::new()
-                .route("/api/auth/signin/github", get(sign_in::start))
-                .route(CALLBACK_PATH, get(sign_in::callback))
-                .route("/api/auth/session", get(sign_in::session))
-                .route("/api/auth/signout", post(sign_in::sign_out))
-                .with_state(state),
-        );
-    }
-    let router = router.merge(ui.routes());
-    let router = match build {
-        Build::Web => match origin {
-            Some(origin) => router.layer(from_fn_with_state(origin, security::refuse_forgery)),
-            None => router,
-        },
-        Build::Desktop => router
-            .route("/api/auth/session", get(no_session))
-            .layer(from_fn(security::refuse_other_hosts)),
+    let mut origin = match build {
+        Build::Web => None,
+        Build::Desktop => Some(Arc::<str>::from(DESKTOP_ORIGIN)),
     };
+    match sign_in {
+        Some(SignInFlow::Web(sign_in)) => {
+            origin = Some(Arc::<str>::from(sign_in.origin()));
+            let sessions = sign_in::Sessions {
+                database: database.clone(),
+                cookies: sign_in.session_cookies(),
+            };
+            let state = sign_in::AuthState {
+                database,
+                service: Arc::new(sign_in),
+            };
+            router = router
+                .merge(
+                    Router::new()
+                        .route("/api/auth/signin/github", get(sign_in::start))
+                        .route(CALLBACK_PATH, get(sign_in::callback))
+                        .with_state(state),
+                )
+                .merge(session_routes(sessions));
+        }
+        Some(SignInFlow::Desktop(sign_in)) => {
+            // The window's address is `http://app.localhost`, which browsers count as
+            // secure.
+            let cookies = sign_in::SessionCookies::new(true);
+            let sessions = sign_in::Sessions {
+                database: database.clone(),
+                cookies: cookies.clone(),
+            };
+            let state = desktop_sign_in::DesktopState {
+                database,
+                service: Arc::new(sign_in),
+                cookies,
+            };
+            router = router
+                .merge(
+                    Router::new()
+                        .route("/api/auth/desktop/start", post(desktop_sign_in::start))
+                        .route(
+                            "/api/auth/desktop/status/{login_id}",
+                            get(desktop_sign_in::status),
+                        )
+                        .route(
+                            "/api/auth/desktop/complete",
+                            post(desktop_sign_in::complete),
+                        )
+                        .with_state(state),
+                )
+                .merge(session_routes(sessions));
+        }
+        None => {}
+    }
+    let mut router = router.merge(ui.routes());
+    if let Some(origin) = origin {
+        router = router.layer(from_fn_with_state(origin, security::refuse_forgery));
+    }
+    if build == Build::Desktop {
+        router = router.layer(from_fn(security::refuse_other_hosts));
+    }
     router.layer(map_response(security::add_headers(build)))
 }
 
-/// The desktop app has no sign-in yet (#77), so nobody has a session. The UI shows its
-/// sign-in page when it gets this answer, and an error page when it gets none.
-async fn no_session() -> Json<()> {
-    Json(())
+fn session_routes(sessions: sign_in::Sessions) -> Router {
+    Router::new()
+        .route("/api/auth/session", get(sign_in::session))
+        .route("/api/auth/signout", post(sign_in::sign_out))
+        .with_state(sessions)
 }
 
 async fn unknown_api() -> (StatusCode, Json<api::ErrorBody>) {

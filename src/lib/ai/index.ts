@@ -8,9 +8,9 @@ export type {
   AIChunk,
 } from "./types";
 export { createAIProvider } from "./provider-factory";
-export { getAISettings, updateAISettings } from "./ai-settings";
+export { getAISettings } from "./ai-settings";
 export type { AISettingsConfig } from "./ai-settings";
-export { logUsage, getUsageStats } from "./usage-tracker";
+export { logUsage } from "./usage-tracker";
 export { isEncryptionConfigured } from "./encryption";
 export {
   cosineSimilarity,

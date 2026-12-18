@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Clock, AlertTriangle, Users } from "lucide-react";
+import type { Analytics } from "@/generated/api-types";
 
 function MetricCard({ icon: Icon, label, value, subtitle, color }: {
   icon: React.ElementType; label: string; value: string; subtitle: string; color: string;
@@ -23,7 +24,7 @@ export function DORAMetrics({ owner, repo }: { owner: string; repo: string }) {
     queryFn: async () => {
       const res = await fetch(`/api/github/analytics?owner=${owner}&repo=${repo}&days=30`);
       if (!res.ok) throw new Error("Failed to fetch metrics");
-      return res.json();
+      return res.json() as Promise<Analytics>;
     },
     staleTime: 60 * 60 * 1000, // 1 hour
   });

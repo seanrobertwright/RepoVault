@@ -5,10 +5,18 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, Collection, CollectionChanges, CollectionDetail, CollectionDetailPage,
-    CollectionSummary, CollectionWithCount, CollectionsPage, ErrorBody, Health, InstanceSettings,
-    InstanceSettingsChange, InstanceSettingsRefusal, NewCollection, NewCollectionRepo,
-    NewRepoCollection, NewRepoTag, NewTag, RepoTag, Session, Success, TagWithCount,
+    AddedRepo, AiSettingsChange, AiSettingsView, Analytics, Answer, Blob, BranchList, Checks,
+    Collection, CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
+    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, Contributions,
+    DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Finding,
+    FollowedUser, FollowedUsers, Followers, GraphData, Health, InstanceSettings,
+    InstanceSettingsChange, InstanceSettingsRefusal, IssueList, IssueUpdate, NewCollection,
+    NewCollectionRepo, NewComment, NewFollowedUser, NewIssue, NewRepoCollection, NewRepoTag,
+    NewScan, NewTag, NotificationList, Projects, Question, ReadAll, RepoBranchesPage,
+    RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag, Report, ReportProgress,
+    ReportSummary, ScanStarted, SearchResults, SecurityOverview, Session, Spend, StarsAndForks,
+    Stats, Success, TagWithCount, ThreadRead, Tree, UnreadCount, UsageStats, UserList, UserProfile,
+    Wiki,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -24,6 +32,9 @@ fn file() -> PathBuf {
 /// Types that these use are included too.
 fn generate() -> String {
     let types = Types::default()
+        .register::<DesktopSignInCompletion>()
+        .register::<DesktopSignInStarted>()
+        .register::<DesktopSignInStatus>()
         .register::<ErrorBody>()
         .register::<Health>()
         .register::<InstanceSettings>()
@@ -45,7 +56,53 @@ fn generate() -> String {
         .register::<CollectionSummary>()
         .register::<NewRepoCollection>()
         .register::<CollectionsPage>()
-        .register::<CollectionDetailPage>();
+        .register::<CollectionDetailPage>()
+        .register::<RepoDetails>()
+        .register::<Tree>()
+        .register::<Blob>()
+        .register::<BranchList>()
+        .register::<CommitList>()
+        .register::<CommitDetail>()
+        .register::<Checks>()
+        .register::<Stats>()
+        .register::<Wiki>()
+        .register::<StarsAndForks>()
+        .register::<SearchResults>()
+        .register::<RepoOverviewPage>()
+        .register::<RepoFilePage>()
+        .register::<RepoBranchesPage>()
+        .register::<RepoCommitsPage>()
+        .register::<GraphData>()
+        .register::<AiSettingsView>()
+        .register::<AiSettingsChange>()
+        .register::<UsageStats>()
+        .register::<Spend>()
+        .register::<Question>()
+        .register::<Answer>()
+        .register::<IssueList>()
+        .register::<NewIssue>()
+        .register::<IssueUpdate>()
+        .register::<NewComment>()
+        .register::<NewScan>()
+        .register::<ScanStarted>()
+        .register::<ReportSummary>()
+        .register::<Report>()
+        .register::<ReportProgress>()
+        .register::<Finding>()
+        .register::<NotificationList>()
+        .register::<UnreadCount>()
+        .register::<ThreadRead>()
+        .register::<ReadAll>()
+        .register::<FollowedUsers>()
+        .register::<FollowedUser>()
+        .register::<NewFollowedUser>()
+        .register::<UserList>()
+        .register::<UserProfile>()
+        .register::<Followers>()
+        .register::<Contributions>()
+        .register::<Analytics>()
+        .register::<SecurityOverview>()
+        .register::<Projects>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

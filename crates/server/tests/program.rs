@@ -9,14 +9,17 @@ use std::{
     time::{Duration, Instant},
 };
 
-use repovault_core::{DataDir, Database, FieldKey, MasterKey};
+use repovault_core::{
+    Ai, AiConfig, DataDir, Database, DefaultKeys, FieldKey, MasterKey, github::GitHub,
+};
 use repovault_server::{Build, Ui};
 use secrecy::ExposeSecret;
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 use tempfile::TempDir;
 
-/// Every variable the program reads, so that a developer's own don't reach it.
-const VARIABLES: [&str; 22] = [
+/// Every variable the program reads, so that a developer's own don't reach it. The
+/// default AI keys are in `DefaultKeys::VARIABLES`.
+const VARIABLES: [&str; 23] = [
     "REPOVAULT_DATA_DIR",
     "REPOVAULT_UI_DIR",
     "REPOVAULT_BIND_ADDRESS",
@@ -39,6 +42,7 @@ const VARIABLES: [&str; 22] = [
     "LANGFUSE_BASE_URL",
     "LANGFUSE_PUBLIC_KEY",
     "LANGFUSE_SECRET_KEY",
+    "DEPLOYMENT_MODE",
 ];
 
 const MASTER_KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"; // gitleaks:allow
@@ -63,7 +67,10 @@ fn free_port() -> String {
 /// The program, set up to keep its data in `folder/data`.
 fn repovault(folder: &Path, port: &str) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_repovault"));
-    for name in VARIABLES {
+    for name in VARIABLES
+        .into_iter()
+        .chain(DefaultKeys::VARIABLES.map(|(name, _)| name))
+    {
         command.env_remove(name);
     }
     command.envs([
@@ -358,6 +365,15 @@ fn a_test_upstream_elsewhere_is_refused() {
 }
 
 #[test]
+fn an_unknown_deployment_mode_stops_it() {
+    let message = refusal(|command, _| {
+        command.env("DEPLOYMENT_MODE", "cloud");
+    });
+    assert!(message.contains("DEPLOYMENT_MODE"), "{message}");
+    assert!(message.contains("local or remote"), "{message}");
+}
+
+#[test]
 fn a_bad_value_stops_it_with_the_name_of_the_setting() {
     for (name, value) in [
         ("REPOVAULT_DATA_DIR", ""),
@@ -473,11 +489,23 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
         .await
         .unwrap();
+    let scans = repovault_core::security::Scans::start(database.clone(), GitHub::new(None))
+        .await
+        .unwrap();
     database.close().await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let ui = Ui::open(&folder.path().join("ui")).unwrap();
-    let router = repovault_server::router(database, ui, Build::Web, None, None);
+    let router = repovault_server::router(
+        database.clone(),
+        no_ai(&database),
+        ui,
+        Build::Web,
+        None,
+        None,
+        GitHub::new(None),
+        scans,
+    );
     tokio::spawn(async move { axum::serve(listener, router).await });
 
     let output = finish(repovault(folder.path(), &port).arg("healthcheck"));
@@ -602,4 +630,13 @@ fn a_bad_instance_setting_variable_stops_it_without_printing_a_secret() {
             "{message}"
         );
     }
+}
+
+/// AI that the test doesn't use.
+fn no_ai(database: &Database) -> Ai {
+    Ai::new(
+        database.clone(),
+        FieldKey::new(&MasterKey::generate()),
+        AiConfig::default(),
+    )
 }

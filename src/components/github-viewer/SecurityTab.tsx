@@ -15,51 +15,18 @@ import {
   ShieldOff,
 } from "lucide-react";
 
-type FeatureStatus = "ok" | "not_enabled" | "no_access" | "error";
+import type {
+  DependabotAlert,
+  FeatureStatus,
+  SbomPackage,
+  SecurityOverview,
+} from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 
-interface DependabotAlert {
-  number: number;
-  state: string;
-  package: { name: string; ecosystem: string } | null;
-  severity: string;
-  summary: string;
-  url: string;
-}
-
-interface CodeScanningAlert {
-  number: number;
-  state: string;
-  rule: string;
-  severity: string;
-  tool: string;
-  url: string;
-}
-
-interface SbomPackage {
-  name: string;
-  version: string;
-  ecosystem: string;
-}
-
-interface SecurityResponse {
-  dependabot: {
-    status: FeatureStatus;
-    message?: string;
-    total: number;
-    bySeverity: Record<string, number>;
-    alerts: DependabotAlert[];
-  };
-  codeScanning: {
-    status: FeatureStatus;
-    message?: string;
-    total: number;
-    alerts: CodeScanningAlert[];
-  };
-  sbom: {
-    status: FeatureStatus;
-    message?: string;
-    packages: SbomPackage[];
-  } | null;
+/** The name of the package an alert is about, when GitHub says. */
+function packageName(alert: DependabotAlert): string | undefined {
+  if (alert.package == null) return undefined;
+  return fromGitHub<{ name?: string } | null>(alert.package)?.name;
 }
 
 interface SecurityTabProps {
@@ -112,7 +79,7 @@ function FeatureNotEnabled({
   name,
 }: {
   feature: string;
-  message?: string;
+  message?: string | null;
   owner: string;
   name: string;
 }) {
@@ -141,7 +108,7 @@ export function SecurityTab({
   name,
   onRateLimitUpdate,
 }: SecurityTabProps) {
-  const [data, setData] = useState<SecurityResponse | null>(null);
+  const [data, setData] = useState<SecurityOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -172,7 +139,7 @@ export function SecurityTab({
           throw new Error(`Error ${res.status}`);
         }
 
-        const json = await res.json();
+        const json = (await res.json()) as SecurityOverview;
         if (!cancelled) {
           setData(json);
         }
@@ -335,9 +302,9 @@ export function SecurityTab({
                       {alert.summary}
                     </p>
                     <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                      {alert.package && (
+                      {packageName(alert) && (
                         <span className="font-mono">
-                          {alert.package.name}
+                          {packageName(alert)}
                         </span>
                       )}
                     </div>
@@ -444,7 +411,7 @@ export function SecurityTab({
             vulnerablePackages={
               new Set(
                 data.dependabot.alerts
-                  .map((a) => a.package?.name)
+                  .map(packageName)
                   .filter(Boolean) as string[]
               )
             }

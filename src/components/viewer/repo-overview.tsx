@@ -3,22 +3,7 @@ import { timeAgoLong as timeAgo, formatCount } from "@/lib/format";
 import { DORAMetrics } from "@/components/ai/dora-metrics";
 import { SecurityOverview } from "@/components/ai/security-overview";
 import { ReadmeCard } from "@/components/viewer/readme-card";
-
-/** The props of a repo's home page, which `GET /api/pages/viewer/overview` returns. */
-export interface RepoOverviewPageData {
-  repo: {
-    description: string | null;
-    stargazersCount: number;
-    forksCount: number;
-    watchersCount: number;
-    license: string | null;
-    pushedAt: string | null;
-    topics: string[];
-    homepage: string | null;
-    url: string;
-  };
-  readme: string | null;
-}
+import type { RepoOverviewPage } from "@/generated/api-types";
 
 /**
  * A link for a homepage. The repo's owner can write anything there, so whatever is not
@@ -27,12 +12,13 @@ export interface RepoOverviewPageData {
 const webAddress = (homepage: string) =>
   /^https?:\/\//i.test(homepage) ? homepage : `https://${homepage}`;
 
+/** A repo's home page, with the props that `GET /api/pages/viewer/overview` returns. */
 export function RepoOverview({
   owner,
   name,
   repo,
   readme,
-}: RepoOverviewPageData & { owner: string; name: string }) {
+}: RepoOverviewPage & { owner: string; name: string }) {
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       {/* Main content - README */}

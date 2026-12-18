@@ -115,6 +115,22 @@ describe("fake upstream server", () => {
     20_000,
   );
 
+  it("matches a stub only when the request has the headers it names", async () => {
+    const answer = (who: string): Stub => ({
+      method: "POST",
+      url: "https://api.anthropic.com/v1/messages",
+      headers: { "x-api-key": `key-${who}` },
+      reply: { json: who },
+    });
+    await client.stub([answer("ada"), answer("bob")]);
+    const send = (key: string) =>
+      `(await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "X-Api-Key": "${key}" } })).json()`;
+    expect(
+      await withPreload(`console.log(JSON.stringify([await ${send("key-bob")}, await ${send("key-ada")}, await ${send("key-eve")}]));`),
+    ).toEqual(["bob", "ada", { message: "The contract case doesn't expect POST https://api.anthropic.com/v1/messages" }]);
+    expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, true, false]);
+  }, 20_000);
+
   it("serves a tarball, following GitHub's redirect to its download server", async () => {
     const archive = Buffer.from([0x1f, 0x8b, 0, 255]);
     await client.stub([
@@ -147,6 +163,24 @@ describe("fake upstream server", () => {
       { method: "POST", url: "https://surprise.test/x", expected: false },
     ]);
     expect(await client.takeRequests()).toEqual([]);
+  }, 20_000);
+
+  it("matches any value of a parameter that a stub gives as <any>, and only that parameter", async () => {
+    await client.stub([
+      {
+        method: "GET",
+        url: "https://api.github.com/repos/acme/alpha/commits?since=<any>&per_page=100",
+        reply: { json: "commits" },
+      },
+    ]);
+    expect(
+      await withPreload(`const base = "https://api.github.com/repos/acme/alpha/commits";
+        const a = await fetch(base + "?per_page=100&since=2026-01-01T00:00:00.000Z");
+        const b = await fetch(base + "?since=2026-01-01T00:00:00.000Z&per_page=50");
+        const c = await fetch(base + "?per_page=100");
+        console.log(JSON.stringify([a.status, b.status, c.status]));`),
+    ).toEqual([200, 422, 422]);
+    expect((await client.takeRequests()).map(({ expected }) => expected)).toEqual([true, false, false]);
   }, 20_000);
 
   it("leaves the backend's requests to itself alone", async () => {

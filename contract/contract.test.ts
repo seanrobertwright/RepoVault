@@ -1,10 +1,18 @@
 import { resolve } from "node:path";
 import { createClient } from "@libsql/client";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { aiCases } from "./cases/ai";
 import { authCases } from "./cases/auth";
+import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
 import { instanceCases } from "./cases/instance";
+import { graphCases } from "./cases/graph";
+import { insightCases } from "./cases/insights";
+import { issueCases } from "./cases/issues";
+import { notificationCases } from "./cases/notifications";
 import { pageCases } from "./cases/pages";
+import { peopleCases } from "./cases/people";
+import { scanCases } from "./cases/scans";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
@@ -20,10 +28,18 @@ import { upstreamClient } from "./harness/upstream";
 import intendedDifferences from "./intended-differences.json";
 
 const AREAS: Record<string, ContractCase[]> = {
+  ai: aiCases,
   auth: authCases,
+  code: codeCases,
   collections: collectionCases,
   instance: instanceCases,
+  graph: graphCases,
+  insights: insightCases,
+  issues: issueCases,
+  notifications: notificationCases,
   pages: pageCases,
+  people: peopleCases,
+  scans: scanCases,
   security: securityCases,
   tags: tagCases,
 };
@@ -50,6 +66,13 @@ const HEADERS = [
  * one `GET` that may change the user's own data.
  */
 const SIGN_IN_CALLBACK = "GET /api/auth/callback/github";
+
+/**
+ * The GitHub response caches. Their rows hold whatever GitHub answered and when, and
+ * each backend has its own table, so golden files leave them out. github.test.ts
+ * shows what the cache does.
+ */
+const CACHES = new Set(["GithubCache", "github_response_cache"]);
 
 const { backend, servers, databaseUrl, upstreamUrl, update } = inject("contract");
 const client = createClient({ url: databaseUrl });
@@ -80,6 +103,33 @@ const dropNullHeaders = (headers: Record<string, string | null>): Record<string,
     Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== null),
   );
 
+/** How long work that a request started in the background may take. */
+const SETTLE_LIMIT_MS = 30_000;
+
+/** Waits until `sql` returns no rows, which means that the work a request started has ended. */
+async function settle(sql: string) {
+  const deadline = Date.now() + SETTLE_LIMIT_MS;
+  while ((await client.execute(sql)).rows.length > 0) {
+    if (Date.now() > deadline) throw new Error(`The work in the background didn't end: ${sql}`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+/** The changes, with `<varies>` for each value of the named columns that isn't null. */
+function withoutVaryingValues<T>(changes: T, columns: string[]): T {
+  const replace = (value: Json): Json => {
+    if (Array.isArray(value)) return value.map(replace);
+    if (value === null || typeof value !== "object") return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        columns.includes(key) && item !== null ? "<varies>" : replace(item),
+      ]),
+    );
+  };
+  return replace(changes as unknown as Json) as unknown as T;
+}
+
 async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }: ContractCase) {
   await database.reset(SEED);
   for (const sql of rest.sql ?? []) await client.execute(sql);
@@ -101,8 +151,9 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
     body: json === undefined ? text : JSON.stringify(json),
   });
   const content = await response.text();
+  if (rest.settled !== undefined) await settle(rest.settled);
   const finishedAt = Date.now();
-  const changes = diff(before, await database.snapshot());
+  const changes = withoutVaryingValues(diff(before, await database.snapshot()), rest.varies ?? []);
 
   const mask = createMask({ seededIds: SEEDED_IDS, startedAt, finishedAt });
   const isJson = response.headers.get("content-type")?.includes("json");
@@ -117,7 +168,10 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
       HEADERS.flatMap((name) => (response.headers.has(name) ? [[name, response.headers.get(name)]] : [])),
     ),
     body: mask(isJson ? JSON.parse(content) : content, "response"),
-    database: mask(changes as unknown as Json, "database"),
+    database: mask(
+      Object.fromEntries(Object.entries(changes).filter(([table]) => !CACHES.has(table))) as unknown as Json,
+      "database",
+    ),
   };
   return {
     method,

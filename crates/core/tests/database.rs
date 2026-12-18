@@ -8,9 +8,19 @@ use common::{apply_prisma_migrations, connect, folder, schema};
 use repovault_core::{DataDir, Database};
 use sqlx::Connection;
 
-/// Tables that migrations after the Prisma schema add. The TypeScript code doesn't use them
-/// through Prisma.
-const ADDED_LATER: [&str; 3] = ["auth_session", "allowlist_entry", "instance_setting"];
+/// Tables and triggers that migrations after the Prisma schema add. The TypeScript code
+/// doesn't use them through Prisma.
+const ADDED_LATER: [&str; 9] = [
+    "auth_session",
+    "allowlist_entry",
+    "github_response_cache",
+    "desktop_owner",
+    "desktop_sign_in_code",
+    "ai_settings",
+    "ai_usage",
+    "SecurityReport_at_most_two_running",
+    "instance_setting",
+];
 
 #[tokio::test]
 async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
@@ -38,6 +48,11 @@ async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
         added
             .iter()
             .any(|line| line.starts_with("column | auth_session"))
+    );
+    assert!(
+        added
+            .iter()
+            .any(|line| line.starts_with("object | trigger | SecurityReport_at_most_two_running"))
     );
 }
 

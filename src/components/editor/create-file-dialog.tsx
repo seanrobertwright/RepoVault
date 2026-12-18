@@ -4,6 +4,8 @@ import { useRouter } from "@/shell/navigation";
 import { X, Loader2, FilePlus } from "lucide-react";
 import { useCommitFile, useCreateBranch } from "@/hooks/use-file-editor";
 import { codeHref } from "@/lib/repo-code-address";
+import type { BranchList } from "@/generated/api-types";
+import { branchesOf } from "@/hooks/use-pr";
 import { focusOnMount } from "@/lib/a11y";
 
 interface CreateFileDialogProps {
@@ -55,10 +57,10 @@ export function CreateFileDialog({
         }
 
         const branchRes = await fetch(`/api/github/branches?owner=${owner}&repo=${repo}`);
-        const branchData = await branchRes.json();
-        const currentBranchData = branchData.items?.find(
-          (b: { name: string }) => b.name === branch
-        );
+        const branchData: BranchList = await branchRes.json();
+        const currentBranchData = branchRes.ok
+          ? branchesOf(branchData).find((b) => b.name === branch)
+          : undefined;
 
         if (!currentBranchData) {
           setError("Could not find current branch");
@@ -69,7 +71,7 @@ export function CreateFileDialog({
         await createBranch.mutateAsync({
           owner, repo,
           branch: newBranchName.trim(),
-          sha: currentBranchData.commit?.sha || currentBranchData.sha,
+          sha: currentBranchData.commit.sha,
         });
 
         targetBranch = newBranchName.trim();

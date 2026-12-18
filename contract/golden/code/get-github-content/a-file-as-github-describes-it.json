@@ -1,0 +1,26 @@
+{
+  "handler": "GET /api/github/content",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/content?owner=acme&repo=gadget&path=README.md&ref=main",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "type": "file",
+    "name": "README.md",
+    "path": "README.md",
+    "size": 7,
+    "sha": "file-sha",
+    "encoding": "base64",
+    "content": "UmVhZCBtZQ==\n",
+    "download_url": "https://raw.githubusercontent.com/acme/gadget/feature/1/docs/a%20%231.md",
+    "html_url": "https://github.com/acme/gadget/blob/feature/1/docs/a%20%231.md"
+  },
+  "database": {}
+}

@@ -2,6 +2,8 @@
 import { useState, useEffect, useMemo, useId } from "react";
 import { useWorkflows, useDispatchWorkflow } from "@/hooks/use-actions";
 import YAML from "yaml";
+import type { GitHubJson } from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 
 interface WorkflowInput {
   name: string;
@@ -31,8 +33,9 @@ export function DispatchDialog({ owner, repo, onClose }: { owner: string; repo: 
 
     // Fetch workflow file content to parse inputs
     fetch(`/api/github/content?owner=${owner}&repo=${repo}&path=${encodeURIComponent(wf.path)}`)
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
+      .then(res => (res.ok ? (res.json() as Promise<GitHubJson>) : null))
+      .then(answer => {
+        const data = answer === null ? null : fromGitHub<{ content?: string }>(answer);
         if (!data?.content) return;
         try {
           const content = atob(data.content);

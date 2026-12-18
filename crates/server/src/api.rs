@@ -1,12 +1,42 @@
 //! The requests and responses of the API. The UI's types in `src/generated/api-types.ts`
 //! are generated from these, so list each new one in `examples/generate-types.rs`.
 
+pub use repovault_core::code::{
+    Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
+    RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,
+};
+pub use repovault_core::layout::{Edge as GraphEdge, Position as GraphPosition};
+
+pub use repovault_core::insights::{
+    Analytics, BusFactor, ChangeFailureRate, CodeScanning, CodeScanningAlert, CommitCount,
+    Contributor, Dependabot, DependabotAlert, DeploymentFrequency, FeatureStatus, LeadTime, Period,
+    Project, ProjectItem, Projects, Sbom, SbomPackage, SecurityOverview,
+};
+pub use repovault_core::issues::{
+    IssueList, IssueUpdate, NewComment, NewIssue, OpenOrClosed, StateReason,
+};
+pub use repovault_core::notifications::{
+    Notification, NotificationList, NotificationRepo, Priority, ReadAll, Subject, ThreadRead,
+    UnreadCount,
+};
+pub use repovault_core::people::{
+    ContributionDay, ContributionWeek, Contributions, FollowedUser, FollowedUsers, Follower,
+    Followers, Language, NewFollowedUser, PinnedRepo, UserList, UserProfile, UserSummary,
+};
+pub use repovault_core::security::{
+    Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
+};
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
-    CollectionSummary, CollectionWithCount, CollectionsPage, NewCollection, NewCollectionRepo,
-    NewRepoCollection, NewRepoTag, NewTag, PublicRepo, RepoCollectionCount, RepoInCollection,
-    RepoTag, RepoTagCount, SavedRepo, Tag, TagSummary, TagWithCount,
+    CollectionSummary, CollectionWithCount, CollectionsPage, GraphBranch, GraphCommitMeta,
+    GraphData, GraphTag, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
+    PublicRepo, RepoCollectionCount, RepoInCollection, RepoTag, RepoTagCount, SavedRepo, Tag,
+    TagSummary, TagWithCount,
+};
+pub use repovault_core::{
+    AiSettingsChange, AiSettingsView, Answer, AnswerUsage, AuthType, Message, ProviderDescriptor,
+    Question, QuestionOptions, Role, Spend, UsageRecord, UsageStats, UsageTotals,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -15,6 +45,12 @@ use specta::Type;
 #[derive(Debug, Deserialize, Serialize, Type)]
 pub struct ErrorBody {
     pub error: String,
+}
+
+/// From `POST /api/security/reports`: the report that the scan writes.
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct ScanStarted {
+    pub id: String,
 }
 
 /// The answer to a change that has nothing else to say.
@@ -191,4 +227,32 @@ pub enum InstanceField {
     LangfusePublicKey,
     LangfuseSecretKey,
     Allowlist,
+}
+
+/// From `POST /api/auth/desktop/start`: the sign-in to ask about.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopSignInStarted {
+    pub login_id: String,
+}
+
+/// From `GET /api/auth/desktop/status/{loginId}`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum DesktopSignInStatus {
+    /// GitHub hasn't sent the browser back yet.
+    Waiting,
+    /// The one-time code that `POST /api/auth/desktop/complete` exchanges for the session
+    /// cookie, within a minute and once.
+    Ready { code: String },
+    /// Why signing in failed, as a code that the login page explains.
+    Failed { error: String },
+}
+
+/// The body of `POST /api/auth/desktop/complete`.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopSignInCompletion {
+    pub login_id: String,
+    pub code: String,
 }

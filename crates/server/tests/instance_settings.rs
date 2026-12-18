@@ -7,8 +7,11 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode},
 };
-use repovault_core::{Allowlist, DataDir, Database, FieldKey, InstanceSetting, MasterKey};
-use repovault_server::{Build, Environment, GitHubSignIn, Instance, SignIn, Ui};
+use repovault_core::{
+    Ai, AiConfig, Allowlist, DataDir, Database, FieldKey, InstanceSetting, MasterKey,
+    github::GitHub, security::Scans,
+};
+use repovault_server::{Build, Environment, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
@@ -66,10 +69,12 @@ async fn app_for(build: Build, allowlist: &str, environment: Environment, loopba
     let master_key = MasterKey::parse(MASTER_KEY).unwrap();
     let sign_in = SignIn::new(
         GitHubSignIn {
-            client_id: "client-id".to_owned(),
-            client_secret: "client-password".to_owned().into(),
+            github: GitHubCredentials {
+                client_id: "client-id".to_owned(),
+                client_secret: "client-password".to_owned().into(),
+                upstream: None,
+            },
             public_url: ORIGIN.parse().unwrap(),
-            upstream: None,
         },
         &master_key,
     );
@@ -81,10 +86,19 @@ async fn app_for(build: Build, allowlist: &str, environment: Environment, loopba
     App {
         router: repovault_server::router(
             database.clone(),
+            Ai::new(
+                database.clone(),
+                FieldKey::new(&master_key),
+                AiConfig::default(),
+            ),
             Ui::open(&ui).unwrap(),
             build,
-            (build == Build::Web).then_some(sign_in),
+            (build == Build::Web).then(|| sign_in.into()),
             Some(instance),
+            GitHub::new(None),
+            Scans::start(database.clone(), GitHub::new(None))
+                .await
+                .unwrap(),
         ),
         database,
         folder,
@@ -520,8 +534,8 @@ async fn someone_else_than_the_one_person_on_the_allowlist_may_not_change_them()
 
 #[tokio::test]
 async fn on_desktop_only_the_owner_may_edit_whatever_the_allowlist_says() {
-    // Nobody owns the desktop app until #77 records who signed in first, so a session
-    // made by hand is someone else's.
+    // The instance settings don't read `desktop_owner` yet, so nobody counts as the owner
+    // and a session made by hand is someone else's.
     let app = app_for(Build::Desktop, "101", Environment::default(), true).await;
     let address = format!("app://localhost{PATH}");
     let request = |method: Method, body: Body| {
