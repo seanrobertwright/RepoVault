@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
-import { calculateReviewedScore } from "./scoring";
 import { FINDING_STATUSES, MAX_REVIEW_NOTE_LENGTH } from "./types";
-import type { Finding, FindingReviewResult, FindingStatus } from "./types";
+import type { Finding, FindingReviewResult, FindingStatus, ReportGrade, SeverityCounts } from "./types";
 
 /** Why a review request can't be carried out, with the HTTP status that says so. */
 export class ReviewError extends Error {
@@ -97,6 +96,28 @@ function applyReview(finding: Finding, { status, reviewNote = finding.reviewNote
     dismissedFrom: status === "dismissed" ? "manual" : undefined,
     previousReportId: undefined,
   };
+}
+
+/**
+ * The score and grade without dismissed findings, or null while no finding has been reviewed.
+ * The rules are those of a scan in Rust, in crates/core/src/security/results.rs.
+ */
+function calculateReviewedScore(findings: Finding[]): { reviewedScore: number; reviewedGrade: ReportGrade } | null {
+  const hasReviewed = findings.some((f) => f.status === "dismissed" || f.status === "acknowledged");
+  if (!hasReviewed) return null;
+
+  const counts: SeverityCounts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  for (const f of findings) {
+    if (f.status !== "dismissed") counts[f.severity]++;
+  }
+  const reviewedScore = Math.max(0, 100 - (counts.critical * 20 + counts.high * 8 + counts.medium * 3 + counts.low));
+  const reviewedGrade: ReportGrade =
+    reviewedScore < 50 || counts.critical > 0
+      ? "critical"
+      : reviewedScore < 80 || counts.high > 0 || counts.medium >= 5
+        ? "warning"
+        : "healthy";
+  return { reviewedScore, reviewedGrade };
 }
 
 /** Every failed attempt means another change was saved, so only a constant stream of them gets here. */

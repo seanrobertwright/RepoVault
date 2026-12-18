@@ -43,7 +43,6 @@
   "POST /api/import/releases",
   "POST /api/import/stars",
   "POST /api/repos/import-single",
-  "POST /api/security/scan-local-skills",
   "POST /api/settings/claude-login",
   "POST /api/sync/repo/[owner]/[name]",
   "PUT /api/github/pulls/[number]/merge",

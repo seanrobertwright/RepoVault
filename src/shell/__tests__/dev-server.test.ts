@@ -120,6 +120,7 @@ describe("development server", () => {
     ["/api/pages/viewer/file?owner=acme&repo=gadget&branch=main", "rust"],
     ["/api/security/reports?sort=best", "rust"],
     ["/api/security/reports/rep1/status", "rust"],
+    ["/api/security/scan-local-skills", "rust"],
     ["/api/security/reports/rep1/findings/0", "next"],
     ["/api/security/reports/rep1/sign-off", "next"],
     ["/api/security/reports/rep1/export?format=md", "next"],

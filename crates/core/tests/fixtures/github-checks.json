@@ -1,0 +1,522 @@
+{
+  "description": "What GitHub answers the Dependabot, code scanning and SBOM checks, which each ask GitHub once about acme/alpha, with the findings that the Next.js checks gave for it.",
+  "cases": [
+    {
+      "name": "open Dependabot alerts",
+      "check": "dependabot",
+      "answer": {
+        "status": 200,
+        "json": [
+          {
+            "number": 1,
+            "security_vulnerability": {
+              "severity": "critical",
+              "package": {
+                "name": "lodash",
+                "ecosystem": "npm"
+              }
+            },
+            "security_advisory": {
+              "summary": "Prototype pollution",
+              "description": "Versions of lodash before 4.17.21 are vulnerable to prototype pollution — an attacker 😀 can add properties to Object.prototype through the zipObjectDeep function, which affects every object in the app and can lead to denial of service or remote code execution."
+            }
+          },
+          {
+            "number": 2
+          },
+          {
+            "number": 3,
+            "security_vulnerability": {
+              "severity": "low",
+              "package": {
+                "name": "requests",
+                "ecosystem": ""
+              }
+            },
+            "security_advisory": {
+              "summary": "",
+              "description": ""
+            }
+          },
+          {
+            "number": 4,
+            "security_vulnerability": {
+              "severity": "high",
+              "package": {
+                "ecosystem": "pip"
+              }
+            },
+            "security_advisory": {
+              "summary": "Header injection",
+              "description": "Short."
+            }
+          }
+        ]
+      },
+      "findings": [
+        {
+          "testId": "dependabot",
+          "testName": "Dependabot Vulnerabilities",
+          "severity": "critical",
+          "message": "Prototype pollution in lodash",
+          "file": "npm",
+          "remediation": "Versions of lodash before 4.17.21 are vulnerable to prototype pollution — an attacker 😀 can add properties to Object.prototype through the zipObjectDeep function, which affects every object in the ap"
+        },
+        {
+          "testId": "dependabot",
+          "testName": "Dependabot Vulnerabilities",
+          "severity": "medium",
+          "message": "Vulnerability in unknown",
+          "remediation": "Update unknown to a patched version"
+        },
+        {
+          "testId": "dependabot",
+          "testName": "Dependabot Vulnerabilities",
+          "severity": "low",
+          "message": "Vulnerability in requests",
+          "remediation": "Update requests to a patched version"
+        },
+        {
+          "testId": "dependabot",
+          "testName": "Dependabot Vulnerabilities",
+          "severity": "high",
+          "message": "Header injection in unknown",
+          "file": "pip",
+          "remediation": "Short."
+        }
+      ]
+    },
+    {
+      "name": "no Dependabot alerts",
+      "check": "dependabot",
+      "answer": {
+        "status": 200,
+        "json": []
+      },
+      "findings": []
+    },
+    {
+      "name": "Dependabot isn't enabled",
+      "check": "dependabot",
+      "answer": {
+        "status": 404,
+        "json": {
+          "message": "Not Found",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "dependabot",
+          "testName": "Dependabot Vulnerabilities",
+          "severity": "info",
+          "message": "Dependabot is not enabled for this repository"
+        }
+      ]
+    },
+    {
+      "name": "Dependabot alerts are switched off",
+      "check": "dependabot",
+      "answer": {
+        "status": 403,
+        "json": {
+          "message": "Dependabot alerts are disabled for this repository. Not enabled.",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "dependabot",
+          "testName": "Dependabot Vulnerabilities",
+          "severity": "info",
+          "message": "Dependabot alerts are not enabled for this repository"
+        }
+      ]
+    },
+    {
+      "name": "no permission to read Dependabot alerts",
+      "check": "dependabot",
+      "answer": {
+        "status": 403,
+        "json": {
+          "message": "Resource not accessible by integration",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "dependabot",
+          "testName": "Dependabot Vulnerabilities",
+          "severity": "info",
+          "message": "Insufficient permissions to access Dependabot alerts — ensure Dependabot is enabled in repo Settings > Security"
+        }
+      ]
+    },
+    {
+      "name": "GitHub refuses the Dependabot request",
+      "check": "dependabot",
+      "answer": {
+        "status": 422,
+        "json": {
+          "message": "Validation Failed",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "dependabot",
+          "testName": "Dependabot Vulnerabilities",
+          "severity": "info",
+          "message": "GitHub API error: 422"
+        }
+      ]
+    },
+    {
+      "name": "open code scanning alerts",
+      "check": "code-scanning",
+      "answer": {
+        "status": 200,
+        "json": [
+          {
+            "number": 1,
+            "rule": {
+              "id": "js/xss",
+              "severity": "error",
+              "description": "Cross-site scripting"
+            },
+            "tool": {
+              "name": "CodeQL"
+            },
+            "most_recent_instance": {
+              "location": {
+                "path": "src/page.js",
+                "start_line": 12
+              }
+            }
+          },
+          {
+            "number": 2,
+            "rule": {
+              "id": "py/unused",
+              "severity": "warning",
+              "description": ""
+            },
+            "tool": {},
+            "most_recent_instance": {}
+          },
+          {
+            "number": 3,
+            "rule": {
+              "id": "go/none",
+              "severity": "none",
+              "description": "Something"
+            },
+            "tool": {
+              "name": "gosec"
+            }
+          },
+          {
+            "number": 4
+          },
+          {
+            "number": 5,
+            "rule": {
+              "id": "rb/note",
+              "severity": "note",
+              "description": "A note"
+            },
+            "tool": {
+              "name": "Brakeman"
+            },
+            "most_recent_instance": {
+              "location": {
+                "path": "app/x.rb"
+              }
+            }
+          }
+        ]
+      },
+      "findings": [
+        {
+          "testId": "code-scanning",
+          "testName": "Code Scanning Alerts",
+          "severity": "high",
+          "message": "[CodeQL] js/xss: Cross-site scripting",
+          "file": "src/page.js",
+          "line": 12,
+          "remediation": "Review and fix the CodeQL finding for rule js/xss."
+        },
+        {
+          "testId": "code-scanning",
+          "testName": "Code Scanning Alerts",
+          "severity": "medium",
+          "message": "[unknown] py/unused: Code scanning alert",
+          "remediation": "Review and fix the unknown finding for rule py/unused."
+        },
+        {
+          "testId": "code-scanning",
+          "testName": "Code Scanning Alerts",
+          "severity": "medium",
+          "message": "[gosec] go/none: Something",
+          "remediation": "Review and fix the gosec finding for rule go/none."
+        },
+        {
+          "testId": "code-scanning",
+          "testName": "Code Scanning Alerts",
+          "severity": "low",
+          "message": "[unknown] : Code scanning alert",
+          "remediation": "Review and fix the unknown finding for rule ."
+        },
+        {
+          "testId": "code-scanning",
+          "testName": "Code Scanning Alerts",
+          "severity": "low",
+          "message": "[Brakeman] rb/note: A note",
+          "file": "app/x.rb",
+          "remediation": "Review and fix the Brakeman finding for rule rb/note."
+        }
+      ]
+    },
+    {
+      "name": "code scanning isn't enabled",
+      "check": "code-scanning",
+      "answer": {
+        "status": 404,
+        "json": {
+          "message": "no analysis found",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "code-scanning",
+          "testName": "Code Scanning Alerts",
+          "severity": "info",
+          "message": "Code scanning is not enabled for this repository"
+        }
+      ]
+    },
+    {
+      "name": "no permission to read code scanning alerts",
+      "check": "code-scanning",
+      "answer": {
+        "status": 403,
+        "json": {
+          "message": "Resource not accessible by integration",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "code-scanning",
+          "testName": "Code Scanning Alerts",
+          "severity": "info",
+          "message": "Insufficient permissions to access code scanning alerts"
+        }
+      ]
+    },
+    {
+      "name": "GitHub refuses the code scanning request",
+      "check": "code-scanning",
+      "answer": {
+        "status": 422,
+        "json": {
+          "message": "Validation Failed",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "code-scanning",
+          "testName": "Code Scanning Alerts",
+          "severity": "info",
+          "message": "GitHub API error: 422"
+        }
+      ]
+    },
+    {
+      "name": "a dependency inventory",
+      "check": "sbom",
+      "answer": {
+        "status": 200,
+        "json": {
+          "sbom": {
+            "packages": [
+              {
+                "name": "a",
+                "externalRefs": [
+                  {
+                    "referenceType": "purl",
+                    "referenceLocator": "pkg:npm/a@1.0.0"
+                  }
+                ]
+              },
+              {
+                "name": "b",
+                "externalRefs": [
+                  {
+                    "referenceType": "purl",
+                    "referenceLocator": "pkg:pypi/b@2"
+                  }
+                ]
+              },
+              {
+                "name": "c",
+                "externalRefs": [
+                  {
+                    "referenceType": "cpe23Type",
+                    "referenceLocator": "cpe:2.3:a:c"
+                  },
+                  {
+                    "referenceType": "purl",
+                    "referenceLocator": "pkg:npm/%40scope/c@3"
+                  }
+                ]
+              },
+              {
+                "name": "d"
+              },
+              {
+                "name": "e",
+                "externalRefs": [
+                  {
+                    "referenceType": "purl",
+                    "referenceLocator": "pkg:maven/org.e/e@1"
+                  }
+                ]
+              },
+              {
+                "name": "f",
+                "externalRefs": [
+                  {
+                    "referenceType": "purl",
+                    "referenceLocator": "npm/f"
+                  }
+                ]
+              },
+              {
+                "name": "g",
+                "externalRefs": [
+                  {
+                    "referenceType": "purl",
+                    "referenceLocator": "pkg:pypi/g@1"
+                  }
+                ]
+              },
+              {
+                "name": "h",
+                "externalRefs": [
+                  {
+                    "referenceType": "purl",
+                    "referenceLocator": "pkg:npm/h"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "findings": [
+        {
+          "testId": "sbom",
+          "testName": "SBOM / Dependency Inventory",
+          "severity": "info",
+          "message": "8 dependencies found (npm: 3, pypi: 2, unknown: 2, maven: 1)"
+        }
+      ]
+    },
+    {
+      "name": "an empty dependency inventory",
+      "check": "sbom",
+      "answer": {
+        "status": 200,
+        "json": {
+          "sbom": {
+            "packages": []
+          }
+        }
+      },
+      "findings": [
+        {
+          "testId": "sbom",
+          "testName": "SBOM / Dependency Inventory",
+          "severity": "info",
+          "message": "0 dependencies found ()"
+        }
+      ]
+    },
+    {
+      "name": "a dependency inventory without packages",
+      "check": "sbom",
+      "answer": {
+        "status": 200,
+        "json": {}
+      },
+      "findings": [
+        {
+          "testId": "sbom",
+          "testName": "SBOM / Dependency Inventory",
+          "severity": "info",
+          "message": "0 dependencies found ()"
+        }
+      ]
+    },
+    {
+      "name": "the dependency graph isn't enabled",
+      "check": "sbom",
+      "answer": {
+        "status": 404,
+        "json": {
+          "message": "Not Found",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "sbom",
+          "testName": "SBOM / Dependency Inventory",
+          "severity": "info",
+          "message": "SBOM export is not available for this repository"
+        }
+      ]
+    },
+    {
+      "name": "no permission to export the inventory",
+      "check": "sbom",
+      "answer": {
+        "status": 403,
+        "json": {
+          "message": "Forbidden",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "sbom",
+          "testName": "SBOM / Dependency Inventory",
+          "severity": "info",
+          "message": "Insufficient permissions to export SBOM"
+        }
+      ]
+    },
+    {
+      "name": "GitHub refuses the inventory request",
+      "check": "sbom",
+      "answer": {
+        "status": 422,
+        "json": {
+          "message": "Validation Failed",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+      },
+      "findings": [
+        {
+          "testId": "sbom",
+          "testName": "SBOM / Dependency Inventory",
+          "severity": "info",
+          "message": "GitHub API error: 422"
+        }
+      ]
+    }
+  ]
+}
