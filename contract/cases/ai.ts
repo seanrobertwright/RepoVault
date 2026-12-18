@@ -3,8 +3,8 @@ import type { ContractCase } from "../harness/case";
 import type { Stub } from "../harness/upstream";
 
 /**
- * Each user's AI settings, usage, daily spend and single answers. Ada and Bob have
- * different keys, providers and daily limits (see harness/seed.ts).
+ * Each user's AI settings, usage, daily spend, single answers and AI search. Ada and Bob
+ * have different keys, providers, daily limits and embeddings (see harness/seed.ts).
  */
 
 const ANTHROPIC = "https://api.anthropic.com/v1/messages";
@@ -54,6 +54,17 @@ const QUESTION = {
   ],
   options: { maxTokens: 50, temperature: 0 },
 };
+
+const SEARCH = { query: "a Rust parser" };
+
+/** The query's embedding, as a provider answers when asked for one. */
+const QUERY_EMBEDDING = "[1, 0, 0, 0]";
+
+/** Ada's provider answering with the query's embedding, with her key and with the shared one. */
+const ADAS_EMBEDDING = [AI_KEYS.ada, AI_KEYS.shared].map((key) => ({
+  ...anthropic(key, QUERY_EMBEDDING),
+  bodyIncludes: "a Rust parser",
+}));
 
 /** Bob without a key of his own, on OpenRouter, whose key the server offers everyone. */
 const BOB_ON_THE_DEFAULT_KEY = `UPDATE ai_settings SET provider = 'openrouter', api_key = '',
@@ -351,6 +362,102 @@ export const aiCases: ContractCase[] = [
     kind: "bad-input",
     name: "malformed JSON",
     path: "/api/ai/chat",
+    text: "{",
+  },
+  {
+    handler: "POST /api/ai/search",
+    kind: "success",
+    name: "the user's closest content first, with the call recorded",
+    path: "/api/ai/search",
+    json: SEARCH,
+    upstream: ADAS_EMBEDDING,
+  },
+  {
+    handler: "POST /api/ai/search",
+    kind: "success",
+    name: "only one repo's READMEs",
+    path: "/api/ai/search",
+    json: { ...SEARCH, repoFullName: "acme/alpha", contentType: "readme" },
+    upstream: ADAS_EMBEDDING,
+  },
+  {
+    handler: "POST /api/ai/search",
+    kind: "success",
+    name: "the default key from the environment, recorded to the caller",
+    as: "user-bob",
+    sql: [BOB_ON_THE_DEFAULT_KEY],
+    path: "/api/ai/search",
+    json: SEARCH,
+    upstream: [
+      openAi(
+        "https://openrouter.ai/api/v1/chat/completions",
+        AI_KEYS.openRouterDefault,
+        "openai/gpt-4o-mini",
+        QUERY_EMBEDDING,
+      ),
+      anthropic(AI_KEYS.shared, QUERY_EMBEDDING),
+    ],
+  },
+  {
+    handler: "POST /api/ai/search",
+    kind: "success",
+    name: "the provider is rate limiting",
+    path: "/api/ai/search",
+    json: SEARCH,
+    upstream: [AI_KEYS.ada, AI_KEYS.shared].map((key) => ({
+      method: "POST",
+      url: ANTHROPIC,
+      headers: { "x-api-key": key },
+      reply: {
+        status: 429,
+        headers: { "retry-after": "0" },
+        json: { type: "error", error: { type: "rate_limit_error", message: "Slow down" } },
+      },
+    })),
+  },
+  { handler: "POST /api/ai/search", kind: "signed-out", name: "signed out", path: "/api/ai/search", json: SEARCH },
+  {
+    handler: "POST /api/ai/search",
+    kind: "other-user",
+    name: "two users with the same repo each see their own",
+    as: "user-bob",
+    path: "/api/ai/search",
+    json: { ...SEARCH, repoFullName: "acme/alpha" },
+    upstream: [
+      openAi("https://llm.bob.example/v1/chat/completions", AI_KEYS.bob, "gpt-4o-mini", QUERY_EMBEDDING),
+      anthropic(AI_KEYS.shared, QUERY_EMBEDDING),
+    ],
+  },
+  {
+    handler: "POST /api/ai/search",
+    kind: "other-user",
+    name: "a user who saved nothing has no provider",
+    as: "user-bob",
+    sql: ["DELETE FROM ai_settings WHERE user_id = 'user-bob'"],
+    path: "/api/ai/search",
+    json: SEARCH,
+    upstream: [anthropic(AI_KEYS.shared, QUERY_EMBEDDING)],
+  },
+  {
+    handler: "POST /api/ai/search",
+    kind: "bad-input",
+    name: "no query",
+    path: "/api/ai/search",
+    json: { repoFullName: "acme/alpha" },
+  },
+  {
+    handler: "POST /api/ai/search",
+    kind: "bad-input",
+    name: "an answer that is not a list of numbers",
+    path: "/api/ai/search",
+    json: SEARCH,
+    upstream: [AI_KEYS.ada, AI_KEYS.shared].map((key) => anthropic(key, "I can't do that.")),
+  },
+  {
+    handler: "POST /api/ai/search",
+    kind: "bad-input",
+    name: "malformed JSON",
+    path: "/api/ai/search",
     text: "{",
   },
 ];

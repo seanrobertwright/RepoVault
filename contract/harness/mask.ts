@@ -18,8 +18,11 @@ const TIMESTAMP = {
  */
 const CLOCK_SKEW_MS = 1000;
 const ID_FIELD = /^id$|Id$|_id$/;
-/** Fields that end in "Id" but hold a fixed name, so a case must see their value. */
-const NAME_FIELD = /^testId$/;
+/**
+ * Fields that end in "Id" but hold a fixed name, so a case must see their value: a security
+ * check's name, and the file path or issue number of a repo's content in AI search.
+ */
+const NAME_FIELD = /^(testId|contentId|content_id)$/;
 /** An ID made of a repo's GitHub name, such as `github:acme/gadget`, which is the same on every run. */
 const GITHUB_NAME_ID = /^github:[^/\s]+\/[^/\s]+$/;
 /** The ID of an AI provider, which names it. */
