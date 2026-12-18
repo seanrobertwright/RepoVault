@@ -5,23 +5,11 @@ import { FileHeader } from "@/components/viewer/file-header";
 import { isImageFile } from "@/lib/file-utils";
 import type { CodeAddress } from "@/lib/repo-code-address";
 import { getLanguageFromPath } from "@/lib/shiki";
+import type { RepoFilePage } from "@/generated/api-types";
 
-/** The props of a file's page, which `GET /api/pages/viewer/file` returns. */
-export type RepoFilePageData =
-  | { type: "directory" }
-  | {
-      type: "file";
-      name: string;
-      size: number;
-      sha: string;
-      /** The text of the file. Null when it is an image, empty or too large. */
-      content: string | null;
-      downloadUrl: string | null;
-      htmlUrl: string | null;
-    };
-
+/** `file` is what `GET /api/pages/viewer/file` returns for a file. */
 interface RepoFileProps extends Required<CodeAddress> {
-  file: Extract<RepoFilePageData, { type: "file" }>;
+  file: Extract<RepoFilePage, { type: "file" }>;
   /** `file.content` as colored HTML, from `highlightCode`. */
   highlightedHtml: string;
 }
@@ -38,8 +26,8 @@ export function RepoFile({ owner, repo, branch, path, file, highlightedHtml }: R
           size={file.size}
           lineCount={0}
           language="image"
-          downloadUrl={file.downloadUrl}
-          htmlUrl={file.htmlUrl}
+          downloadUrl={file.downloadUrl ?? null}
+          htmlUrl={file.htmlUrl ?? null}
           owner={owner}
           repo={repo}
         />
@@ -54,7 +42,7 @@ export function RepoFile({ owner, repo, branch, path, file, highlightedHtml }: R
     );
   }
 
-  if (file.content === null) {
+  if (file.content == null) {
     return (
       <div className="space-y-4">
         {breadcrumbs}
@@ -95,8 +83,8 @@ export function RepoFile({ owner, repo, branch, path, file, highlightedHtml }: R
           lineCount={file.content.split("\n").length}
           size={file.size}
           language={getLanguageFromPath(path)}
-          downloadUrl={file.downloadUrl}
-          htmlUrl={file.htmlUrl}
+          downloadUrl={file.downloadUrl ?? null}
+          htmlUrl={file.htmlUrl ?? null}
         />
       </div>
     </div>

@@ -18,6 +18,7 @@ import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { RateLimitNotice } from "@/components/rate-limit-notice";
 import { errorMessage } from "@/lib/errors";
+import type { StarsAndForks } from "@/generated/api-types";
 
 interface ForYouRepo {
   githubId: number;
@@ -253,13 +254,12 @@ function TrendingClientInner() {
       setStatusLoading(true);
       try {
         const res = await fetch(`/api/github/status?repos=${encodeURIComponent(fullNames)}`);
-        const data = await res.json();
+        const data: StarsAndForks = await res.json();
         if (cancelled) return;
         if (data.rateLimitReset) {
           setRateLimited(true);
         }
-        const statuses = data.statuses || data;
-        setRepoStatuses(statuses);
+        setRepoStatuses(data.statuses ?? {});
       } catch {
         // Silent fail -- buttons will show default unstarred/unforked state
       } finally {

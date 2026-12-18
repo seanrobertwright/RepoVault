@@ -20,7 +20,7 @@ use std::{
 };
 
 use axum::Router;
-use repovault_core::{DataDir, Database};
+use repovault_core::{DataDir, Database, github::GitHub};
 use repovault_server::{Build, DesktopSignIn, DesktopWindow, Ui};
 use rfd::{MessageDialog, MessageLevel};
 use tauri::{AppHandle, Builder, Context, Manager, Runtime, Url, async_runtime::block_on};
@@ -102,6 +102,7 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         ui,
         Build::Desktop,
         Some(sign_in.into()),
+        GitHub::new(None),
     ));
     app.manage(Downloads::new(app.path().download_dir()?));
     window::open(app, &folder)?;

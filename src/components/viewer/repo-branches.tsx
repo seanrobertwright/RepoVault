@@ -1,11 +1,8 @@
 import { GitBranch, Shield, Star } from "lucide-react";
+import type { RepoBranchesPage } from "@/generated/api-types";
 
-/** The props of a repo's branch list, which `GET /api/pages/viewer/branches` returns. */
-export interface RepoBranchesPageData {
-  branches: { name: string; isDefault: boolean; isProtected: boolean }[];
-}
-
-export function RepoBranches({ branches }: RepoBranchesPageData) {
+/** A repo's branch list, with the props that `GET /api/pages/viewer/branches` returns. */
+export function RepoBranches({ branches }: RepoBranchesPage) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">

@@ -174,6 +174,7 @@ impl App {
             Ui::open(&ui).unwrap(),
             Build::Desktop,
             Some(change(sign_in).into()),
+            repovault_core::github::GitHub::new(None),
         )
     }
 

@@ -1,6 +1,7 @@
 //! The HTTP API and the UI. The web server and the desktop app both use this [`router`].
 
 pub mod api;
+mod code;
 mod collections;
 mod cookies;
 mod desktop_sign_in;
@@ -21,7 +22,7 @@ use axum::{
     middleware::{from_fn, from_fn_with_state, map_response},
     routing::{any, get, post},
 };
-use repovault_core::Database;
+use repovault_core::{Database, github::GitHub};
 
 pub use desktop_sign_in::{DesktopSignIn, DesktopWindow, TIME_LIMIT};
 pub use github::GitHubCredentials;
@@ -48,8 +49,15 @@ impl From<DesktopSignIn> for SignInFlow {
     }
 }
 
-/// Serves the API and the UI. Without `sign_in`, nobody can sign in.
-pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignInFlow>) -> Router {
+/// Serves the API and the UI. Without `sign_in`, nobody can sign in. `github` asks GitHub
+/// for the signed-in user.
+pub fn router(
+    database: Database,
+    ui: Ui,
+    build: Build,
+    sign_in: Option<SignInFlow>,
+    github: GitHub,
+) -> Router {
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
@@ -87,7 +95,30 @@ pub fn router(database: Database, ui: Ui, build: Build, sign_in: Option<SignInFl
             "/api/repos/{id}/tags",
             post(tags::add_to_repo).delete(tags::remove_from_repo),
         )
-        .with_state(database.clone());
+        .with_state(database.clone())
+        .merge(
+            Router::new()
+                .route("/api/github/repo", get(code::repo))
+                .route("/api/github/tree", get(code::tree))
+                .route("/api/github/blob", get(code::blob))
+                .route("/api/github/content", get(code::content))
+                .route("/api/github/branches", get(code::branches))
+                .route("/api/github/commits", get(code::commits))
+                .route("/api/github/commits/{sha}", get(code::commit))
+                .route("/api/github/checks", get(code::checks))
+                .route("/api/github/stats", get(code::stats))
+                .route("/api/github/wiki", get(code::wiki))
+                .route("/api/github/status", get(code::status))
+                .route("/api/search", get(code::search))
+                .route("/api/pages/viewer/overview", get(code::overview_page))
+                .route("/api/pages/viewer/file", get(code::file_page))
+                .route("/api/pages/viewer/branches", get(code::branches_page))
+                .route("/api/pages/viewer/commits", get(code::commits_page))
+                .with_state(code::CodeState {
+                    database: database.clone(),
+                    github: Arc::new(github),
+                }),
+        );
     let mut origin = match build {
         Build::Web => None,
         Build::Desktop => Some(Arc::<str>::from(DESKTOP_ORIGIN)),

@@ -16,7 +16,7 @@ use axum::{
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use hkdf::Hkdf;
 use hmac::{Hmac, KeyInit, Mac};
-use repovault_core::{Allowlist, DataDir, Database, MasterKey};
+use repovault_core::{Allowlist, DataDir, Database, MasterKey, github};
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, SignIn, Ui};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -125,6 +125,7 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
             Ui::open(&ui).unwrap(),
             Build::Web,
             Some(sign_in.into()),
+            github::GitHub::new(None),
         ),
         database,
         github,
@@ -668,7 +669,10 @@ async fn a_user_without_a_github_token_is_asked_to_sign_in_again() {
     let app = app().await;
     let cookie = app.sign_in().await;
     let user_id = app.rows("SELECT id FROM User").await[0][0].clone().unwrap();
-    app.database.forget_github_token(&user_id).await.unwrap();
+    app.database
+        .forget_github_token(&user_id, "gho_new_token")
+        .await
+        .unwrap();
     let body: Value =
         serde_json::from_str(&app.get("/api/auth/session", Some(&cookie)).await.body).unwrap();
     assert_eq!(body["githubReauthRequired"], true);

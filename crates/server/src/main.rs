@@ -10,7 +10,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use repovault_core::{DataDir, Database, FieldKey, MasterKey};
+use repovault_core::{DataDir, Database, FieldKey, MasterKey, github::GitHub};
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, SignIn, Ui};
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
@@ -88,6 +88,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             "Ended the sessions of people no longer on the allowlist"
         );
     }
+    let github = GitHub::new(test_upstream.clone());
     let sign_in = SignIn::new(
         GitHubSignIn {
             github: GitHubCredentials {
@@ -111,7 +112,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         data_dir = %data_dir.value.display(),
         "RepoVault is ready at {public_url}"
     );
-    let router = repovault_server::router(database, ui, Build::Web, Some(sign_in.into()));
+    let router = repovault_server::router(database, ui, Build::Web, Some(sign_in.into()), github);
     axum::serve(listener, router).await?;
     Ok(())
 }

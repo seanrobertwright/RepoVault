@@ -1,9 +1,10 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import type { SearchResults } from "@/generated/api-types";
 
 interface SearchOptions { query: string; page?: number; perPage?: number; }
 
-async function searchGitHub(endpoint: string, q: string, page: number, perPage: number) {
+async function searchGitHub(endpoint: string, q: string, page: number, perPage: number): Promise<SearchResults> {
   const params = new URLSearchParams({ q, page: String(page), per_page: String(perPage) });
   const res = await fetch(`/api/search?endpoint=${endpoint}&${params}`);
   if (!res.ok) throw new Error(`Search failed: ${res.status}`);

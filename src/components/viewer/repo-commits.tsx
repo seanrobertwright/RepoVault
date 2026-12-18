@@ -1,20 +1,12 @@
 import { GitCommit, User } from "lucide-react";
 import { timeAgo } from "@/lib/format";
+import type { RepoCommitsPage } from "@/generated/api-types";
 
-/** The props of a repo's commit list, which `GET /api/pages/viewer/commits` returns. */
-export interface RepoCommitsPageData {
-  commits: {
-    sha: string;
-    subject: string;
-    authorName: string | null;
-    authorAvatarUrl: string | null;
-    date: string | null;
-    url: string;
-  }[];
-}
-
-/** `path` is the file whose commits these are, if they are not the whole repo's. */
-export function RepoCommits({ commits, path }: RepoCommitsPageData & { path?: string }) {
+/**
+ * A repo's commit list, with the props that `GET /api/pages/viewer/commits` returns.
+ * `path` is the file whose commits these are, if they are not the whole repo's.
+ */
+export function RepoCommits({ commits, path }: RepoCommitsPage & { path?: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">

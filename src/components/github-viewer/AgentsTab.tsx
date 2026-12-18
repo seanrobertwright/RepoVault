@@ -12,6 +12,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { gitHubFileUrl } from "@/lib/repo-code-address";
+import type { Tree } from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 
 /* ---------- Types ---------- */
 
@@ -67,8 +69,8 @@ export function AgentsTab({ owner, name, onRateLimitUpdate }: AgentsTabProps) {
         throw new Error(`Failed to fetch repository tree (${treeRes.status})`);
       }
 
-      const treeData = await treeRes.json();
-      const tree: Array<{ path: string; type: string }> = treeData.tree ?? [];
+      const treeData: Tree = await treeRes.json();
+      const tree = treeData.tree.map((entry) => fromGitHub<{ path: string; type: string }>(entry));
 
       // Find copilot configuration files
       const copilotFiles = tree.filter(

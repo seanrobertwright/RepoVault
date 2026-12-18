@@ -1,0 +1,37 @@
+{
+  "handler": "GET /api/github/commits",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/commits?owner=acme&repo=commits-default",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "items": [
+      {
+        "sha": "c0ffee",
+        "html_url": "https://github.com/acme/gadget/commit/c0ffee",
+        "commit": {
+          "message": "Fix the parser",
+          "author": {
+            "name": "Ada",
+            "date": "2026-01-02T09:00:00Z"
+          }
+        },
+        "author": {
+          "login": "ada",
+          "avatar_url": "https://avatars.githubusercontent.com/u/101"
+        }
+      }
+    ],
+    "hasMore": false,
+    "rateLimitRemaining": -1,
+    "rateLimitReset": 0
+  },
+  "database": {}
+}

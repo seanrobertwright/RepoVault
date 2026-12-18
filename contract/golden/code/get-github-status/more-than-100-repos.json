@@ -1,0 +1,18 @@
+{
+  "handler": "GET /api/github/status",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "GET /api/github/status?repos=acme%2Fr0%2Cacme%2Fr1%2Cacme%2Fr2%2Cacme%2Fr3%2Cacme%2Fr4%2Cacme%2Fr5%2Cacme%2Fr6%2Cacme%2Fr7%2Cacme%2Fr8%2Cacme%2Fr9%2Cacme%2Fr10%2Cacme%2Fr11%2Cacme%2Fr12%2Cacme%2Fr13%2Cacme%2Fr14%2Cacme%2Fr15%2Cacme%2Fr16%2Cacme%2Fr17%2Cacme%2Fr18%2Cacme%2Fr19%2Cacme%2Fr20%2Cacme%2Fr21%2Cacme%2Fr22%2Cacme%2Fr23%2Cacme%2Fr24%2Cacme%2Fr25%2Cacme%2Fr26%2Cacme%2Fr27%2Cacme%2Fr28%2Cacme%2Fr29%2Cacme%2Fr30%2Cacme%2Fr31%2Cacme%2Fr32%2Cacme%2Fr33%2Cacme%2Fr34%2Cacme%2Fr35%2Cacme%2Fr36%2Cacme%2Fr37%2Cacme%2Fr38%2Cacme%2Fr39%2Cacme%2Fr40%2Cacme%2Fr41%2Cacme%2Fr42%2Cacme%2Fr43%2Cacme%2Fr44%2Cacme%2Fr45%2Cacme%2Fr46%2Cacme%2Fr47%2Cacme%2Fr48%2Cacme%2Fr49%2Cacme%2Fr50%2Cacme%2Fr51%2Cacme%2Fr52%2Cacme%2Fr53%2Cacme%2Fr54%2Cacme%2Fr55%2Cacme%2Fr56%2Cacme%2Fr57%2Cacme%2Fr58%2Cacme%2Fr59%2Cacme%2Fr60%2Cacme%2Fr61%2Cacme%2Fr62%2Cacme%2Fr63%2Cacme%2Fr64%2Cacme%2Fr65%2Cacme%2Fr66%2Cacme%2Fr67%2Cacme%2Fr68%2Cacme%2Fr69%2Cacme%2Fr70%2Cacme%2Fr71%2Cacme%2Fr72%2Cacme%2Fr73%2Cacme%2Fr74%2Cacme%2Fr75%2Cacme%2Fr76%2Cacme%2Fr77%2Cacme%2Fr78%2Cacme%2Fr79%2Cacme%2Fr80%2Cacme%2Fr81%2Cacme%2Fr82%2Cacme%2Fr83%2Cacme%2Fr84%2Cacme%2Fr85%2Cacme%2Fr86%2Cacme%2Fr87%2Cacme%2Fr88%2Cacme%2Fr89%2Cacme%2Fr90%2Cacme%2Fr91%2Cacme%2Fr92%2Cacme%2Fr93%2Cacme%2Fr94%2Cacme%2Fr95%2Cacme%2Fr96%2Cacme%2Fr97%2Cacme%2Fr98%2Cacme%2Fr99%2Cacme%2Fr100",
+  "status": 400,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Too many repos (max 100)"
+  },
+  "database": {}
+}
