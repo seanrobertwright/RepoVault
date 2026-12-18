@@ -86,6 +86,11 @@
     ]
   },
   {
+    "title": "A GitHub rate limit that lasts more than a minute fails at once",
+    "reason": "Octokit waited out a rate limit however long it lasted, up to an hour, and held the request open all that time. Rust keeps Octokit's retry counts but waits at most 60 seconds; a longer limit answers 429 with its reset, which the UI already shows. The contract fake's reset is in the past, so no golden case can show it; the Rust test does_not_hold_a_request_for_a_limit_that_ends_in_more_than_a_minute in crates/server/tests/github.rs covers it.",
+    "cases": []
+  },
+  {
     "title": "A GitHub 401 becomes github_reauth_required",
     "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for the code browsing routes.",
     "cases": []
