@@ -3,5 +3,5 @@
   "identifier": "main",
   "description": "What the UI may do in the main window: only RepoVault's own commands.",
   "windows": ["main"],
-  "permissions": ["allow-save-response"]
+  "permissions": ["allow-save-response", "allow-import-database"]
 }

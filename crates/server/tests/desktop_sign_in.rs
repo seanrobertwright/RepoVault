@@ -31,6 +31,10 @@ const ORIGIN: &str = "http://app.localhost";
 /// Where the window sends the app's requests.
 const APP: &str = "app://localhost";
 
+/// A database of the web version, with one user.
+const WEB_TABLES: &str = include_str!("../../core/tests/fixtures/migrate-deploy.sql");
+const WEB_ROWS: &str = include_str!("../../core/tests/fixtures/one-user.sql");
+
 /// What the fake GitHub has seen and answers.
 #[derive(Default)]
 struct GitHub {
@@ -95,6 +99,8 @@ struct App {
     window: Arc<Window>,
     upstream: Url,
     folder: TempDir,
+    /// The app's database, while the app runs.
+    database: Option<Database>,
 }
 
 struct Answer {
@@ -149,14 +155,22 @@ async fn app_with(change: impl FnOnce(DesktopSignIn) -> DesktopSignIn, window: W
         window: Arc::new(window),
         upstream,
         folder,
+        database: None,
     };
-    let router = app.start_router(change).await;
-    App { router, ..app }
+    let (router, database) = app.start_router(change).await;
+    App {
+        router,
+        database: Some(database),
+        ..app
+    }
 }
 
 impl App {
     /// The app as it starts, on the database in its folder.
-    async fn start_router(&self, change: impl FnOnce(DesktopSignIn) -> DesktopSignIn) -> Router {
+    async fn start_router(
+        &self,
+        change: impl FnOnce(DesktopSignIn) -> DesktopSignIn,
+    ) -> (Router, Database) {
         let ui = self.folder.path().join("ui");
         fs::create_dir_all(&ui).unwrap();
         fs::write(ui.join("index.html"), "<title>RepoVault</title>").unwrap();
@@ -169,7 +183,7 @@ impl App {
             upstream: Some(self.upstream.clone()),
         };
         let sign_in = DesktopSignIn::new(Some(github), self.window.clone());
-        repovault_server::router(
+        let router = repovault_server::router(
             database.clone(),
             Ai::new(
                 database.clone(),
@@ -181,12 +195,13 @@ impl App {
             Some(change(sign_in).into()),
             repovault_core::github::GitHub::new(None),
             repovault_core::security::Scans::start(
-                database,
+                database.clone(),
                 repovault_core::github::GitHub::new(None),
             )
             .await
             .unwrap(),
-        )
+        );
+        (router, database)
     }
 
     async fn send(&self, method: Method, path: &str, cookie: Option<&str>, body: Value) -> Answer {
@@ -272,6 +287,43 @@ impl App {
         rows.iter()
             .map(|row| (0..row.len()).map(|index| row.get(index)).collect())
             .collect()
+    }
+
+    /// Imports a web database whose one user, Ada, has the GitHub ID 1001.
+    async fn import_web_database(&self) {
+        let web = tempfile::tempdir().unwrap();
+        let file = web.path().join("dev.db");
+        let options = SqliteConnectOptions::new()
+            .filename(&file)
+            .create_if_missing(true);
+        let mut db = SqliteConnection::connect_with(&options).await.unwrap();
+        for sql in [WEB_TABLES, WEB_ROWS] {
+            sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
+                .execute(&mut db)
+                .await
+                .unwrap();
+        }
+        db.close().await.unwrap();
+        let key = FieldKey::new(&MasterKey::generate());
+        self.database
+            .as_ref()
+            .unwrap()
+            .import_web_database(&file, None, &key)
+            .await
+            .unwrap();
+    }
+
+    async fn discard_import(&self) -> Answer {
+        let path = "/api/auth/desktop/import/discard";
+        self.send(Method::POST, path, None, Value::Null).await
+    }
+
+    async fn import_status(&self) -> Value {
+        let answer = self
+            .send(Method::GET, "/api/auth/desktop/import", None, Value::Null)
+            .await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        answer.json()
     }
 
     fn set_github_user(&self, id: i64, login: &str) {
@@ -665,7 +717,9 @@ async fn the_session_survives_a_restart() {
     let cookie = app.sign_in().await;
     // The window keeps a cookie with a Max-Age, and the app starts again on its database.
     app.router = Router::new();
-    app.router = app.start_router(|sign_in| sign_in).await;
+    app.database = None;
+    let (router, database) = app.start_router(|sign_in| sign_in).await;
+    (app.router, app.database) = (router, Some(database));
     let session = app
         .send(Method::GET, "/api/auth/session", Some(&cookie), Value::Null)
         .await
@@ -737,4 +791,78 @@ async fn a_build_without_a_github_app_says_so() {
         .send(Method::GET, "/api/auth/session", None, Value::Null)
         .await;
     assert_eq!(session.body, "null");
+}
+
+#[tokio::test]
+async fn the_import_is_offered_only_while_the_app_has_no_owner() {
+    let app = app().await;
+    assert_eq!(
+        app.import_status().await,
+        json!({ "offered": true, "imported": null })
+    );
+
+    app.sign_in().await;
+
+    assert_eq!(
+        app.import_status().await,
+        json!({ "offered": false, "imported": null })
+    );
+}
+
+#[tokio::test]
+async fn after_an_import_only_its_github_account_signs_in_and_owns_the_data() {
+    let app = app().await;
+    app.import_web_database().await;
+    assert_eq!(
+        app.import_status().await,
+        json!({ "offered": true, "imported": { "name": "Ada" } })
+    );
+
+    app.set_github_user(2002, "grace");
+    let (login_id, github) = app.start().await;
+    let page = return_from_github(&github, "grace", None).await;
+    assert!(!page.body.contains("You're signed in"), "{}", page.body);
+    assert_eq!(
+        app.status(&login_id).await.json(),
+        json!({ "status": "failed", "error": "not_imported_account" })
+    );
+
+    app.set_github_user(1001, "ada");
+    let cookie = app.sign_in().await;
+    let session = app
+        .send(Method::GET, "/api/auth/session", Some(&cookie), Value::Null)
+        .await
+        .json();
+    assert_eq!(session["user"]["id"], "ada");
+    assert_eq!(
+        app.import_status().await,
+        json!({ "offered": false, "imported": null })
+    );
+}
+
+#[tokio::test]
+async fn another_account_can_discard_the_import_and_start_fresh() {
+    let app = app().await;
+    assert_eq!(app.discard_import().await.status, StatusCode::CONFLICT);
+    app.import_web_database().await;
+
+    assert_eq!(app.discard_import().await.status, StatusCode::NO_CONTENT);
+
+    assert_eq!(
+        app.import_status().await,
+        json!({ "offered": true, "imported": null })
+    );
+    app.set_github_user(2002, "grace");
+    app.sign_in().await;
+    assert_eq!(
+        app.rows("SELECT name FROM User").await,
+        [[Some("grace".to_owned())]]
+    );
+    assert!(app.rows("SELECT id FROM Repo").await.is_empty());
+    // Nothing is left to discard once the app has an owner.
+    let answer = app.discard_import().await;
+    assert_eq!(
+        (answer.status, answer.json()),
+        (StatusCode::CONFLICT, json!({ "error": "no_import" }))
+    );
 }

@@ -88,6 +88,11 @@ impl Database {
         &self.pool
     }
 
+    /// The data folder.
+    pub(crate) fn folder(&self) -> &std::path::Path {
+        self._data_dir.path()
+    }
+
     /// Where scans unpack the repos they download.
     pub(crate) fn scans_folder(&self) -> std::path::PathBuf {
         self._data_dir.scans()

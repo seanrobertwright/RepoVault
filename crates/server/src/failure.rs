@@ -15,6 +15,8 @@ pub(crate) enum Failure {
     NotAllowed,
     /// Desktop: the account isn't the one that owns the app.
     NotOwner,
+    /// Desktop: an imported database waits for another GitHub account.
+    NotImportedAccount,
     /// Desktop: no port on `127.0.0.1` could be opened.
     PortUnavailable,
     /// Desktop: the browser couldn't be opened.
@@ -33,6 +35,7 @@ impl Failure {
             Self::GitHub => "github_failed",
             Self::NotAllowed => "not_allowed",
             Self::NotOwner => "not_owner",
+            Self::NotImportedAccount => "not_imported_account",
             Self::PortUnavailable => "port_unavailable",
             Self::NoBrowser => "browser_unavailable",
             Self::NoGitHubApp => "github_app_missing",
