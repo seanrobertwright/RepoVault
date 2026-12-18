@@ -107,6 +107,8 @@ describe("development server", () => {
     ["/api/github/commits/c0ffee?owner=acme&repo=gadget", "rust"],
     ["/api/search?endpoint=code&q=x", "rust"],
     ["/api/pages/viewer/file?owner=acme&repo=gadget&branch=main", "rust"],
+    ["/api/github/notifications/13942424151/read", "rust"],
+    ["/api/github/notificationsettings", "next"],
     ["/api/github/repos/settings?owner=acme&repo=gadget", "next"],
     ["/api/github/labels?owner=acme&repo=gadget", "next"],
     ["/api/pages/viewer/graph?owner=acme&repo=gadget", "next"],

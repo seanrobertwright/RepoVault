@@ -8,6 +8,7 @@ mod desktop_sign_in;
 mod failure;
 mod github;
 mod health;
+mod notifications;
 mod security;
 mod sign_in;
 mod tags;
@@ -20,7 +21,7 @@ use axum::{
     Json, Router,
     http::StatusCode,
     middleware::{from_fn, from_fn_with_state, map_response},
-    routing::{any, get, post},
+    routing::{any, get, patch, post, put},
 };
 use repovault_core::{Database, github::GitHub};
 
@@ -114,6 +115,19 @@ pub fn router(
                 .route("/api/pages/viewer/file", get(code::file_page))
                 .route("/api/pages/viewer/branches", get(code::branches_page))
                 .route("/api/pages/viewer/commits", get(code::commits_page))
+                .route("/api/github/notifications", get(notifications::list))
+                .route(
+                    "/api/github/notifications/unread-count",
+                    get(notifications::unread_count),
+                )
+                .route(
+                    "/api/github/notifications/{thread_id}/read",
+                    patch(notifications::mark_read),
+                )
+                .route(
+                    "/api/github/notifications/read-all",
+                    put(notifications::mark_all_read),
+                )
                 .with_state(code::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),

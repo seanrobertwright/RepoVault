@@ -5,6 +5,10 @@ pub use repovault_core::code::{
     Blob, BranchList, Checks, CommitDetail, CommitList, RepoBranchesPage, RepoCommitsPage,
     RepoDetails, RepoFilePage, RepoOverviewPage, SearchResults, StarsAndForks, Stats, Tree, Wiki,
 };
+pub use repovault_core::notifications::{
+    Notification, NotificationList, NotificationRepo, Priority, ReadAll, Subject, ThreadRead,
+    UnreadCount,
+};
 pub use repovault_core::{
     AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,

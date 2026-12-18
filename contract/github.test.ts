@@ -61,7 +61,7 @@ const tokenOf = async (userId: string) =>
   (await client.execute({ sql: "SELECT access_token FROM Account WHERE userId = ?", args: [userId] })).rows[0]
     ?.access_token ?? null;
 
-/** Each route of code browsing and search, and the GitHub addresses it asks first. */
+/** Each route of code browsing, search, notifications, people and repo insights that asks GitHub, and the GitHub addresses it asks first. */
 const ROUTES: Array<[string, string[]]> = [
   ["/api/github/repo?fullName=acme%2Frefused", ["/repos/acme/refused"]],
   ["/api/github/tree?owner=acme&repo=refused", ["/repos/acme/refused/git/trees/HEAD?recursive=1"]],
@@ -93,6 +93,8 @@ const ROUTES: Array<[string, string[]]> = [
   ["/api/pages/viewer/file?owner=acme&repo=refused&branch=main&path=a.md", ["/repos/acme/refused/contents/a.md?ref=main"]],
   ["/api/pages/viewer/branches?owner=acme&repo=refused", ["/repos/acme/refused", "/repos/acme/refused/branches?per_page=100"]],
   ["/api/pages/viewer/commits?owner=acme&repo=refused", ["/repos/acme/refused/commits?per_page=30"]],
+  ["/api/github/notifications", ["/notifications?all=false&participating=false&page=1&per_page=30"]],
+  ["/api/github/notifications/unread-count", ["/notifications?all=false&per_page=100"]],
 ];
 
 const githubAnswers = (paths: string[], status: number) =>

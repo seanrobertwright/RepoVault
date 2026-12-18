@@ -12,6 +12,7 @@ mod cache;
 
 use std::{sync::Mutex, time::Duration};
 
+pub use reqwest::Method;
 use reqwest::{
     StatusCode,
     header::{self, HeaderMap, HeaderValue},
@@ -331,6 +332,36 @@ impl AsUser<'_> {
         }
     }
 
+    /// Sends a change to `address`, such as a `PUT`, with `body` as JSON when there is
+    /// one, and fails unless GitHub answers with a status from 200 to 299.
+    pub async fn change(
+        &self,
+        method: Method,
+        address: &Address,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
+        let url = self.checked(address)?;
+        successful(self.send_request(&method, &url, None, body).await?)
+    }
+
+    /// Runs a GraphQL query with its variables. GitHub's errors are in the answer, as
+    /// GitHub may send them with data.
+    pub async fn graphql(&self, query: &str, variables: Value) -> Result<GraphQl, GitHubError> {
+        let body = serde_json::json!({ "query": query, "variables": variables });
+        let answer = self
+            .change(Method::POST, &Address::new(&["graphql"]), Some(&body))
+            .await?;
+        let GraphQlBody { data, errors } = answer.json()?;
+        Ok(GraphQl {
+            data: data.unwrap_or(Value::Null),
+            errors: errors
+                .unwrap_or_default()
+                .into_iter()
+                .map(|error| error.message.unwrap_or_default())
+                .collect(),
+        })
+    }
+
     /// Asks for `address`, or uses the user's answer from the last five minutes. An older
     /// answer is sent with its `ETag`, so that GitHub can answer that it hasn't changed.
     pub async fn get_cached(&self, address: &Address) -> Result<Cached, GitHubError> {
@@ -353,24 +384,27 @@ impl AsUser<'_> {
     }
 
     async fn get_url(&self, url: &str) -> Result<Answer, GitHubError> {
-        let answer = self.send(url, None).await?;
-        if (200..300).contains(&answer.status) {
-            Ok(answer)
-        } else {
-            Err(GitHubError::Refused(Refusal::from_answer(
-                answer.status,
-                &answer.headers,
-                &answer.body,
-            )))
-        }
+        successful(self.send(url, None).await?)
     }
 
     /// Sends a `GET` for the real address `url`, waiting out rate limits. Any status but
     /// `401` is returned.
     async fn send(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+        self.send_request(&Method::GET, url, etag, None).await
+    }
+
+    /// Sends `method` for the real address `url`, waiting out rate limits. Any status but
+    /// `401` is returned.
+    async fn send_request(
+        &self,
+        method: &Method,
+        url: &str,
+        etag: Option<&str>,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
         let mut retries = 0;
         let answer = loop {
-            let answer = self.send_once(url, etag).await?;
+            let answer = self.send_once(method, url, etag, body).await?;
             // Only a refusal's body is read here: a list can be large.
             let wait = matches!(answer.status, 403 | 429)
                 .then(|| Refusal::from_answer(answer.status, &answer.headers, &answer.body))
@@ -395,12 +429,21 @@ impl AsUser<'_> {
     }
 
     /// One request, and the one same-site redirect that GitHub uses for a renamed repo.
-    async fn send_once(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    /// A change follows it only when GitHub says to send it again unchanged.
+    async fn send_once(
+        &self,
+        method: &Method,
+        url: &str,
+        etag: Option<&str>,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
         let mut sent = self.github.address(url);
-        let mut answer = self.request(&sent, etag).await?;
-        if let Some(next) = same_site_redirect(&answer, &sent) {
+        let mut answer = self.request(method, &sent, etag, body).await?;
+        if let Some(next) = same_site_redirect(&answer, &sent)
+            .filter(|_| *method == Method::GET || matches!(answer.status, 307 | 308))
+        {
             sent = next;
-            answer = self.request(&sent, etag).await?;
+            answer = self.request(method, &sent, etag, body).await?;
         }
         if is_redirect(answer.status) {
             return Err(GitHubError::Failed(
@@ -410,16 +453,30 @@ impl AsUser<'_> {
         Ok(answer)
     }
 
-    async fn request(&self, sent: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
+    async fn request(
+        &self,
+        method: &Method,
+        sent: &str,
+        etag: Option<&str>,
+        body: Option<&Value>,
+    ) -> Result<Answer, GitHubError> {
         let mut request = self
             .github
             .http
-            .get(sent)
+            .request(method.clone(), sent)
             .bearer_auth(self.token.expose_secret())
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
         if let Some(etag) = etag.and_then(|etag| HeaderValue::from_str(etag).ok()) {
             request = request.header(header::IF_NONE_MATCH, etag);
+        }
+        if let Some(body) = body {
+            request = request
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(body.to_string());
+        } else if *method != Method::GET {
+            // GitHub refuses a change without a length.
+            request = request.header(header::CONTENT_LENGTH, "0");
         }
         let failed = |error: reqwest::Error| {
             GitHubError::Failed(if error.is_timeout() {
@@ -441,6 +498,45 @@ impl AsUser<'_> {
             body,
         })
     }
+}
+
+/// The answer, unless GitHub refused.
+fn successful(answer: Answer) -> Result<Answer, GitHubError> {
+    if (200..300).contains(&answer.status) {
+        Ok(answer)
+    } else {
+        Err(GitHubError::Refused(Refusal::from_answer(
+            answer.status,
+            &answer.headers,
+            &answer.body,
+        )))
+    }
+}
+
+/// What a GraphQL query got: its data, and the message of each error GitHub sent.
+#[derive(Debug)]
+pub struct GraphQl {
+    /// `null` when GitHub sent none.
+    pub data: Value,
+    pub errors: Vec<String>,
+}
+
+impl GraphQl {
+    /// Whether any error's message contains `text`.
+    pub fn error_mentions(&self, text: &str) -> bool {
+        self.errors.iter().any(|message| message.contains(text))
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct GraphQlBody {
+    data: Option<Value>,
+    errors: Option<Vec<GraphQlError>>,
+}
+
+#[derive(serde::Deserialize)]
+struct GraphQlError {
+    message: Option<String>,
 }
 
 fn is_redirect(status: u16) -> bool {

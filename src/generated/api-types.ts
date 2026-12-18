@@ -297,6 +297,42 @@ export type NewTag = {
 	color?: string | null,
 };
 
+/**  One notification, from `GET /api/github/notifications`. */
+export type Notification = {
+	/**  GitHub's thread ID. */
+	id: string,
+	reason: string,
+	subject: Subject,
+	repository: NotificationRepo,
+	unread: boolean,
+	/**  As GitHub wrote it. */
+	updated_at: string,
+	priority: Priority,
+	/**  Where the notification leads: a page of the app, or GitHub. */
+	internalUrl: string,
+	/**  Whether `internalUrl` is a page of the app. */
+	isInternalLink: boolean,
+};
+
+/**  A page of notifications, from `GET /api/github/notifications`. */
+export type NotificationList = {
+	/**  The most urgent first, and the latest first among equals. */
+	items: Notification[],
+	/**  Whether the page was full, so that another may follow. */
+	hasMore: boolean,
+	/**  GitHub's `x-ratelimit-remaining`, or 0 if it didn't say. */
+	rateLimitRemaining: number,
+};
+
+export type NotificationRepo = {
+	full_name: string,
+	owner: string,
+	name: string,
+};
+
+/**  How soon a notification needs the user, from its reason. */
+export type Priority = "urgent" | "high" | "normal" | "low";
+
 /**
  *  What GitHub itself shows of a repo. A repo saved by another user can be in the
  *  user's collections, projects and comparisons, and they see only this of it.
@@ -322,6 +358,12 @@ export type PublicRepo = {
 	latestReleaseAt?: Timestamp | null,
 	/**  The topics, as the JSON text of a list. */
 	topics?: string | null,
+};
+
+/**  The body of `PUT /api/github/notifications/read-all`. */
+export type ReadAll = {
+	/**  `owner/name` to mark only that repo's notifications read. */
+	repo?: string | null,
 };
 
 export type RepoBranch = {
@@ -501,6 +543,14 @@ export type StatsComputing = "computing";
 
 export type StatsReady = "ready";
 
+export type Subject = {
+	title: string,
+	/**  GitHub's kind of subject, such as `PullRequest`. */
+	type: string,
+	/**  GitHub's API address of the subject, if it has one. */
+	url?: string | null,
+};
+
 /**  The answer to a change that has nothing else to say. */
 export type Success = {
 	success: boolean,
@@ -527,6 +577,13 @@ export type TagWithCount = {
 	repoCount: number,
 } & Tag;
 
+/**  From `PATCH /api/github/notifications/{threadId}/read`. */
+export type ThreadRead = {
+	success: boolean,
+	/**  GitHub's thread IDs pass 32 bits. TypeScript's `number` holds them. */
+	threadId: number,
+};
+
 /**
  *  A moment in UTC, to the millisecond. The API sends it as ISO text, such as
  *  `2026-03-01T09:30:00.250Z`.
@@ -540,6 +597,11 @@ export type Tree = {
 	tree: GitHubJson[],
 	/**  Whether GitHub left entries out, because there were too many. */
 	truncated: boolean,
+};
+
+/**  From `GET /api/github/notifications/unread-count`: up to 100. */
+export type UnreadCount = {
+	count: number,
 };
 
 /**  A repo's wiki, from `GET /api/github/wiki`: one page, or the list of pages. */

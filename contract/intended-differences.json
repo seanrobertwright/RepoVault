@@ -75,7 +75,15 @@
     "reason": "Next.js put page and per_page into GitHub's address as they came, so text such as \"two\" reached GitHub, which answered with the first page. Rust answers 400 unless page is a whole number from 1 and per_page one from 1 to 100. Values from a request are parsed where they arrive.",
     "cases": [
       "code/get-github-commits/a-page-that-is-not-a-number",
-      "code/get-search/a-page-that-is-not-a-number"
+      "code/get-search/a-page-that-is-not-a-number",
+      "notifications/get-github-notifications/a-per-page-above-100"
+    ]
+  },
+  {
+    "title": "A repo that isn't owner/name is refused before GitHub is asked",
+    "reason": "Next.js split the repo at its slash and sent the parts it got to GitHub, so a name without a slash asked GitHub for /repos/<name>//notifications and passed on its 404. Rust answers 400. Values from a request are parsed where they arrive.",
+    "cases": [
+      "notifications/put-github-notifications-read-all/a-repo-that-is-not-owner-name"
     ]
   },
   {
