@@ -110,9 +110,25 @@ pub(crate) struct NewReport<'a> {
     pub is_external: bool,
     pub preset: &'a str,
     pub selected_tests: &'a [String],
-    /// `running` for a scan of the local skills, which starts at once, as in Next.js, and
-    /// `pending` for a scan of a repo.
-    pub status: &'static str,
+    pub status: StartingStatus,
+}
+
+/// The status a report is written with when its scan starts.
+#[derive(Clone, Copy)]
+pub(crate) enum StartingStatus {
+    /// A scan of a repo, which waits to be picked up.
+    Pending,
+    /// A scan of the local skills, which starts at once, as in Next.js.
+    Running,
+}
+
+impl StartingStatus {
+    const fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Running => "running",
+        }
+    }
 }
 
 /// Which user's report a scan is, named so the two ids can't change places.
@@ -291,7 +307,7 @@ impl Database {
         .bind(new.is_external)
         .bind(new.preset)
         .bind(selected_tests)
-        .bind(new.status)
+        .bind(new.status.as_str())
         .bind(i32::try_from(new.selected_tests.len()).unwrap_or(i32::MAX))
         .bind(now)
         .bind(now)

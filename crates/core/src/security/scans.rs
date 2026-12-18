@@ -25,7 +25,7 @@ use tokio::task::AbortHandle;
 use super::{
     checks::{Check, Finding, Group, Severity},
     github_checks,
-    reports::{NewReport, ScanResult},
+    reports::{NewReport, ScanResult, StartingStatus},
     results::{SeverityCounts, apply_dismissals, capped, reviewed_score, top_concern},
     scanners::scan_folder,
     skills::audit_local_skills,
@@ -229,7 +229,7 @@ impl Scans {
             is_external: request.is_external,
             preset: &request.preset,
             selected_tests: &request.test_ids,
-            status: "pending",
+            status: StartingStatus::Pending,
         };
         let Some(id) = self
             .inner
@@ -264,7 +264,7 @@ impl Scans {
             is_external: false,
             preset: "custom",
             selected_tests: &tests,
-            status: "running",
+            status: StartingStatus::Running,
         };
         let Some(id) = self
             .inner
@@ -510,31 +510,28 @@ async fn scan_repo(
         .iter()
         .filter(|check| check.group() == Group::Local)
     {
+        match folder
+            .as_ref()
+            .expect("a check of the files downloads the repo")
         {
-            match folder
-                .as_ref()
-                .expect("a check of the files downloads the repo")
-            {
-                Ok(folder) => match run_check(check, folder.clone()).await {
-                    Ok(findings) => progress.record(check, findings),
-                    Err(error) => progress.fail(
-                        Finding::new(check, Severity::High, format!("Scanner error: {error}")).fix(
-                            "This scan encountered an internal error. Try re-running the report.",
-                        ),
-                    ),
-                },
-                Err(reason) => progress.fail(
-                    Finding::new(
-                        check,
-                        Severity::High,
-                        format!("Scan skipped — download failed: {reason}"),
-                    )
-                    .fix(
-                        "Check that the repository exists on GitHub and that your GitHub \
-                         account can see it, then try again.",
-                    ),
+            Ok(folder) => match run_check(check, folder.clone()).await {
+                Ok(findings) => progress.record(check, findings),
+                Err(error) => progress.fail(
+                    Finding::new(check, Severity::High, format!("Scanner error: {error}"))
+                        .fix("This scan encountered an internal error. Try re-running the report."),
                 ),
-            }
+            },
+            Err(reason) => progress.fail(
+                Finding::new(
+                    check,
+                    Severity::High,
+                    format!("Scan skipped — download failed: {reason}"),
+                )
+                .fix(
+                    "Check that the repository exists on GitHub and that your GitHub \
+                     account can see it, then try again.",
+                ),
+            ),
         }
         database
             .record_scan_progress(user_id, id, progress.completed)
@@ -578,11 +575,7 @@ async fn scan_repo(
     drop(folder);
 
     let counts = SeverityCounts::of(&progress.findings);
-    let score = counts.score();
-    let grade = counts.grade();
-    let (recommendation, recommendation_reason) = grade.recommendation();
     let findings = carry_forward(database, scan, capped(progress.findings)).await;
-    let reviewed = reviewed_score(&findings);
     let count = |passed: bool| {
         let count = progress
             .passed
@@ -591,22 +584,54 @@ async fn scan_repo(
             .count();
         i32::try_from(count).unwrap_or(i32::MAX)
     };
-    let result = ScanResult {
-        score,
+    let result = scan_result(
+        &counts,
+        &findings,
+        top_concern(&findings),
+        Tests {
+            passed: count(true),
+            failed: count(false),
+            completed: i32::try_from(request.test_ids.len()).unwrap_or(i32::MAX),
+        },
+        started,
+    );
+    database.complete_security_scan(user_id, id, &result).await
+}
+
+/// How many of a scan's checks passed, failed and ran.
+struct Tests {
+    passed: i32,
+    failed: i32,
+    completed: i32,
+}
+
+/// The result of a scan with these findings, already carried forward, and these
+/// counts of their severities.
+fn scan_result(
+    counts: &SeverityCounts,
+    findings: &[Finding],
+    top_concern: Option<String>,
+    tests: Tests,
+    started: Instant,
+) -> ScanResult {
+    let grade = counts.grade();
+    let (recommendation, recommendation_reason) = grade.recommendation();
+    let reviewed = reviewed_score(findings);
+    ScanResult {
+        score: counts.score(),
         grade: grade.as_str(),
         recommendation,
         recommendation_reason,
-        top_concern: top_concern(&findings),
-        severity_counts: serde_json::to_string(&counts).expect("counts are JSON"),
-        tests_passed: count(true),
-        tests_failed: count(false),
-        completed_tests: i32::try_from(request.test_ids.len()).unwrap_or(i32::MAX),
+        top_concern,
+        severity_counts: serde_json::to_string(counts).expect("counts are JSON"),
+        tests_passed: tests.passed,
+        tests_failed: tests.failed,
+        completed_tests: tests.completed,
         duration: milliseconds(started),
-        findings: serde_json::to_string(&findings).expect("findings are JSON"),
+        findings: serde_json::to_string(findings).expect("findings are JSON"),
         reviewed_score: reviewed.map(|(score, _)| score),
         reviewed_grade: reviewed.map(|(_, grade)| grade.as_str()),
-    };
-    database.complete_security_scan(user_id, id, &result).await
+    }
 }
 
 /// Audits the skills in the home folder, and writes the report as Next.js did: one check,
@@ -636,31 +661,25 @@ async fn scan_local_skills(
         }
     };
     let counts = SeverityCounts::of(&findings);
-    let grade = counts.grade();
-    let (recommendation, recommendation_reason) = grade.recommendation();
     let failed = findings
         .iter()
         .any(|finding| matches!(finding.severity, Severity::Critical | Severity::High));
     let findings = carry_forward(database, scan, findings).await;
-    let reviewed = reviewed_score(&findings);
-    let result = ScanResult {
-        score: counts.score(),
-        grade: grade.as_str(),
-        recommendation,
-        recommendation_reason,
-        top_concern: findings
-            .iter()
-            .find(|finding| finding.severity != Severity::Info)
-            .map(|finding| finding.message.clone()),
-        severity_counts: serde_json::to_string(&counts).expect("counts are JSON"),
-        tests_passed: i32::from(!failed),
-        tests_failed: i32::from(failed),
-        completed_tests: 1,
-        duration: milliseconds(started),
-        findings: serde_json::to_string(&findings).expect("findings are JSON"),
-        reviewed_score: reviewed.map(|(score, _)| score),
-        reviewed_grade: reviewed.map(|(_, grade)| grade.as_str()),
-    };
+    let first_concern = findings
+        .iter()
+        .find(|finding| finding.severity != Severity::Info)
+        .map(|finding| finding.message.clone());
+    let result = scan_result(
+        &counts,
+        &findings,
+        first_concern,
+        Tests {
+            passed: i32::from(!failed),
+            failed: i32::from(failed),
+            completed: 1,
+        },
+        started,
+    );
     database.complete_security_scan(user_id, id, &result).await
 }
 
