@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use super::{
     checks::{Check, Finding, Severity},
-    javascript::{as_javascript_text, code_snippet, is_truthy, js, line_number},
-    scanners::{read_text, walk_files},
+    javascript::{as_javascript_text, is_truthy, js},
+    scanners::{at_match, read_text, walk_files},
 };
 
 /// The npm scripts that run by themselves, as during `npm install`.
@@ -251,21 +251,6 @@ fn plain_http(content: &str) -> Vec<Match<'_>> {
         }
     }
     found
-}
-
-/// A finding of `check` for a match at `index` of the file's `content`.
-fn at_match(
-    check: Check,
-    severity: Severity,
-    message: String,
-    file: &str,
-    content: &str,
-    index: usize,
-) -> Finding {
-    let line = line_number(content, index);
-    Finding::new(check, severity, message)
-        .in_file(file)
-        .at_line(line, code_snippet(content, line))
 }
 
 /// Each match of each rule in the content of `file`.

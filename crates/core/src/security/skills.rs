@@ -13,8 +13,8 @@ use regex::Regex;
 
 use super::{
     checks::{Check, Finding, Severity},
-    javascript::{SPACE, code_snippet, js, line_number, trim},
-    scanners::sorted_entries,
+    javascript::{SPACE, js, line_number, trim},
+    scanners::{at_match, sorted_entries},
 };
 
 /// The folders, below the one audited, where each assistant keeps its skills.
@@ -240,12 +240,13 @@ fn audit_skill(folder: &Folder, skill: &Skill, findings: &mut Vec<Finding>) {
     }
 
     let skill_md = skill.path.join("SKILL.md");
-    let has_skill_md = folder.is_file(&skill_md);
     let skill_md_relative = format!("{}/SKILL.md", skill.relative);
-    if has_skill_md {
-        if let Some(content) = folder.read(&skill_md) {
-            check_permissions(&front_matter(&content), skill, &skill_md_relative, findings);
-            scan_content(&content, &skill_md_relative, findings);
+    let mut declared = None;
+    if folder.is_file(&skill_md) {
+        declared = folder.read(&skill_md);
+        if let Some(content) = &declared {
+            check_permissions(&front_matter(content), skill, &skill_md_relative, findings);
+            scan_content(content, &skill_md_relative, findings);
         }
     } else {
         findings.push(
@@ -279,7 +280,7 @@ fn audit_skill(folder: &Folder, skill: &Skill, findings: &mut Vec<Finding>) {
         }
     }
 
-    if has_skill_md && let Some(content) = folder.read(&skill_md) {
+    if let Some(content) = declared {
         for script in scripts {
             let name = last_part(&script);
             if !content.contains(name) && !content.contains(script.as_str()) {
@@ -548,10 +549,7 @@ const SECRET_FIX: &str =
 
 /// A finding of the audit at byte `index` of the file `file`.
 fn at(severity: Severity, message: String, file: &str, content: &str, index: usize) -> Finding {
-    let line = line_number(content, index);
-    Finding::new(Check::SkillAudit, severity, message)
-        .in_file(file)
-        .at_line(line, code_snippet(content, line))
+    at_match(Check::SkillAudit, severity, message, file, content, index)
 }
 
 /// What the patterns find in a file of a skill, at `file` in the folder audited.

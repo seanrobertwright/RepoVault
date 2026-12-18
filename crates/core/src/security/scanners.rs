@@ -171,8 +171,24 @@ pub(super) fn read_text(path: &Path) -> Option<String> {
 }
 
 /// A file as UTF-8, with U+FFFD for bytes that aren't, as Node.js reads it.
-pub(super) fn read_lossy(path: &Path) -> io::Result<String> {
+fn read_lossy(path: &Path) -> io::Result<String> {
     Ok(String::from_utf8_lossy(&fs::read(path)?).into_owned())
+}
+
+/// A finding of `check` for a match at byte `index` of the file's `content`, with the
+/// line it is on and the lines either side.
+pub(super) fn at_match(
+    check: Check,
+    severity: Severity,
+    message: String,
+    file: &str,
+    content: &str,
+    index: usize,
+) -> Finding {
+    let line = line_number(content, index);
+    Finding::new(check, severity, message)
+        .in_file(file)
+        .at_line(line, code_snippet(content, line))
 }
 
 /// Each match of the patterns in `content`, as a finding in `file`.
@@ -187,11 +203,15 @@ fn matches(
         .iter()
         .flat_map(|pattern| {
             pattern.regex.find_iter(content).map(|found| {
-                let line = line_number(content, found.start());
-                Finding::new(Check::Secrets, pattern.severity, message(pattern.label))
-                    .in_file(file)
-                    .at_line(line, code_snippet(content, line))
-                    .fix(remediation)
+                at_match(
+                    Check::Secrets,
+                    pattern.severity,
+                    message(pattern.label),
+                    file,
+                    content,
+                    found.start(),
+                )
+                .fix(remediation)
             })
         })
         .collect()
