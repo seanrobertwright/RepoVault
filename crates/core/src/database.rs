@@ -78,3 +78,10 @@ impl Database {
         self.pool.close().await;
     }
 }
+
+/// Whether a write failed because a unique index already has the value.
+pub(crate) fn is_unique_violation(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .is_some_and(|error| error.is_unique_violation())
+}

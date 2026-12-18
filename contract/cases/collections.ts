@@ -183,6 +183,14 @@ export const collectionCases: ContractCase[] = [
   },
   {
     handler: "GET /api/collections/[id]",
+    kind: "other-user",
+    name: "only the user's own tags on a repo in it",
+    // An earlier import put Bob's tag on a repo that Ada saved first.
+    sql: ["INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-alpha-bob', 'repo-alpha', 'tag-bob')"],
+    path: "/api/collections/collection-work",
+  },
+  {
+    handler: "GET /api/collections/[id]",
     kind: "bad-input",
     name: "unknown ID",
     path: "/api/collections/missing",
@@ -411,6 +419,13 @@ export const collectionCases: ContractCase[] = [
   },
   {
     handler: "GET /api/repos/[id]/collections",
+    kind: "other-user",
+    name: "leaves out another user's collection that holds the repo",
+    sql: ["INSERT INTO RepoCollection (id, repoId, collectionId) VALUES ('link-alpha-bob', 'repo-alpha', 'collection-bob')"],
+    path: "/api/repos/repo-alpha/collections",
+  },
+  {
+    handler: "GET /api/repos/[id]/collections",
     kind: "bad-input",
     name: "unknown repo",
     path: "/api/repos/missing/collections",
@@ -503,6 +518,13 @@ export const collectionCases: ContractCase[] = [
     kind: "other-user",
     name: "another user's repo",
     path: "/api/repos/repo-bob/collections?collectionId=collection-bob",
+  },
+  {
+    handler: "DELETE /api/repos/[id]/collections",
+    kind: "other-user",
+    name: "leaves another user's collection that holds the user's repo",
+    as: "user-bob",
+    path: "/api/repos/repo-bob/collections?collectionId=collection-older",
   },
   {
     handler: "DELETE /api/repos/[id]/collections",

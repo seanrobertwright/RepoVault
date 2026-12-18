@@ -48,4 +48,5 @@ it("sends AI requests to Langfuse only when both of its keys are set", async () 
   await register();
   await trace();
   await vi.waitFor(() => expect(requests).toContain("POST /api/public/otel/v1/traces"), 5_000);
-});
+  // The 500 ms pause and the 5 s wait above need more than vitest's 5 s default.
+}, 20_000);

@@ -1,8 +1,26 @@
 [
+  "DELETE /api/collections",
+  "DELETE /api/collections/{id}",
+  "DELETE /api/collections/{id}/repos",
+  "DELETE /api/repos/{id}/collections",
+  "DELETE /api/repos/{id}/tags",
+  "DELETE /api/tags",
   "GET /api/auth/callback/github",
   "GET /api/auth/session",
   "GET /api/auth/signin/github",
+  "GET /api/collections",
+  "GET /api/collections/{id}",
+  "GET /api/pages/collections",
+  "GET /api/pages/collections/{id}",
+  "GET /api/repos/{id}/collections",
   "GET /api/settings/instance",
+  "GET /api/tags",
+  "PATCH /api/collections/{id}",
   "PATCH /api/settings/instance",
-  "POST /api/auth/signout"
+  "POST /api/auth/signout",
+  "POST /api/collections",
+  "POST /api/collections/{id}/repos",
+  "POST /api/repos/{id}/collections",
+  "POST /api/repos/{id}/tags",
+  "POST /api/tags"
 ]

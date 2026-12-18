@@ -2,7 +2,7 @@
 
 Proves that the API behaves the same on any backend. The suite sends HTTP requests to running servers, and reads and resets their database file. It never imports app code, and a lint rule enforces that.
 
-While the API moves to Rust, the suite starts both backends on one database and sends each request to the one that owns its route in `backends.json`. The Rust server starts first, because it brings the database up to date.
+While the API moves to Rust, the suite starts both backends on one database and sends each request to the one that owns its route in `backends.json`. The Rust server starts first, because it brings the database up to date. The steps for moving a group of routes are in `docs/moving-a-route-area-to-rust.md`.
 
 ## Run it
 
@@ -52,13 +52,14 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 `golden/` holds one file per case. IDs and timestamps are masked:
 
 - `<id:tag-rust>` is a seeded row, and `<id:new-1>` is the first ID the case created.
+- An ID made of a repo's GitHub name, such as `github:acme/gadget`, stays visible, because it is the same on every run.
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A timestamp in another format stays visible, so the case fails.
 
 IDs and timestamps inside a column that holds JSON are masked too.
 
 Tokens, cookie values, and email addresses outside `example.com` are removed before a file is written. So are the random state and PKCE challenge in an address that sends the browser to GitHub, and the backends' own addresses, which change on every run.
 
-Golden files change only with `-u`. Read the diff before you commit it, because it's a change to the API.
+Golden files change only with `-u`. Read the diff before you commit it, because it's a change to the API. Rust never rewrites a golden file that Next.js recorded, even with `-u`, apart from the `.rust.json` files of the cases in `intended-differences.json`. It records a case of a route that only Rust has when the file doesn't exist yet, so delete the file to record such a case again.
 
 ## Fake upstream server
 

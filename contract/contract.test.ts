@@ -138,7 +138,7 @@ describe.each(Object.keys(AREAS))("%s", (area) => {
         const forbidden = changedTables.filter((table) => !Object.hasOwn(getMayChange, table));
         expect(forbidden, "tables a GET must not change").toEqual([]);
       }
-      expect(result).toEqual(golden.expected(name, result));
+      expect(result).toEqual(golden.expected(name, result, ownerOf(contractCase.path)));
     },
   );
 });

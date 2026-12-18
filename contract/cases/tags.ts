@@ -13,6 +13,14 @@ export const tagCases: ContractCase[] = [
   },
   {
     handler: "GET /api/tags",
+    kind: "other-user",
+    name: "counts only the user's own repos",
+    // An earlier import put Ada's tag on a repo that Bob saved first.
+    sql: ["INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')"],
+    path: "/api/tags",
+  },
+  {
+    handler: "GET /api/tags",
     kind: "bad-input",
     name: "ignores a parameter asking for another user",
     path: "/api/tags?userId=user-bob",
@@ -174,6 +182,15 @@ export const tagCases: ContractCase[] = [
     kind: "other-user",
     name: "another user's repo",
     path: "/api/repos/repo-bob/tags?tagId=tag-bob",
+  },
+  {
+    handler: "DELETE /api/repos/[id]/tags",
+    kind: "other-user",
+    name: "leaves another user's tag on the user's repo",
+    as: "user-bob",
+    // An earlier import put Ada's tag on a repo that Bob saved first.
+    sql: ["INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')"],
+    path: "/api/repos/repo-bob/tags?tagId=tag-rust",
   },
   {
     handler: "DELETE /api/repos/[id]/tags",

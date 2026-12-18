@@ -42,7 +42,7 @@ describe("another user's entry on a page", () => {
         key="collection"
         collectionId="mine"
         collection={{ ...info, color: "#00ffff", icon: null }}
-        repos={[{ ...repo, forksCount: 0, source: "manual", lastActivityAt: null, latestRelease: null }]}
+        repos={[{ ...repo, forksCount: 0, source: "manual", lastActivityAt: null, latestRelease: null, tags: [] }]}
       />,
     ],
     [
