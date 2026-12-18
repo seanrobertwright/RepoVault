@@ -112,6 +112,13 @@ pub(crate) struct NewReport<'a> {
     pub selected_tests: &'a [String],
 }
 
+/// Which user's report a scan is, named so the two ids can't change places.
+#[derive(sqlx::FromRow)]
+pub(crate) struct ScanKey {
+    pub user_id: String,
+    pub report_id: String,
+}
+
 /// What a finished scan writes.
 pub(crate) struct ScanResult {
     pub score: i32,
@@ -397,9 +404,9 @@ impl Database {
     pub(crate) async fn unfinished_security_scans(
         &self,
         before: Option<&Timestamp>,
-    ) -> Result<Vec<(String, String)>, Error> {
+    ) -> Result<Vec<ScanKey>, Error> {
         let scans = sqlx::query_as(
-            "SELECT id, userId FROM SecurityReport
+            "SELECT id AS report_id, userId AS user_id FROM SecurityReport
              WHERE status IN ('pending', 'running') AND (?1 IS NULL OR updatedAt < ?1)",
         )
         .bind(before)

@@ -173,9 +173,9 @@ impl Scans {
         {
             tracing::warn!(%error, "Couldn't remove the folders that earlier scans left");
         }
-        for (id, user_id) in database.unfinished_security_scans(None).await? {
+        for scan in database.unfinished_security_scans(None).await? {
             database
-                .fail_security_scan(&user_id, &id, ORPHANED, None)
+                .fail_security_scan(&scan.user_id, &scan.report_id, ORPHANED, None)
                 .await?;
         }
         let scans = Self {
@@ -289,12 +289,12 @@ impl Scans {
             .unfinished_security_scans(Some(&before))
             .await?;
         let mut failed = 0;
-        for (id, user_id) in stuck {
-            self.stop(&id);
+        for scan in stuck {
+            self.stop(&scan.report_id);
             if self
                 .inner
                 .database
-                .fail_security_scan(&user_id, &id, ORPHANED, None)
+                .fail_security_scan(&scan.user_id, &scan.report_id, ORPHANED, None)
                 .await?
             {
                 failed += 1;
