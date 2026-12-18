@@ -1,0 +1,60 @@
+{
+  "handler": "GET /api/github/stats",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/stats?owner=acme&repo=gadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "status": "ready",
+    "contributors": [
+      {
+        "total": 4,
+        "author": {
+          "login": "ada"
+        },
+        "weeks": [
+          {
+            "w": 1700000000,
+            "a": 3,
+            "d": 1,
+            "c": 4
+          }
+        ]
+      }
+    ],
+    "commitActivity": [
+      {
+        "total": 4,
+        "week": 1700000000,
+        "days": [
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "codeFrequency": [
+      [
+        1700000000,
+        3,
+        -1
+      ]
+    ],
+    "languages": {
+      "Rust": 1000,
+      "TypeScript": 200
+    }
+  },
+  "database": {}
+}

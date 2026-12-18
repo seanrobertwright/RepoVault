@@ -16,8 +16,8 @@ use axum::{
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use hkdf::Hkdf;
 use hmac::{Hmac, KeyInit, Mac};
-use repovault_core::{Ai, AiConfig, Allowlist, DataDir, Database, FieldKey, MasterKey};
-use repovault_server::{Build, GitHubSignIn, SignIn, Ui};
+use repovault_core::{Ai, AiConfig, Allowlist, DataDir, Database, FieldKey, MasterKey, github};
+use repovault_server::{Build, GitHubCredentials, GitHubSignIn, SignIn, Ui};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
@@ -110,10 +110,12 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
         .unwrap();
     let sign_in = SignIn::new(
         GitHubSignIn {
-            client_id: "client-id".to_owned(),
-            client_secret: "client-password".to_owned().into(),
+            github: GitHubCredentials {
+                client_id: "client-id".to_owned(),
+                client_secret: "client-password".to_owned().into(),
+                upstream: Some(upstream.parse().unwrap()),
+            },
             public_url: public_url.parse().unwrap(),
-            upstream: Some(upstream.parse().unwrap()),
         },
         &MasterKey::parse(MASTER_KEY).unwrap(),
     );
@@ -127,7 +129,8 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
             ),
             Ui::open(&ui).unwrap(),
             Build::Web,
-            Some(sign_in),
+            Some(sign_in.into()),
+            github::GitHub::new(None),
         ),
         database,
         github,
@@ -671,7 +674,10 @@ async fn a_user_without_a_github_token_is_asked_to_sign_in_again() {
     let app = app().await;
     let cookie = app.sign_in().await;
     let user_id = app.rows("SELECT id FROM User").await[0][0].clone().unwrap();
-    app.database.forget_github_token(&user_id).await.unwrap();
+    app.database
+        .forget_github_token(&user_id, "gho_new_token")
+        .await
+        .unwrap();
     let body: Value =
         serde_json::from_str(&app.get("/api/auth/session", Some(&cookie)).await.body).unwrap();
     assert_eq!(body["githubReauthRequired"], true);

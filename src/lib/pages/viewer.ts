@@ -1,16 +1,12 @@
 import { NextResponse } from "next/server";
-import type { RepoBranchesPageData } from "@/components/viewer/repo-branches";
-import type { RepoCommitsPageData } from "@/components/viewer/repo-commits";
-import type { RepoFilePageData } from "@/components/viewer/repo-file";
-import type { RepoOverviewPageData } from "@/components/viewer/repo-overview";
-import { isImageFile } from "@/lib/file-utils";
 import type { Octokit } from "@/lib/github-client";
 import { refuseMissing } from "@/lib/pages/page-route";
 import type { RepoAddress } from "@/lib/repo-code-address";
 import { withGitHubSession } from "@/lib/with-github-session";
 
-// What the pages of one GitHub repo show. Each loader returns null when GitHub does
-// not have the repo, branch or file, or does not let the user see it.
+// The page endpoints of one GitHub repo that Next.js still serves. A loader returns null
+// when GitHub does not have the repo, or does not let the user see it. The others are in
+// crates/server/src/code.rs.
 
 const isMissing = (error: unknown) => (error as { status?: number }).status === 404;
 
@@ -47,106 +43,4 @@ export function viewerPageRoute(
     const page = await load(octokit, address, params);
     return page ? NextResponse.json(page) : notFound();
   });
-}
-
-export async function loadRepoOverview(
-  octokit: Octokit,
-  address: RepoAddress,
-): Promise<RepoOverviewPageData | null> {
-  const [repo, readme] = await Promise.all([
-    unlessMissing(octokit.rest.repos.get(address)),
-    // The page is still useful when only the README cannot be loaded.
-    octokit.rest.repos.getReadme(address).then(
-      ({ data }) => Buffer.from(data.content, "base64").toString("utf-8"),
-      () => null,
-    ),
-  ]);
-  if (!repo) return null;
-
-  return {
-    repo: {
-      description: repo.description,
-      stargazersCount: repo.stargazers_count,
-      forksCount: repo.forks_count,
-      watchersCount: repo.subscribers_count,
-      license: repo.license?.name ?? null,
-      pushedAt: repo.pushed_at,
-      topics: repo.topics ?? [],
-      homepage: repo.homepage || null,
-      url: repo.html_url,
-    },
-    readme: readme || null,
-  };
-}
-
-export async function loadRepoFile(
-  octokit: Octokit,
-  address: RepoAddress,
-  branch: string,
-  path: string,
-): Promise<RepoFilePageData | null> {
-  // Git has no such names, and in a URL they would lead out of the repo.
-  if (path.split("/").some((name) => name === "." || name === "..")) return null;
-
-  const file = await unlessMissing(octokit.rest.repos.getContent({ ...address, path, ref: branch }));
-  if (!file) return null;
-  if (Array.isArray(file)) return { type: "directory" };
-
-  // Absent for a submodule, and empty for a file of more than 1 MB.
-  const content = "content" in file ? file.content : "";
-  return {
-    type: "file",
-    name: file.name,
-    size: file.size,
-    sha: file.sha,
-    content:
-      content && !isImageFile(file.name) ? Buffer.from(content, "base64").toString("utf-8") : null,
-    downloadUrl: file.download_url,
-    htmlUrl: file.html_url,
-  };
-}
-
-/** The first 100 branches, the default one first and the others by name. */
-export async function loadRepoBranches(
-  octokit: Octokit,
-  address: RepoAddress,
-): Promise<RepoBranchesPageData | null> {
-  const [branches, repo] = await Promise.all([
-    unlessMissing(octokit.rest.repos.listBranches({ ...address, per_page: 100 })),
-    unlessMissing(octokit.rest.repos.get(address)),
-  ]);
-  if (!branches || !repo) return null;
-
-  return {
-    branches: branches
-      .map((branch) => ({
-        name: branch.name,
-        isDefault: branch.name === repo.default_branch,
-        isProtected: branch.protected,
-      }))
-      .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name)),
-  };
-}
-
-/** The last 30 commits on the default branch. With a path, only those that changed it. */
-export async function loadRepoCommits(
-  octokit: Octokit,
-  address: RepoAddress,
-  path: string,
-): Promise<RepoCommitsPageData | null> {
-  const commits = await unlessMissing(
-    octokit.rest.repos.listCommits({ ...address, ...(path && { path }), per_page: 30 }),
-  );
-  if (!commits) return null;
-
-  return {
-    commits: commits.map(({ sha, commit, author, html_url }) => ({
-      sha,
-      subject: commit.message.split("\n")[0],
-      authorName: commit.author?.name ?? null,
-      authorAvatarUrl: author?.avatar_url ?? null,
-      date: commit.author?.date ?? null,
-      url: html_url,
-    })),
-  };
 }

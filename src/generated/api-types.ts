@@ -55,6 +55,43 @@ export type AnswerUsage = {
 
 export type AuthType = "apiKey" | "cli" | "none";
 
+/**  A file or folder of a repo, from `GET /api/github/blob`. */
+export type Blob = BlobFile | ({ type: DirKind; 
+/**  GitHub's entries for the folder. */
+entries: GitHubJson[] }) & { data?: never } | 
+/**  A submodule or a symbolic link, as GitHub describes it. */
+({ type: string; data: GitHubJson }) & { entries?: never };
+
+export type BlobFile = {
+	type: FileKind,
+	name: string,
+	path: string,
+	size: number,
+	sha: string,
+	/**  The file's text. Null when GitHub sent none, as for a file of more than 1 MB. */
+	content?: string | null,
+	encoding?: string | null,
+	downloadUrl?: string | null,
+	htmlUrl?: string | null,
+};
+
+/**  A list that GitHub answered for a cached request, from `GET /api/github/branches`. */
+export type BranchList = {
+	/**  GitHub's branches, each with its `name`, `commit` and `protected`. */
+	items: GitHubJson,
+	/**  How many requests GitHub allows before its rate limit, or -1 if it didn't say. */
+	rateLimitRemaining: number,
+	/**  When the rate limit starts again, in seconds since 1970, or 0. */
+	rateLimitReset: number,
+};
+
+/**  What GitHub's checks and statuses say about a commit, from `GET /api/github/checks`. */
+export type Checks = {
+	/**  GitHub's check runs. */
+	checkRuns: GitHubJson,
+	combinedStatus: CombinedStatus,
+};
+
 export type Collection = {
 	id: string,
 	name: string,
@@ -169,10 +206,104 @@ export type CollectionsPage = {
 	initialCollections: CollectionCard[],
 };
 
+export type CombinedStatus = {
+	/**  `success`, `pending` or `failure`. */
+	state: GitHubJson,
+	/**  GitHub's statuses. */
+	statuses: GitHubJson,
+};
+
+export type CommitAuthor = {
+	name?: string | null,
+	email?: string | null,
+	date?: string | null,
+	avatar_url?: string | null,
+	login?: string | null,
+};
+
+export type CommitCommitter = {
+	name?: string | null,
+	date?: string | null,
+	login?: string | null,
+};
+
+/**
+ *  One commit with its changes, from `GET /api/github/commits/{sha}`. The names are
+ *  GitHub's.
+ */
+export type CommitDetail = {
+	sha: string,
+	message: string,
+	author: CommitAuthor,
+	committer: CommitCommitter,
+	stats?: CommitStats | null,
+	files: CommitFile[],
+	html_url: string,
+};
+
+export type CommitFile = {
+	filename: string,
+	status: string,
+	additions: number,
+	deletions: number,
+	patch?: string | null,
+};
+
+/**  One page of a branch's commits, from `GET /api/github/commits`. */
+export type CommitList = {
+	/**  GitHub's commits, newest first. */
+	items: GitHubJson,
+	/**  Whether there is another page after this one. */
+	hasMore: boolean,
+	rateLimitRemaining: number,
+	rateLimitReset: number,
+};
+
+export type CommitStats = {
+	additions: number,
+	deletions: number,
+	total: number,
+};
+
+/**  The body of `POST /api/auth/desktop/complete`. */
+export type DesktopSignInCompletion = {
+	loginId: string,
+	code: string,
+};
+
+/**  From `POST /api/auth/desktop/start`: the sign-in to ask about. */
+export type DesktopSignInStarted = {
+	loginId: string,
+};
+
+/**  From `GET /api/auth/desktop/status/{loginId}`. */
+export type DesktopSignInStatus = 
+/**  GitHub hasn't sent the browser back yet. */
+{ status: "waiting" } | 
+/**
+ *  The one-time code that `POST /api/auth/desktop/complete` exchanges for the session
+ *  cookie, within a minute and once.
+ */
+{ status: "ready"; code: string } | 
+/**  Why signing in failed, as a code that the login page explains. */
+{ status: "failed"; error: string };
+
+export type DirKind = "dir";
+
+export type DirectoryKind = "directory";
+
 /**  The body of an error response from `/api`. */
 export type ErrorBody = {
 	error: string,
 };
+
+export type FileKind = "file";
+
+/**
+ *  GitHub's own JSON, passed on as GitHub sent it. Only its TypeScript form uses this
+ *  type: the fields that hold it are `serde_json::Value`.
+ */
+export type GitHubJson = null | boolean | number | string | GitHubJson[] | { [key in string]: GitHubJson };
 
 export type Health = {
 	status: HealthStatus,
@@ -285,16 +416,98 @@ export type QuestionOptions = {
 	temperature?: number | null,
 };
 
+export type RepoBranch = {
+	name: string,
+	isDefault: boolean,
+	isProtected: boolean,
+};
+
+/**  The props of a repo's branch list, from `GET /api/pages/viewer/branches`. */
+export type RepoBranchesPage = {
+	branches: RepoBranch[],
+};
+
 /**  How many repos a collection holds, in the form the Next.js version sent it. */
 export type RepoCollectionCount = {
 	repoCollections: number,
 };
+
+export type RepoCommit = {
+	sha: string,
+	/**  The first line of the message. */
+	subject: string,
+	authorName?: string | null,
+	authorAvatarUrl?: string | null,
+	date?: string | null,
+	url: string,
+};
+
+/**  The props of a repo's commit list, from `GET /api/pages/viewer/commits`. */
+export type RepoCommitsPage = {
+	commits: RepoCommit[],
+};
+
+/**  A GitHub repo, from `GET /api/github/repo`, in the shape of a saved repo's card. */
+export type RepoDetails = {
+	/**  `github:<owner>/<name>`, because the repo may not be saved. */
+	id: string,
+	name: string,
+	owner: string,
+	fullName: string,
+	description?: string | null,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	openIssuesCount: number,
+	isArchived: boolean,
+	isFork: boolean,
+	parentFullName?: string | null,
+	defaultBranch: string,
+	/**
+	 *  For a fork, how many commits its default branch is behind its parent's, when
+	 *  GitHub can compare them.
+	 */
+	behindBy?: number | null,
+	/**  Always `github`. */
+	source: string,
+	url: string,
+	homepage?: string | null,
+	lastActivityAt?: string | null,
+	/**  Always null: a repo on GitHub has no release loaded here. */
+	latestRelease?: string | null,
+	latestReleaseAt?: string | null,
+	createdAt?: string | null,
+};
+
+/**  The props of a file's page, from `GET /api/pages/viewer/file`. */
+export type RepoFilePage = ({ type: DirectoryKind }) & { content?: never; downloadUrl?: never; htmlUrl?: never; name?: never; sha?: never; size?: never } | { type: FileKind; name: string; size: number; sha: string; 
+/**  The text of the file. Null when it is an image, empty or too large. */
+content?: string | null; downloadUrl?: string | null; htmlUrl?: string | null };
 
 /**
  *  A repo in a collection. The user's own repo shows everything, another user's only
  *  what GitHub shows.
  */
 export type RepoInCollection = SavedRepo | PublicRepo;
+
+export type RepoOverview = {
+	description?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	watchersCount: number,
+	license?: string | null,
+	pushedAt?: string | null,
+	topics: string[],
+	homepage?: string | null,
+	url: string,
+};
+
+/**  The props of a repo's home page, from `GET /api/pages/viewer/overview`. */
+export type RepoOverviewPage = {
+	repo: RepoOverview,
+	/**  The README's Markdown, or null without one. */
+	readme?: string | null,
+};
 
 /**  A tag on a repo. */
 export type RepoTag = {
@@ -324,6 +537,15 @@ export type SavedRepo = {
 	createdAt: Timestamp,
 	updatedAt: Timestamp,
 } & PublicRepo;
+
+/**  What GitHub found, from `GET /api/search`. */
+export type SearchResults = ({ totalCount: number; incompleteResults: boolean; 
+/**  GitHub's items, whose shape depends on what was searched. */
+items: GitHubJson }) & { rateLimited?: never; resetAt?: never } | 
+/**  GitHub's rate limit stopped the search. */
+({ rateLimited: boolean; 
+/**  When the limit ends, in seconds since 1970, if GitHub said. */
+resetAt?: number | null }) & { incompleteResults?: never; items?: never; totalCount?: never };
 
 /**  The signed-in user, from `GET /api/auth/session`, which answers `null` without one. */
 export type Session = {
@@ -355,6 +577,36 @@ export type Spend = {
 	/**  A day from now, when today's calls stop counting. */
 	resumesAt: Timestamp,
 };
+
+export type StarAndFork = {
+	starred: boolean,
+	forked: boolean,
+};
+
+/**  Whether the user starred and forked each repo, from `GET /api/github/status`. */
+export type StarsAndForks = {
+	/**  By the repo's `owner/name`. Missing when no repos were asked about. */
+	statuses?: { [key in string]: StarAndFork } | null,
+	/**
+	 *  When a star check met GitHub's rate limit: when the limit ends, in seconds since
+	 *  1970. That repo shows as not starred.
+	 */
+	rateLimitReset?: number | null,
+};
+
+/**
+ *  A repo's statistics, from `GET /api/github/stats`. GitHub computes them on the first
+ *  request, and until they are ready the answer says to ask again.
+ */
+export type Stats = ({ status: StatsComputing; 
+/**  Seconds to wait before asking again. */
+retryAfter: number }) & { codeFrequency?: never; commitActivity?: never; contributors?: never; languages?: never } | 
+/**  GitHub's own statistics. Each is empty when GitHub didn't give it. */
+({ status: StatsReady; contributors: GitHubJson; commitActivity: GitHubJson; codeFrequency: GitHubJson; languages: GitHubJson }) & { retryAfter?: never };
+
+export type StatsComputing = "computing";
+
+export type StatsReady = "ready";
 
 /**  The answer to a change that has nothing else to say. */
 export type Success = {
@@ -388,6 +640,15 @@ export type TagWithCount = {
  */
 export type Timestamp = string;
 
+/**  Every file and folder of a commit or branch, from `GET /api/github/tree`. */
+export type Tree = {
+	sha: string,
+	/**  GitHub's entries, each with its `path`, `mode`, `type`, `sha` and, for a file, `size`. */
+	tree: GitHubJson[],
+	/**  Whether GitHub left entries out, because there were too many. */
+	truncated: boolean,
+};
+
 /**  One AI call. */
 export type UsageRecord = {
 	id: number,
@@ -416,4 +677,15 @@ export type UsageTotals = {
 	/**  In US dollars. */
 	totalCost: number | null,
 	requestCount: number,
+};
+
+/**  A repo's wiki, from `GET /api/github/wiki`: one page, or the list of pages. */
+export type Wiki = ({ 
+/**  The page's Markdown. */
+content: string; name: string }) & { hasWiki?: never; pages?: never } | ({ pages: WikiPage[]; hasWiki: boolean }) & { content?: never; name?: never };
+
+export type WikiPage = {
+	/**  The path without `.md`. */
+	name: string,
+	path: string,
 };

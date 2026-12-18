@@ -1,0 +1,25 @@
+{
+  "handler": "GET /api/search",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/search?endpoint=repositories&q=gadget%20language%3Arust&page=2&per_page=5",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "totalCount": 6,
+    "incompleteResults": false,
+    "items": [
+      {
+        "id": 7,
+        "full_name": "acme/gadget"
+      }
+    ]
+  },
+  "database": {}
+}

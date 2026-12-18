@@ -1,5 +1,7 @@
 "use client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import type { Tree } from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 import { RequestError } from "@/lib/request-error";
 
 export interface TreeEntry {
@@ -16,7 +18,8 @@ export const repoTreeQuery = (owner: string, repo: string, sha: string) =>
       if (!res.ok) {
         throw new RequestError("Failed to fetch tree", res.status);
       }
-      return res.json();
+      const data: Tree = await res.json();
+      return { ...data, tree: data.tree.map((entry) => fromGitHub<TreeEntry>(entry)) };
     },
     staleTime: 30 * 60 * 1000,
   });

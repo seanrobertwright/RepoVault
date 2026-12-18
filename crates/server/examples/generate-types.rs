@@ -5,10 +5,13 @@
 use std::{fs, path::PathBuf};
 
 use repovault_server::api::{
-    AddedRepo, AiSettingsChange, AiSettingsView, Answer, Collection, CollectionChanges,
-    CollectionDetail, CollectionDetailPage, CollectionSummary, CollectionWithCount,
-    CollectionsPage, ErrorBody, Health, NewCollection, NewCollectionRepo, NewRepoCollection,
-    NewRepoTag, NewTag, Question, RepoTag, Session, Spend, Success, TagWithCount, UsageStats,
+    AddedRepo, AiSettingsChange, AiSettingsView, Answer, Blob, BranchList, Checks, Collection,
+    CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
+    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, DesktopSignInCompletion,
+    DesktopSignInStarted, DesktopSignInStatus, ErrorBody, Health, NewCollection, NewCollectionRepo,
+    NewRepoCollection, NewRepoTag, NewTag, Question, RepoBranchesPage, RepoCommitsPage,
+    RepoDetails, RepoFilePage, RepoOverviewPage, RepoTag, SearchResults, Session, Spend,
+    StarsAndForks, Stats, Success, TagWithCount, Tree, UsageStats, Wiki,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -24,6 +27,9 @@ fn file() -> PathBuf {
 /// Types that these use are included too.
 fn generate() -> String {
     let types = Types::default()
+        .register::<DesktopSignInCompletion>()
+        .register::<DesktopSignInStarted>()
+        .register::<DesktopSignInStatus>()
         .register::<ErrorBody>()
         .register::<Health>()
         .register::<Session>()
@@ -43,6 +49,21 @@ fn generate() -> String {
         .register::<NewRepoCollection>()
         .register::<CollectionsPage>()
         .register::<CollectionDetailPage>()
+        .register::<RepoDetails>()
+        .register::<Tree>()
+        .register::<Blob>()
+        .register::<BranchList>()
+        .register::<CommitList>()
+        .register::<CommitDetail>()
+        .register::<Checks>()
+        .register::<Stats>()
+        .register::<Wiki>()
+        .register::<StarsAndForks>()
+        .register::<SearchResults>()
+        .register::<RepoOverviewPage>()
+        .register::<RepoFilePage>()
+        .register::<RepoBranchesPage>()
+        .register::<RepoCommitsPage>()
         .register::<AiSettingsView>()
         .register::<AiSettingsChange>()
         .register::<UsageStats>()

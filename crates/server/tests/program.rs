@@ -9,7 +9,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use repovault_core::{Ai, AiConfig, DataDir, Database, DefaultKeys, FieldKey, MasterKey};
+use repovault_core::{
+    Ai, AiConfig, DataDir, Database, DefaultKeys, FieldKey, MasterKey, github::GitHub,
+};
 use repovault_server::{Build, Ui};
 use secrecy::ExposeSecret;
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
@@ -484,7 +486,14 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     let ui = Ui::open(&folder.path().join("ui")).unwrap();
-    let router = repovault_server::router(database.clone(), no_ai(&database), ui, Build::Web, None);
+    let router = repovault_server::router(
+        database.clone(),
+        no_ai(&database),
+        ui,
+        Build::Web,
+        None,
+        GitHub::new(None),
+    );
     tokio::spawn(async move { axum::serve(listener, router).await });
 
     let output = finish(repovault(folder.path(), &port).arg("healthcheck"));

@@ -1,0 +1,38 @@
+{
+  "handler": "GET /api/github/repo",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/github/repo?fullName=ada%2Fgadget",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "github:ada/gadget",
+    "name": "gadget",
+    "owner": "ada",
+    "fullName": "ada/gadget",
+    "description": null,
+    "language": null,
+    "stargazersCount": 1200,
+    "forksCount": 34,
+    "openIssuesCount": 3,
+    "isArchived": false,
+    "isFork": true,
+    "parentFullName": "acme/gadget",
+    "defaultBranch": "main",
+    "behindBy": 3,
+    "source": "github",
+    "url": "https://github.com/ada/gadget",
+    "homepage": null,
+    "lastActivityAt": null,
+    "latestRelease": null,
+    "latestReleaseAt": null,
+    "createdAt": "2025-01-01T09:00:00Z"
+  },
+  "database": {}
+}

@@ -3,6 +3,7 @@ import { createClient } from "@libsql/client";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { aiCases } from "./cases/ai";
 import { authCases } from "./cases/auth";
+import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
 import { pageCases } from "./cases/pages";
 import { securityCases } from "./cases/security";
@@ -22,6 +23,7 @@ import intendedDifferences from "./intended-differences.json";
 const AREAS: Record<string, ContractCase[]> = {
   ai: aiCases,
   auth: authCases,
+  code: codeCases,
   collections: collectionCases,
   pages: pageCases,
   security: securityCases,
@@ -50,6 +52,13 @@ const HEADERS = [
  * one `GET` that may change the user's own data.
  */
 const SIGN_IN_CALLBACK = "GET /api/auth/callback/github";
+
+/**
+ * The GitHub response caches. Their rows hold whatever GitHub answered and when, and
+ * each backend has its own table, so golden files leave them out. github.test.ts
+ * shows what the cache does.
+ */
+const CACHES = new Set(["GithubCache", "github_response_cache"]);
 
 const { backend, servers, databaseUrl, upstreamUrl, update } = inject("contract");
 const client = createClient({ url: databaseUrl });
@@ -117,7 +126,10 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
       HEADERS.flatMap((name) => (response.headers.has(name) ? [[name, response.headers.get(name)]] : [])),
     ),
     body: mask(isJson ? JSON.parse(content) : content, "response"),
-    database: mask(changes as unknown as Json, "database"),
+    database: mask(
+      Object.fromEntries(Object.entries(changes).filter(([table]) => !CACHES.has(table))) as unknown as Json,
+      "database",
+    ),
   };
   return {
     method,
