@@ -284,10 +284,9 @@ function VaultResults({
     );
   }
 
-  const data = vault.data;
-  const items: Record<string, unknown>[] = data?.repos ?? data?.items ?? [];
-  const total: number = data?.total ?? items.length;
-  const totalPages = Math.ceil(total / 20);
+  const items = vault.data?.repos ?? [];
+  const total = vault.data?.total ?? 0;
+  const totalPages = vault.data?.totalPages ?? 0;
 
   if (items.length === 0) {
     return (
@@ -311,26 +310,20 @@ function VaultResults({
       <div className="space-y-3">
         {items.map((item) => (
           <Link
-            key={String(item.id)}
-            href={`/${String(item.fullName || item.full_name || `${item.owner}/${item.name}`)}`}
+            key={item.id}
+            href={`/${item.fullName}`}
             className="block rounded-lg border border-border bg-secondary p-4 hover:border-primary/30 transition-colors"
           >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <h3 className="text-primary font-medium truncate">
-                  {String(item.fullName || item.full_name || `${item.owner}/${item.name}`)}
-                </h3>
+                <h3 className="text-primary font-medium truncate">{item.fullName}</h3>
                 {item.description ? (
-                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                    {String(item.description)}
-                  </p>
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{item.description}</p>
                 ) : null}
                 <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                  {item.language ? <span>{String(item.language)}</span> : null}
-                  {(item.stargazersCount || item.stargazers_count) ? (
-                    <span>
-                      {Number(item.stargazersCount || item.stargazers_count).toLocaleString()} stars
-                    </span>
+                  {item.language ? <span>{item.language}</span> : null}
+                  {item.stargazersCount ? (
+                    <span>{item.stargazersCount.toLocaleString()} stars</span>
                   ) : null}
                   <span className="text-ring">In your vault</span>
                 </div>

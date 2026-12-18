@@ -141,6 +141,10 @@ const ROUTES: Array<[string, string[]]> = [
     "/api/github/repos/branch-protection?owner=acme&repo=refused&branch=main",
     ["/repos/acme/refused/branches/main/protection"],
   ],
+  ["/api/repos/github%3Aacme%2Frefused/readme", ["/repos/acme/refused/readme"]],
+  ["/api/repos/github%3Aacme%2Frefused/contents", ["/repos/acme/refused/contents/"]],
+  ["/api/repos/github%3Aacme%2Frefused/github-info", ["/repos/acme/refused"]],
+  ["/api/repos/repo-alpha/thumbnail", ["/repos/acme/alpha/readme"]],
   ["/api/github/star?fullName=acme%2Frefused", ["/user/starred/acme/refused"]],
 ];
 

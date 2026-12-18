@@ -77,8 +77,8 @@ describe("API routes without a valid session", () => {
   });
 
   it("finds the API routes", () => {
-    expect(routes).toContain("repos/route.ts");
     expect(routes).toContain("settings/sync/route.ts");
+    expect(routes).toContain("repos/import-single/route.ts");
   });
 
   it("refuses a request with no session", async () => {

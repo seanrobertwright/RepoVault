@@ -17,6 +17,7 @@ import { pageCases } from "./cases/pages";
 import { peopleCases } from "./cases/people";
 import { projectCases } from "./cases/projects";
 import { scanCases } from "./cases/scans";
+import { repoCases } from "./cases/repos";
 import { securityCases } from "./cases/security";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
@@ -48,6 +49,7 @@ const AREAS: Record<string, ContractCase[]> = {
   people: peopleCases,
   projects: projectCases,
   scans: scanCases,
+  repos: repoCases,
   security: securityCases,
   tags: tagCases,
 };

@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { ThumbsUp, ThumbsDown } from "lucide-react";
+import type { NewFeedback, RecommendedRepo } from "@/generated/api-types";
 
 interface FeedbackButtonsProps {
   repoFullName: string;
@@ -22,14 +23,14 @@ export function FeedbackButtons({ repoFullName, initialFeedback = null }: Feedba
         await fetch('/api/feedback', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ repoFullName }),
+          body: JSON.stringify({ repoFullName } satisfies RecommendedRepo),
         });
       } else {
         // Set feedback
         await fetch('/api/feedback', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ repoFullName, feedback: newFeedback }),
+          body: JSON.stringify({ repoFullName, feedback: newFeedback } satisfies NewFeedback),
         });
       }
     } catch {

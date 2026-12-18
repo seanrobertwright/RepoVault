@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, Globe, Loader2, Info } from "lucide-react";
 import { SCAN_TESTS, SCAN_PRESETS } from "@/lib/security/types";
 import type { ScanTestId } from "@/lib/security/types";
+import type { RepoList } from "@/generated/api-types";
 
 // ---------- Types ----------
 
@@ -96,9 +97,8 @@ function NewReportForm({
     fetch("/api/repos?limit=500", { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) return;
-        const data = await res.json();
-        // Normalize: API may return array directly or { repos: [...] }
-        const repos: VaultRepo[] = Array.isArray(data) ? data : (data.repos ?? []);
+        const data: RepoList = await res.json();
+        const repos: VaultRepo[] = data.repos;
         setVaultRepos(repos);
         const match = repos.find(
           (r) => r.fullName.toLowerCase() === defaultRepoName?.toLowerCase()

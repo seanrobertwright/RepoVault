@@ -25,7 +25,10 @@ mod migrations;
 pub mod notifications;
 pub mod people;
 mod projects;
+mod recommendations;
+pub mod repo_github;
 mod repos;
+mod saved_repos;
 mod schema;
 pub mod security;
 mod sessions;
@@ -68,7 +71,13 @@ pub use projects::{
     ProjectRepoCount, ProjectRepoDetails, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos,
     ProjectsPage, RepoStatus, add_repos_to_project,
 };
+pub use recommendations::{Dismissal, Feedback, NewFeedback, RecommendedRepo};
 pub use repos::{PublicRepo, SavedRepo};
+pub use saved_repos::{
+    DashboardPage, ListedRepo, MOST_LISTED, NotesChange, RepoCard, RepoCollectionLink, RepoDetail,
+    RepoDetailPage, RepoFilter, RepoList, ReposPage, SavedNotes, SavedOrPublicRepo,
+    SavedSuggestion, SuggestedRepo, Suggestion,
+};
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
 };

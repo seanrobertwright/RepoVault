@@ -33,6 +33,7 @@ pub use repovault_core::people::{
     ContributionDay, ContributionWeek, Contributions, FollowedUser, FollowedUsers, Follower,
     Followers, Language, NewFollowedUser, PinnedRepo, UserList, UserProfile, UserSummary,
 };
+pub use repovault_core::repo_github::{Contents, GitHubInfo, Readme, Thumbnail};
 pub use repovault_core::security::{
     Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
 };
@@ -54,8 +55,10 @@ pub use repovault_core::{
     TagSummary, TagWithCount,
 };
 pub use repovault_core::{
-    AiSettingsChange, AiSettingsView, Answer, AnswerUsage, AuthType, Message, ProviderDescriptor,
-    Question, QuestionOptions, Role, Spend, UsageRecord, UsageStats, UsageTotals,
+    AiSettingsChange, AiSettingsView, Answer, AnswerUsage, AuthType, DashboardPage, Dismissal,
+    Feedback, Message, NewFeedback, NotesChange, ProviderDescriptor, Question, QuestionOptions,
+    RecommendedRepo, RepoDetailPage, RepoList, ReposPage, Role, SavedNotes, SavedSuggestion, Spend,
+    SuggestedRepo, UsageRecord, UsageStats, UsageTotals,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;

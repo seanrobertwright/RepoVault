@@ -33,7 +33,12 @@ import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import type { SortOption } from "@/lib/sort-repos";
 import { focusOnMount } from "@/lib/a11y";
-import type { CollectionWithCount, GitHubRepoName } from "@/generated/api-types";
+import type {
+  CollectionWithCount,
+  GitHubRepoName,
+  RepoList,
+  SuggestedRepo,
+} from "@/generated/api-types";
 
 const COMPOSER_BUTTON =
   "px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end";
@@ -136,10 +141,10 @@ export function ScoutChat() {
   // Fetch user's repo list for collection badges
   useEffect(() => {
     fetch("/api/repos?limit=9999")
-      .then((res) => res.json())
+      .then((res) => res.json() as Promise<RepoList>)
       .then((data) => {
-        if (data.repos && Array.isArray(data.repos)) {
-          setUserRepoFullNames(new Set(data.repos.map((r: { fullName: string }) => r.fullName)));
+        if (Array.isArray(data.repos)) {
+          setUserRepoFullNames(new Set(data.repos.map((r) => r.fullName)));
         }
       })
       .catch(() => {}); // Silent fail -- badges just won't show
@@ -653,7 +658,7 @@ function ScoutSuggestionWrapper({
         body: JSON.stringify({
           ...repo,
           collectionId,
-        }),
+        } satisfies SuggestedRepo),
       });
       if (res.ok) {
         setSaved(true);

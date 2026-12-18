@@ -18,12 +18,18 @@ import { getFileIcon, formatFileSize } from "@/lib/file-utils";
 import { gitHubFileUrl } from "@/lib/repo-code-address";
 import { skeletonWidth } from "@/lib/skeleton-width";
 import { errorMessage } from "@/lib/errors";
+import type { Contents, ErrorBody, Folder as FolderContents, FolderEntry } from "@/generated/api-types";
 
-interface FileItem {
-  name: string;
-  path: string;
-  type: "file" | "dir";
-  size: number;
+type FileItem = FolderEntry;
+
+/** Whether `GET /api/repos/[id]/contents` answered with a folder's entries, not a file. */
+function isFolder(contents: Contents): contents is FolderContents {
+  return (
+    typeof contents === "object" &&
+    contents !== null &&
+    !Array.isArray(contents) &&
+    contents.type === "directory"
+  );
 }
 
 interface FileTreeBrowserProps {
@@ -70,11 +76,11 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
         const query = `?${params.toString()}`;
         const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/contents${query}`);
         if (!res.ok) {
-          const data = await res.json();
+          const data: ErrorBody = await res.json();
           throw new Error(data.error || `Error ${res.status}`);
         }
-        const data = await res.json();
-        if (!cancelled && data.type === "directory") {
+        const data: Contents = await res.json();
+        if (!cancelled && isFolder(data)) {
           setItems(data.items);
         }
       } catch (err) {
@@ -114,8 +120,8 @@ export function FileTreeBrowser({ repoId, owner, name, defaultBranch, defaultBra
       const query = `?${params.toString()}`;
       const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/contents${query}`);
       if (!res.ok) throw new Error("Failed to load");
-      const data = await res.json();
-      if (data.type === "directory") {
+      const data: Contents = await res.json();
+      if (isFolder(data)) {
         setExpandedDirs((prev) => ({ ...prev, [dirPath]: data.items }));
       }
     } catch {

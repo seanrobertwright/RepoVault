@@ -470,6 +470,12 @@ export type ComparisonSummary = {
 	createdAt: Timestamp,
 };
 
+/**
+ *  What `GET /api/repos/{id}/contents` answers: a folder's entries, folders first and
+ *  then by name, or GitHub's own description of a file.
+ */
+export type Contents = Folder | GitHubJson;
+
 export type ContributionDay = {
 	/**  `YYYY-MM-DD`, as GitHub sends it. */
 	date: string,
@@ -502,6 +508,12 @@ export type CreatedBranch = {
 	/**  The full name of the branch, such as `refs/heads/fix`. */
 	ref: string,
 	sha: string,
+};
+
+/**  The props of the dashboard, from `GET /api/pages/dashboard`. */
+export type DashboardPage = {
+	/**  The most recently active first. */
+	initialRepos: RepoCard[],
 };
 
 /**  From `DELETE /api/github/repos/contents`. */
@@ -578,6 +590,14 @@ export type DirKind = "dir";
 
 export type DirectoryKind = "directory";
 
+/**  `POST /api/dismissed`: the user's dismissal of a repo. */
+export type Dismissal = {
+	id: string,
+};
+
+/**  A submodule or a link counts as a file. */
+export type EntryKind = "dir" | "file";
+
 /**  A repo's deployment environments, from `GET /api/github/actions/environments`. */
 export type EnvironmentList = {
 	total_count: number,
@@ -606,6 +626,13 @@ export type ExportedRepo = {
 
 /**  Whether GitHub gave a security feature's data, from `GET /api/github/security`. */
 export type FeatureStatus = "ok" | "not_enabled" | "no_access" | "error";
+
+/**  `POST /api/feedback`: the user's feedback on a repo, now. */
+export type Feedback = {
+	id: string,
+	/**  `up` or `down`. */
+	feedback: string,
+};
 
 /**
  *  What `PUT /api/github/repos/contents` takes. `content` is the file's text in base64.
@@ -666,6 +693,20 @@ export type Finding = {
 /**  What the user made of a finding. */
 export type FindingStatus = "open" | "acknowledged" | "dismissed";
 
+export type Folder = {
+	type: FolderKind,
+	items: FolderEntry[],
+};
+
+export type FolderEntry = {
+	name: string,
+	path: string,
+	type: EntryKind,
+	size: number,
+};
+
+export type FolderKind = "directory";
+
 /**  Someone on the user's saved list. */
 export type FollowedUser = {
 	id: string,
@@ -719,10 +760,52 @@ export type ForkSynced = {
 };
 
 /**
+ *  What GitHub says about a repo, from `GET /api/repos/{id}/github-info`. A field that
+ *  GitHub left out is `null`.
+ */
+export type GitHubInfo = {
+	fullName: string,
+	description: string | null,
+	homepage: string | null,
+	language: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	watchersCount: number,
+	openIssuesCount: number,
+	defaultBranch: string,
+	license?: License | null,
+	topics: string[],
+	createdAt: string,
+	updatedAt: string,
+	pushedAt: string | null,
+	size: number,
+	isArchived: boolean,
+	isFork: boolean,
+	parentFullName: string | null,
+	isTemplate: boolean,
+	hasWiki: boolean,
+	hasPages: boolean,
+	htmlUrl: string,
+	cloneUrl: string,
+	sshUrl: string,
+	networkCount: number,
+	subscribersCount: number,
+	owner: GitHubOwner,
+	/**  What the user may do in the repo. Left out when GitHub didn't say. */
+	permissions?: Permissions | null,
+};
+
+/**
  *  GitHub's own JSON, passed on as GitHub sent it. Only its TypeScript form uses this
  *  type: the fields that hold it are `serde_json::Value`.
  */
 export type GitHubJson = null | boolean | number | string | GitHubJson[] | { [key in string]: GitHubJson };
+
+export type GitHubOwner = {
+	login: string,
+	avatarUrl: string,
+	htmlUrl: string,
+};
 
 export type GitHubProject = {
 	id: string,
@@ -962,6 +1045,17 @@ export type LeadTime = {
 	samples: number,
 };
 
+export type License = {
+	name: string,
+	spdxId: string | null,
+};
+
+/**  A repo in the list, with the user's tags and collections on it. */
+export type ListedRepo = {
+	repoTags: RepoTag[],
+	repoCollections: RepoCollectionLink[],
+} & SavedRepo;
+
 export type Message = {
 	role: Role,
 	content: string,
@@ -1004,6 +1098,14 @@ export type NewComparison = {
 	repoIds?: string[],
 	/**  `Untitled Comparison` when it's left out or empty. */
 	title?: string | null,
+};
+
+/**  What `POST /api/feedback` takes. The handler checks each field. */
+export type NewFeedback = {
+	/**  `owner/name`. */
+	repoFullName?: string,
+	/**  `up` or `down`. */
+	feedback?: string,
 };
 
 /**  The body of `POST /api/user-vault`. */
@@ -1080,6 +1182,11 @@ export type NewTag = {
 	color?: string | null,
 };
 
+/**  What `PATCH /api/repos/{id}/notes` takes. The handler checks that `notes` is text. */
+export type NotesChange = {
+	notes?: string,
+};
+
 /**  One notification, from `GET /api/github/notifications`. */
 export type Notification = {
 	/**  GitHub's thread ID. */
@@ -1129,6 +1236,12 @@ export type Period = {
 export type PermissionNeeded = {
 	error: string,
 	reauth: boolean,
+};
+
+export type Permissions = {
+	admin: boolean,
+	push: boolean,
+	pull: boolean,
 };
 
 export type PinnedRepo = {
@@ -1414,6 +1527,23 @@ export type ReadOnlyReason =
 /**  Only the desktop app's owner may change them. */
 "not_owner";
 
+/**  A repo's README, from `GET /api/repos/{id}/readme`. */
+export type Readme = {
+	/**  The text, or `null` when the repo has no README. */
+	content?: string | null,
+	name?: string | null,
+	path?: string | null,
+	htmlUrl?: string | null,
+	/**  Why there is no text. */
+	message?: string | null,
+};
+
+/**  What `DELETE /api/feedback`, `POST /api/dismissed` and `DELETE /api/dismissed` take. */
+export type RecommendedRepo = {
+	/**  `owner/name`. */
+	repoFullName?: string,
+};
+
 export type RefusalCode = 
 /**  The body isn't a change. `400`. */
 "invalid_request" | 
@@ -1444,9 +1574,39 @@ export type RepoBranchesPage = {
 	branches: RepoBranch[],
 };
 
+/**  A saved repo's card on the dashboard and the All Repos page. */
+export type RepoCard = {
+	id: string,
+	name: string,
+	owner: string,
+	fullName: string,
+	description?: string | null,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	source: string,
+	isFork: boolean,
+	parentFullName?: string | null,
+	behindBy?: number | null,
+	aheadBy?: number | null,
+	forkCheckedAt?: Timestamp | null,
+	lastActivityAt?: Timestamp | null,
+	latestRelease?: string | null,
+	url: string,
+	tags: TagSummary[],
+};
+
 /**  How many repos a collection holds, in the form the Next.js version sent it. */
 export type RepoCollectionCount = {
 	repoCollections: number,
+};
+
+/**  A collection that holds a repo, from `GET /api/repos`. */
+export type RepoCollectionLink = {
+	id: string,
+	repoId: string,
+	collectionId: string,
+	collection: Collection,
 };
 
 export type RepoCommit = {
@@ -1462,6 +1622,40 @@ export type RepoCommit = {
 /**  The props of a repo's commit list, from `GET /api/pages/viewer/commits`. */
 export type RepoCommitsPage = {
 	commits: RepoCommit[],
+};
+
+export type RepoDetail = {
+	id: string,
+	name: string,
+	owner: string,
+	fullName: string,
+	description?: string | null,
+	url: string,
+	homepage?: string | null,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	openIssuesCount: number,
+	isArchived: boolean,
+	isFork: boolean,
+	parentFullName?: string | null,
+	behindBy?: number | null,
+	source: string,
+	lastActivityAt?: Timestamp | null,
+	latestRelease?: string | null,
+	latestReleaseAt?: Timestamp | null,
+	notes?: string | null,
+	tags: TagSummary[],
+	collections: CollectionSummary[],
+};
+
+/**  The props of a saved repo's page, from `GET /api/pages/repos/{id}`. */
+export type RepoDetailPage = {
+	repo: RepoDetail,
+	/**  The user's tags by name, to put on the repo. */
+	availableTags: TagSummary[],
+	/**  The user's collections by name, to put the repo in. */
+	availableCollections: CollectionSummary[],
 };
 
 /**  A GitHub repo, from `GET /api/github/repo`, in the shape of a saved repo's card. */
@@ -1506,6 +1700,16 @@ content?: string | null; downloadUrl?: string | null; htmlUrl?: string | null };
  *  what GitHub shows.
  */
 export type RepoInCollection = SavedRepo | PublicRepo;
+
+/**  One page of the user's repos, most stars first, from `GET /api/repos`. */
+export type RepoList = {
+	repos: ListedRepo[],
+	/**  How many repos match, on every page. */
+	total: number,
+	page: number,
+	limit: number,
+	totalPages: number,
+};
 
 export type RepoOverview = {
 	description?: string | null,
@@ -1634,6 +1838,12 @@ export type ReportSummary = {
 	createdAt: Timestamp,
 };
 
+/**  The props of the All Repos page, from `GET /api/pages/repos`. */
+export type ReposPage = {
+	/**  The most recently active first. */
+	repos: RepoCard[],
+};
+
 /**  Who wrote a message. */
 export type Role = "system" | "user" | "assistant";
 
@@ -1679,6 +1889,15 @@ export type SavedFileContent = {
 	sha?: string | null,
 };
 
+/**  `PATCH /api/repos/{id}/notes`: the repo with its new notes. */
+export type SavedNotes = {
+	success: boolean,
+	repo: SavedRepo,
+};
+
+/**  What saving a suggested repo found. */
+export type SavedOrPublicRepo = SavedRepo | PublicRepo;
+
 /**  A repo the user saved, with what only they may see. */
 export type SavedRepo = {
 	/**  How it was saved: `star`, `fork` or `manual`. */
@@ -1692,6 +1911,15 @@ export type SavedRepo = {
 	createdAt: Timestamp,
 	updatedAt: Timestamp,
 } & PublicRepo;
+
+/**
+ *  What `POST /api/chat/save-repo` answers. Another user's repo shows only its public
+ *  details.
+ */
+export type SavedSuggestion = {
+	success: boolean,
+	repo: SavedOrPublicRepo,
+};
 
 /**  The repo's software bill of materials. */
 export type Sbom = {
@@ -1830,6 +2058,27 @@ export type Success = {
 	success: boolean,
 };
 
+/**
+ *  What `POST /api/chat/save-repo` takes: a repo that Scout suggested. The handler checks
+ *  each field, as the Next.js handler did.
+ */
+export type SuggestedRepo = {
+	/**  GitHub's ID of the repo, as a number or as text that holds one. */
+	githubId?: number,
+	fullName?: string,
+	name?: string,
+	owner?: string,
+	url?: string,
+	/**  Left out, an entry the user saved before keeps its description. */
+	description?: string | null,
+	/**  Left out, an entry the user saved before keeps its language. */
+	language?: string | null,
+	stargazersCount?: number | null,
+	forksCount?: number | null,
+	/**  One of the user's collections to put the repo in. Another user's is left alone. */
+	collectionId?: string | null,
+};
+
 export type Tag = {
 	id: string,
 	name: string,
@@ -1867,6 +2116,12 @@ export type ThreadRead = {
 	success: boolean,
 	/**  GitHub's thread IDs pass 32 bits. TypeScript's `number` holds them. */
 	threadId: number,
+};
+
+/**  A saved repo's image, from `GET /api/repos/{id}/thumbnail`. */
+export type Thumbnail = {
+	/**  `null` when its README has no image. */
+	url?: string | null,
 };
 
 /**

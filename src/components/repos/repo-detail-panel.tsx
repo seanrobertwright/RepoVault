@@ -23,6 +23,8 @@ import type {
   NewRepoCollection,
   NewRepoTag,
   NewTag,
+  NotesChange,
+  RepoDetailPage,
   Tag,
 } from "@/generated/api-types";
 import { errorMessage } from "@/lib/errors";
@@ -39,36 +41,8 @@ interface RepoCollection {
   color: string;
 }
 
-interface RepoDetailData {
-  id: string;
-  name: string;
-  owner: string;
-  fullName: string;
-  description: string | null;
-  url: string;
-  homepage: string | null;
-  language: string | null;
-  stargazersCount: number;
-  forksCount: number;
-  openIssuesCount: number;
-  isArchived: boolean;
-  isFork: boolean;
-  parentFullName: string | null;
-  behindBy: number | null;
-  source: string;
-  lastActivityAt: string | null;
-  latestRelease: string | null;
-  latestReleaseAt: string | null;
-  notes: string | null;
-  tags: RepoTag[];
-  collections: RepoCollection[];
-}
-
-export interface RepoDetailPanelProps {
-  repo: RepoDetailData;
-  availableTags: RepoTag[];
-  availableCollections: RepoCollection[];
-}
+/** A saved repo's page, which `GET /api/pages/repos/[id]` returns. */
+export type RepoDetailPanelProps = RepoDetailPage;
 
 export function RepoDetailPanel({ repo, availableTags, availableCollections }: RepoDetailPanelProps) {
   const router = useRouter();
@@ -82,7 +56,7 @@ export function RepoDetailPanel({ repo, availableTags, availableCollections }: R
     try {
       const res = await fetch(`/api/repos/${repo.id}/notes`, {
         method: "PATCH",
-        body: JSON.stringify({ notes }),
+        body: JSON.stringify({ notes } satisfies NotesChange),
       });
       if (!res.ok) {
         throw new Error("Failed to save notes");

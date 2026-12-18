@@ -26,6 +26,11 @@ use repovault_server::api::{
     TagWithCount, ThreadRead, Tree, UnreadCount, UsageStats, UserList, UserProfile, VariableList,
     Wiki, WorkflowDispatch, WorkflowList, WorkflowRunList,
 };
+use repovault_server::api::{
+    Contents, DashboardPage, Dismissal, Feedback, GitHubInfo, NewFeedback, NotesChange, Readme,
+    RecommendedRepo, RepoDetailPage, RepoList, ReposPage, SavedNotes, SavedSuggestion,
+    SuggestedRepo, Thumbnail,
+};
 use specta::Types;
 use specta_typescript::Typescript;
 
@@ -161,7 +166,23 @@ fn generate() -> String {
         .register::<NewComparison>()
         .register::<SavedComparison>()
         .register::<ComparisonDetail>()
-        .register::<ComparePage>();
+        .register::<ComparePage>()
+        .register::<RepoList>()
+        .register::<ReposPage>()
+        .register::<DashboardPage>()
+        .register::<RepoDetailPage>()
+        .register::<NotesChange>()
+        .register::<SavedNotes>()
+        .register::<Readme>()
+        .register::<Contents>()
+        .register::<GitHubInfo>()
+        .register::<Thumbnail>()
+        .register::<NewFeedback>()
+        .register::<Feedback>()
+        .register::<RecommendedRepo>()
+        .register::<Dismissal>()
+        .register::<SuggestedRepo>()
+        .register::<SavedSuggestion>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

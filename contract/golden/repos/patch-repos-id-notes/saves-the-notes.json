@@ -1,0 +1,69 @@
+{
+  "handler": "PATCH /api/repos/[id]/notes",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "PATCH /api/repos/repo-alpha/notes",
+  "requestBody": {
+    "notes": "Look at the parser"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true,
+    "repo": {
+      "id": "<id:repo-alpha>",
+      "githubId": 1001,
+      "fullName": "acme/alpha",
+      "name": "alpha",
+      "owner": "acme",
+      "description": "About alpha",
+      "url": "https://github.com/acme/alpha",
+      "homepage": null,
+      "language": "Rust",
+      "stargazersCount": 12,
+      "forksCount": 0,
+      "openIssuesCount": 0,
+      "isArchived": false,
+      "isFork": false,
+      "source": "star",
+      "lastActivityAt": "<time:earlier>",
+      "latestRelease": null,
+      "latestReleaseAt": null,
+      "notes": "Look at the parser",
+      "thumbnailUrl": null,
+      "parentFullName": null,
+      "behindBy": null,
+      "aheadBy": null,
+      "forkCheckedAt": null,
+      "userId": "<id:user-ada>",
+      "topics": null,
+      "createdAt": "<time:earlier>",
+      "updatedAt": "<time:now>"
+    }
+  },
+  "database": {
+    "Repo": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:repo-alpha>"
+          },
+          "from": {
+            "notes": null,
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "notes": "Look at the parser",
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}
