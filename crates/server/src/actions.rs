@@ -53,7 +53,12 @@ fn repo<'q>(query: &'q RepoQuery, message: &str) -> Result<(&'q str, &'q str), R
     query.repo().ok_or_else(|| bad_request(message))
 }
 
+// The two messages differ only in punctuation because each keeps the exact message of
+// the Next.js handlers it replaced, which the contract cases record.
+
+/// The workflows, runs, environments, runners, secrets and variables lists' message.
 const OWNER_AND_REPO: &str = "owner and repo required";
+/// The message of the handlers under a run, job or artifact ID.
 const OWNER_REPO: &str = "owner, repo required";
 
 /// The ID in the path, or a `400` naming it.
@@ -317,21 +322,42 @@ pub(crate) async fn secrets(
         .and_then(json)
 }
 
-/// The owner, repo, name and value of a body, or the Next.js handler's answer when one is
-/// missing. `value_may_be_empty` allows an empty value, as for a variable.
-fn named_value(body: &ActionsValue, value_may_be_empty: bool) -> Result<[&str; 4], Response> {
-    let value = if value_may_be_empty {
-        body.value.as_deref()
-    } else {
-        non_empty(body.value.as_deref())
-    };
+/// The owner, repo, name and value of a secret or variable request.
+struct NamedValue<'b> {
+    owner: &'b str,
+    repo: &'b str,
+    name: &'b str,
+    value: &'b str,
+}
+
+/// A secret's request. Its value may not be empty.
+fn secret_value(body: &ActionsValue) -> Result<NamedValue<'_>, Response> {
+    named_value(body, non_empty(body.value.as_deref()))
+}
+
+/// A variable's request. Its value may be empty.
+fn variable_value(body: &ActionsValue) -> Result<NamedValue<'_>, Response> {
+    named_value(body, body.value.as_deref())
+}
+
+/// The body's owner, repo and name with `value`, or the Next.js handler's answer when
+/// one is missing.
+fn named_value<'b>(
+    body: &'b ActionsValue,
+    value: Option<&'b str>,
+) -> Result<NamedValue<'b>, Response> {
     match (
         non_empty(body.owner.as_deref()),
         non_empty(body.repo.as_deref()),
         non_empty(body.name.as_deref()),
         value,
     ) {
-        (Some(owner), Some(repo), Some(name), Some(value)) => Ok([owner, repo, name, value]),
+        (Some(owner), Some(repo), Some(name), Some(value)) => Ok(NamedValue {
+            owner,
+            repo,
+            name,
+            value,
+        }),
         _ => Err(bad_request("owner, repo, name, value required")),
     }
 }
@@ -351,7 +377,12 @@ pub(crate) async fn save_secret(
     Body(body): Body<ActionsValue>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let [owner, repo, name, value] = named_value(&body, false)?;
+    let NamedValue {
+        owner,
+        repo,
+        name,
+        value,
+    } = secret_value(&body)?;
     github
         .save_secret(owner, repo, name, value)
         .await
@@ -396,7 +427,12 @@ pub(crate) async fn create_variable(
     Body(body): Body<ActionsValue>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let [owner, repo, name, value] = named_value(&body, true)?;
+    let NamedValue {
+        owner,
+        repo,
+        name,
+        value,
+    } = variable_value(&body)?;
     github
         .create_variable(owner, repo, name, value)
         .await
@@ -411,7 +447,12 @@ pub(crate) async fn update_variable(
     Body(body): Body<ActionsValue>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let [owner, repo, name, value] = named_value(&body, true)?;
+    let NamedValue {
+        owner,
+        repo,
+        name,
+        value,
+    } = variable_value(&body)?;
     github
         .update_variable(owner, repo, name, value)
         .await
