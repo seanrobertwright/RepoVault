@@ -1,0 +1,52 @@
+{
+  "handler": "DELETE /api/security/reports/[id]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "DELETE /api/security/reports/report-running",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "SecurityReport": {
+      "deleted": [
+        {
+          "id": "<id:report-running>",
+          "userId": "<id:user-ada>",
+          "repoName": "acme/alpha",
+          "repoUrl": "https://github.com/acme/alpha",
+          "isExternal": 0,
+          "commitSha": null,
+          "preset": "full",
+          "selectedTests": "[\"supply-chain\",\"secrets\"]",
+          "status": "running",
+          "completedTests": 1,
+          "totalTests": 2,
+          "score": null,
+          "grade": null,
+          "recommendation": null,
+          "recommendationReason": null,
+          "topConcern": null,
+          "severityCounts": null,
+          "testsPassed": null,
+          "testsFailed": null,
+          "duration": null,
+          "findings": null,
+          "createdAt": "<time:earlier>",
+          "updatedAt": "<time:earlier>",
+          "reviewNotes": null,
+          "reviewedAt": null,
+          "reviewedGrade": null,
+          "reviewedScore": null
+        }
+      ]
+    }
+  }
+}

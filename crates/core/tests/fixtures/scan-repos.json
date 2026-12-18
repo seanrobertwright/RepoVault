@@ -1,0 +1,549 @@
+{
+  "description": "Repos that the secrets, licence and dependency scanners of both backends are run on, with the findings that the Next.js scanners gave. A file's content is text, or a list of parts joined together: text, or {\"repeat\": text, \"times\": n}. Fake credentials are split into parts, so that secret scanners of this repo's own history don't take them for real ones. Findings are compared in any order, with paths written with / as on Linux, where Next.js ran.",
+  "repos": [
+    {
+      "name": "credentials in env files and in source",
+      "files": {
+        ".env": [
+          "AWS_ACCESS_KEY_ID=AKIA",
+          "IOSFODNN7EXAMPLE\nDB_PASSWORD=",
+          "aaaaaaaa\n"
+        ],
+        ".env.example": "API_KEY=changeme\nSECRET_KEY='replace-me-please'\n",
+        ".env.production": [
+          "# Production\nGOOGLE_KEY=AIza",
+          {
+            "repeat": "0",
+            "times": 35
+          },
+          "\nAZURE=AccountKey=",
+          {
+            "repeat": "A",
+            "times": 44
+          },
+          "\n"
+        ],
+        ".env.local": "NOTHING_HERE=1\n",
+        "config/settings.py": [
+          "# Settings\r\nDEBUG = True\r\npassword = \"",
+          "aaaaaaaaaaaa\"\r\nname = 'demo'\r\n"
+        ],
+        "src/keys.ts": [
+          "// é ü ✓\nexport const stripe = \"sk_",
+          "live_",
+          {
+            "repeat": "0",
+            "times": 24
+          },
+          "\";\nexport const github = 'ghp_",
+          {
+            "repeat": "a",
+            "times": 36
+          },
+          "';\nconst apiKey: \"",
+          "bbbbbbbbbb\";\n"
+        ],
+        "certs/server.pem": [
+          "-----BEGIN OPENSSH ",
+          "PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n"
+        ],
+        "certs/other.pem": [
+          "-----BEGIN ",
+          "PRIVATE KEY-----\n"
+        ],
+        "src/empty.ts": "",
+        "src/short.ts": "const token = 'short';\n",
+        "src/two-on-one-line.js": [
+          "const a = { api_key: \"",
+          "aaaaaaaaaa\", secret_key: \"",
+          "bbbbbbbbbb\" };\n"
+        ],
+        "node_modules/pkg/index.js": [
+          "const token = \"",
+          "aaaaaaaaaaaa\";\n"
+        ],
+        "dist/bundle.js": [
+          "const token = \"",
+          "aaaaaaaaaaaa\";\n"
+        ],
+        "docs/rebuild.md": [
+          "token: \"",
+          "aaaaaaaaaaaa\"\n"
+        ],
+        ".github/workflows/ci.yml": [
+          "token: \"",
+          "aaaaaaaaaaaa\"\n"
+        ],
+        "vendor/lib.rb": [
+          "password = \"",
+          "aaaaaaaaaaaa\"\n"
+        ],
+        "src/huge.txt": [
+          "password = \"",
+          "aaaaaaaaaaaa\"\n",
+          {
+            "repeat": "x",
+            "times": 1000000
+          }
+        ],
+        "a/b/c/d/e/f/g/h/i/j/deep.txt": [
+          "token = \"",
+          "aaaaaaaaaaaa\"\n"
+        ],
+        "a/b/c/d/e/f/g/h/i/j/k/deeper.txt": [
+          "token = \"",
+          "aaaaaaaaaaaa\"\n"
+        ]
+      },
+      "findings": {
+        "secrets": [
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "critical",
+            "message": "AWS access key exposed in .env",
+            "file": ".env",
+            "line": 1,
+            "codeSnippet": "1 │ AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n2 │ DB_PASSWORD=aaaaaaaa",
+            "remediation": "Remove credentials from .env. Use a secrets manager or environment-specific configuration."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "critical",
+            "message": "Azure account key exposed in .env.production",
+            "file": ".env.production",
+            "line": 3,
+            "codeSnippet": "2 │ GOOGLE_KEY=AIza00000000000000000000000000000000000\n3 │ AZURE=AccountKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n4 │ ",
+            "remediation": "Remove credentials from .env.production. Use a secrets manager or environment-specific configuration."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "critical",
+            "message": "GCP API key exposed in .env.production",
+            "file": ".env.production",
+            "line": 2,
+            "codeSnippet": "1 │ # Production\n2 │ GOOGLE_KEY=AIza00000000000000000000000000000000000\n3 │ AZURE=AccountKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "remediation": "Remove credentials from .env.production. Use a secrets manager or environment-specific configuration."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "critical",
+            "message": "GitHub personal access token found in src/keys.ts",
+            "file": "src/keys.ts",
+            "line": 3,
+            "codeSnippet": "2 │ export const stripe = \"sk_live_000000000000000000000000\";\n3 │ export const github = 'ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';\n4 │ const apiKey: \"bbbbbbbbbb\";",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "critical",
+            "message": "Private key found in certs/other.pem",
+            "file": "certs/other.pem",
+            "line": 1,
+            "codeSnippet": "1 │ -----BEGIN PRIVATE KEY-----\n2 │ ",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "critical",
+            "message": "Private key found in certs/server.pem",
+            "file": "certs/server.pem",
+            "line": 1,
+            "codeSnippet": "1 │ -----BEGIN OPENSSH PRIVATE KEY-----\n2 │ b3BlbnNzaC1rZXktdjEAAAAA",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "critical",
+            "message": "Stripe secret key found in src/keys.ts",
+            "file": "src/keys.ts",
+            "line": 2,
+            "codeSnippet": "1 │ // é ü ✓\n2 │ export const stripe = \"sk_live_000000000000000000000000\";\n3 │ export const github = 'ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "high",
+            "message": "API key/secret/token found in .env.example",
+            "file": ".env.example",
+            "line": 2,
+            "codeSnippet": "1 │ API_KEY=changeme\n2 │ SECRET_KEY='replace-me-please'\n3 │ ",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "high",
+            "message": "API key/secret/token found in a/b/c/d/e/f/g/h/i/j/deep.txt",
+            "file": "a/b/c/d/e/f/g/h/i/j/deep.txt",
+            "line": 1,
+            "codeSnippet": "1 │ token = \"aaaaaaaaaaaa\"\n2 │ ",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "high",
+            "message": "API key/secret/token found in config/settings.py",
+            "file": "config/settings.py",
+            "line": 3,
+            "codeSnippet": "2 │ DEBUG = True\r\n3 │ password = \"aaaaaaaaaaaa\"\r\n4 │ name = 'demo'\r",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "high",
+            "message": "API key/secret/token found in src/keys.ts",
+            "file": "src/keys.ts",
+            "line": 4,
+            "codeSnippet": "3 │ export const github = 'ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';\n4 │ const apiKey: \"bbbbbbbbbb\";\n5 │ ",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "high",
+            "message": "API key/secret/token found in src/two-on-one-line.js",
+            "file": "src/two-on-one-line.js",
+            "line": 1,
+            "codeSnippet": "1 │ const a = { api_key: \"aaaaaaaaaa\", secret_key: \"bbbbbbbbbb\" };\n2 │ ",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "high",
+            "message": "API key/secret/token found in src/two-on-one-line.js",
+            "file": "src/two-on-one-line.js",
+            "line": 1,
+            "codeSnippet": "1 │ const a = { api_key: \"aaaaaaaaaa\", secret_key: \"bbbbbbbbbb\" };\n2 │ ",
+            "remediation": "Move to environment variable or secrets manager. Never commit credentials to source control."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "high",
+            "message": "Environment file .env contains potential secrets",
+            "file": ".env",
+            "remediation": "Add .env to .gitignore and use a secrets manager. Provide .env.example with placeholder values."
+          },
+          {
+            "testId": "secrets",
+            "testName": "Secrets Detection",
+            "severity": "high",
+            "message": "Environment file .env.production contains potential secrets",
+            "file": ".env.production",
+            "remediation": "Add .env.production to .gitignore and use a secrets manager. Provide .env.example with placeholder values."
+          }
+        ],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "high",
+            "message": "No license file found in repository root",
+            "remediation": "Add a LICENSE file. Without a license, the code is under exclusive copyright by default."
+          }
+        ],
+        "dependency-health": []
+      }
+    },
+    {
+      "name": "an MIT licence and a security policy",
+      "files": {
+        "LICENSE": "MIT License\n\nCopyright (c) 2026 Acme\n",
+        "security.md": "# Security\n",
+        "README.md": "# Demo\n"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "info",
+            "message": "MIT license detected in LICENSE",
+            "file": "LICENSE"
+          },
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "info",
+            "message": "SECURITY.md found — security policy is documented",
+            "file": "SECURITY.md"
+          }
+        ],
+        "dependency-health": []
+      }
+    },
+    {
+      "name": "an Apache licence with Windows line ends",
+      "files": {
+        "LICENSE.txt": "                                 Apache License\r\n                           Version 2.0, January 2004\r\n"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "info",
+            "message": "License file found (LICENSE.txt) but type could not be determined",
+            "file": "LICENSE.txt"
+          }
+        ],
+        "dependency-health": []
+      }
+    },
+    {
+      "name": "a GPL licence named COPYING",
+      "files": {
+        "copying": "GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007\n",
+        "src/main.c": "int main(void) { return 0; }\n"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "info",
+            "message": "GPL-3.0 license detected in copying",
+            "file": "copying"
+          }
+        ],
+        "dependency-health": []
+      }
+    },
+    {
+      "name": "a licence whose name is in lower case with an extension",
+      "files": {
+        "license.md": "MIT License\n"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "high",
+            "message": "No license file found in repository root",
+            "remediation": "Add a LICENSE file. Without a license, the code is under exclusive copyright by default."
+          }
+        ],
+        "dependency-health": []
+      }
+    },
+    {
+      "name": "a licence of an unknown kind",
+      "files": {
+        "LICENCE": "All rights reserved.\n"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "info",
+            "message": "License file found (LICENCE) but type could not be determined",
+            "file": "LICENCE"
+          }
+        ],
+        "dependency-health": []
+      }
+    },
+    {
+      "name": "an npm project without a lockfile",
+      "files": {
+        "package.json": "{\"name\":\"demo\",\"dependencies\":{\"lodash\":\"^4.17.21\",\"left-pad\":\"1.3.0\",\"mylib\":\"git+https://github.com/acme/mylib.git\",\"tool\":\"~2.0.0\"},\"devDependencies\":{\"lodash\":\"4.17.21\",\"vitest\":\">=1.0.0\",\"helper\":\"github:acme/helper\",\"other\":\"https://github.com/acme/other/tarball/main\"}}"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "high",
+            "message": "No license file found in repository root",
+            "remediation": "Add a LICENSE file. Without a license, the code is under exclusive copyright by default."
+          }
+        ],
+        "dependency-health": [
+          {
+            "testId": "dependency-health",
+            "testName": "Dependency Health",
+            "severity": "high",
+            "message": "Git dependency \"helper\": github:acme/helper — mutable source",
+            "file": "package.json",
+            "remediation": "Pin helper to a specific version from a registry instead of a git reference."
+          },
+          {
+            "testId": "dependency-health",
+            "testName": "Dependency Health",
+            "severity": "high",
+            "message": "Git dependency \"mylib\": git+https://github.com/acme/mylib.git — mutable source",
+            "file": "package.json",
+            "remediation": "Pin mylib to a specific version from a registry instead of a git reference."
+          },
+          {
+            "testId": "dependency-health",
+            "testName": "Dependency Health",
+            "severity": "high",
+            "message": "Git dependency \"other\": https://github.com/acme/other/tarball/main — mutable source",
+            "file": "package.json",
+            "remediation": "Pin other to a specific version from a registry instead of a git reference."
+          },
+          {
+            "testId": "dependency-health",
+            "testName": "Dependency Health",
+            "severity": "high",
+            "message": "No lockfile found — dependency versions are not locked",
+            "remediation": "Run `npm install` to generate package-lock.json. Commit the lockfile to ensure reproducible builds."
+          },
+          {
+            "testId": "dependency-health",
+            "testName": "Dependency Health",
+            "severity": "medium",
+            "message": "2 unpinned dependencies found (using ^, ~, or > ranges)",
+            "file": "package.json",
+            "remediation": "Pin dependencies to exact versions for reproducible builds. Use lockfile for transitive dependency pinning."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an npm project with two lockfiles and pinned versions",
+      "files": {
+        "package.json": "{\"name\":\"demo\",\"dependencies\":{\"lodash\":\"4.17.21\"},\"devDependencies\":{\"vitest\":\"1.0.0\"}}",
+        "yarn.lock": "",
+        "package-lock.json": "{}",
+        "LICENSE.md": "ISC License\n"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "info",
+            "message": "ISC license detected in LICENSE.md",
+            "file": "LICENSE.md"
+          }
+        ],
+        "dependency-health": [
+          {
+            "testId": "dependency-health",
+            "testName": "Dependency Health",
+            "severity": "info",
+            "message": "All dependencies are pinned to exact versions"
+          },
+          {
+            "testId": "dependency-health",
+            "testName": "Dependency Health",
+            "severity": "medium",
+            "message": "Multiple lockfiles found (package-lock.json, yarn.lock) — conflicting package managers",
+            "remediation": "Use a single package manager. Remove extra lockfiles to avoid confusion."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an npm project without dependencies",
+      "files": {
+        "package.json": "{\"name\":\"demo\"}",
+        "pnpm-lock.yaml": "lockfileVersion: '9.0'\n"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "high",
+            "message": "No license file found in repository root",
+            "remediation": "Add a LICENSE file. Without a license, the code is under exclusive copyright by default."
+          }
+        ],
+        "dependency-health": []
+      }
+    },
+    {
+      "name": "a package.json that is not JSON",
+      "files": {
+        "package.json": "{ name: demo }",
+        "Cargo.lock": "",
+        "uv.lock": ""
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "high",
+            "message": "No license file found in repository root",
+            "remediation": "Add a LICENSE file. Without a license, the code is under exclusive copyright by default."
+          }
+        ],
+        "dependency-health": [
+          {
+            "testId": "dependency-health",
+            "testName": "Dependency Health",
+            "severity": "medium",
+            "message": "Multiple lockfiles found (Cargo.lock, uv.lock) — conflicting package managers",
+            "remediation": "Use a single package manager. Remove extra lockfiles to avoid confusion."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a version that is not text",
+      "files": {
+        "package.json": "{\"dependencies\":{\"a\":\"^1.0.0\",\"b\":2,\"c\":\"git+https://github.com/acme/c.git\"}}",
+        "package-lock.json": "{}"
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "high",
+            "message": "No license file found in repository root",
+            "remediation": "Add a LICENSE file. Without a license, the code is under exclusive copyright by default."
+          }
+        ],
+        "dependency-health": []
+      }
+    },
+    {
+      "name": "a project that is not an npm project",
+      "files": {
+        "Cargo.toml": "[package]\nname = \"demo\"\n",
+        "go.sum": ""
+      },
+      "findings": {
+        "secrets": [],
+        "license": [
+          {
+            "testId": "license",
+            "testName": "License Compliance",
+            "severity": "high",
+            "message": "No license file found in repository root",
+            "remediation": "Add a LICENSE file. Without a license, the code is under exclusive copyright by default."
+          }
+        ],
+        "dependency-health": []
+      }
+    }
+  ]
+}

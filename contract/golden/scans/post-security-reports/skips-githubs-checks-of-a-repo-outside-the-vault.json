@@ -1,0 +1,62 @@
+{
+  "handler": "POST /api/security/reports",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/security/reports",
+  "requestBody": {
+    "repoName": "octo/outside",
+    "repoUrl": "https://github.com/octo/outside",
+    "isExternal": true,
+    "preset": "custom",
+    "selectedTests": [
+      "dependabot",
+      "sbom"
+    ]
+  },
+  "status": 201,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>"
+  },
+  "database": {
+    "SecurityReport": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "userId": "<id:user-ada>",
+          "repoName": "octo/outside",
+          "repoUrl": "https://github.com/octo/outside",
+          "isExternal": 1,
+          "commitSha": null,
+          "preset": "custom",
+          "selectedTests": "[\"dependabot\",\"sbom\"]",
+          "status": "completed",
+          "completedTests": 2,
+          "totalTests": 2,
+          "score": 94,
+          "grade": "healthy",
+          "recommendation": "approve",
+          "recommendationReason": "No significant security issues detected",
+          "topConcern": "GitHub API scan skipped for external repository",
+          "severityCounts": "{\"critical\":0,\"high\":0,\"medium\":2,\"low\":0,\"info\":0}",
+          "testsPassed": 0,
+          "testsFailed": 2,
+          "duration": "<varies>",
+          "findings": "[{\"testId\":\"dependabot\",\"testName\":\"Dependabot Vulnerabilities\",\"severity\":\"medium\",\"message\":\"GitHub API scan skipped for external repository\"},{\"testId\":\"sbom\",\"testName\":\"SBOM / Dependency Inventory\",\"severity\":\"medium\",\"message\":\"GitHub API scan skipped for external repository\"}]",
+          "createdAt": "<time:now>",
+          "updatedAt": "<time:now>",
+          "reviewNotes": null,
+          "reviewedAt": null,
+          "reviewedGrade": null,
+          "reviewedScore": null
+        }
+      ]
+    }
+  }
+}
