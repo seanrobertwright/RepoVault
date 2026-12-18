@@ -1,6 +1,7 @@
 "use client";
 
 import { usePRChecks } from "@/hooks/use-pr";
+import { fromGitHub } from "@/lib/github-json";
 import { CheckCircle, XCircle, Clock, ExternalLink } from "lucide-react";
 
 interface PRChecksProps {
@@ -22,7 +23,9 @@ function conclusionIcon(status: string, conclusion: string | null) {
 
 export function PRChecks({ owner, repo, sha }: PRChecksProps) {
   const { data, isLoading: loading, error } = usePRChecks(owner, repo, sha);
-  const checks: Array<{ name: string; status: string; conclusion: string | null; html_url?: string; details_url?: string }> = data?.checkRuns ?? [];
+  const checks = data
+    ? fromGitHub<Array<{ name: string; status: string; conclusion: string | null; html_url?: string; details_url?: string }>>(data.checkRuns)
+    : [];
 
   if (loading) {
     return (

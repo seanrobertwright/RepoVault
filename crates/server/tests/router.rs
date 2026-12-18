@@ -7,7 +7,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode, header::HeaderMap},
 };
-use repovault_core::{DataDir, Database, MasterKey};
+use repovault_core::{DataDir, Database, MasterKey, github::GitHub};
 use repovault_server::{Build, GitHubSignIn, SignIn, Ui};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -55,7 +55,13 @@ async fn app_for(build: Build) -> App {
         )
     });
     App {
-        router: repovault_server::router(database.clone(), Ui::open(&ui).unwrap(), build, sign_in),
+        router: repovault_server::router(
+            database.clone(),
+            Ui::open(&ui).unwrap(),
+            build,
+            sign_in,
+            GitHub::new(None),
+        ),
         database,
         _folder: folder,
     }

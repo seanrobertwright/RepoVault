@@ -7,6 +7,8 @@ import { Breadcrumbs } from "@/components/viewer/breadcrumbs";
 import { FileTree } from "@/components/viewer/file-tree";
 import { ReadmeCard } from "@/components/viewer/readme-card";
 import type { CodeAddress } from "@/lib/repo-code-address";
+import type { GitHubJson } from "@/generated/api-types";
+import { fromGitHub } from "@/lib/github-json";
 
 function useReadme(owner: string, repo: string) {
   return useQuery({
@@ -17,7 +19,8 @@ function useReadme(owner: string, repo: string) {
         { credentials: "include" }
       );
       if (!res.ok) return null;
-      const data = await res.json();
+      const answer: GitHubJson = await res.json();
+      const data = fromGitHub<{ content?: string; encoding?: string }>(answer);
       if (data.content && data.encoding === "base64") {
         return atob(data.content.replace(/\n/g, ""));
       }

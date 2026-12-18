@@ -71,8 +71,23 @@
     ]
   },
   {
+    "title": "Page numbers are checked before they reach GitHub",
+    "reason": "Next.js put page and per_page into GitHub's address as they came, so text such as \"two\" reached GitHub, which answered with the first page. Rust answers 400 unless page is a whole number from 1 and per_page one from 1 to 100. Values from a request are parsed where they arrive.",
+    "cases": [
+      "code/get-github-commits/a-page-that-is-not-a-number",
+      "code/get-search/a-page-that-is-not-a-number"
+    ]
+  },
+  {
+    "title": "Lists from GitHub are read to their last page",
+    "reason": "Next.js read only the first 100 of the user's forks, so a repo forked beyond them showed as not forked. Spec #34, \"Structure\": the GitHub client follows pages to the end.",
+    "cases": [
+      "code/get-github-status/forks-on-a-second-page"
+    ]
+  },
+  {
     "title": "A GitHub 401 becomes github_reauth_required",
-    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\".",
+    "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token, which a golden case can't show because a GET may not change Account, so github.test.ts shows it for the code browsing routes.",
     "cases": []
   },
   {

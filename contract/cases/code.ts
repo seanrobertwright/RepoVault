@@ -5,7 +5,7 @@ import type { Stub } from "../harness/upstream";
 // Browsing a repo's code on GitHub, and searching GitHub. These handlers pass on what
 // GitHub answers with the user's token, so "another user" is a user whom GitHub
 // doesn't let see the repo. That two users never share a cached answer is shown in
-// github-cache.test.ts, because it takes two requests in a row.
+// github.test.ts, because it takes two requests in a row.
 
 const base64 = (text: string) => Buffer.from(text).toString("base64");
 

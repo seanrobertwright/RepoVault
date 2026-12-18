@@ -251,13 +251,31 @@ impl Database {
         Ok(Some(user_id))
     }
 
-    /// Forgets a GitHub token that GitHub refused with a `401`. The user keeps their data
-    /// and their session, and signs in with GitHub again to get a new token.
-    pub async fn forget_github_token(&self, user_id: &str) -> Result<(), Error> {
-        sqlx::query(
-            "UPDATE Account SET access_token = NULL WHERE userId = ? AND provider = 'github'",
+    /// The user's GitHub token, or `None` when they must sign in with GitHub again.
+    pub async fn github_token(&self, user_id: &str) -> Result<Option<SecretString>, Error> {
+        let token: Option<Option<String>> = sqlx::query_scalar(
+            "SELECT access_token FROM Account WHERE userId = ? AND provider = 'github'
+             ORDER BY rowid LIMIT 1",
         )
         .bind(user_id)
+        .fetch_optional(self.pool())
+        .await?;
+        Ok(token
+            .flatten()
+            .filter(|token| !token.is_empty())
+            .map(SecretString::from))
+    }
+
+    /// Forgets a GitHub token that GitHub refused with a `401`. The user keeps their data
+    /// and their session, and signs in with GitHub again to get a new token. A token that
+    /// has been replaced since `token` was read is kept.
+    pub async fn forget_github_token(&self, user_id: &str, token: &str) -> Result<(), Error> {
+        sqlx::query(
+            "UPDATE Account SET access_token = NULL
+             WHERE userId = ? AND provider = 'github' AND access_token = ?",
+        )
+        .bind(user_id)
+        .bind(token)
         .execute(self.pool())
         .await?;
         Ok(())

@@ -11,6 +11,7 @@ import {
 } from "@/hooks/use-search";
 import { Link } from "@/shell/link";
 import { RateLimitNotice } from "@/components/rate-limit-notice";
+import { fromGitHub } from "@/lib/github-json";
 
 type Tab = "vault" | "repositories" | "issues" | "prs" | "users";
 
@@ -192,7 +193,7 @@ function SearchResults({
   if (data.rateLimited) {
     return (
       <RateLimitNotice
-        resetAt={data.resetAt}
+        resetAt={data.resetAt ?? undefined}
         onRetry={() => results.refetch()}
         variant="search"
       />
@@ -200,7 +201,7 @@ function SearchResults({
   }
 
   const totalCount: number = data.totalCount ?? 0;
-  const items: Record<string, unknown>[] = data.items ?? [];
+  const items = data.items ? fromGitHub<Record<string, unknown>[]>(data.items) : [];
   const totalPages = Math.min(Math.ceil(totalCount / 20), 50); // GitHub caps at 1000 results
 
   return (

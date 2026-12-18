@@ -1,19 +1,9 @@
 "use client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import type { RepoDetails } from "@/generated/api-types";
 import { RequestError } from "@/lib/request-error";
 
-export interface RepoDetails {
-  fullName: string;
-  description: string | null;
-  openIssuesCount: number;
-  url: string;
-  stargazersCount?: number;
-  forksCount?: number;
-  isFork?: boolean;
-  parentFullName?: string | null;
-  defaultBranch?: string | null;
-  behindBy?: number | null;
-}
+export type { RepoDetails };
 
 /** What GitHub says about a repo. A refused request throws a `RequestError`. */
 export const repoDetailsQuery = (owner: string, repo: string) =>
@@ -27,7 +17,8 @@ export const repoDetailsQuery = (owner: string, repo: string) =>
       if (!res.ok) {
         throw new RequestError("Failed to fetch the repo's details", res.status);
       }
-      return res.json();
+      const details: RepoDetails = await res.json();
+      return details;
     },
     staleTime: 5 * 60 * 1000,
     retry: false,

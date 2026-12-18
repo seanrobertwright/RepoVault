@@ -33,7 +33,6 @@
   "GET /api/github/actions/variables",
   "GET /api/github/actions/workflows",
   "GET /api/github/analytics",
-  "GET /api/github/blame",
   "GET /api/github/issues",
   "GET /api/github/issues/[number]",
   "GET /api/github/issues/[number]/comments",

@@ -2,12 +2,14 @@
 
 mod allowlist;
 mod backup;
+pub mod code;
 mod collections;
 mod data_dir;
 mod database;
 pub mod date;
 mod error;
 mod fields;
+pub mod github;
 mod keys;
 mod migrations;
 mod repos;

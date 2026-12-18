@@ -53,7 +53,7 @@ const SIGN_IN_CALLBACK = "GET /api/auth/callback/github";
 
 /**
  * The GitHub response caches. Their rows hold whatever GitHub answered and when, and
- * each backend has its own table, so golden files leave them out. github-cache.test.ts
+ * each backend has its own table, so golden files leave them out. github.test.ts
  * shows what the cache does.
  */
 const CACHES = new Set(["GithubCache", "github_response_cache"]);
