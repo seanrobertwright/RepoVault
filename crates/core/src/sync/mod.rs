@@ -8,7 +8,8 @@
 //! failed when the database is next opened, so it can be retried.
 //!
 //! Every query names the user, through the repo, so another user's repo is treated as
-//! missing.
+//! missing. The one exception is `fail_unfinished_syncs`, which the program runs for every
+//! user when it opens the database.
 
 mod run;
 mod store;
@@ -24,7 +25,7 @@ use crate::{
     date::Timestamp,
     github::GitHub,
     new_id,
-    work::{RunningWork, WorkKind},
+    work::{RunningWork, Stopped, WorkKind},
 };
 
 /// The answer to `POST /api/sync/repo/{owner}/{name}` when the sync started.
@@ -43,9 +44,10 @@ pub struct SyncAlreadyRunning {
     pub existing_job_id: String,
 }
 
-/// Where a sync is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Type)]
+/// Where a sync is. A `SyncJob`'s `status` holds every value but `idle`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Type, sqlx::Type)]
 #[serde(rename_all = "camelCase")]
+#[sqlx(rename_all = "lowercase")]
 pub enum SyncJobStatus {
     /// The repo has never been synced.
     Idle,
@@ -78,6 +80,14 @@ pub enum SyncStart {
     NoRepo,
 }
 
+/// The statuses of a sync that hasn't finished, for `status IN {UNFINISHED}`. The
+/// partial unique index in migration `0008_one_sync_per_repo.sql` names the same two.
+pub(super) const UNFINISHED: &str = "('queued', 'running')";
+
+/// The ID of the user's repo with a `fullName`, binding the name and then the user.
+const REPO_BY_NAME: &str =
+    "SELECT id FROM Repo WHERE fullName = ? AND userId = ? ORDER BY rowid LIMIT 1";
+
 /// The `lastError` of a sync that a stopped process left behind.
 pub(crate) const ENDED_BY_RESTART: &str = "server restart";
 /// The `lastError` of a sync that the program cancelled.
@@ -98,12 +108,11 @@ impl Database {
         let (job_id, repo_id, started_at) = loop {
             let job_id = new_id();
             let started_at = Timestamp::now();
-            let inserted = sqlx::query_scalar::<_, String>(
+            let inserted = sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
                 "INSERT INTO SyncJob (id, repoId, kind, status, progress, startedAt) \
-                 SELECT ?, r.id, 'full', 'queued', 0, ? FROM Repo r \
-                 WHERE r.fullName = ? AND r.userId = ? ORDER BY r.rowid LIMIT 1 \
-                 RETURNING repoId",
-            )
+                 SELECT ?, id, 'full', 'queued', 0, ? FROM ({REPO_BY_NAME}) \
+                 RETURNING repoId"
+            )))
             .bind(&job_id)
             .bind(started_at)
             .bind(&full_name)
@@ -136,7 +145,8 @@ impl Database {
             repo: full_name,
             started_at,
         };
-        self.work().start(work, run::run(self.clone(), github, job));
+        self.work()
+            .start(work, user_id, run::run(self.clone(), github, job));
         Ok(SyncStart::Started(job_id))
     }
 
@@ -149,17 +159,15 @@ impl Database {
         name: &str,
     ) -> Result<Option<SyncStatus>, Error> {
         let full_name = format!("{owner}/{name}");
-        let Some(repo_id): Option<String> = sqlx::query_scalar(
-            "SELECT id FROM Repo WHERE fullName = ? AND userId = ? ORDER BY rowid LIMIT 1",
-        )
-        .bind(&full_name)
-        .bind(user_id)
-        .fetch_optional(self.pool())
-        .await?
+        let Some(repo_id): Option<String> = sqlx::query_scalar(REPO_BY_NAME)
+            .bind(&full_name)
+            .bind(user_id)
+            .fetch_optional(self.pool())
+            .await?
         else {
             return Ok(None);
         };
-        let latest: Option<(String, i32, Option<i32>, Option<String>)> = sqlx::query_as(
+        let latest: Option<(SyncJobStatus, i32, Option<i32>, Option<String>)> = sqlx::query_as(
             "SELECT j.status, j.progress, j.total, j.lastError FROM SyncJob j \
              JOIN Repo r ON r.id = j.repoId AND r.userId = ? \
              WHERE j.repoId = ? ORDER BY j.startedAt DESC, j.rowid DESC LIMIT 1",
@@ -176,12 +184,7 @@ impl Database {
                 last_error: None,
             },
             Some((status, progress, total, last_error)) => SyncStatus {
-                status: match status.as_str() {
-                    "queued" => SyncJobStatus::Queued,
-                    "running" => SyncJobStatus::Running,
-                    "completed" => SyncJobStatus::Completed,
-                    _ => SyncJobStatus::Failed,
-                },
+                status,
                 progress,
                 total,
                 last_error,
@@ -197,11 +200,14 @@ impl Database {
     /// Stops the background work with this ID, and records that it was cancelled.
     /// Returns whether it was running.
     pub async fn cancel_work(&self, id: &str) -> Result<bool, Error> {
-        let Some(work) = self.work().stop(id) else {
+        let Some(Stopped { work, user_id }) = self.work().stop(id) else {
             return Ok(false);
         };
         match work.kind {
-            WorkKind::Sync => self.end_unfinished_sync(&work.id, CANCELLED).await?,
+            WorkKind::Sync => {
+                self.end_unfinished_sync(&user_id, &work.id, CANCELLED)
+                    .await?;
+            }
         }
         tracing::info!(id, repo = work.repo, "Cancelled background work");
         Ok(true)
@@ -217,12 +223,13 @@ impl Database {
 
     /// Marks every sync that is queued or running as failed. Only a process that stopped
     /// can have left one, because the data folder's lock lets one process at a time open
-    /// the database, and this runs before any sync starts. Returns how many there were.
+    /// the database, and this runs before any sync starts. It names no user because it
+    /// is done for all of them, not on anyone's behalf. Returns how many there were.
     pub(crate) async fn fail_unfinished_syncs(&self) -> Result<u64, Error> {
-        let result = sqlx::query(
+        let result = sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE SyncJob SET status = 'failed', lastError = ?, completedAt = ? \
-             WHERE status IN ('queued', 'running')",
-        )
+             WHERE status IN {UNFINISHED}"
+        )))
         .bind(ENDED_BY_RESTART)
         .bind(Timestamp::now())
         .execute(self.pool())
@@ -236,26 +243,32 @@ impl Database {
         user_id: &str,
         full_name: &str,
     ) -> Result<Option<String>, Error> {
-        Ok(sqlx::query_scalar(
-            "SELECT j.id FROM SyncJob j JOIN Repo r ON r.id = j.repoId \
-             WHERE r.fullName = ? AND r.userId = ? AND j.status IN ('queued', 'running') \
-             ORDER BY j.startedAt DESC LIMIT 1",
-        )
+        Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT id FROM SyncJob WHERE repoId = ({REPO_BY_NAME}) AND status IN {UNFINISHED} \
+             ORDER BY startedAt DESC LIMIT 1"
+        )))
         .bind(full_name)
         .bind(user_id)
         .fetch_optional(self.pool())
         .await?)
     }
 
-    /// Marks the sync as failed with `error`, unless it has finished.
-    async fn end_unfinished_sync(&self, job_id: &str, error: &str) -> Result<(), Error> {
-        sqlx::query(
+    /// Marks the user's sync as failed with `error`, unless it has finished.
+    async fn end_unfinished_sync(
+        &self,
+        user_id: &str,
+        job_id: &str,
+        error: &str,
+    ) -> Result<(), Error> {
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE SyncJob SET status = 'failed', lastError = ?, completedAt = ? \
-             WHERE id = ? AND status IN ('queued', 'running')",
-        )
+             WHERE id = ? AND status IN {UNFINISHED} \
+             AND repoId IN (SELECT id FROM Repo WHERE userId = ?)"
+        )))
         .bind(error)
         .bind(Timestamp::now())
         .bind(job_id)
+        .bind(user_id)
         .execute(self.pool())
         .await?;
         Ok(())

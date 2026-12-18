@@ -612,7 +612,7 @@ export type SyncAlreadyRunning = {
 	existingJobId: string,
 };
 
-/**  Where a sync is. */
+/**  Where a sync is. A `SyncJob`'s `status` holds every value but `idle`. */
 export type SyncJobStatus = 
 /**  The repo has never been synced. */
 "idle" | "queued" | "running" | "completed" | "failed";

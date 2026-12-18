@@ -35,7 +35,15 @@ pub struct RunningWork {
 
 struct Entry {
     work: RunningWork,
+    /// The ID of the user it runs for.
+    user_id: String,
     task: AbortHandle,
+}
+
+/// Work that was stopped, and the ID of the user it ran for.
+pub(crate) struct Stopped {
+    pub(crate) work: RunningWork,
+    pub(crate) user_id: String,
 }
 
 /// The work running in this process.
@@ -53,8 +61,9 @@ impl std::fmt::Debug for Work {
 }
 
 impl Work {
-    /// Runs `task` in the background as `work`, until it ends or is cancelled.
-    pub(crate) fn start<F>(&self, work: RunningWork, task: F)
+    /// Runs `task` in the background as `work` for the user, until it ends or is
+    /// cancelled.
+    pub(crate) fn start<F>(&self, work: RunningWork, user_id: &str, task: F)
     where
         F: Future<Output = ()> + Send + 'static,
     {
@@ -70,6 +79,7 @@ impl Work {
             work.id.clone(),
             Entry {
                 work,
+                user_id: user_id.to_owned(),
                 task: handle.abort_handle(),
             },
         );
@@ -89,9 +99,12 @@ impl Work {
     }
 
     /// Stops the work with this ID. Returns what it was, or `None` if it wasn't running.
-    pub(crate) fn stop(&self, id: &str) -> Option<RunningWork> {
+    pub(crate) fn stop(&self, id: &str) -> Option<Stopped> {
         let entry = self.running.lock().expect("not poisoned").remove(id)?;
         entry.task.abort();
-        Some(entry.work)
+        Some(Stopped {
+            work: entry.work,
+            user_id: entry.user_id,
+        })
     }
 }

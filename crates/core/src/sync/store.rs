@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use super::run::Job;
+use super::{UNFINISHED, run::Job};
 use crate::{Database, Error, date::Timestamp, new_id};
 
 /// The repo, if it is the user's: `WHERE` clauses and `INSERT ... SELECT`s use it.
@@ -82,7 +82,7 @@ impl Database {
     pub(super) async fn finish_sync(&self, job: &Job, error: Option<&str>) -> Result<(), Error> {
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE SyncJob SET status = ?, lastError = ?, completedAt = ? \
-             WHERE id = ? AND status IN ('queued', 'running') AND repoId IN ({OWN_REPO})"
+             WHERE id = ? AND status IN {UNFINISHED} AND repoId IN ({OWN_REPO})"
         )))
         .bind(if error.is_some() {
             "failed"
