@@ -6,10 +6,9 @@
 //! are passed on with their status, as for code browsing.
 
 use axum::{
-    Json,
     body::Bytes,
     extract::{Path, Query, State},
-    response::IntoResponse,
+    response::Response,
 };
 use repovault_core::issues::{
     Direction, IssueFilter, IssueSort, IssueState, IssueUpdate, NewComment, NewIssue,
@@ -17,7 +16,7 @@ use repovault_core::issues::{
 use serde::Deserialize;
 
 use crate::{
-    code::{CodeState, as_user, bad_request, failed, number},
+    github_handler::{CodeState, answer, as_user, bad_request, number},
     vault::{Answer, User, non_empty, parse_body},
 };
 
@@ -30,18 +29,22 @@ pub(crate) struct RepoQuery {
 }
 
 impl RepoQuery {
-    fn repo(&self) -> Option<(&str, &str)> {
-        Some((
-            non_empty(self.owner.as_deref())?,
-            non_empty(self.repo.as_deref())?,
-        ))
+    /// The repo's owner and name, or the answer when either is missing.
+    fn repo(&self) -> Result<(&str, &str), Response> {
+        match (
+            non_empty(self.owner.as_deref()),
+            non_empty(self.repo.as_deref()),
+        ) {
+            (Some(owner), Some(repo)) => Ok((owner, repo)),
+            _ => Err(bad_request(NO_REPO)),
+        }
     }
 }
 
 #[derive(Deserialize)]
 pub(crate) struct ListQuery {
-    owner: Option<String>,
-    repo: Option<String>,
+    #[serde(flatten)]
+    repo: RepoQuery,
     state: Option<String>,
     labels: Option<String>,
     sort: Option<String>,
@@ -59,7 +62,7 @@ fn named<T: Default>(text: Option<&str>, parse: fn(&str) -> Option<T>) -> Option
 }
 
 /// An issue's number from the path: a whole number from 1.
-fn issue_number(text: &str) -> Result<u32, axum::response::Response> {
+fn issue_number(text: &str) -> Result<u32, Response> {
     text.parse()
         .ok()
         .filter(|number| *number >= 1)
@@ -74,12 +77,7 @@ pub(crate) async fn list(
     Query(query): Query<ListQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let (Some(owner), Some(repo)) = (
-        non_empty(query.owner.as_deref()),
-        non_empty(query.repo.as_deref()),
-    ) else {
-        return Err(bad_request(NO_REPO));
-    };
+    let (owner, repo) = query.repo.repo()?;
     let Some(issue_state) = named(query.state.as_deref(), IssueState::parse) else {
         return Err(bad_request("state must be open, closed or all"));
     };
@@ -103,10 +101,7 @@ pub(crate) async fn list(
         page,
         per_page,
     };
-    match github.issue_list(owner, repo, &filter).await {
-        Ok(list) => Ok(Json(list).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.issue_list(owner, repo, &filter).await)
 }
 
 /// `GET /api/github/issues/{number}?owner&repo`: one issue.
@@ -117,14 +112,9 @@ pub(crate) async fn detail(
     Query(query): Query<RepoQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let Some((owner, repo)) = query.repo() else {
-        return Err(bad_request(NO_REPO));
-    };
+    let (owner, repo) = query.repo()?;
     let number = issue_number(&number)?;
-    match github.issue(owner, repo, number).await {
-        Ok(issue) => Ok(Json(issue).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.issue(owner, repo, number).await)
 }
 
 /// `PATCH /api/github/issues/{number}?owner&repo`: changes an issue.
@@ -136,15 +126,10 @@ pub(crate) async fn update(
     body: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let Some((owner, repo)) = query.repo() else {
-        return Err(bad_request(NO_REPO));
-    };
+    let (owner, repo) = query.repo()?;
     let number = issue_number(&number)?;
     let update: IssueUpdate = parse_body(&body)?;
-    match github.update_issue(owner, repo, number, &update).await {
-        Ok(issue) => Ok(Json(issue).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.update_issue(owner, repo, number, &update).await)
 }
 
 /// `POST /api/github/issues/create?owner&repo`: opens an issue.
@@ -155,14 +140,9 @@ pub(crate) async fn create(
     body: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let Some((owner, repo)) = query.repo() else {
-        return Err(bad_request(NO_REPO));
-    };
+    let (owner, repo) = query.repo()?;
     let issue: NewIssue = parse_body(&body)?;
-    match github.create_issue(owner, repo, &issue).await {
-        Ok(issue) => Ok(Json(issue).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.create_issue(owner, repo, &issue).await)
 }
 
 /// `GET /api/github/issues/{number}/comments?owner&repo`: the first 50 comments.
@@ -173,14 +153,9 @@ pub(crate) async fn comments(
     Query(query): Query<RepoQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let Some((owner, repo)) = query.repo() else {
-        return Err(bad_request(NO_REPO));
-    };
+    let (owner, repo) = query.repo()?;
     let number = issue_number(&number)?;
-    match github.issue_comments(owner, repo, number).await {
-        Ok(comments) => Ok(Json(comments).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(github.issue_comments(owner, repo, number).await)
 }
 
 /// `POST /api/github/issues/{number}/comments?owner&repo`: adds a comment.
@@ -192,18 +167,14 @@ pub(crate) async fn add_comment(
     body: Bytes,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let Some((owner, repo)) = query.repo() else {
-        return Err(bad_request(NO_REPO));
-    };
+    let (owner, repo) = query.repo()?;
     let number = issue_number(&number)?;
     let comment: NewComment = parse_body(&body)?;
-    match github
-        .add_issue_comment(owner, repo, number, &comment)
-        .await
-    {
-        Ok(comment) => Ok(Json(comment).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    answer(
+        github
+            .add_issue_comment(owner, repo, number, &comment)
+            .await,
+    )
 }
 
 /// `GET /api/github/labels?owner&repo`: the first 100 of a repo's labels.
@@ -213,13 +184,8 @@ pub(crate) async fn labels(
     Query(query): Query<RepoQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let Some((owner, repo)) = query.repo() else {
-        return Err(bad_request(NO_REPO));
-    };
-    match github.labels(owner, repo).await {
-        Ok(labels) => Ok(Json(labels).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    let (owner, repo) = query.repo()?;
+    answer(github.labels(owner, repo).await)
 }
 
 /// `GET /api/github/milestones?owner&repo`: the first 100 of a repo's open milestones.
@@ -229,11 +195,6 @@ pub(crate) async fn milestones(
     Query(query): Query<RepoQuery>,
 ) -> Answer {
     let github = as_user(&state, &user).await?;
-    let Some((owner, repo)) = query.repo() else {
-        return Err(bad_request(NO_REPO));
-    };
-    match github.milestones(owner, repo).await {
-        Ok(milestones) => Ok(Json(milestones).into_response()),
-        Err(failure) => Err(failed(failure)),
-    }
+    let (owner, repo) = query.repo()?;
+    answer(github.milestones(owner, repo).await)
 }

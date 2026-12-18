@@ -7,6 +7,7 @@ mod cookies;
 mod desktop_sign_in;
 mod failure;
 mod github;
+mod github_handler;
 mod health;
 mod issues;
 mod security;
@@ -127,7 +128,7 @@ pub fn router(
                 )
                 .route("/api/github/labels", get(issues::labels))
                 .route("/api/github/milestones", get(issues::milestones))
-                .with_state(code::CodeState {
+                .with_state(github_handler::CodeState {
                     database: database.clone(),
                     github: Arc::new(github),
                 }),
