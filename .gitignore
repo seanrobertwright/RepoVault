@@ -108,7 +108,6 @@ scripts/utils.py
 dist
 
 # What the server printed in the last contract run
-contract/server.log
 contract/rust-server.log
 
 # Rust build

@@ -1,6 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { TestProject } from "vitest/node";
 import { parseOptions } from "./options";
 import { startRust } from "./rust-backend";
@@ -35,11 +36,19 @@ function tempFolder(prefix: string) {
   return { dir, remove };
 }
 
+/** Builds the UI into dist/, which the server serves. */
+function buildUi() {
+  console.log("[contract] Building the UI");
+  execFileSync(process.execPath, [resolve("node_modules/vite/bin/vite.js"), "build"], { stdio: "pipe" });
+}
+
 /**
- * Starts the Rust server on an empty data folder, where it makes the database. The local
- * skills scan reads its home folder, and each case puts there the files it needs.
+ * Builds the UI unless `skipBuild` is set, then starts the Rust server on an empty data
+ * folder, where it makes the database. The local skills scan reads its home folder, and
+ * each case puts there the files it needs.
  */
 async function startServer(upstreamUrl: string, skipBuild: boolean) {
+  if (!skipBuild) buildUi();
   const data = tempFolder("repovault-contract-");
   const home = tempFolder("repovault-contract-home-");
   const rust = await startRust(data.dir, upstreamUrl, { skipBuild, homeDir: home.dir });
