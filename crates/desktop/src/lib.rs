@@ -21,10 +21,15 @@ use std::{
 };
 
 use axum::Router;
-use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey, github::GitHub, security::Scans};
+use repovault_core::{
+    Ai, AiConfig, CliConfig, CliPolicy, DataDir, Database, FieldKey, github::GitHub,
+    security::Scans,
+};
 use repovault_server::{Build, DesktopSignIn, DesktopWindow, Environment, Instance, Ui};
 use rfd::{MessageDialog, MessageLevel};
-use tauri::{AppHandle, Builder, Context, Manager, Runtime, Url, async_runtime::block_on};
+use tauri::{
+    AppHandle, Builder, Context, Manager, RunEvent, Runtime, Url, async_runtime::block_on,
+};
 
 pub use downloads::Downloads;
 pub use github_app::{BuiltIn, github_app};
@@ -53,8 +58,16 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(context())
-        .expect("the configuration is valid");
+        .build(context())
+        .expect("the configuration is valid")
+        .run(|app, event| {
+            if let RunEvent::Exit = event
+                && let Some(ai) = app.try_state::<Ai>()
+            {
+                // No AI program the app started outlives it.
+                ai.stop_programs();
+            }
+        });
 }
 
 /// The app's configuration: `tauri.conf.json`, the capability file and the list of commands.
@@ -105,11 +118,19 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     let sign_in = DesktopSignIn::new(github, Arc::new(Window(app.clone())));
 
     // The desktop app runs on the user's own computer, and has no environment of keys.
+    // Its owner signed the AI programs in, so they may always use them.
     let ai = Ai::new(
         database.clone(),
         FieldKey::new(&master_key),
-        AiConfig::default(),
+        AiConfig {
+            cli: CliConfig {
+                policy: CliPolicy::Desktop,
+                ..CliConfig::default()
+            },
+            ..AiConfig::default()
+        },
     );
+    app.manage(ai.clone());
     app.manage(Import::new(
         database.clone(),
         FieldKey::new(&master_key),
