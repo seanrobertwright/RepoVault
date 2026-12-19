@@ -7,6 +7,7 @@ mod github_app;
 mod import;
 mod key;
 mod links;
+mod quit;
 mod scout;
 mod transport;
 mod window;
@@ -22,7 +23,9 @@ use std::{
 };
 
 use axum::Router;
-use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey, github::GitHub, security::Scans};
+use repovault_core::{
+    Ai, AiConfig, DataDir, Database, FieldKey, Shutdown, github::GitHub, security::Scans,
+};
 use repovault_server::{
     Build, DesktopSignIn, DesktopWindow, Environment, Instance, ScoutReplies, Ui,
 };
@@ -37,6 +40,7 @@ pub use github_app::{BuiltIn, github_app};
 pub use import::{FilePicker, Import, SystemDialog};
 pub use key::{KeyError, master_key};
 pub use links::Destination;
+pub use quit::{QuitChoice, QuitPrompt, Quitting, SystemQuitPrompt, on_run_event};
 pub use scout::{Scout, SessionCookie, WebviewCookies};
 pub use transport::answer;
 pub use window_memory::{Bounds, WindowMemory};
@@ -60,8 +64,9 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(context())
-        .expect("the configuration is valid");
+        .build(context())
+        .expect("the configuration is valid")
+        .run(on_run_event);
 }
 
 /// The app's configuration: `tauri.conf.json`, the capability file and the list of commands.
@@ -71,7 +76,9 @@ pub fn context<R: Runtime>() -> Context<R> {
 
 /// Gives the app its scheme and its commands. Both use the managed [`Router`], so it has
 /// to be there before the window is. Scout's answers stop when the page that asked goes
-/// away: when the webview loads another page, or its window closes.
+/// away: when the webview loads another page, or its window closes. Run the app with
+/// [`on_run_event`], which asks before the window closes while work runs, and stops the
+/// work and closes the database when the app ends.
 pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
         .on_page_load(|webview, payload| {
@@ -109,10 +116,13 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     // Stored AI keys are encrypted with it.
     let master_key = master_key(&app.config().identifier)?;
     let database = block_on(Database::open(data_dir))?;
-    // Fails the scans that the last run left. The app keeps them, so that quitting can
-    // list and cancel the running ones.
+    // Fails the scans that the last run left. Quitting keeps them, so that it can list
+    // and cancel the running ones.
     let scans = block_on(Scans::start(database.clone(), GitHub::new(None)))?;
-    app.manage(scans.clone());
+    app.manage(Quitting::new(
+        Shutdown::new(database.clone(), scans.clone()),
+        Arc::new(SystemQuitPrompt),
+    ));
     let ui = Ui::open(&ui_folder(&app.path().resource_dir()?))?;
     let github = github_app(
         BuiltIn::this_build(),
