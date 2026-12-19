@@ -77,7 +77,7 @@ describe("API routes without a valid session", () => {
   });
 
   it("finds the API routes", () => {
-    expect(routes).toContain("security/reports/[id]/sign-off/route.ts");
+    expect(routes).toContain("classify/repo/[owner]/[name]/route.ts");
     expect(routes).toContain("trending/route.ts");
   });
 
@@ -100,9 +100,9 @@ describe("API routes without a valid session", () => {
   }, 120_000);
 
   it("refuses an expired session and accepts a current one", async () => {
-    // Answers without the network: a current session gets past sign-in to the missing
-    // report.
-    const file = "security/reports/[id]/sign-off/route.ts";
+    // Answers without the network: a current session gets past sign-in to the repo the
+    // user hasn't saved.
+    const file = "classify/repo/[owner]/[name]/route.ts";
     const { POST } = (await import(resolve(API_DIR, file))) as { POST: Handler };
     const user = await prisma.user.create({ data: { name: "Session owner" } });
     const status = async (offset: number) => {
