@@ -22,6 +22,7 @@
     "hasApiKey": false,
     "hasDefaultKey": false,
     "movedFromGeminiCli": true,
+    "chatProvider": "",
     "encryptionConfigured": true,
     "availableProviders": [
       {
@@ -33,7 +34,9 @@
         "isCliProvider": false,
         "availableInRemote": true,
         "requiresApiKey": false,
-        "endpointEditable": false
+        "endpointEditable": false,
+        "experimental": false,
+        "chatOnly": false
       },
       {
         "id": "anthropic",
@@ -48,7 +51,9 @@
         "isCliProvider": false,
         "availableInRemote": true,
         "requiresApiKey": true,
-        "endpointEditable": false
+        "endpointEditable": false,
+        "experimental": false,
+        "chatOnly": false
       },
       {
         "id": "openai-compat",
@@ -64,7 +69,9 @@
         "isCliProvider": false,
         "availableInRemote": true,
         "requiresApiKey": true,
-        "endpointEditable": true
+        "endpointEditable": true,
+        "experimental": false,
+        "chatOnly": false
       },
       {
         "id": "openrouter",
@@ -76,7 +83,9 @@
         "isCliProvider": false,
         "availableInRemote": true,
         "requiresApiKey": true,
-        "endpointEditable": true
+        "endpointEditable": true,
+        "experimental": false,
+        "chatOnly": false
       },
       {
         "id": "local",
@@ -89,7 +98,9 @@
         "availableInRemote": true,
         "requiresApiKey": false,
         "placeholderKey": "ollama",
-        "endpointEditable": true
+        "endpointEditable": true,
+        "experimental": false,
+        "chatOnly": false
       },
       {
         "id": "gemini",
@@ -105,7 +116,9 @@
         "isCliProvider": false,
         "availableInRemote": true,
         "requiresApiKey": true,
-        "endpointEditable": false
+        "endpointEditable": false,
+        "experimental": false,
+        "chatOnly": false
       },
       {
         "id": "codex-cli",
@@ -122,7 +135,9 @@
         "availableInRemote": false,
         "requiresApiKey": false,
         "endpointEditable": false,
-        "cliDescription": "Runs your own `codex` on the computer RepoVault runs on, with your own sign-in. Its own tools are switched off. `default` leaves the model to `codex`."
+        "cliDescription": "Runs your own `codex` on the computer RepoVault runs on, with your own sign-in. Its own tools are switched off. `default` leaves the model to `codex`.",
+        "experimental": false,
+        "chatOnly": false
       },
       {
         "id": "claude-cli",
@@ -139,7 +154,9 @@
         "availableInRemote": false,
         "requiresApiKey": false,
         "endpointEditable": false,
-        "cliDescription": "Runs your own `claude -p` on the computer RepoVault runs on, with your own sign-in, including a Claude subscription. RepoVault never reads it. Its own tools are switched off."
+        "cliDescription": "Runs your own `claude -p` on the computer RepoVault runs on, with your own sign-in, including a Claude subscription. RepoVault never reads it. Its own tools are switched off.",
+        "experimental": false,
+        "chatOnly": false
       },
       {
         "id": "github-copilot",
@@ -160,7 +177,9 @@
         "requiresApiKey": false,
         "endpointEditable": false,
         "cliDescription": "Uses the sign-in of your own GitHub CLI (`gh auth token`) on the computer RepoVault runs on. In Docker, set GH_TOKEN in your environment.",
-        "cliEnvVar": "GH_TOKEN"
+        "cliEnvVar": "GH_TOKEN",
+        "experimental": false,
+        "chatOnly": false
       }
     ]
   },

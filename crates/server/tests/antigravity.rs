@@ -1,12 +1,13 @@
 //! Scout chat with Antigravity (`agy`), on desktop. A stub that speaks ACP stands in for
 //! `agy` (see `stub/acp_stub.rs`): it starts the MCP bridge that RepoVault names, runs the
 //! hook RepoVault writes into the session folder, and tries the tools its script names. A
-//! fake server on this computer stands in for GitHub.
+//! fake server on this computer stands in for GitHub and Langfuse.
 
 use std::{
     ffi::OsString,
     fs,
     path::{Path, PathBuf},
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -17,7 +18,7 @@ use axum::{
 };
 use repovault_core::{
     Ai, AiConfig, CliConfig, CliLimits, CliPolicy, DataDir, Database, FieldKey, GitHubUser,
-    MasterKey, github::GitHub, security::Scans,
+    LangfuseSettings, MasterKey, github::GitHub, security::Scans,
 };
 use repovault_server::{Build, SESSION_COOKIE, Ui};
 use serde_json::{Value, json};
@@ -99,34 +100,62 @@ fn script(turns: Vec<Value>) -> Value {
 }
 
 // ---------------------------------------------------------------------------------------
-// The fake for GitHub
+// The fake for GitHub and Langfuse
 
-async fn fake_github() -> Url {
+/// The path and body of each request the fake got.
+type Seen = Arc<Mutex<Vec<(String, String)>>>;
+
+async fn fake_upstream() -> (Url, Seen) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let seen = Seen::default();
+    let kept = seen.clone();
     tokio::spawn(async move {
         loop {
             let (socket, _) = listener.accept().await.unwrap();
-            tokio::spawn(answer(socket));
+            tokio::spawn(answer(socket, kept.clone()));
         }
     });
-    address.parse().unwrap()
+    (address.parse().unwrap(), seen)
 }
 
-async fn answer(mut socket: TcpStream) {
+async fn answer(mut socket: TcpStream, seen: Seen) {
     let mut bytes = Vec::new();
     let mut buffer = [0; 4096];
-    while !bytes.windows(4).any(|window| window == b"\r\n\r\n") {
+    let end = loop {
+        if let Some(at) = bytes.windows(4).position(|window| window == b"\r\n\r\n") {
+            break at + 4;
+        }
         let read = socket.read(&mut buffer).await.unwrap();
         if read == 0 {
             return;
         }
         bytes.extend_from_slice(&buffer[..read]);
+    };
+    let head = String::from_utf8_lossy(&bytes[..end]).into_owned();
+    let length: usize = head
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
+        .map_or(0, |(_, value)| value.trim().parse().unwrap());
+    while bytes.len() < end + length {
+        let read = socket.read(&mut buffer).await.unwrap();
+        if read == 0 {
+            break;
+        }
+        bytes.extend_from_slice(&buffer[..read]);
     }
-    let head = String::from_utf8_lossy(&bytes).into_owned();
-    let path = head.split_whitespace().nth(1).unwrap_or_default();
+    let path = head
+        .split_whitespace()
+        .nth(1)
+        .unwrap_or_default()
+        .to_owned();
+    let body = String::from_utf8_lossy(&bytes[end..]).into_owned();
+    seen.lock().unwrap().push((path.clone(), body));
     let reply = if path.ends_with("/repos/acme/alpha") {
         ALPHA
+    } else if path == "/api/public/otel/v1/traces" {
+        "{}"
     } else {
         let head = "HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n";
         socket.write_all(head.as_bytes()).await.unwrap();
@@ -161,6 +190,8 @@ struct Setup {
     policy: CliPolicy,
     limits: CliLimits,
     agy: Option<Value>,
+    /// Whether traces go to Langfuse, which the fake stands in for.
+    traced: bool,
 }
 
 impl Default for Setup {
@@ -169,6 +200,7 @@ impl Default for Setup {
             policy: CliPolicy::Desktop,
             limits: CliLimits::default(),
             agy: Some(script(Vec::new())),
+            traced: false,
         }
     }
 }
@@ -176,13 +208,14 @@ impl Default for Setup {
 struct App {
     router: Router,
     ai: Ai,
+    seen: Seen,
     cookie: String,
     folder: TempDir,
 }
 
 impl App {
     async fn start(setup: Setup) -> Self {
-        let upstream = fake_github().await;
+        let (upstream, seen) = fake_upstream().await;
         let folder = tempfile::tempdir().unwrap();
         let ui = folder.path().join("ui");
         fs::create_dir_all(&ui).unwrap();
@@ -238,6 +271,15 @@ impl App {
                     helper: Some(PathBuf::from(env!("CARGO_BIN_EXE_agy-helper"))),
                     ..CliConfig::default()
                 },
+                langfuse: if setup.traced {
+                    LangfuseSettings {
+                        base_url: Some(upstream.clone()),
+                        public_key: Some("pk-lf-1".to_owned()),
+                        secret_key: Some("sk-lf-1".to_owned().into()),
+                    }
+                } else {
+                    LangfuseSettings::default()
+                },
                 ..AiConfig::default()
             },
         );
@@ -256,6 +298,7 @@ impl App {
         let app = Self {
             router,
             ai,
+            seen,
             cookie: format!("{SESSION_COOKIE}={}", session.expose()),
             folder,
         };
@@ -708,6 +751,90 @@ async fn repovault_tools_reach_agy_through_the_bridge_and_nothing_else_can_conne
 }
 
 #[tokio::test]
+async fn each_answer_through_agy_is_traced_once_with_the_tools_it_used() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "steps": [
+            { "tool": "github_repo_info", "args": { "owner": "acme", "repo": "alpha" } },
+            { "say": "acme/alpha is a small Rust parser." },
+        ] })])),
+        traced: true,
+        ..Setup::default()
+    })
+    .await;
+    let traces = || -> Vec<Value> {
+        app.seen
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(path, _)| path == "/api/public/otel/v1/traces")
+            .map(|(_, body)| {
+                let export: Value = serde_json::from_str(body).unwrap();
+                export["resourceSpans"][0]["scopeSpans"][0]["spans"][0].clone()
+            })
+            .collect()
+    };
+    let attribute = |span: &Value, key: &str| -> String {
+        span["attributes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|attribute| attribute["key"] == key)
+            .map(|attribute| {
+                attribute["value"]["stringValue"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
+            .unwrap_or_default()
+    };
+
+    app.choose_antigravity().await;
+    let events = app.ask("chat", "Find me a parser").await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    let mut waited = Duration::ZERO;
+    while traces().is_empty() && waited < Duration::from_secs(5) {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        waited += Duration::from_millis(50);
+    }
+    // The check of the new version isn't an answer, so only the answer is traced.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let traces = traces();
+    assert_eq!(traces.len(), 1, "{traces:?}");
+    let span = &traces[0];
+    assert_eq!(span["name"], "agy");
+    assert_eq!(
+        attribute(span, "langfuse.observation.metadata.provider"),
+        ANTIGRAVITY
+    );
+    assert_eq!(
+        attribute(span, "langfuse.observation.metadata.feature"),
+        "scout-stream"
+    );
+    let input: Value =
+        serde_json::from_str(&attribute(span, "langfuse.observation.input")).unwrap();
+    assert!(
+        input["message"]
+            .as_str()
+            .unwrap()
+            .contains("Find me a parser"),
+        "{input}"
+    );
+    let output: Value =
+        serde_json::from_str(&attribute(span, "langfuse.observation.output")).unwrap();
+    assert_eq!(
+        output,
+        json!({ "text": "acme/alpha is a small Rust parser.", "toolCalls": [
+            { "name": "github_repo_info", "input": { "owner": "acme", "repo": "alpha" } },
+        ] })
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(&attribute(span, "langfuse.observation.usage_details"))
+            .unwrap(),
+        json!({ "input": 21, "output": 8 })
+    );
+}
+
+#[tokio::test]
 async fn the_hook_blocks_agys_own_tools_in_chat() {
     let app = App::start(Setup {
         agy: Some(script(vec![json!({ "when": "Read ", "steps": [
@@ -860,16 +987,19 @@ async fn agy_stops_once_it_has_been_idle_long_enough() {
         waited += Duration::from_millis(50);
     }
     assert_eq!(app.ai.programs_running(), 0, "agy kept running");
-    // The next message starts it again.
+    // The next message starts it again. Counted from here: on a busy machine the check's
+    // `agy` can already go idle before the first message.
+    let starts = || {
+        app.stub()
+            .calls()
+            .iter()
+            .filter(|call| call["arguments"] == json!(["acp"]))
+            .count()
+    };
+    let before = starts();
     let events = app.ask("chat", "Two").await;
     assert_eq!(events.last().unwrap().0, "done", "{events:?}");
-    let started = app
-        .stub()
-        .calls()
-        .iter()
-        .filter(|call| call["arguments"] == json!(["acp"]))
-        .count();
-    assert_eq!(started, 2);
+    assert_eq!(starts(), before + 1);
 }
 
 #[tokio::test]

@@ -273,6 +273,8 @@ pub(crate) struct AgyTurn {
     _permit: Permit,
     connection: Arc<Connection>,
     session_id: String,
+    /// The text the turn sent: the message, or the message with the chat's history.
+    prompt: String,
     desk: Arc<Desk>,
     incoming: mpsc::UnboundedReceiver<Incoming>,
     tools: mpsc::UnboundedReceiver<ToolRequest>,
@@ -291,6 +293,11 @@ impl std::fmt::Debug for AgyTurn {
 }
 
 impl AgyTurn {
+    /// The text the turn sent.
+    pub(crate) fn prompt(&self) -> &str {
+        &self.prompt
+    }
+
     /// What happens next. An error ends the turn, and the answer is discarded.
     pub async fn next(&mut self) -> Result<TurnEvent, CliError> {
         if self.done {
@@ -491,6 +498,7 @@ impl Clis {
             _permit: permit,
             connection,
             session_id,
+            prompt: text,
             desk,
             incoming,
             tools,

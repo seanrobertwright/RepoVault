@@ -536,9 +536,11 @@ fn run_hook(command: &str, folder: &Path, payload: &Value) -> String {
         shell.raw_arg(format!("/C {command}"));
         shell
     };
+    // By its full path: the tests give the stub a `PATH` that holds only its own folder.
+    // (`cmd` is found without `PATH`, in the system folder.)
     #[cfg(not(windows))]
     let mut shell = {
-        let mut shell = Command::new("sh");
+        let mut shell = Command::new("/bin/sh");
         shell.arg("-c").arg(command);
         shell
     };

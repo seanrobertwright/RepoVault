@@ -35,6 +35,10 @@ use crate::{
 /// How many rounds of tools an answer may take, as in the Next.js version.
 const MAX_ROUNDS: usize = 10;
 
+/// What an answer asks of the provider. A program such as `agy` chooses for itself.
+const MAX_TOKENS: u32 = 4096;
+const TEMPERATURE: f32 = 0.7;
+
 /// How long each of Scout's searches may take.
 const TOOL_TIME_LIMIT: Duration = Duration::from_secs(10);
 
@@ -363,6 +367,17 @@ enum Way {
     Agy(AgyChat),
 }
 
+/// What a turn in `agy` wrote, for its trace and for saving the answer.
+#[derive(Default)]
+struct AgyAnswer {
+    /// The text the turn sent, once it started.
+    prompt: Option<String>,
+    text: String,
+    /// The tools it asked for, as its trace shows them.
+    tool_calls: Vec<Value>,
+    looked_up: Vec<RepoDetail>,
+}
+
 struct AgyChat {
     /// Names the chat's session.
     session: String,
@@ -405,8 +420,8 @@ impl Reply {
     ) -> Result<(), String> {
         let settings = Settings {
             model: &self.model,
-            max_tokens: 4096,
-            temperature: 0.7,
+            max_tokens: MAX_TOKENS,
+            temperature: TEMPERATURE,
             tools,
         };
         let mut text = String::new();
@@ -448,6 +463,24 @@ impl Reply {
         events: &mpsc::UnboundedSender<ChatEvent>,
         tools: &[Tool],
     ) -> Result<(), String> {
+        let started = SystemTime::now();
+        let mut answer = AgyAnswer::default();
+        let done = self.agy_turn(chat, events, tools, &mut answer).await;
+        self.trace_agy(chat, started, &answer, &done);
+        let usage = done.map_err(|failure| failure.to_string())?;
+        self.finish(events, &answer.text, &answer.looked_up, usage)
+            .await
+    }
+
+    /// Runs the turn, keeping what it wrote and the tools it used in `answer`. The turn
+    /// has ended when this returns, so the next answer may start while this one is saved.
+    async fn agy_turn(
+        &self,
+        chat: &AgyChat,
+        events: &mpsc::UnboundedSender<ChatEvent>,
+        tools: &[Tool],
+        answer: &mut AgyAnswer,
+    ) -> Result<Option<Usage>, CliError> {
         let mut turn = self
             .ai
             .0
@@ -459,14 +492,12 @@ impl Reply {
                 message_with_history: chat.with_history.clone(),
                 tools,
             })
-            .await
-            .map_err(|failure| failure.to_string())?;
-        let mut text = String::new();
-        let mut looked_up: Vec<RepoDetail> = Vec::new();
+            .await?;
+        answer.prompt = Some(turn.prompt().to_owned());
         loop {
-            match turn.next().await.map_err(|failure| failure.to_string())? {
+            match turn.next().await? {
                 cli::TurnEvent::Text(piece) => {
-                    text.push_str(&piece);
+                    answer.text.push_str(&piece);
                     let _ = events.send(ChatEvent::Text { content: piece });
                 }
                 cli::TurnEvent::Tool(request) => {
@@ -474,18 +505,50 @@ impl Reply {
                         tool: request.name.clone(),
                         query: query_of(&request.input),
                     });
+                    answer
+                        .tool_calls
+                        .push(json!({ "name": request.name, "input": request.input }));
                     let result = self
-                        .use_tool(&request.name, &request.input, &mut looked_up)
+                        .use_tool(&request.name, &request.input, &mut answer.looked_up)
                         .await;
                     let _ = request.reply.send(result);
                 }
-                cli::TurnEvent::Done(usage) => {
-                    // The next answer may start while this one is saved.
-                    drop(turn);
-                    return self.finish(events, &text, &looked_up, usage).await;
-                }
+                cli::TurnEvent::Done(usage) => return Ok(usage),
             }
         }
+    }
+
+    /// Sends the turn's trace to Langfuse, when it's set up, as one call to `agy`. Its
+    /// output has the tools `agy` used, after its text.
+    fn trace_agy(
+        &self,
+        chat: &AgyChat,
+        started: SystemTime,
+        answer: &AgyAnswer,
+        done: &Result<Option<Usage>, CliError>,
+    ) {
+        let output = match done {
+            Ok(_) if answer.tool_calls.is_empty() => Ok(answer.text.clone()),
+            Ok(_) => Ok(json!({ "text": answer.text, "toolCalls": answer.tool_calls }).to_string()),
+            Err(failure) => Err(failure.to_string()),
+        };
+        // The message as `agy` got it, or as the turn would have sent it to a new session.
+        let message = answer.prompt.as_deref().unwrap_or(&chat.with_history);
+        self.ai.trace(&Generation {
+            name: cli::CliProgram::Agy.name(),
+            provider: self.provider,
+            feature: FEATURE,
+            model: &self.model,
+            // What a program is asked, as for the other programs: it chooses for itself.
+            max_tokens: MAX_TOKENS,
+            temperature: TEMPERATURE,
+            input: json!({ "system": chat.instructions, "message": message }),
+            output: output.as_deref().map_err(Clone::clone),
+            usage: done.as_ref().ok().copied().flatten(),
+            started,
+            // `agy` signs in by itself, so the call carries no key.
+            secrets: &[],
+        });
     }
 
     /// Sends one round's trace to Langfuse, when it's set up. A round that asked for tools

@@ -29,7 +29,8 @@
           "endpoint_url": "",
           "features": "{}",
           "moved_from_gemini_cli": 0,
-          "updated_at": "<time:now>"
+          "updated_at": "<time:now>",
+          "chat_provider": ""
         }
       ]
     }
