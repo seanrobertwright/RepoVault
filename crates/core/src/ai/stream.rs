@@ -6,7 +6,10 @@
 use secrecy::SecretString;
 use serde_json::{Value, json};
 
-use super::client::{Api, Http, ProviderError};
+use super::{
+    client::{Api, Http, ProviderError},
+    trace::names,
+};
 
 /// A tool the model may ask for.
 pub(crate) struct Tool {
@@ -39,7 +42,7 @@ pub(crate) struct Round {
     /// What the provider counted, when it said.
     pub usage: Option<Usage>,
     /// The text of this round.
-    text: String,
+    pub text: String,
 }
 
 /// The request settings that stay the same for every round.
@@ -66,6 +69,31 @@ pub(crate) enum Conversation {
 }
 
 impl Conversation {
+    /// The name of its rounds' traces.
+    pub fn trace_name(&self) -> &'static str {
+        match self {
+            Self::Anthropic { .. } => names::ANTHROPIC,
+            Self::OpenAi { .. } => names::OPENAI,
+        }
+    }
+
+    /// What the next round sends the model, besides the settings and tools.
+    pub fn input(&self) -> Value {
+        match self {
+            Self::Anthropic {
+                system, messages, ..
+            } => json!({ "system": system, "messages": messages }),
+            Self::OpenAi { messages, .. } => json!(messages),
+        }
+    }
+
+    /// The key it is sent with.
+    pub fn key(&self) -> &SecretString {
+        match self {
+            Self::Anthropic { key, .. } | Self::OpenAi { key, .. } => key,
+        }
+    }
+
     /// Asks for the next round. `on_text` gets each piece of text as it arrives.
     pub async fn round(
         &self,

@@ -5,7 +5,10 @@
 //! list and cancel it. Dropping its [`ChatEvents`], as when the page that asked closes,
 //! stops it and the request to the provider.
 
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -17,6 +20,7 @@ use super::{
     Ai, AnswerUsage, ProviderError,
     providers::Api,
     stream::{Conversation, Round, Settings, Tool, Usage},
+    trace::Generation,
     usage::Call,
 };
 use crate::{
@@ -308,6 +312,7 @@ impl Reply {
         let mut text = String::new();
         let mut looked_up: Vec<RepoDetail> = Vec::new();
         for _ in 0..MAX_ROUNDS {
+            let started = SystemTime::now();
             let round = self
                 .conversation
                 .round(&self.ai.0.http, &settings, &mut |piece| {
@@ -316,8 +321,9 @@ impl Reply {
                         content: piece.to_owned(),
                     });
                 })
-                .await
-                .map_err(|failure: ProviderError| failure.to_string())?;
+                .await;
+            self.trace(&settings, started, &round);
+            let round = round.map_err(|failure: ProviderError| failure.to_string())?;
             if round.tool_calls.is_empty() {
                 return self.finish(events, &text, &looked_up, &round).await;
             }
@@ -332,6 +338,45 @@ impl Reply {
             self.conversation.add_round(&round, &results);
         }
         Err("Max tool call rounds exceeded".to_owned())
+    }
+
+    /// Sends one round's trace to Langfuse, when it's set up. A round that asked for tools
+    /// has them in its output, after its text.
+    fn trace(
+        &self,
+        settings: &Settings<'_>,
+        started: SystemTime,
+        round: &Result<Round, ProviderError>,
+    ) {
+        let output = round.as_ref().map(|round| {
+            if round.tool_calls.is_empty() {
+                return round.text.clone();
+            }
+            let calls: Vec<Value> = round
+                .tool_calls
+                .iter()
+                .map(|call| json!({ "name": call.name, "input": call.input }))
+                .collect();
+            json!({ "text": round.text, "toolCalls": calls }).to_string()
+        });
+        self.ai.trace(&Generation {
+            name: self.conversation.trace_name(),
+            provider: self.provider,
+            feature: FEATURE,
+            model: &self.model,
+            max_tokens: settings.max_tokens,
+            temperature: settings.temperature,
+            input: self.conversation.input(),
+            output: output.as_deref().map_err(ToString::to_string),
+            usage: round
+                .as_ref()
+                .ok()
+                .and_then(|round| round.usage)
+                .map(|usage| (usage.input_tokens, usage.output_tokens)),
+            started,
+            ended: SystemTime::now(),
+            secrets: &[self.conversation.key()],
+        });
     }
 
     /// Saves the answer and its suggestions, records what it cost, and says it is done.

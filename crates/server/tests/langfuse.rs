@@ -447,3 +447,129 @@ async fn an_answer_is_traced_to_the_langfuse_address_in_the_instance_settings() 
         "prSummary"
     );
 }
+
+#[tokio::test]
+async fn each_openai_compatible_provider_is_traced_under_the_name_it_had() {
+    let app = app().await;
+    app.save_fake_langfuse().await;
+    let providers = [
+        json!({ "provider": "openai-compat", "apiKey": "key-o" }),
+        json!({ "provider": "openrouter", "apiKey": "key-r" }),
+        json!({ "provider": "local", "apiKey": "", "endpointUrl": "http://localhost:11434/v1" }),
+        json!({ "provider": "gemini", "apiKey": "key-g", "endpointUrl": "" }),
+    ];
+    for (index, settings) in providers.iter().enumerate() {
+        app.choose(settings.clone()).await;
+        let (status, answer) = app.ask("issueTriage", "Triage this").await;
+        assert_eq!(status, StatusCode::OK, "{settings}: {answer}");
+        app.received(index + 1).await;
+    }
+
+    let spans = app.spans(providers.len()).await;
+    let mut seen: Vec<(&str, &str)> = spans
+        .iter()
+        .map(|span| {
+            (
+                span.name.as_str(),
+                span.text("langfuse.observation.metadata.provider"),
+            )
+        })
+        .collect();
+    seen.sort_unstable();
+    // The name `observeOpenAI` of the Next.js version gave a chat completion.
+    assert_eq!(
+        seen,
+        [
+            ("OpenAI.chat", "gemini"),
+            ("OpenAI.chat", "local"),
+            ("OpenAI.chat", "openai-compat"),
+            ("OpenAI.chat", "openrouter"),
+        ]
+    );
+    for span in &spans {
+        assert_eq!(span.text("langfuse.observation.model.name"), "gpt-4o");
+        assert_eq!(span.text("langfuse.observation.output"), "From OpenAI");
+        assert_eq!(
+            span.json("langfuse.observation.usage_details"),
+            json!({ "input": 5, "output": 6 })
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_ai_search_is_traced_as_an_embedding() {
+    let app = app().await;
+    app.save_fake_langfuse().await;
+    app.choose(json!({ "provider": "anthropic", "apiKey": "key-a" }))
+        .await;
+
+    // The fake's answer isn't an embedding, so the search finds nothing, but it asked.
+    app.send(
+        Method::POST,
+        "/api/ai/search",
+        Some(json!({ "query": "parsers" })),
+    )
+    .await;
+
+    let spans = app.spans(1).await;
+    assert_eq!(spans[0].name, "Anthropic Messages");
+    assert_eq!(
+        spans[0].text("langfuse.observation.metadata.feature"),
+        "embedding"
+    );
+    assert_eq!(
+        spans[0].json("langfuse.observation.input")[1],
+        json!({ "role": "user", "content": "parsers" })
+    );
+}
+
+#[tokio::test]
+async fn each_round_of_a_scout_answer_is_traced() {
+    for (settings, name, input_tokens, output_tokens) in [
+        (
+            json!({ "provider": "anthropic", "apiKey": "key-a" }),
+            "Anthropic Messages",
+            7,
+            9,
+        ),
+        (
+            json!({ "provider": "openai-compat", "apiKey": "key-o" }),
+            "OpenAI.chat",
+            5,
+            6,
+        ),
+    ] {
+        let app = app().await;
+        app.save_fake_langfuse().await;
+        app.choose(settings.clone()).await;
+
+        let (status, _) = app
+            .send(
+                Method::POST,
+                "/api/chat/chat/messages/stream",
+                Some(json!({ "content": "Is there a Rust parser?" })),
+            )
+            .await;
+
+        assert_eq!(status, StatusCode::OK);
+        let spans = app.spans(1).await;
+        assert_eq!(spans.len(), 1, "{settings}");
+        let span = &spans[0];
+        assert_eq!(span.name, name, "{settings}");
+        assert_eq!(
+            span.text("langfuse.observation.metadata.feature"),
+            "scout-stream"
+        );
+        assert_eq!(
+            span.text("langfuse.observation.metadata.provider"),
+            settings["provider"]
+        );
+        assert_eq!(span.text("langfuse.observation.output"), "Try acme/alpha.");
+        assert_eq!(
+            span.json("langfuse.observation.usage_details"),
+            json!({ "input": input_tokens, "output": output_tokens })
+        );
+        let input = span.text("langfuse.observation.input");
+        assert!(input.contains("Is there a Rust parser?"), "{input}");
+    }
+}
