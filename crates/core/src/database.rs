@@ -16,7 +16,7 @@ pub struct Database {
     /// The work this process runs in the background, such as syncs.
     work: Work,
     /// Encrypts and decrypts the GitHub tokens.
-    key: Arc<FieldKey>,
+    github_token_key: Arc<FieldKey>,
 }
 
 impl Database {
@@ -45,7 +45,7 @@ impl Database {
             pool,
             _data_dir: Arc::new(data_dir),
             work: Work::default(),
-            key: Arc::new(key),
+            github_token_key: Arc::new(key),
         };
         let encrypted = database.encrypt_github_tokens().await?;
         if encrypted > 0 {
@@ -117,8 +117,8 @@ impl Database {
     }
 
     /// The key of the GitHub tokens.
-    pub(crate) fn key(&self) -> &FieldKey {
-        &self.key
+    pub(crate) fn github_token_key(&self) -> &FieldKey {
+        &self.github_token_key
     }
 
     pub(crate) fn work(&self) -> &Work {

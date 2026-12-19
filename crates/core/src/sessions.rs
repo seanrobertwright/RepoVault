@@ -231,7 +231,9 @@ impl Database {
             transaction.rollback().await?;
             return Ok(None);
         }
-        let access_token = self.key().encrypt(access_token.expose_secret());
+        let access_token = self
+            .github_token_key()
+            .encrypt(access_token.expose_secret());
         let user_id = link_github_account(&mut transaction, github, &access_token, scope).await?;
         transaction.commit().await?;
         Ok(Some(user_id))
@@ -272,7 +274,9 @@ impl Database {
         sqlx::query("DELETE FROM desktop_import")
             .execute(&mut *transaction)
             .await?;
-        let access_token = self.key().encrypt(access_token.expose_secret());
+        let access_token = self
+            .github_token_key()
+            .encrypt(access_token.expose_secret());
         let user_id = link_github_account(&mut transaction, github, &access_token, scope).await?;
         transaction.commit().await?;
         Ok(Some(user_id))
@@ -281,7 +285,7 @@ impl Database {
     /// The user's GitHub token, or `None` when they must sign in with GitHub again.
     pub async fn github_token(&self, user_id: &str) -> Result<Option<SecretString>, Error> {
         let stored = self.stored_github_token(self.pool(), user_id).await?;
-        Ok(stored.and_then(|stored| self.key().read_credential(&stored)))
+        Ok(stored.and_then(|stored| self.github_token_key().read_credential(&stored)))
     }
 
     /// The text that stores the user's GitHub token, if there is any.
@@ -307,7 +311,7 @@ impl Database {
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
         let stored = self.stored_github_token(&mut *transaction, user_id).await?;
         let Some(stored) = stored.filter(|stored| {
-            self.key()
+            self.github_token_key()
                 .read_credential(stored)
                 .is_some_and(|read| read.expose_secret() == token)
         }) else {
@@ -341,7 +345,7 @@ impl Database {
                 encrypted += sqlx::query(sqlx::AssertSqlSafe(format!(
                     "UPDATE Account SET {column} = ? WHERE id = ? AND {column} = ?"
                 )))
-                .bind(self.key().encrypt(&stored))
+                .bind(self.github_token_key().encrypt(&stored))
                 .bind(id)
                 .bind(&stored)
                 .execute(&mut *transaction)
