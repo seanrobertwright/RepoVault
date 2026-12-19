@@ -1,5 +1,5 @@
 import type { RepoCardData } from "@/components/dashboard/repo-card";
-import type { ProjectPageLink } from "@/generated/api-types";
+import type { ProjectPageLink, ScoutSuggestion } from "@/generated/api-types";
 
 /** A repo on a project's page, from `GET /api/pages/projects/{id}`. */
 export type ProjectRepoData = ProjectPageLink;
@@ -17,21 +17,6 @@ interface ProjectRepoShape {
     language?: string | null;
     stargazersCount: number;
     url: string;
-  };
-}
-
-/** Shape of a scout suggestion from the chat API */
-interface RepoSuggestionShape {
-  repo: {
-    githubId: number;
-    fullName: string;
-    name: string;
-    owner: string;
-    description: string | null;
-    url: string;
-    language: string | null;
-    stargazersCount: number;
-    forksCount: number;
   };
 }
 
@@ -55,15 +40,15 @@ export function projectRepoToCardData(pr: ProjectRepoShape): RepoCardData {
   };
 }
 
-/** Convert a RepoSuggestion to RepoCardData */
-export function suggestionToCardData(s: RepoSuggestionShape): RepoCardData {
+/** Convert one of Scout's suggestions (ScoutSuggestion) to RepoCardData */
+export function suggestionToCardData(s: ScoutSuggestion): RepoCardData {
   return {
     id: `github:${s.repo.fullName}`,
     name: s.repo.name,
     owner: s.repo.owner,
     fullName: s.repo.fullName,
-    description: s.repo.description,
-    language: s.repo.language,
+    description: s.repo.description ?? null,
+    language: s.repo.language ?? null,
     stargazersCount: s.repo.stargazersCount,
     forksCount: s.repo.forksCount,
     source: "manual",

@@ -3,6 +3,9 @@
     "title": "Another user's item gets the same response as a missing one",
     "reason": "Next.js answers 403 for some items, which confirms that they exist. Spec #34, \"Separate data for each user\".",
     "cases": [
+      "chat/delete-chat-sessionid/another-users-chat",
+      "chat/get-chat-sessionid/another-users-chat",
+      "chat/patch-chat-sessionid/another-users-chat",
       "collections/delete-collections/another-users",
       "collections/delete-repos-id-collections/another-users-repo",
       "collections/post-repos-id-collections/another-users-collection",
@@ -31,6 +34,9 @@
       "ai/get-settings-ai-usage/a-start-that-is-not-a-date",
       "ai/post-ai-chat/malformed-json",
       "ai/post-ai-search/malformed-json",
+      "chat/patch-chat-sessionid/malformed-json",
+      "chat/post-chat-sessionid-messages-stream/malformed-json",
+      "chat/post-chat/a-title-that-is-not-text",
       "collections/patch-collections-id/malformed-json",
       "collections/patch-collections-id/name-already-used",
       "collections/patch-collections-id/order-that-is-not-a-number",
@@ -97,6 +103,23 @@
     ]
   },
   {
+    "title": "An error part-way through Scout's answer is said in plain words",
+    "reason": "Next.js passed on the message of the Anthropic or OpenAI SDK, which for an error event in the stream is the provider's whole error as JSON text. Rust sends the provider's own message after \"The AI provider stopped:\", and the same messages as POST /api/ai/chat for a provider that limits requests, times out or can't be reached. What had arrived stays in the chat, and nothing is saved, as before.",
+    "cases": [
+      "chat/post-chat-sessionid-messages-stream/an-error-part-way-keeps-what-was-sent-and-saves-no-answer"
+    ]
+  },
+  {
+    "title": "Scout leaves web search out without a search address",
+    "reason": "Next.js offered web search always, at http://localhost:8888 unless SEARXNG_URL said otherwise, so without SearXNG every search failed. Spec #34, \"AI providers\": SearXNG is optional, and without it Scout leaves out web search and says how to turn it on. Rust offers the tool only when SEARXNG_URL or the Settings → Instance page gives an address, and tells Scout to use GitHub's search otherwise. The Scout page says how to turn web search on (GET /api/pages/scout). The contract suite always gives Rust an address, so crates/server/tests/chat.rs shows the rest.",
+    "cases": []
+  },
+  {
+    "title": "Scout answers only with API-key providers until #72",
+    "reason": "Next.js also answered with the Claude, Codex and GitHub Models command-line tools. Rust answers 501 for them, as POST /api/ai/chat has since #67: the shared runner for command-line tools is #72. Spec #34, \"AI providers\".",
+    "cases": []
+  },
+  {
     "title": "Per-user saved repos, AI settings, AI usage, embeddings and GitHub cache",
     "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey). Since #69 AI search ranks only the user's own embeddings, in the ai_embedding table, and asks the user's own provider for the query's embedding.",
     "cases": [
@@ -128,7 +151,11 @@
       "ai/put-settings-ai/changes-only-the-users-own-settings",
       "ai/put-settings-ai/ignores-a-field-naming-another-user",
       "ai/put-settings-ai/keeps-the-saved-key-when-none-is-sent",
-      "ai/put-settings-ai/with-every-field"
+      "ai/put-settings-ai/with-every-field",
+      "chat/post-chat-sessionid-messages-stream/a-chat-with-messages-keeps-its-title",
+      "chat/post-chat-sessionid-messages-stream/scout-knows-only-the-users-own-repos-and-feedback",
+      "chat/post-chat-sessionid-messages-stream/searches-the-web-and-github",
+      "chat/post-chat-sessionid-messages-stream/streams-an-answer-that-looks-a-repo-up-on-github-and-saves-it"
     ]
   },
   {
@@ -269,7 +296,9 @@
   {
     "title": "Text from a scanned repo can't change an exported report's Markdown",
     "reason": "Next.js wrote a finding's message, file and code as they were, so a repo could start its own heading or list, or leave the code block it was in. Rust escapes Markdown's characters in such text, writes it on one line, and puts code between more backticks than it holds. Text without line breaks or those characters is written as before. Issue #66.",
-    "cases": ["exports/get-security-reports-id-export/text-from-the-repo-cant-change-the-markdowns-structure"]
+    "cases": [
+      "exports/get-security-reports-id-export/text-from-the-repo-cant-change-the-markdowns-structure"
+    ]
   },
   {
     "title": "An exported Word file puts the severity table under its heading",

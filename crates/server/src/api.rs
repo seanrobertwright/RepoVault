@@ -67,6 +67,10 @@ pub use repovault_core::{
     ReposPage, Role, SavedNotes, SavedSuggestion, Spend, SuggestedRepo, UsageRecord, UsageStats,
     UsageTotals,
 };
+pub use repovault_core::{
+    ChatEvent, ChatMessage, ChatRename, ChatSession, ChatSessionWithCount, ChatWithMessages,
+    MessageCount, NewChat, ScoutPage, ScoutQuestion, ScoutSuggestion, SuggestionRepo,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 

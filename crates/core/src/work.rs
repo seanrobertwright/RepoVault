@@ -19,6 +19,8 @@ use crate::date::Timestamp;
 #[serde(rename_all = "camelCase")]
 pub enum WorkKind {
     Sync,
+    /// Scout answering in a chat.
+    Reply,
 }
 
 /// A piece of work that is running.
@@ -28,8 +30,9 @@ pub struct RunningWork {
     /// The ID of the row that records it, such as the sync's job.
     pub id: String,
     pub kind: WorkKind,
-    /// The repo it is for, as `owner/name`.
-    pub repo: String,
+    /// What it works on: the repo as `owner/name` for a sync, and the chat's ID for a
+    /// reply.
+    pub subject: String,
     pub started_at: Timestamp,
 }
 

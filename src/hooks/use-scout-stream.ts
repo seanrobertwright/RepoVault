@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RepoSuggestion } from "@/lib/scout-ai/types";
+import type { ChatEvent, ScoutQuestion, ScoutSuggestion } from "@/generated/api-types";
 
 interface StreamState {
   /** The chat the reply belongs to, which may not be the one on screen. */
@@ -9,8 +9,64 @@ interface StreamState {
   isStreaming: boolean;
   streamedText: string;
   toolStatus: string | null;
-  repos: RepoSuggestion[];
+  repos: ScoutSuggestion[];
   error: string | null;
+}
+
+/**
+ * Sends a question to Scout and gives its answer as typed events, in order, until the
+ * last one. Aborting `signal` stops the answer. It throws, with a message for the user,
+ * when the answer can't start. The web sends the question over HTTP; the desktop app can
+ * pass a transport of its own.
+ */
+export type ScoutTransport = (
+  chatId: string,
+  question: ScoutQuestion,
+  signal: AbortSignal,
+) => AsyncIterable<ChatEvent>;
+
+/** Scout's answer as server-sent events from `POST /api/chat/{id}/messages/stream`. */
+export async function* webTransport(
+  chatId: string,
+  question: ScoutQuestion,
+  signal: AbortSignal,
+): AsyncIterable<ChatEvent> {
+  const res = await fetch(`/api/chat/${chatId}/messages/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(question),
+    signal,
+  });
+  if (!res.ok) {
+    const body: { error?: string } = await res.json().catch(() => ({}));
+    throw new Error(body.error || `HTTP ${res.status}`);
+  }
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error("No stream body");
+
+  const decoder = new TextDecoder();
+  // Both carry over, because a piece can end anywhere inside an event.
+  let buffer = "";
+  let name = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      if (line.startsWith("event: ")) {
+        name = line.slice(7).trim();
+      } else if (line.startsWith("data: ") && name) {
+        try {
+          yield { event: name, data: JSON.parse(line.slice(6)) } as ChatEvent;
+        } catch {
+          // An event that can't be read is left out.
+        }
+        name = "";
+      }
+    }
+  }
 }
 
 const TOOL_LABELS: Record<string, string> = {
@@ -19,19 +75,23 @@ const TOOL_LABELS: Record<string, string> = {
   github_repo_info: "Fetching repo details",
 };
 
+const IDLE: StreamState = {
+  sessionId: null,
+  isStreaming: false,
+  streamedText: "",
+  toolStatus: null,
+  repos: [],
+  error: null,
+};
+
 /**
- * Streams one reply at a time. Asking again while a reply is streaming, or leaving
- * the page, stops listening to it without cancelling it, so the API still saves it.
+ * Streams one reply at a time. Cancelling stops the reply and the request to the
+ * provider. Asking again while a reply is streaming, or leaving the page in the app,
+ * stops listening to it without cancelling it, so it is still saved. Closing the tab
+ * ends the request, which stops the reply.
  */
-export function useScoutStream() {
-  const [state, setState] = useState<StreamState>({
-    sessionId: null,
-    isStreaming: false,
-    streamedText: "",
-    toolStatus: null,
-    repos: [],
-    error: null,
-  });
+export function useScoutStream(transport: ScoutTransport = webTransport) {
+  const [state, setState] = useState<StreamState>(IDLE);
   // The request being listened to. Anything that arrives for another one is ignored.
   const currentRef = useRef<AbortController | null>(null);
 
@@ -55,74 +115,14 @@ export function useScoutStream() {
         if (isCurrent()) setState(next);
       };
 
-      setState({
-        sessionId,
-        isStreaming: true,
-        streamedText: "",
-        toolStatus: null,
-        repos: [],
-        error: null,
-      });
+      setState({ ...IDLE, sessionId, isStreaming: true });
 
       try {
-        const res = await fetch(
-          `/api/chat/${sessionId}/messages/stream`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ content }),
-            signal: controller.signal,
-          }
-        );
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: "Stream failed" }));
-          update((s) => ({
-            ...s,
-            isStreaming: false,
-            error: err.error || `HTTP ${res.status}`,
-          }));
-          return;
-        }
-
-        const reader = res.body?.getReader();
-        if (!reader) {
-          update((s) => ({ ...s, isStreaming: false, error: "No stream body" }));
-          return;
-        }
-
-        const decoder = new TextDecoder();
-        // Both carry over, because a chunk can end anywhere inside an event.
-        let buffer = "";
-        let eventType = "";
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const line of lines) {
-            if (line.startsWith("event: ")) {
-              eventType = line.slice(7).trim();
-            } else if (line.startsWith("data: ") && eventType) {
-              try {
-                const data = JSON.parse(line.slice(6));
-                if (isCurrent()) handleEvent(eventType, data, setState, onDone);
-              } catch {
-                // Ignore malformed JSON
-              }
-              eventType = "";
-            }
-          }
+        for await (const event of transport(sessionId, { content }, controller.signal)) {
+          if (isCurrent()) handleEvent(event, setState, onDone);
         }
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") {
-          // User cancelled
-        } else {
+        if (!controller.signal.aborted) {
           update((s) => ({
             ...s,
             error: err instanceof Error ? err.message : "Stream failed",
@@ -133,7 +133,7 @@ export function useScoutStream() {
         if (isCurrent()) currentRef.current = null;
       }
     },
-    []
+    [transport]
   );
 
   const cancel = useCallback(() => {
@@ -144,41 +144,32 @@ export function useScoutStream() {
 }
 
 function handleEvent(
-  type: string,
-  data: Record<string, unknown>,
+  event: ChatEvent,
   setState: React.Dispatch<React.SetStateAction<StreamState>>,
   onDone?: (messageId: string) => void
 ) {
-  switch (type) {
+  switch (event.event) {
     case "text":
       setState((s) => ({
         ...s,
-        streamedText: s.streamedText + (data.content as string),
+        streamedText: s.streamedText + event.data.content,
         toolStatus: null,
       }));
       break;
     case "tool_call":
       setState((s) => ({
         ...s,
-        toolStatus:
-          TOOL_LABELS[data.tool as string] ||
-          `Using ${data.tool}...`,
+        toolStatus: TOOL_LABELS[event.data.tool] || `Using ${event.data.tool}...`,
       }));
       break;
     case "repos":
-      setState((s) => ({
-        ...s,
-        repos: data.suggestions as RepoSuggestion[],
-      }));
+      setState((s) => ({ ...s, repos: event.data.suggestions }));
       break;
     case "done":
-      onDone?.(data.messageId as string);
+      onDone?.(event.data.messageId);
       break;
     case "error":
-      setState((s) => ({
-        ...s,
-        error: data.message as string,
-      }));
+      setState((s) => ({ ...s, error: event.data.message }));
       break;
   }
 }

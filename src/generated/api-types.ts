@@ -184,6 +184,75 @@ export type ChangeFailureRate = {
 	failed: number,
 };
 
+/**
+ *  One event of an answer, in the order they happen. The web sends each as a server-sent
+ *  event named by `event`, with `data` as JSON.
+ */
+export type ChatEvent = 
+/**  The next piece of the answer's text. */
+{ event: "text"; data: {
+	content: string,
+} } | 
+/**  Scout uses a tool. `query` is what it searches for, or the repo as `owner/name`. */
+{ event: "tool_call"; data: {
+	tool: string,
+	query: string,
+} } | 
+/**  The repos Scout looked up, just before `done`. */
+{ event: "repos"; data: {
+	suggestions: ScoutSuggestion[],
+} } | 
+/**  The answer is saved as the message with this ID. The last event. */
+{ event: "done"; data: {
+	messageId: string,
+	usage?: AnswerUsage | null,
+} } | 
+/**
+ *  The answer stopped. What had arrived stays as it was; nothing is saved. The last
+ *  event.
+ */
+{ event: "error"; data: {
+	message: string,
+} };
+
+/**  One message of a chat. */
+export type ChatMessage = {
+	id: string,
+	sessionId: string,
+	/**  `user` or `assistant`. */
+	role: string,
+	content: string,
+	/**
+	 *  The repos Scout suggested with an answer, as JSON text of a list of
+	 *  [`crate::ScoutSuggestion`].
+	 */
+	repoResults?: string | null,
+	createdAt: Timestamp,
+};
+
+/**  What `PATCH /api/chat/{id}` takes. Without a title, the chat keeps its own. */
+export type ChatRename = {
+	title?: string | null,
+};
+
+export type ChatSession = {
+	id: string,
+	title: string,
+	userId: string,
+	createdAt: Timestamp,
+	updatedAt: Timestamp,
+};
+
+/**  A chat in the list, with how many messages it has. */
+export type ChatSessionWithCount = {
+	_count: MessageCount,
+} & ChatSession;
+
+/**  What `GET /api/chat/{id}` answers: the chat and its messages, the oldest first. */
+export type ChatWithMessages = {
+	messages: ChatMessage[],
+} & ChatSession;
+
 /**  What GitHub's checks and statuses say about a commit, from `GET /api/github/checks`. */
 export type Checks = {
 	/**  GitHub's check runs. */
@@ -1165,12 +1234,25 @@ export type Message = {
 	content: string,
 };
 
+/**  How many messages a chat has, in the form the Next.js version sent it. */
+export type MessageCount = {
+	messages: number,
+};
+
 /**  What `POST /api/github/repos/branches` takes: a new branch at the commit `sha`. */
 export type NewBranch = {
 	owner?: string | null,
 	repo?: string | null,
 	branch?: string | null,
 	sha?: string | null,
+};
+
+/**
+ *  What `POST /api/chat` takes. Without a title, or with an empty one, the chat is a
+ *  "New Chat".
+ */
+export type NewChat = {
+	title?: string | null,
 };
 
 /**  What `POST /api/collections` takes. */
@@ -2205,6 +2287,34 @@ export type ScanStarted = {
 	id: string,
 };
 
+/**
+ *  What `GET /api/pages/scout` answers: what the Scout page needs to know besides the
+ *  chats.
+ */
+export type ScoutPage = {
+	/**
+	 *  Whether Scout can search the web. Without a SearXNG address it can't, and the page
+	 *  says how to turn it on.
+	 */
+	webSearch: boolean,
+};
+
+/**  What `POST /api/chat/{id}/messages/stream` takes. */
+export type ScoutQuestion = {
+	content?: string | null,
+};
+
+/**  A repo that Scout suggests, with why. */
+export type ScoutSuggestion = {
+	repo: SuggestionRepo,
+	/**  What the answer says about it, or its description. */
+	why: string,
+	/**  Always 0. Kept for the UI that reads it. */
+	relevanceScore: number,
+	/**  Its first five topics. */
+	relevantFeatures: string[],
+};
+
 /**  What GitHub found, from `GET /api/search`. */
 export type SearchResults = ({ totalCount: number; incompleteResults: boolean; 
 /**  GitHub's items, whose shape depends on what was searched. */
@@ -2393,6 +2503,19 @@ export type SuggestedRepo = {
 	forksCount?: number | null,
 	/**  One of the user's collections to put the repo in. Another user's is left alone. */
 	collectionId?: string | null,
+};
+
+export type SuggestionRepo = {
+	/**  Always 0: the suggestion isn't a saved repo. */
+	githubId: number,
+	fullName: string,
+	name: string,
+	owner: string,
+	description?: string | null,
+	url: string,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
 };
 
 /**  The answer to `POST /api/sync/repo/{owner}/{name}` when the repo is already syncing. */

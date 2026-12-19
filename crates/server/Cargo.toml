@@ -25,6 +25,7 @@ clap.workspace = true
 repovault-core.workspace = true
 base64 = "0.23.1"
 chrono = { version = "0.4.46", default-features = false }
+futures-util = { version = "0.3.34", default-features = false }
 hmac = "0.13.0"
 reqwest = { workspace = true, features = ["form", "rustls"] }
 secrecy.workspace = true
@@ -52,5 +53,7 @@ specta-typescript.workspace = true
 sqlx.workspace = true
 tar = { version = "0.4.47", default-features = false }
 tempfile.workspace = true
+# To stand in for a provider that stops answering, on a socket of its own.
+tokio = { workspace = true, features = ["io-util"] }
 tower.workspace = true
 zip = { version = "8.6.0", default-features = false, features = ["deflate"] }

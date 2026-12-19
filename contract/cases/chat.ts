@@ -1,5 +1,6 @@
 import { AI_KEYS } from "../harness/ai-keys";
 import type { ContractCase } from "../harness/case";
+import { SEARXNG_URL } from "../harness/rust-backend";
 import type { Stub } from "../harness/upstream";
 
 /**
@@ -115,6 +116,13 @@ const ALPHA_ON_GITHUB: Stub = {
   },
 };
 
+/**
+ * Where each backend searches the web: Next.js's default SearXNG address, and the one
+ * the suite gives the Rust server in `SEARXNG_URL`, which the fake upstream server
+ * answers as https.
+ */
+const SEARCH_ADDRESSES = ["http://localhost:8888", SEARXNG_URL.replace(/^http:/, "https:")];
+
 const STREAM = "/api/chat/chat-ada-empty/messages/stream";
 const QUESTION = { content: "Is there a Rust parser?" };
 
@@ -138,6 +146,21 @@ const toolRound = anthropicRound([
 ]);
 
 export const chatCases: ContractCase[] = [
+  {
+    handler: "GET /api/pages/scout",
+    kind: "success",
+    name: "says whether Scout can search the web",
+    path: "/api/pages/scout",
+  },
+  { handler: "GET /api/pages/scout", kind: "signed-out", name: "signed out", path: "/api/pages/scout" },
+  { handler: "GET /api/pages/scout", kind: "other-user", name: "the same for another user", as: "user-bob", path: "/api/pages/scout" },
+  {
+    handler: "GET /api/pages/scout",
+    kind: "bad-input",
+    name: "ignores a parameter",
+    path: "/api/pages/scout?webSearch=false",
+  },
+
   {
     handler: "GET /api/chat",
     kind: "success",
@@ -278,7 +301,6 @@ export const chatCases: ContractCase[] = [
     name: "searches the web and GitHub",
     path: STREAM,
     json: QUESTION,
-    sql: ["INSERT INTO instance_setting (name, value) VALUES ('searxng_url', 'http://localhost:8888')"],
     upstream: [
       ...anthropic(anthropicRound([{ text: "Nothing better than what you have." }]), { afterTools: true }),
       ...anthropic(
@@ -287,11 +309,13 @@ export const chatCases: ContractCase[] = [
           { tool: "github_search", id: "toolu_2", input: { query: "parser", language: "Rust", minStars: 10 } },
         ]),
       ),
-      {
-        method: "GET",
-        url: "http://localhost:8888/search?q=rust+parser&format=json&categories=it",
-        reply: { json: { results: [{ title: "Parsers", url: "https://example.com/parsers", content: "A list" }] } },
-      },
+      ...SEARCH_ADDRESSES.map(
+        (address): Stub => ({
+          method: "GET",
+          url: `${address}/search?q=rust+parser&format=json&categories=it`,
+          reply: { json: { results: [{ title: "Parsers", url: "https://example.com/parsers", content: "A list" }] } },
+        }),
+      ),
       {
         method: "GET",
         url: "https://api.github.com/search/repositories?q=parser+language%3ARust+stars%3A%3E%3D10&sort=stars&order=desc&per_page=15",

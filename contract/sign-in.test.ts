@@ -28,7 +28,7 @@ interface Answer {
 }
 
 /** A route that Next.js still serves, which needs a session. Move it to another as routes move to Rust. */
-const NEXT_ROUTE = "/api/chat";
+const NEXT_ROUTE = "/api/ai/cli-status";
 
 /** Sends a request to the Rust server, or to Next.js with `next`, as a browser on RepoVault's page. */
 async function send(path: string, cookie = "", init: RequestInit & { next?: boolean } = {}): Promise<Answer> {

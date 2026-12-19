@@ -1,20 +1,3 @@
-export interface RepoSuggestion {
-  repo: {
-    githubId: number;
-    fullName: string;
-    name: string;
-    owner: string;
-    description: string | null;
-    url: string;
-    language: string | null;
-    stargazersCount: number;
-    forksCount: number;
-  };
-  why: string;
-  relevanceScore: number;
-  relevantFeatures: string[];
-}
-
 export interface UserContext {
   repos: Array<{
     fullName: string;

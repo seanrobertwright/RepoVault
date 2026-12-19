@@ -40,6 +40,27 @@ pub enum ProviderError {
     Refused { status: u16, message: String },
     #[error("the AI provider's answer can't be read")]
     BadOutput,
+    /// The provider sent an error part-way through a streamed answer.
+    #[error("the AI provider stopped: {0}")]
+    Stopped(String),
+}
+
+impl ProviderError {
+    /// What to tell the user, so they can tell whether to wait or to switch.
+    pub fn message(&self) -> String {
+        match self {
+            Self::RateLimited { .. } => {
+                "The AI provider is limiting requests. Try again later.".to_owned()
+            }
+            Self::TimedOut => "The AI provider didn't answer in time.".to_owned(),
+            Self::Unreachable => "The AI provider can't be reached.".to_owned(),
+            Self::Refused { status, message } => {
+                format!("The AI provider answered {status}: {message}")
+            }
+            Self::BadOutput => "The AI provider's answer can't be read.".to_owned(),
+            Self::Stopped(message) => format!("The AI provider stopped: {message}"),
+        }
+    }
 }
 
 /// What a provider answered, and what it counted.
@@ -63,13 +84,13 @@ pub(crate) struct Prompt<'a> {
 /// address it was meant for.
 #[derive(Clone, Debug)]
 pub(crate) struct Http {
-    client: Client,
+    pub(super) client: Client,
     /// For tests only: sends each request for `https://<host>/<path>` to
     /// `<upstream>/<host>/<path>` instead.
     upstream: Option<Url>,
 }
 
-const ANTHROPIC_MESSAGES: &str = "https://api.anthropic.com/v1/messages";
+pub(super) const ANTHROPIC_MESSAGES: &str = "https://api.anthropic.com/v1/messages";
 
 impl Http {
     pub fn new(timeout: Duration, upstream: Option<Url>) -> Self {
@@ -86,7 +107,7 @@ impl Http {
     }
 
     /// The address to send a request for `real` to.
-    fn address(&self, real: &str) -> Result<Url, ProviderError> {
+    pub(super) fn address(&self, real: &str) -> Result<Url, ProviderError> {
         let real = Url::parse(real).map_err(|_| ProviderError::Unreachable)?;
         let Some(upstream) = &self.upstream else {
             return Ok(real);
@@ -191,7 +212,7 @@ async fn send<T: for<'de> Deserialize<'de>>(request: RequestBuilder) -> Result<T
     Err(refusal(status, response).await)
 }
 
-fn failure(error: reqwest::Error) -> ProviderError {
+pub(super) fn failure(error: reqwest::Error) -> ProviderError {
     if error.is_timeout() {
         ProviderError::TimedOut
     } else if error.is_decode() || error.is_body() {
@@ -201,7 +222,7 @@ fn failure(error: reqwest::Error) -> ProviderError {
     }
 }
 
-async fn refusal(status: StatusCode, response: Response) -> ProviderError {
+pub(super) async fn refusal(status: StatusCode, response: Response) -> ProviderError {
     if status == StatusCode::TOO_MANY_REQUESTS {
         let retry_after = response
             .headers()

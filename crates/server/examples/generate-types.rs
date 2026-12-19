@@ -9,30 +9,31 @@ use repovault_server::api::CreatedPullRequest;
 use repovault_server::api::{
     ActionsValue, AddedProjectRepos, AddedRepo, AiSearch, AiSearchResults, AiSettingsChange,
     AiSettingsView, Analytics, Answer, ArtifactDownload, ArtifactList, Blob, BranchList,
-    BranchProtection, Checks, CollaboratorAdded, CollaboratorChange, Collaborators, Collection,
-    CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
-    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, ComparePage, ComparisonDetail,
-    ComparisonList, Contributions, CreatedBranch, CreatedReply, CreatedReviewComment,
-    DashboardPage, DeletedFile, DesktopImportStatus, DesktopSignInCompletion, DesktopSignInStarted,
-    DesktopSignInStatus, Dismissal, EnvironmentList, ErrorBody, ExportFormat, Feedback, FileChange,
-    FileDeletion, Finding, FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced,
-    GitHubInfo, GitHubProjects, GitHubRepoName, GraphData, Health, InstanceSettings,
-    InstanceSettingsChange, InstanceSettingsRefusal, IssueList, IssueUpdate, JobList, JobLog,
-    Merge, Merged, NewBranch, NewCollection, NewCollectionRepo, NewComment, NewComparison,
-    NewFeedback, NewFollowedUser, NewIssue, NewProject, NewProjectRepos, NewPullRequest,
-    NewPullRequestPage, NewReply, NewRepoCollection, NewRepoTag, NewReviewComment, NewScan, NewTag,
-    NotesChange, NotificationList, PermissionNeeded, Project, ProjectChanges, ProjectDetail,
-    ProjectDetailPage, ProjectExport, ProjectRepo, ProjectRepoChanges, ProjectRepoOrder,
-    ProjectRepoRemoval, ProjectWithRepos, ProjectsPage, PullDetail, PullFile, PullList, Question,
-    RateLimited, ReadAll, Readme, RecommendedRepo, RepoBranchesPage, RepoCommitsPage,
-    RepoDetailPage, RepoDetails, RepoFilePage, RepoList, RepoOverviewPage, RepoSettingsChange,
-    RepoTag, Report, ReportProgress, ReportSummary, ReposPage, Review, ReviewComment,
-    ReviewSubmission, RunChange, RunnerList, SavedComparison, SavedFile, SavedNotes,
-    SavedSuggestion, ScanStarted, SearchResults, SecretList, SecurityOverview, Session,
-    SettingsChange, Spend, Starred, StarsAndForks, StateChange, StateChanged, Stats,
-    SubmittedReview, Success, SuggestedRepo, SyncAlreadyRunning, SyncStarted, SyncStatus,
-    TagWithCount, ThreadRead, Thumbnail, Tree, UnreadCount, UsageStats, UserList, UserProfile,
-    UserSettings, VariableList, Wiki, WorkflowDispatch, WorkflowList, WorkflowRunList,
+    BranchProtection, ChatEvent, ChatRename, ChatSession, ChatSessionWithCount, ChatWithMessages,
+    Checks, CollaboratorAdded, CollaboratorChange, Collaborators, Collection, CollectionChanges,
+    CollectionDetail, CollectionDetailPage, CollectionSummary, CollectionWithCount,
+    CollectionsPage, CommitDetail, CommitList, ComparePage, ComparisonDetail, ComparisonList,
+    Contributions, CreatedBranch, CreatedReply, CreatedReviewComment, DashboardPage, DeletedFile,
+    DesktopImportStatus, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus,
+    Dismissal, EnvironmentList, ErrorBody, ExportFormat, Feedback, FileChange, FileDeletion,
+    Finding, FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced, GitHubInfo,
+    GitHubProjects, GitHubRepoName, GraphData, Health, InstanceSettings, InstanceSettingsChange,
+    InstanceSettingsRefusal, IssueList, IssueUpdate, JobList, JobLog, Merge, Merged, NewBranch,
+    NewChat, NewCollection, NewCollectionRepo, NewComment, NewComparison, NewFeedback,
+    NewFollowedUser, NewIssue, NewProject, NewProjectRepos, NewPullRequest, NewPullRequestPage,
+    NewReply, NewRepoCollection, NewRepoTag, NewReviewComment, NewScan, NewTag, NotesChange,
+    NotificationList, PermissionNeeded, Project, ProjectChanges, ProjectDetail, ProjectDetailPage,
+    ProjectExport, ProjectRepo, ProjectRepoChanges, ProjectRepoOrder, ProjectRepoRemoval,
+    ProjectWithRepos, ProjectsPage, PullDetail, PullFile, PullList, Question, RateLimited, ReadAll,
+    Readme, RecommendedRepo, RepoBranchesPage, RepoCommitsPage, RepoDetailPage, RepoDetails,
+    RepoFilePage, RepoList, RepoOverviewPage, RepoSettingsChange, RepoTag, Report, ReportProgress,
+    ReportSummary, ReposPage, Review, ReviewComment, ReviewSubmission, RunChange, RunnerList,
+    SavedComparison, SavedFile, SavedNotes, SavedSuggestion, ScanStarted, ScoutPage, ScoutQuestion,
+    SearchResults, SecretList, SecurityOverview, Session, SettingsChange, Spend, Starred,
+    StarsAndForks, StateChange, StateChanged, Stats, SubmittedReview, Success, SuggestedRepo,
+    SyncAlreadyRunning, SyncStarted, SyncStatus, TagWithCount, ThreadRead, Thumbnail, Tree,
+    UnreadCount, UsageStats, UserList, UserProfile, UserSettings, VariableList, Wiki,
+    WorkflowDispatch, WorkflowList, WorkflowRunList,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -188,6 +189,14 @@ fn generate() -> String {
         .register::<RecommendedRepo>()
         .register::<Dismissal>()
         .register::<SuggestedRepo>()
+        .register::<ChatSessionWithCount>()
+        .register::<NewChat>()
+        .register::<ChatSession>()
+        .register::<ChatWithMessages>()
+        .register::<ChatRename>()
+        .register::<ScoutQuestion>()
+        .register::<ChatEvent>()
+        .register::<ScoutPage>()
         .register::<SavedSuggestion>()
         .register::<PullList>()
         .register::<PullDetail>()

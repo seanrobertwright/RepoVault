@@ -232,7 +232,7 @@ async fn the_program_lists_running_work_and_cancels_it() {
     let mut running: Vec<(String, WorkKind, String)> = database
         .running_work()
         .into_iter()
-        .map(|work| (work.id, work.kind, work.repo))
+        .map(|work| (work.id, work.kind, work.subject))
         .collect();
     running.sort_by(|a, b| a.2.cmp(&b.2));
     assert_eq!(

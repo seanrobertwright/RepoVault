@@ -26,43 +26,55 @@ import { ChatMessageBubble } from "./chat-message";
 import { DraggableRepoCard } from "@/components/dnd/draggable-repo-card";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { suggestionToCardData } from "@/lib/card-adapters";
-import type { RepoSuggestion } from "@/lib/scout-ai/types";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import { AddToProjectButton } from "@/components/projects/add-to-project-button";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import type { SortOption } from "@/lib/sort-repos";
 import { focusOnMount } from "@/lib/a11y";
+import { Link } from "@/shell/link";
 import type {
+  ChatMessage as SavedChatMessage,
+  ChatRename,
+  ChatSession,
+  ChatSessionWithCount,
+  ChatWithMessages,
   CollectionWithCount,
   GitHubRepoName,
+  NewChat,
   RepoList,
+  ScoutPage,
+  ScoutSuggestion,
   SuggestedRepo,
 } from "@/generated/api-types";
 
 const COMPOSER_BUTTON =
   "px-4 py-3 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all self-end";
 
-interface ChatSession {
-  id: string;
-  title: string;
-  createdAt: string;
-  updatedAt: string;
-  _count?: { messages: number };
-}
+/** A chat in the list. One made on this page has no count until the list is fetched again. */
+type ListedChat = ChatSession & Partial<Pick<ChatSessionWithCount, "_count">>;
 
-interface ChatMessage {
-  id: string;
+/** A message as the page shows it, with its suggestions read from their JSON text. */
+type ChatMessage = Omit<SavedChatMessage, "role" | "repoResults" | "sessionId"> & {
   role: "user" | "assistant";
-  content: string;
-  repoResults?: RepoSuggestion[] | string | null;
-  createdAt: string;
+  repoResults: ScoutSuggestion[] | null;
+};
+
+/** The chat's messages, with each answer's suggestions read. */
+function shownMessages(chat: ChatWithMessages): ChatMessage[] {
+  return chat.messages.map((message) => ({
+    id: message.id,
+    role: message.role === "assistant" ? "assistant" : "user",
+    content: message.content,
+    createdAt: message.createdAt,
+    repoResults: message.repoResults ? (JSON.parse(message.repoResults) as ScoutSuggestion[]) : null,
+  }));
 }
 
 type Collection = Pick<CollectionWithCount, "id" | "name" | "color">;
 
-/** Sort RepoSuggestion[] by the current sort preference using repo fields directly */
-function sortSuggestions(suggestions: RepoSuggestion[], sort: SortOption): RepoSuggestion[] {
+/** Sort suggestions by the current sort preference using repo fields directly */
+function sortSuggestions(suggestions: ScoutSuggestion[], sort: SortOption): ScoutSuggestion[] {
   return [...suggestions].sort((a, b) => {
     switch (sort) {
       case "name-asc":
@@ -81,7 +93,8 @@ function sortSuggestions(suggestions: RepoSuggestion[], sort: SortOption): RepoS
 }
 
 export function ScoutChat() {
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [sessions, setSessions] = useState<ListedChat[]>([]);
+  const [webSearch, setWebSearch] = useState(true);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -111,6 +124,8 @@ export function ScoutChat() {
   const isStreamShown = streamSessionId === activeSessionId;
   const isStreaming = isStreamShown && isAnyStreaming;
   const streamError = isStreamShown ? anyStreamError : null;
+  // An answer that stopped with an error keeps what had arrived, until the next question.
+  const isPartialAnswerShown = isStreamShown && !isAnyStreaming && anyStreamError !== null && streamedText !== "";
 
   const activateSession = useCallback((sessionId: string | null) => {
     activeSessionRef.current = sessionId;
@@ -138,6 +153,16 @@ export function ScoutChat() {
     fetchSessions();
   }, []);
 
+  // Whether Scout can search the web, so the page can say how to turn it on.
+  useEffect(() => {
+    fetch("/api/pages/scout")
+      .then((res) => (res.ok ? (res.json() as Promise<ScoutPage>) : null))
+      .then((page) => {
+        if (page) setWebSearch(page.webSearch);
+      })
+      .catch(() => {}); // Silent fail -- the note just won't show
+  }, []);
+
   // Fetch user's repo list for collection badges
   useEffect(() => {
     fetch("/api/repos?limit=9999")
@@ -154,7 +179,7 @@ export function ScoutChat() {
     try {
       const res = await fetch("/api/chat");
       if (res.ok) {
-        const data = await res.json();
+        const data = (await res.json()) as ChatSessionWithCount[];
         setSessions(data);
       }
     } catch (err) {
@@ -167,10 +192,10 @@ export function ScoutChat() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: "New Chat" }),
+        body: JSON.stringify({ title: "New Chat" } satisfies NewChat),
       });
       if (res.ok) {
-        const newSession = await res.json();
+        const newSession = (await res.json()) as ChatSession;
         setSessions((prev) => [newSession, ...prev]);
         activateSession(newSession.id);
         setMessages([]);
@@ -210,7 +235,7 @@ export function ScoutChat() {
       const res = await fetch(`/api/chat/${sessionId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: newTitle }),
+        body: JSON.stringify({ title: newTitle } satisfies ChatRename),
       });
       if (res.ok) {
         setSessions((prev) =>
@@ -230,15 +255,8 @@ export function ScoutChat() {
     try {
       const res = await fetch(`/api/chat/${sessionId}`);
       if (res.ok) {
-        const data = await res.json();
-        const parsedMessages = data.messages.map((m: ChatMessage) => ({
-          ...m,
-          repoResults:
-            typeof m.repoResults === "string"
-              ? JSON.parse(m.repoResults)
-              : m.repoResults,
-        }));
-        if (isActive()) setMessages(parsedMessages);
+        const data = (await res.json()) as ChatWithMessages;
+        if (isActive()) setMessages(shownMessages(data));
       }
     } catch (err) {
       console.error("Failed to load session:", err);
@@ -259,13 +277,13 @@ export function ScoutChat() {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: "New Chat" }),
+          body: JSON.stringify({ title: "New Chat" } satisfies NewChat),
         });
         if (!res.ok) {
           setError("Failed to create chat session.");
           return;
         }
-        const data = await res.json();
+        const data = (await res.json()) as ChatSession;
         sid = data.id;
         activateSession(sid);
         setSessions((prev) => [data, ...prev]);
@@ -296,17 +314,8 @@ export function ScoutChat() {
       try {
         const res = await fetch(`/api/chat/${sid}`);
         if (res.ok) {
-          const data = await res.json();
-          if (activeSessionRef.current === sid) {
-            setMessages(
-              data.messages.map((m: Record<string, unknown>) => ({
-                ...m,
-                repoResults: m.repoResults
-                  ? JSON.parse(m.repoResults as string)
-                  : null,
-              }))
-            );
-          }
+          const data = (await res.json()) as ChatWithMessages;
+          if (activeSessionRef.current === sid) setMessages(shownMessages(data));
         }
       } catch {
         // Message was persisted server-side; reload will pick it up next session load
@@ -446,7 +455,7 @@ export function ScoutChat() {
           <span className="text-xs text-muted-foreground ml-2">
             Describe what you want to build
           </span>
-          {messages.some((m) => m.role === "assistant" && Array.isArray(m.repoResults) && m.repoResults.length > 0) && (
+          {messages.some((m) => m.role === "assistant" && m.repoResults && m.repoResults.length > 0) && (
             <div className="ml-auto">
               <SortDropdown value={sortPreference} onChange={setSortPreference} />
             </div>
@@ -475,10 +484,9 @@ export function ScoutChat() {
                   />
                   {msg.role === "assistant" &&
                     msg.repoResults &&
-                    Array.isArray(msg.repoResults) &&
                     msg.repoResults.length > 0 && (
                       <div className="ml-10 mt-3 flex flex-col gap-3">
-                        {sortSuggestions(msg.repoResults as RepoSuggestion[], sortPreference).map(
+                        {sortSuggestions(msg.repoResults, sortPreference).map(
                           (suggestion, idx) => (
                             <ScoutSuggestionWrapper
                               key={`${msg.id}-repo-${idx}`}
@@ -493,8 +501,8 @@ export function ScoutChat() {
                 </div>
               ))}
 
-              {/* Live streaming message */}
-              {isStreaming && (
+              {/* Live streaming message, or what arrived before an error */}
+              {(isStreaming || isPartialAnswerShown) && (
                 <div className="space-y-2">
                   <ChatMessageBubble
                     role="assistant"
@@ -543,6 +551,15 @@ export function ScoutChat() {
 
         {/* Input Area */}
         <div className="px-4 pb-4 pt-2 border-t border-border bg-background shrink-0">
+          {!webSearch && (
+            <p className="max-w-4xl mx-auto mb-2 text-xs text-muted-foreground">
+              Web search is off, so Scout searches GitHub only. To turn it on, set a SearXNG address in{" "}
+              <Link href="/settings/instance" className="text-primary underline underline-offset-2">
+                Instance settings
+              </Link>
+              .
+            </p>
+          )}
           <div className="max-w-4xl mx-auto flex gap-3">
             <div className="flex-1 relative">
               <textarea
@@ -610,7 +627,7 @@ function ScoutSuggestionWrapper({
   isInCollection,
   onViewerOpen,
 }: {
-  suggestion: RepoSuggestion;
+  suggestion: ScoutSuggestion;
   isInCollection?: boolean;
   onViewerOpen: (repo: RepoCardData) => void;
 }) {
