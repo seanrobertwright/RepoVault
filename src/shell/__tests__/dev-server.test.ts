@@ -166,6 +166,8 @@ describe("development server", () => {
     ["/api/trendingtopics", "next"],
     ["/api/tagsets", "next"],
     ["/api/authors", "next"],
+    ["/api/classify/repo/acme/alpha", "rust"],
+    ["/api/classifications", "next"],
   ])("sends %s to the backend that backends.json names", async (path, backend) => {
     const response = await fetch(`${origin}${path}`);
     expect(await response.json()).toMatchObject({ backend, url: path });

@@ -1,0 +1,94 @@
+{
+  "handler": "POST /api/classify/repo/[owner]/[name]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/classify/repo/acme/alpha",
+  "status": 202,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "accepted": true,
+    "repoId": "<id:repo-alpha>"
+  },
+  "database": {
+    "CommitClassification": {
+      "added": [
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-revert",
+          "types": "[\"revert\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "deterministic-revert",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-fix",
+          "types": "[\"fix\"]",
+          "domains": "[\"api\"]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-second",
+          "types": "[\"feat\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-merge",
+          "types": "[\"revert\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "deterministic-merge",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-alpha>",
+          "commitSha": "sha-merge-again",
+          "types": "[\"revert\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "deterministic-merge",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        }
+      ]
+    },
+    "ai_usage": {
+      "added": [
+        {
+          "id": 5,
+          "user_id": "<id:user-ada>",
+          "feature": "classifier",
+          "provider": "anthropic",
+          "model": "claude-haiku-4-5-20251001",
+          "input_tokens": 900,
+          "output_tokens": 80,
+          "cost_estimate": 0.0013000000000000002,
+          "created_at": "<time:now>"
+        }
+      ]
+    }
+  }
+}

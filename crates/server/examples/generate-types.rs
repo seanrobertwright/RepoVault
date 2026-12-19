@@ -11,14 +11,14 @@ use repovault_server::api::{
     ActionsValue, AddedProjectRepos, AddedRepo, AiSearch, AiSearchResults, AiSettingsChange,
     AiSettingsView, Analytics, Answer, ArtifactDownload, ArtifactList, Blob, BranchList,
     BranchProtection, ChatEvent, ChatRename, ChatSession, ChatSessionWithCount, ChatWithMessages,
-    Checks, CollaboratorAdded, CollaboratorChange, Collaborators, Collection, CollectionChanges,
-    CollectionDetail, CollectionDetailPage, CollectionSummary, CollectionWithCount,
-    CollectionsPage, CommitDetail, CommitList, ComparePage, ComparisonDetail, ComparisonList,
-    Contributions, CreatedBranch, CreatedReply, CreatedReviewComment, DashboardPage, DeletedFile,
-    DesktopImportStatus, DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus,
-    Dismissal, EnvironmentList, ErrorBody, ExportFormat, Feedback, FileChange, FileDeletion,
-    Finding, FindingReview, FindingReviewed, FollowedUser, FollowedUsers, Followers, Fork,
-    ForkSync, ForkSynced, GitHubInfo, GitHubProjects, GitHubRepoName, GraphData, Health,
+    Checks, ClassifyAccepted, CollaboratorAdded, CollaboratorChange, Collaborators, Collection,
+    CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
+    CollectionWithCount, CollectionsPage, CommitDetail, CommitList, ComparePage, ComparisonDetail,
+    ComparisonList, Contributions, CreatedBranch, CreatedReply, CreatedReviewComment,
+    DashboardPage, DeletedFile, DesktopImportStatus, DesktopSignInCompletion, DesktopSignInStarted,
+    DesktopSignInStatus, Dismissal, EnvironmentList, ErrorBody, ExportFormat, Feedback, FileChange,
+    FileDeletion, Finding, FindingReview, FindingReviewed, FollowedUser, FollowedUsers, Followers,
+    Fork, ForkSync, ForkSynced, GitHubInfo, GitHubProjects, GitHubRepoName, GraphData, Health,
     InstanceSettings, InstanceSettingsChange, InstanceSettingsRefusal, IssueList, IssueUpdate,
     JobList, JobLog, Merge, Merged, NewBranch, NewChat, NewCollection, NewCollectionRepo,
     NewComment, NewComparison, NewFeedback, NewFollowedUser, NewIssue, NewProject, NewProjectRepos,
@@ -239,6 +239,7 @@ fn generate() -> String {
         .register::<NewPullRequestPage>()
         .register::<SyncStarted>()
         .register::<SyncAlreadyRunning>()
+        .register::<ClassifyAccepted>()
         .register::<SyncStatus>()
         .register::<UserSettings>()
         .register::<SettingsChange>()

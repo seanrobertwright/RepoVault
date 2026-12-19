@@ -285,6 +285,58 @@ it("starts one sync of a repo when many requests ask at once", async () => {
   expect((await upstream.takeRequests()).map(({ url: asked }) => asked)).toEqual([url, url]);
 }, 30_000);
 
+it("classifies a repo's commits once when many requests ask at once", async () => {
+  await database.reset(SEED);
+  // GitHub takes a second over each commit's files, so the run that starts is still going
+  // when the last request arrives.
+  const upstream = upstreamClient(upstreamUrl);
+  const diff = (sha: string) => ({
+    method: "GET",
+    url: `https://api.github.com/repos/acme/alpha/commits/${sha}`,
+    reply: { delayMs: 1000, json: { sha, files: [] } },
+  });
+  const labels = [
+    { sha: "sha-second", type: "feat", domains: [], explanation: null },
+    { sha: "sha-first", type: "chore", domains: [], explanation: null },
+  ];
+  await upstream.stub([
+    diff("sha-first"),
+    diff("sha-second"),
+    {
+      method: "POST",
+      url: "https://api.anthropic.com/v1/messages",
+      reply: {
+        json: {
+          id: "msg_1",
+          type: "message",
+          role: "assistant",
+          model: "claude-haiku-4-5-20251001",
+          content: [{ type: "text", text: JSON.stringify({ results: labels }) }],
+          stop_reason: "end_turn",
+          usage: { input_tokens: 900, output_tokens: 80 },
+        },
+      },
+    },
+  ]);
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/classify/repo/acme/alpha"), () => ({}));
+
+  expect(answers).toEqual(Array(20).fill({ status: 202, body: { accepted: true, repoId: "repo-alpha" } }));
+  await expect
+    .poll(async () => count("SELECT count(*) AS count FROM ClassifierLock"), { timeout: 15_000 })
+    .toBe(0);
+  const asked = (await upstream.takeRequests()).map(({ url }) => url).sort();
+  expect(asked).toEqual([
+    "https://api.anthropic.com/v1/messages",
+    "https://api.github.com/repos/acme/alpha/commits/sha-first",
+    "https://api.github.com/repos/acme/alpha/commits/sha-second",
+  ]);
+  expect(await count("SELECT count(*) AS count FROM ai_usage WHERE feature = 'classifier'")).toBe(1);
+  expect(
+    await count("SELECT count(*) AS count FROM CommitClassification WHERE repoId = 'repo-alpha' AND status = 'classified'"),
+  ).toBe(2);
+}, 30_000);
+
 /** A repo as GitHub lists it among the user's starred repos. */
 const starred = (id: number, name: string, topics: string[]) => ({
   id,

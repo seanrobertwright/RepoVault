@@ -57,7 +57,7 @@ pub use repovault_core::{
     ProjectsPage, SavedComparison,
 };
 pub use repovault_core::{
-    AddedRepo, Collection, CollectionCard, CollectionChanges, CollectionDetail,
+    AddedRepo, ClassifyAccepted, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
     CollectionSummary, CollectionWithCount, CollectionsPage, GraphBranch, GraphCommitMeta,
     GraphData, GraphTag, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,

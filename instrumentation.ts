@@ -3,13 +3,11 @@
  *
  * Per Pitfall 6: this file MUST live at the repo root (not under `src/`).
  * Next.js with `srcDir` enabled will pick up `src/instrumentation.ts`, but
- * the root location is the canonical path and is required for the watchdog
- * sweep to run on every deployment (`pm2 reload`, container restart, etc.).
+ * the root location is the canonical path.
  *
- * Two responsibilities, in this order:
- *   1. Delete commit classifications that got stuck, so they are retried.
- *   2. Start the OpenTelemetry + Langfuse + Anthropic SDK instrumentation, if
- *      both Langfuse keys are set.
+ * It starts the OpenTelemetry + Langfuse + Anthropic SDK instrumentation, if
+ * both Langfuse keys are set. Commit classification, and cleaning up after it,
+ * are in the Rust server.
  */
 export async function register() {
   // Only instrument in Node.js runtime (not Edge). This hook runs once per
@@ -17,24 +15,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
   // ---------------------------------------------------------------------
-  // 1. Classifier watchdog (Plan 17-02) — delete CommitClassification
-  // rows stuck in status='classifying' for over an hour, so the next
-  // runClassifier pass retries them from a clean slate.
-  // ---------------------------------------------------------------------
-  try {
-    const { resetStuckClassifications } = await import(
-      "@/lib/graph/classifier/watchdog"
-    );
-    await resetStuckClassifications();
-  } catch (err) {
-    console.error(
-      "instrumentation.register resetStuckClassifications error:",
-      err
-    );
-  }
-
-  // ---------------------------------------------------------------------
-  // 2. OpenTelemetry / Langfuse / Anthropic SDK patching. Without keys, the span
+  // OpenTelemetry / Langfuse / Anthropic SDK patching. Without keys, the span
   // processor still sends every prompt and reply, to cloud.langfuse.com by default.
   // So nothing starts until both keys are set.
   // ---------------------------------------------------------------------
