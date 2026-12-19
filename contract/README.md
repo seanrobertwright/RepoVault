@@ -10,7 +10,7 @@ While the API moves to Rust, the suite starts both backends on one database and 
 npm run contract              # builds the UI, the Next.js app and the Rust server, starts both, then runs every case
 npm run contract -- -t tags   # only the cases with "tags" in their name
 npm run contract -- -u        # records the golden files
-npm run contract:coverage     # lists the handlers without cases, and those live in both backends
+npm run contract:coverage     # lists the handlers without cases, those live in Rust, and those live in both backends
 ```
 
 `CONTRACT_SKIP_BUILD=1` reuses the last build. What the servers printed is in `contract/server.log` (Next.js) and `contract/rust-server.log`. Building the Rust server needs Cargo.

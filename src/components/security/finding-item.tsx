@@ -89,7 +89,7 @@ export function FindingItem({ finding, findingIndex, reportId }: FindingItemProp
   function save(status: FindingStatus, reviewNote: string) {
     review.mutate(
       { index: findingIndex, status, reviewNote: reviewNote.trim() },
-      { onSuccess: ({ finding: saved }) => closeNote(saved.reviewNote) },
+      { onSuccess: ({ finding: saved }) => closeNote(saved.reviewNote ?? "") },
     );
   }
 

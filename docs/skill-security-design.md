@@ -219,7 +219,7 @@ User can re-open any auto-dismissed finding by changing its status back to `open
 reviewedScore = 100 - (non-dismissed criticals × 20 + non-dismissed highs × 8 + non-dismissed mediums × 3 + non-dismissed lows × 1)
 ```
 
-Uses the same rules as the scan's own score, just filtered to exclude `status: "dismissed"` findings. A scan computes it in `crates/core/src/security/results.rs`. The review handlers, still in Next.js, compute it in `src/lib/security/review.ts`.
+Uses the same rules as the scan's own score, just filtered to exclude `status: "dismissed"` findings. A scan and a review both compute it with `reviewed_score` in `crates/core/src/security/results.rs`. Since #157 the review handlers are in Rust, in `crates/core/src/security/review.rs`.
 
 ### UI Changes
 
@@ -266,8 +266,7 @@ All export formats (markdown, PDF, DOCX) include:
 ### New Files
 
 - `src/lib/security/scanners/skill-audit.ts` — skill scanner implementation
-- `src/app/api/security/reports/[id]/findings/[index]/route.ts` — finding review endpoint
-- `src/app/api/security/reports/[id]/sign-off/route.ts` — report sign-off endpoint
+- Finding review and report sign-off endpoints. Since #157 they are `review_finding` and `sign_off` in `crates/server/src/reports.rs`
 - `prisma/migrations/YYYYMMDD_add_review_fields/migration.sql` — schema migration
 
 ### Modified Files

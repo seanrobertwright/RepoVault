@@ -9,17 +9,14 @@ import { upstreamClient } from "./harness/upstream";
 /** Requests sent together. Their answers depend on their order, so they have no golden files. */
 
 const { servers, databaseUrl, upstreamUrl } = inject("contract");
-// The route these send to is still in Next.js.
-const baseUrl = servers.next;
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
 
 afterAll(() => client.close());
 
-// Two requests alone often miss each other, so this sends many, each for its own finding. Next.js
-// still rarely overlaps them, so the test of its route handler covers that. A backend with several
-// threads does overlap them.
+// Two requests alone often miss each other, so this sends many, each for its own finding. A backend
+// with several threads overlaps them.
 it("keeps simultaneous changes to different findings of a report", async () => {
   await database.reset(SEED);
   const findings = Array.from({ length: 30 }, (_, index) => ({
@@ -35,13 +32,14 @@ it("keeps simultaneous changes to different findings of a report", async () => {
   const session = await signIn(client, "user-ada");
 
   const responses = await Promise.all(
-    findings.map((_, index) =>
-      fetch(`${baseUrl}/api/security/reports/report-done/findings/${index}`, {
+    findings.map((_, index) => {
+      const url = urlFor(servers, `/api/security/reports/report-done/findings/${index}`);
+      return fetch(url, {
         method: "PATCH",
-        headers: { ...session, origin: baseUrl, "content-type": "application/json" },
+        headers: { ...session, origin: new URL(url).origin, "content-type": "application/json" },
         body: JSON.stringify({ status: "dismissed", reviewNote: `Note ${index}` }),
-      }),
-    ),
+      });
+    }),
   );
   expect(new Set(responses.map(({ status }) => status))).toEqual(new Set([200]));
 

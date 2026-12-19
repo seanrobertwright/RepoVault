@@ -1,16 +1,20 @@
 //! `/api/security/reports`: starting a security scan, following it, and listing, opening,
-//! exporting and deleting reports. `/api/security/scan-local-skills`: scanning the skills
+//! exporting, reviewing and deleting reports. `/api/security/scan-local-skills`: scanning the skills
 //! installed in the home folder.
 
 use axum::{
     Json,
+    body::Bytes,
     extract::{FromRef, Path, Query, State},
     http::{HeaderValue, StatusCode, header},
     response::IntoResponse,
 };
 use repovault_core::{
     Database,
-    security::{ExportFormat, NewScan, ReportFilters, Scans, Started, export},
+    security::{
+        ExportFormat, NewScan, ReportFilters, ReviewRefused, Scans, Started, export,
+        parse_finding_index, parse_finding_review, parse_sign_off,
+    },
 };
 use serde::Deserialize;
 
@@ -188,4 +192,52 @@ pub(crate) async fn scan_local_skills(
         )),
         Started::Invalid(invalid) => Err(error(StatusCode::BAD_REQUEST, &invalid.to_string())),
     }
+}
+
+/// The answer for a review that can't be carried out.
+fn refused(refusal: &ReviewRefused) -> axum::response::Response {
+    let status = match refusal {
+        ReviewRefused::Invalid(_) => StatusCode::BAD_REQUEST,
+        ReviewRefused::NoReport | ReviewRefused::NoFinding => StatusCode::NOT_FOUND,
+        ReviewRefused::NotCompleted | ReviewRefused::Busy => StatusCode::CONFLICT,
+    };
+    error(status, &refusal.to_string())
+}
+
+/// `PATCH /api/security/reports/{id}/findings/{index}`: sets a finding's status and
+/// note, with the score of the report without dismissed findings. Only a completed report
+/// can be reviewed.
+pub(crate) async fn review_finding(
+    State(state): State<ReportsState>,
+    User(user): User,
+    Path((id, index)): Path<(String, String)>,
+    body: Bytes,
+) -> Answer {
+    let index = parse_finding_index(&index).map_err(|refusal| refused(&refusal))?;
+    let review = parse_finding_review(&body).map_err(|refusal| refused(&refusal))?;
+    let reviewed = state
+        .database
+        .review_security_finding(&user, &id, index, &review)
+        .await
+        .or_500()?
+        .map_err(|refusal| refused(&refusal))?;
+    Ok(Json(reviewed).into_response())
+}
+
+/// `POST /api/security/reports/{id}/sign-off`: signs off a completed report, with
+/// optional notes. Signing off again replaces the time and the notes.
+pub(crate) async fn sign_off(
+    State(state): State<ReportsState>,
+    User(user): User,
+    Path(id): Path<String>,
+    body: Bytes,
+) -> Answer {
+    let sign_off = parse_sign_off(&body).map_err(|refusal| refused(&refusal))?;
+    let signed = state
+        .database
+        .sign_off_security_report(&user, &id, sign_off)
+        .await
+        .or_500()?
+        .map_err(|refusal| refused(&refusal))?;
+    Ok(Json(signed).into_response())
 }
