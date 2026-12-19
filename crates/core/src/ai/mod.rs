@@ -1,5 +1,6 @@
 //! Each user's AI settings, keys, usage and spend, single answers from the API-key
-//! providers, AI search of their own embeddings, and Scout's streamed answers in a chat.
+//! providers and from the AI programs on this computer (see [`cli`]), AI search of their
+//! own embeddings, and Scout's streamed answers in a chat.
 //!
 //! Every query names the user, so nobody reads or spends another user's key or usage. A
 //! key from the environment serves everyone who has none of their own, and its calls are

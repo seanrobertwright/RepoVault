@@ -1,7 +1,7 @@
-//! Streamed answers that may ask for tools: Anthropic's Messages API, and the OpenAI chat
-//! completions API that OpenAI, OpenRouter, Gemini and local servers share. Each call is
-//! one round. The caller runs the tools the model asked for, and asks again with their
-//! results.
+//! Streamed answers that may ask for tools: Anthropic's Messages API, the OpenAI chat
+//! completions API that OpenAI, OpenRouter, Gemini, GitHub Models and local servers share,
+//! and the `claude` and `codex` programs, which ask in text. Each call is one round. The
+//! caller runs the tools the model asked for, and asks again with their results.
 
 use secrecy::SecretString;
 use serde_json::{Value, json};
