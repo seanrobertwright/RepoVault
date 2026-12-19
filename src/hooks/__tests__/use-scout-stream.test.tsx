@@ -160,6 +160,20 @@ describe("useScoutStream", () => {
     expect(result.current).toMatchObject({ isStreaming: false, error: null, streamedText: "Thinking" });
   });
 
+  it("stops the request when the user leaves the page", async () => {
+    const stream = controlled();
+    const { result, unmount } = renderHook(() => useScoutStream(stream.transport));
+    act(() => {
+      void result.current.sendMessage("chat-1", "A parser?");
+    });
+    await act(async () => stream.send({ event: "text", data: { content: "Thinking" } }));
+    await waitFor(() => expect(result.current.streamedText).toBe("Thinking"));
+
+    unmount();
+
+    expect(stream.signal()?.aborted).toBe(true);
+  });
+
   it("listens only to the latest question", async () => {
     const first = controlled();
     const second = answering([{ event: "text", data: { content: "Second answer" } }]);

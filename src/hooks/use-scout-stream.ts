@@ -179,11 +179,11 @@ const IDLE: StreamState = {
 };
 
 /**
- * Streams one reply at a time. Cancelling stops the reply and the request to the
- * provider. Asking again while a reply is streaming, or leaving the page in the app,
- * stops listening to it without cancelling it, so it is still saved. Closing the tab
- * ends the request, which stops the reply. In the desktop app, loading another page or
- * closing the window stops it too.
+ * Streams one reply at a time. Cancelling, or leaving the page (the hook unmounting),
+ * stops the reply and the request to the provider. Asking again while a reply is
+ * streaming stops listening to it without cancelling it, so it is still saved. Closing
+ * the tab ends the request, which stops the reply. In the desktop app, loading another
+ * page or closing the window stops it too.
  */
 export function useScoutStream(transport: ScoutTransport = scoutTransport) {
   const [state, setState] = useState<StreamState>(IDLE);
@@ -192,6 +192,7 @@ export function useScoutStream(transport: ScoutTransport = scoutTransport) {
 
   useEffect(
     () => () => {
+      currentRef.current?.abort();
       currentRef.current = null;
     },
     []
