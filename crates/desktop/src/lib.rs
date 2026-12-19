@@ -159,6 +159,13 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         AiConfig {
             cli: CliConfig {
                 policy: CliPolicy::Desktop,
+                // The app itself is the MCP bridge and the hook that `agy` starts (see
+                // `main`). Without its own path, Antigravity can't be used.
+                helper: env::current_exe()
+                    .inspect_err(|error| {
+                        tracing::error!(%error, "The app can't find its own program, so Antigravity is off");
+                    })
+                    .ok(),
                 ..CliConfig::default()
             },
             ..AiConfig::default()

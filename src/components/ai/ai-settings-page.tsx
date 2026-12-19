@@ -38,6 +38,7 @@ export function AISettingsPage() {
 
   const formId = useId();
   const [provider, setProvider] = useState("");
+  const [chatProvider, setChatProvider] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState("");
   const [endpointUrl, setEndpointUrl] = useState("");
@@ -47,6 +48,7 @@ export function AISettingsPage() {
   // Sync state from server on first load
   if (settings && !initialized) {
     setProvider(settings.provider);
+    setChatProvider(settings.chatProvider);
     setModel(settings.model);
     setEndpointUrl(settings.endpointUrl);
     setFeatures(settings.features || {});
@@ -56,6 +58,7 @@ export function AISettingsPage() {
   const handleSave = () => {
     const data: AiSettingsChange = { provider, model, endpointUrl, features };
     if (apiKey) data.apiKey = apiKey;
+    if (chatProviders.length > 0) data.chatProvider = chatProvider;
     updateSettings.mutate(data);
   };
 
@@ -67,16 +70,20 @@ export function AISettingsPage() {
     return <div className="p-6 text-gray-400">Loading AI settings...</div>;
   }
 
-  // Server-filtered list (D-04): the client renders exactly what the server sent.
-  const availableProviders: ProviderDescriptor[] = settings.availableProviders;
+  // Server-filtered list (D-04): the client renders exactly what the server sent. A
+  // provider that answers only in Scout chat, such as Antigravity on desktop, is chosen
+  // on its own, and everything else keeps the main provider.
+  const availableProviders: ProviderDescriptor[] = settings.availableProviders.filter((p) => !p.chatOnly);
+  const chatProviders: ProviderDescriptor[] = settings.availableProviders.filter((p) => p.chatOnly);
+  const chatDescriptor = chatProviders.find((p) => p.id === chatProvider);
   const descriptorOf = (id: string) => availableProviders.find((p) => p.id === id);
   const descriptor = descriptorOf(provider);
   const isCLIProvider = !!descriptor?.isCliProvider;
   const statusOf = (id: string) => cli.statuses?.providers.find((status) => status.id === id);
   // A provider that runs a program can be chosen only while it's ready. The one already
   // chosen stays in the list, so the choice still shows.
-  const unavailable = (p: ProviderDescriptor) =>
-    p.isCliProvider && p.id !== provider && statusOf(p.id)?.state !== "ready";
+  const unavailable = (p: ProviderDescriptor, chosen = provider) =>
+    p.isCliProvider && p.id !== chosen && statusOf(p.id)?.state !== "ready";
   // On the web, the programs are off unless exactly one person may sign in. Say why once.
   const offReason = cli.statuses?.providers.find((status) => status.state === "off")?.message;
   const optionLabel = (p: ProviderDescriptor) => {
@@ -119,6 +126,41 @@ export function AISettingsPage() {
           ))}
         </select>
       </div>
+
+      {chatProviders.length > 0 && (
+        <div className="mb-6">
+          <label htmlFor={`${formId}-chat-provider`} className="block text-sm font-medium text-gray-300 mb-2">
+            Scout chat provider
+          </label>
+          <select id={`${formId}-chat-provider`}
+            aria-describedby={`${formId}-chat-provider-help`}
+            value={chatProvider}
+            onChange={(e) => setChatProvider(e.target.value)}
+            className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
+          >
+            <option value="">Same as Provider</option>
+            {chatProviders.map((p) => (
+              <option key={p.id} value={p.id} disabled={unavailable(p, settings.chatProvider)}>
+                {optionLabel(p)}
+              </option>
+            ))}
+          </select>
+          <p id={`${formId}-chat-provider-help`} className="mt-1 text-xs text-muted-foreground">
+            Experimental providers answer only in Scout chat. Everything else uses the provider above.
+          </p>
+          {chatDescriptor && (
+            <div className="mt-3">
+              <CLIStatusPanel
+                descriptor={chatDescriptor}
+                status={statusOf(chatDescriptor.id)}
+                failed={cli.failed}
+                refreshing={cli.refreshing}
+                onRefresh={cli.refresh}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       {offReason && (
         <p className="-mt-4 mb-6 text-xs text-muted-foreground">{offReason}</p>
