@@ -283,6 +283,7 @@ impl Scans {
     }
 
     /// Runs the job in the background, and lists it while it runs. Returns the report's ID.
+    /// Once the program quits, the job doesn't run, and the next start fails its report.
     fn spawn(&self, id: String, user_id: &str, repo_name: String, job: Job) -> String {
         let scan = RunningScan {
             report_id: id.clone(),
@@ -290,8 +291,16 @@ impl Scans {
             repo_name,
             started_at: Timestamp::now(),
         };
-        // Held until the scan is listed, so that it can't end before that.
+        // Held until the scan is listed, so that it can't end before that, and so that
+        // quitting, which closes the work before it lists the scans, can't miss it.
         let mut running = self.inner.running.lock().expect("no thread panics with it");
+        if self.inner.database.work().is_closed() {
+            tracing::info!(
+                report_id = id,
+                "Didn't start a scan, because RepoVault is quitting"
+            );
+            return id;
+        }
         let task = tokio::spawn(run(self.inner.clone(), scan.clone(), job));
         running.insert(
             id.clone(),

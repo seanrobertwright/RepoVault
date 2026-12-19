@@ -640,3 +640,37 @@ fn no_ai(database: &Database) -> Ai {
         AiConfig::default(),
     )
 }
+
+/// A container stops the program with `SIGTERM`. It quits cleanly: the database is closed,
+/// which removes its write-ahead log, and the program reports success.
+#[cfg(unix)]
+#[test]
+fn sigterm_closes_the_database_and_stops_the_program() {
+    let folder = folder();
+    let port = free_port();
+    let mut server = Server::start(&mut repovault(folder.path(), &port), folder.path(), &port);
+    assert!(
+        folder.path().join("data/dev.db-wal").exists(),
+        "the database is open"
+    );
+
+    let sent = Command::new("kill")
+        .args(["-TERM", &server.0.id().to_string()])
+        .status()
+        .unwrap();
+    assert!(sent.success());
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let status = loop {
+        if let Some(status) = server.0.try_wait().unwrap() {
+            break status;
+        }
+        assert!(Instant::now() < deadline, "it didn't stop");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+
+    assert!(status.success(), "it stopped cleanly: {status}");
+    assert!(
+        !folder.path().join("data/dev.db-wal").exists(),
+        "the database was closed"
+    );
+}
