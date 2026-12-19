@@ -5,6 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
+use specta::Type;
 
 use super::checks::{Finding, FindingStatus, Severity};
 
@@ -56,8 +57,9 @@ impl SeverityCounts {
 }
 
 /// How a report's findings rate as a whole.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Grade {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum Grade {
     Critical,
     Warning,
     Healthy,
