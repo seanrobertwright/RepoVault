@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
-import { closeShell, fakeApi, installBrowser, openShell } from "./open-shell";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { address, closeShell, fakeApi, installBrowser, openShell } from "./open-shell";
 
 beforeEach(installBrowser);
 afterEach(closeShell);
@@ -83,5 +83,97 @@ describe("the Get set up checklist", () => {
       "href",
       "/settings/instance",
     );
+  });
+
+  it("shows AI features and commit classification as off until a provider is ready", async () => {
+    fakeApi(firstRun);
+    openShell("/");
+
+    const list = within(await checklist());
+    expect(await list.findByText("AI features are off until a provider is ready.")).toBeVisible();
+    expect(
+      list.getByText("Commit classification is off until claude is ready or an Anthropic API key is saved."),
+    ).toBeVisible();
+  });
+
+  it("shows AI features and commit classification as on once an Anthropic key is saved", async () => {
+    fakeApi({
+      ...firstRun,
+      "/api/settings/ai": () =>
+        Response.json({ ...NOTHING_CHOSEN, provider: "anthropic", isConfigured: true, hasApiKey: true }),
+    });
+    openShell("/");
+
+    const list = within(await checklist());
+    expect(await list.findByText("AI features are on.")).toBeVisible();
+    expect(list.getByText("Commit classification is on.")).toBeVisible();
+    const key = within(list.getByRole("listitem", { name: /Add an API key/ }));
+    expect(key.getByText("Done")).toBeVisible();
+  });
+
+  it("keeps AI features off while the chosen command-line tool isn't ready", async () => {
+    fakeApi({
+      ...firstRun,
+      "/api/settings/ai": () =>
+        Response.json({ ...NOTHING_CHOSEN, provider: "codex-cli", isConfigured: true }),
+      "/api/ai/cli-status": () =>
+        Response.json({
+          providers: [
+            NOT_READY.providers[0],
+            { id: "claude-cli", state: "ready", message: "claude 2.1.0 is ready.", version: "2.1.0" },
+          ],
+        }),
+    });
+    openShell("/");
+
+    const list = within(await checklist());
+    expect(await list.findByText("AI features are off until a provider is ready.")).toBeVisible();
+    expect(list.getByText("Commit classification is on.")).toBeVisible();
+  });
+
+  it("marks a command-line tool done when its status is checked again after the fix", async () => {
+    const api = fakeApi(firstRun);
+    openShell("/");
+    const list = within(await checklist());
+    const claude = within(await list.findByRole("listitem", { name: /Claude Code CLI/ }));
+    expect(claude.getByText("To do")).toBeVisible();
+    api.answers["/api/ai/cli-status"] = (_, query) =>
+      Response.json({
+        providers: [
+          NOT_READY.providers[0],
+          query.get("refresh") === "true"
+            ? { id: "claude-cli", state: "ready", message: "claude 2.1.0 is ready.", version: "2.1.0" }
+            : NOT_READY.providers[1],
+        ],
+      });
+
+    fireEvent.click(list.getByRole("button", { name: "Check the command-line tools again" }));
+
+    expect(await claude.findByText("Done")).toBeVisible();
+    expect(claude.getByText("claude 2.1.0 is ready.")).toBeVisible();
+    expect(claude.queryByText("claude auth login")).toBeNull();
+  });
+
+  it("marks the web search step done once the address is saved in the instance settings", async () => {
+    const api = fakeApi(firstRun);
+    const { router } = openShell("/");
+    const list = within(await checklist());
+    fireEvent.click(await list.findByRole("link", { name: "Open instance settings" }));
+    await waitFor(() => expect(address()).toBe("/settings/instance"));
+    // The saved settings, which both the change and every later read answer.
+    api.answers["/api/settings/instance"] = () =>
+      Response.json({ ...NO_SEARCH, searxngUrl: setting("http://localhost:8888") });
+    fireEvent.change(await screen.findByLabelText("SearXNG address"), {
+      target: { value: "http://localhost:8888" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Saved.");
+
+    await act(() => router.navigate({ href: "/" }));
+
+    const search = within(
+      await within(await checklist()).findByRole("listitem", { name: /Add a web search address/ }),
+    );
+    expect(await search.findByText("Done")).toBeVisible();
   });
 });
