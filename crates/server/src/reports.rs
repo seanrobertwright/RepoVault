@@ -232,10 +232,10 @@ pub(crate) async fn sign_off(
     Path(id): Path<String>,
     body: Bytes,
 ) -> Answer {
-    let notes = parse_sign_off(&body).map_err(|refusal| refused(&refusal))?;
+    let sign_off = parse_sign_off(&body).map_err(|refusal| refused(&refusal))?;
     let signed = state
         .database
-        .sign_off_security_report(&user, &id, notes)
+        .sign_off_security_report(&user, &id, sign_off)
         .await
         .or_500()?
         .map_err(|refusal| refused(&refusal))?;

@@ -8,7 +8,7 @@ use specta::Type;
 
 use super::{
     checks::{Finding, FindingStatus},
-    results::reviewed_score,
+    results::{Grade, reviewed_score},
 };
 use crate::{Database, Error, date::Timestamp};
 
@@ -19,6 +19,10 @@ const MAX_REVIEW_NOTE_LENGTH: usize = 2000;
 /// constant stream of them uses all of these up.
 const MAX_ATTEMPTS: usize = 100;
 
+// `parse_finding_review` reads and checks this body by hand, not through serde, to keep the
+// Next.js handler's messages, and trims the note. `Deserialize` carries the serde attributes
+// that shape the generated TypeScript, and the tests below check that it reads a body as the
+// hand parser does.
 /// The body of `PATCH /api/security/reports/{id}/findings/{index}`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -29,6 +33,8 @@ pub struct FindingReview {
     pub review_note: Option<String>,
 }
 
+// `parse_sign_off` reads and checks this body by hand, as `parse_finding_review` does, and
+// trims the notes. `Deserialize` is there for the same reasons as on `FindingReview`.
 /// The body of `POST /api/security/reports/{id}/sign-off`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Type)]
 pub struct SignOff {
@@ -44,8 +50,8 @@ pub struct FindingReviewed {
     pub finding: Finding,
     /// The score without dismissed findings, or null while no finding has been reviewed.
     pub reviewed_score: Option<i32>,
-    /// `critical`, `warning` or `healthy`, or null while no finding has been reviewed.
-    pub reviewed_grade: Option<String>,
+    /// Null while no finding has been reviewed.
+    pub reviewed_grade: Option<Grade>,
 }
 
 /// The answer to a sign-off.
@@ -70,13 +76,6 @@ pub enum ReviewRefused {
     NotCompleted,
     #[error("This report is being changed too often. Try again")]
     Busy,
-}
-
-/// A review of a finding, checked: the note is trimmed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CheckedReview {
-    status: FindingStatus,
-    review_note: Option<String>,
 }
 
 /// The finding's index in the path: digits only, as the Next.js handler took. One too
@@ -120,7 +119,7 @@ fn note(fields: &Map<String, Value>, name: &str) -> Result<Option<String>, Revie
 }
 
 /// The body of a review of a finding. Fields it doesn't know are ignored.
-pub fn parse_finding_review(body: &[u8]) -> Result<CheckedReview, ReviewRefused> {
+pub fn parse_finding_review(body: &[u8]) -> Result<FindingReview, ReviewRefused> {
     let fields = object(body)?;
     let status = match fields.get("status").and_then(Value::as_str) {
         Some("open") => FindingStatus::Open,
@@ -138,20 +137,22 @@ pub fn parse_finding_review(body: &[u8]) -> Result<CheckedReview, ReviewRefused>
             "Add a note that says why you are dismissing this finding".to_owned(),
         ));
     }
-    Ok(CheckedReview {
+    Ok(FindingReview {
         status,
         review_note,
     })
 }
 
 /// The notes of a sign-off, trimmed, and `None` when blank or left out.
-pub fn parse_sign_off(body: &[u8]) -> Result<Option<String>, ReviewRefused> {
-    Ok(note(&object(body)?, "notes")?.filter(|notes| !notes.is_empty()))
+pub fn parse_sign_off(body: &[u8]) -> Result<SignOff, ReviewRefused> {
+    Ok(SignOff {
+        notes: note(&object(body)?, "notes")?.filter(|notes| !notes.is_empty()),
+    })
 }
 
 /// The finding after a review by hand. It no longer counts as dismissed by an earlier
 /// report.
-fn apply_review(mut finding: Finding, review: &CheckedReview, at: Timestamp) -> Finding {
+fn apply_review(mut finding: Finding, review: &FindingReview, at: Timestamp) -> Finding {
     if let Some(note) = &review.review_note {
         finding.review_note = Some(note.clone());
     }
@@ -165,8 +166,9 @@ fn apply_review(mut finding: Finding, review: &CheckedReview, at: Timestamp) -> 
 }
 
 impl Database {
-    /// The status and findings of the user's report, or why it can't be reviewed.
-    async fn completed_report_findings(
+    /// The findings of the user's report, read for a review or a sign-off. Refuses a
+    /// report that is missing or not completed.
+    async fn reviewable_report_findings(
         &self,
         user_id: &str,
         id: &str,
@@ -194,10 +196,10 @@ impl Database {
         user_id: &str,
         id: &str,
         index: usize,
-        review: &CheckedReview,
+        review: &FindingReview,
     ) -> Result<Result<FindingReviewed, ReviewRefused>, Error> {
         for _ in 0..MAX_ATTEMPTS {
-            let stored = match self.completed_report_findings(user_id, id).await? {
+            let stored = match self.reviewable_report_findings(user_id, id).await? {
                 Ok(stored) => stored,
                 Err(refused) => return Ok(Err(refused)),
             };
@@ -212,7 +214,7 @@ impl Database {
             findings[index] = finding.clone();
             let reviewed = reviewed_score(&findings);
             let reviewed_score = reviewed.map(|(score, _)| score);
-            let reviewed_grade = reviewed.map(|(_, grade)| grade.as_str().to_owned());
+            let reviewed_grade = reviewed.map(|(_, grade)| grade);
             let saved = sqlx::query(
                 "UPDATE SecurityReport SET findings = ?, reviewedScore = ?, reviewedGrade = ?, \
                  updatedAt = ?
@@ -220,7 +222,7 @@ impl Database {
             )
             .bind(serde_json::to_string(&findings).expect("findings are JSON"))
             .bind(reviewed_score)
-            .bind(&reviewed_grade)
+            .bind(reviewed_grade.map(Grade::as_str))
             .bind(now)
             .bind(id)
             .bind(user_id)
@@ -244,9 +246,10 @@ impl Database {
         &self,
         user_id: &str,
         id: &str,
-        notes: Option<String>,
+        sign_off: SignOff,
     ) -> Result<Result<SignedOff, ReviewRefused>, Error> {
-        if let Err(refused) = self.completed_report_findings(user_id, id).await? {
+        let SignOff { notes } = sign_off;
+        if let Err(refused) = self.reviewable_report_findings(user_id, id).await? {
             return Ok(Err(refused));
         }
         let now = Timestamp::now();
@@ -268,5 +271,38 @@ impl Database {
             reviewed_at: now,
             review_notes: notes,
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The hand parser and the serde shape the TypeScript is generated from read the same
+    /// field names.
+    #[test]
+    fn a_finding_review_reads_as_its_generated_type_says() {
+        for body in [
+            r#"{"status":"acknowledged"}"#,
+            r#"{"status":"dismissed","reviewNote":"A test fixture"}"#,
+            r#"{"status":"open","reviewNote":""}"#,
+        ] {
+            assert_eq!(
+                parse_finding_review(body.as_bytes()),
+                Ok(serde_json::from_str::<FindingReview>(body).expect("a valid body")),
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_sign_off_reads_as_its_generated_type_says() {
+        for body in [r#"{}"#, r#"{"notes":"Looked at every finding"}"#] {
+            assert_eq!(
+                parse_sign_off(body.as_bytes()),
+                Ok(serde_json::from_str::<SignOff>(body).expect("a valid body")),
+                "{body}"
+            );
+        }
     }
 }

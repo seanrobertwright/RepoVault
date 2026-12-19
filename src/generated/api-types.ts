@@ -777,8 +777,8 @@ export type FindingReviewed = {
 	finding: Finding,
 	/**  The score without dismissed findings, or null while no finding has been reviewed. */
 	reviewedScore?: number | null,
-	/**  `critical`, `warning` or `healthy`, or null while no finding has been reviewed. */
-	reviewedGrade?: string | null,
+	/**  Null while no finding has been reviewed. */
+	reviewedGrade?: Grade | null,
 };
 
 /**  What the user made of a finding. */
@@ -952,6 +952,9 @@ export type GitHubProjects = {
 export type GitHubRepoName = {
 	fullName?: string | null,
 };
+
+/**  How a report's findings rate as a whole. */
+export type Grade = "critical" | "warning" | "healthy";
 
 /**  A branch, for its chip in the graph. */
 export type GraphBranch = {
