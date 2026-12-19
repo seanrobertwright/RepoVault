@@ -146,7 +146,8 @@ async fn starts_with_a_new_database_and_serves_the_ui() {
     assert!(folder.path().join("data/master-key").is_file());
 }
 
-/// Saves AI settings with this `apiKey` in a new database.
+/// Saves a user's AI settings with this key in a new database, where an upgrade puts the
+/// key that the Next.js version shared, for its sole user.
 async fn save_api_key(folder: &Path, stored: &str) {
     let database = Database::open(
         DataDir::open(&folder.join("data")).unwrap(),
@@ -155,15 +156,21 @@ async fn save_api_key(folder: &Path, stored: &str) {
     .await
     .unwrap();
     database.close().await;
-    sqlx::query("INSERT INTO AISettings (id, apiKey, updatedAt) VALUES (1, ?, '2026-03-01')")
-        .bind(stored)
+    sqlx::raw_sql("INSERT INTO User (id) VALUES ('ada')")
         .execute(&mut connect(folder).await)
         .await
         .unwrap();
+    sqlx::query(
+        "INSERT INTO ai_settings (user_id, api_key, updated_at) VALUES ('ada', ?, '2026-03-01')",
+    )
+    .bind(stored)
+    .execute(&mut connect(folder).await)
+    .await
+    .unwrap();
 }
 
 async fn saved_api_key(folder: &Path) -> String {
-    sqlx::query_scalar("SELECT apiKey FROM AISettings")
+    sqlx::query_scalar("SELECT api_key FROM ai_settings")
         .fetch_one(&mut connect(folder).await)
         .await
         .unwrap()

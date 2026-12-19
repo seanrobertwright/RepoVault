@@ -83,22 +83,8 @@ impl Database {
         old_key: &OldFieldKey,
         key: &FieldKey,
     ) -> Result<(), Error> {
-        // The TypeScript code encrypts no other column.
-        let rows: Vec<(i64, String)> = sqlx::query_as("SELECT id, apiKey FROM AISettings")
-            .fetch_all(&self.pool)
-            .await?;
-        for (id, stored) in rows {
-            if let Some(stored_again) = old_key.re_encrypt(&stored, key) {
-                // Doesn't undo a change made since the row was read.
-                sqlx::query("UPDATE AISettings SET apiKey = ? WHERE id = ? AND apiKey = ?")
-                    .bind(stored_again)
-                    .bind(id)
-                    .bind(stored)
-                    .execute(&self.pool)
-                    .await?;
-            }
-        }
-        // A sole user's copy of the old key, from migration 0005.
+        // The AI keys. A sole user's is the one that the Next.js version shared, which
+        // migration 0008 copied. No other column was encrypted with the old key.
         let rows: Vec<(String, String)> =
             sqlx::query_as("SELECT user_id, api_key FROM ai_settings WHERE api_key <> ''")
                 .fetch_all(&self.pool)

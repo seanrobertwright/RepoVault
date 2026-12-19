@@ -203,7 +203,14 @@ async fn imported_github_tokens_and_sessions_are_dropped() {
             .await,
         ["1001"]
     );
-    assert!(desktop.texts("SELECT id FROM Session").await.is_empty());
+    // The web version's sessions went with their table when the copy was brought up to
+    // date.
+    assert!(
+        desktop
+            .texts("SELECT name FROM sqlite_schema WHERE name = 'Session'")
+            .await
+            .is_empty()
+    );
     assert!(
         desktop
             .texts("SELECT token_hash FROM auth_session")

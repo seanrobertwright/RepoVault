@@ -223,8 +223,6 @@ fn refused(reason: &str) -> Error {
 /// which the owner gets again by signing in, and the web version's allowlist.
 const DROPPED: &str = r#"
     DELETE FROM auth_session;
-    DELETE FROM "Session";
-    DELETE FROM "VerificationToken";
     DELETE FROM desktop_sign_in_code;
     DELETE FROM desktop_owner;
     DELETE FROM desktop_import;
@@ -232,9 +230,9 @@ const DROPPED: &str = r#"
     UPDATE Account SET access_token = NULL, refresh_token = NULL, id_token = NULL;
 "#;
 
-/// The encrypted columns of the copy: the AI keys, in the old shared table and in each
-/// user's settings. The web version encrypts no other column.
-const ENCRYPTED: [(&str, &str); 2] = [("AISettings", "apiKey"), ("ai_settings", "api_key")];
+/// The encrypted columns of the copy: the AI keys in each user's settings. The web version
+/// encrypts no other column but GitHub tokens, which aren't imported.
+const ENCRYPTED: [(&str, &str); 1] = [("ai_settings", "api_key")];
 
 /// Removes from the copy what isn't imported, and stores its AI keys again under the app's
 /// own key. A key that `old_key` can't decrypt, or every key without it, is removed, so

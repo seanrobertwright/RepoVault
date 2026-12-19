@@ -75,19 +75,20 @@ async fn texts(file: &Path, query: &str) -> Vec<String> {
 /// Every value in every table RepoVault had before this program, one per line, sorted,
 /// because SQLite reads a column through whichever index covers it. Leaves out
 /// the GitHub ID of users, which adopting a database fills in, the tokens of linked
-/// accounts, which it encrypts (`upgrade.rs` checks those), and the tables that later
-/// migrations add, such as the AI tables that adopting fills from the old ones
+/// accounts, which it encrypts, the tables it drops (`upgrade.rs` checks those), and the
+/// tables that later migrations add, such as the AI tables that adopting fills from the old ones
 /// (`ai_settings.rs` and `ai_search.rs` check those).
 async fn rows(file: &Path) -> Vec<String> {
     let columns = texts(
         file,
         "SELECT format('SELECT ''%w.%w ['' || rowid || ''] '' || quote(\"%w\") FROM \"%w\"',
                        t.name, c.name, c.name, t.name)
-                || iif(t.name = 'sqlite_sequence', ' WHERE name NOT IN (''ai_usage'', ''ai_embedding'')', '')
+                || iif(t.name = 'sqlite_sequence', ' WHERE name NOT IN (''ai_usage'', ''ai_embedding'', ''AISettings'', ''AIUsage'', ''Embedding'')', '')
          FROM sqlite_schema t JOIN pragma_table_info(t.name) c
          WHERE t.type = 'table' AND t.name NOT IN ('_prisma_migrations', '_sqlx_migrations')
            AND t.name NOT IN ('auth_session', 'allowlist_entry', 'ai_settings', 'ai_usage',
-                                'ai_embedding')
+                                'ai_embedding', 'Session', 'VerificationToken', 'AISettings',
+                                'AIUsage', 'Embedding', 'GithubCache')
            AND t.name || '.' || c.name NOT IN ('User.githubId', 'Account.access_token',
                                                  'Account.refresh_token', 'Account.id_token')
          ORDER BY t.name, c.name",

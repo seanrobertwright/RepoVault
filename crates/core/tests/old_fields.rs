@@ -34,7 +34,7 @@ const MADE_BY_TYPESCRIPT: [(&str, &str, &str); 4] = [
     ),
 ];
 
-/// A database with AI settings in it, and the new key.
+/// A database with a user's AI settings in it, and the new key.
 struct Saved {
     database: Database,
     key: FieldKey,
@@ -50,11 +50,18 @@ impl Saved {
         )
         .await
         .unwrap();
-        sqlx::query("INSERT INTO AISettings (id, apiKey, updatedAt) VALUES (1, ?, '2026-03-01')")
-            .bind(api_key)
+        // Where an upgrade puts the key that the Next.js version shared, for its sole user.
+        sqlx::raw_sql("INSERT INTO User (id) VALUES ('ada')")
             .execute(&mut connect(folder.path()).await)
             .await
             .unwrap();
+        sqlx::query(
+            "INSERT INTO ai_settings (user_id, api_key, updated_at) VALUES ('ada', ?, '2026-03-01')",
+        )
+        .bind(api_key)
+        .execute(&mut connect(folder.path()).await)
+        .await
+        .unwrap();
         Self {
             database,
             key: FieldKey::new(&MasterKey::generate()),
@@ -71,7 +78,7 @@ impl Saved {
     }
 
     async fn api_key(&self) -> String {
-        sqlx::query_scalar("SELECT apiKey FROM AISettings")
+        sqlx::query_scalar("SELECT api_key FROM ai_settings")
             .fetch_one(&mut connect(self.folder.path()).await)
             .await
             .unwrap()
