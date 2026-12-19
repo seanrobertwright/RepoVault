@@ -16,7 +16,7 @@ type Cipher = AesGcm<Aes256, U16>;
 ///
 /// The stored text is the IV, the tag and the encrypted value, each in Base64, with colons
 /// between them.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct FieldKey(Cipher);
 
 impl FieldKey {
