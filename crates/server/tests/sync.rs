@@ -58,7 +58,7 @@ async fn refusing_github() -> String {
 async fn open(folder: &TempDir) -> Database {
     Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
     )
     .await
     .unwrap()

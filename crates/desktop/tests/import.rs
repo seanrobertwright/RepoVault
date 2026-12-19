@@ -44,7 +44,7 @@ fn app(file: Option<PathBuf>) -> App {
     let folder = tempfile::tempdir().unwrap();
     let database = block_on(Database::open(
         DataDir::open(folder.path()).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
     ))
     .unwrap();
     let dialog = Arc::new(Dialog {
@@ -98,7 +98,9 @@ fn web_database(folder: &Path, people: &[(i64, &str)]) -> PathBuf {
     block_on(async {
         let database = Database::open(
             DataDir::open(folder).unwrap(),
-            repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+            repovault_core::FieldKey::new(
+                &repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap(),
+            ),
         )
         .await
         .unwrap();

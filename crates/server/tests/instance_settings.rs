@@ -47,7 +47,7 @@ async fn app_for(build: Build, allowlist: &str, environment: Environment, loopba
     fs::write(ui.join("index.html"), "<title>RepoVault</title>").unwrap();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
     )
     .await
     .unwrap();

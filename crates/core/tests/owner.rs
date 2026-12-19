@@ -30,7 +30,7 @@ fn account(id: i64, login: &str) -> GitHubUser {
 async fn open(folder: &TempDir) -> Database {
     Database::open(
         DataDir::open(folder.path()).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
     )
     .await
     .unwrap()

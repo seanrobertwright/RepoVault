@@ -13,8 +13,8 @@ use repovault_core::{DataDir, Database, Error};
 use sqlx::{AssertSqlSafe, Connection, migrate::Migrator};
 use tempfile::TempDir;
 
-/// What `prisma migrate deploy` makes; `DB_PUSH` is what `prisma db push` makes. See
-/// scripts/gen-adoption-fixtures.mjs.
+/// What `prisma migrate deploy` makes; `DB_PUSH` is what `prisma db push` makes. A script
+/// that 1.x had saved both as SQL.
 const MIGRATE_DEPLOY: &str = include_str!("fixtures/migrate-deploy.sql");
 
 const ONE_USER: &str = include_str!("fixtures/one-user.sql");
