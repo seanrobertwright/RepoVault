@@ -456,6 +456,18 @@ The desktop app signs in with its own GitHub OAuth App, not the web server's. It
 - Files are saved in the Downloads folder. An API response over 50 MB can't reach the window, so a link to a file from the API needs the `download` attribute. `src/shell/desktop.ts` then saves it with the `save_response` command.
 - A job's log from `GET /api/github/actions/jobs/{jobId}/logs` comes whole, as text in JSON, so a very long log can pass that 50 MB limit. #76 decides how the desktop app handles it. An artifact never passes through the API: its route answers with GitHub's signed address, which opens in the system browser.
 
+#### Updates
+
+The desktop app updates itself with Tauri's updater plugin, driven from Rust in `crates/desktop/src/updates.rs`. The UI can't use the plugin's own commands. It has only `update_settings`, `set_automatic_updates`, `check_for_update` and `install_update`, which the About page uses.
+
+- The app checks shortly after it starts and once a day, unless the user turns that off on the About page. The choice is kept in `updates.json` in the data folder. **Check now** works either way.
+- A check downloads only the manifest. When it finds a newer version, the app offers it in a system dialog, with the release notes as plain text. The About page shows the notes as text too.
+- Nothing else downloads until the user chooses **Update and restart**. If a sync, scan or Scout answer is running, the app says so first, and the user may keep working. Then it downloads the update and checks its signature, stops the work and closes the database as quitting does, and starts the installer, which opens the new version.
+- An update whose signature is missing or wasn't made with the release key is refused, with a message that says so, before anything stops.
+- Without a connection, or when the update server doesn't answer, a check started by the app is only logged, and **Check now** says what went wrong. Nothing waits for it.
+- Set `REPOVAULT_UPDATE_MANIFEST` to the manifest's `https` address and `REPOVAULT_UPDATER_PUBLIC_KEY` to the public key that `cargo tauri signer generate` prints, when you build the app, and they're built into it. Without both, the app can't update, and says so on the About page. The release job also needs the private key in `TAURI_SIGNING_PRIVATE_KEY` and `bundle.createUpdaterArtifacts` set, so that the installer gets its `.sig` file.
+- `crates/desktop/tests/updates.rs` runs the commands against a local manifest: no update, an update, a wrong signature, a missing one, and no connection. The installer and the dialogs are stand-ins there.
+
 #### The installer
 
 ```bash

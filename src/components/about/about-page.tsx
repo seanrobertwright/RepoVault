@@ -2,7 +2,9 @@ import { Info, Library, Scale, ShieldCheck } from "lucide-react";
 import { licence, version } from "virtual:about-repovault";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/shell/link";
+import { isDesktop } from "@/shell/session";
 import { ThirdPartyNotices, THIRD_PARTY_NOTICES } from "./third-party-notices";
+import { UpdatesCard } from "./updates-card";
 
 const LINK = "text-primary underline underline-offset-4 hover:text-primary/80";
 
@@ -33,6 +35,8 @@ export function AboutPage() {
           </p>
         </CardContent>
       </Card>
+
+      {isDesktop() && <UpdatesCard />}
 
       <Card>
         <CardHeader>

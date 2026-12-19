@@ -50,7 +50,11 @@ Langfuse records AI requests so that you can inspect them. RepoVault uses it onl
 
 ### Updates
 
-The web version doesn't check for updates. The Windows app isn't released yet. It will look for new versions on GitHub Releases, and this note will say when before that is added.
+The web version doesn't check for updates.
+
+The Windows app checks for a new version shortly after it starts and once a day, and whenever you choose **Check now** on the About page. To stop it checking by itself, turn that off on the About page. Each check downloads a small file from the update server, which RepoVault's release settings name. That server sees your IP address and when you checked. Nothing else about you or your data is sent.
+
+Nothing else downloads until you choose **Update and restart**. The app then downloads the new version from the same place, checks that it was signed by RepoVault, and installs it.
 
 ### Building RepoVault yourself
 
