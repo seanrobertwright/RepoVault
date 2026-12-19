@@ -148,6 +148,66 @@ describe("the Get set up checklist", () => {
     expect(api.count("GET /api/ai/cli-status")).toBe(0);
   });
 
+  it("never holds up the dashboard while the settings it reads don't answer", async () => {
+    const never = () => new Promise<Response>(() => {});
+    fakeApi({ "/api/settings/ai": never, "/api/ai/cli-status": never, "/api/settings/instance": never });
+    openShell("/");
+
+    expect(await screen.findByText("A busy repo")).toBeVisible();
+    expect(await checklist()).toBeVisible();
+  });
+
+  it("still shows its steps when the settings it reads fail", async () => {
+    const broken = () => Response.json({ error: "Internal" }, { status: 500 });
+    fakeApi({ "/api/settings/ai": broken, "/api/ai/cli-status": broken, "/api/settings/instance": broken });
+    openShell("/");
+
+    const list = within(await checklist());
+    expect(list.getByRole("link", { name: "Open AI settings" })).toBeVisible();
+    expect(screen.getByText("A busy repo")).toBeVisible();
+    // After the query's own retries give up.
+    expect(
+      await list.findByText("The AI command-line tools can't be checked.", {}, { timeout: 12_000 }),
+    ).toBeVisible();
+  }, 20_000);
+
+  it("puts keyboard focus on the dashboard after it is dismissed", async () => {
+    fakeApi(firstRun);
+    openShell("/");
+    const dismiss = within(await checklist()).getByRole("button", {
+      name: "Dismiss the Get set up checklist",
+    });
+    dismiss.focus();
+    fireEvent.click(dismiss);
+
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Get set up" })).toBeNull());
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toContainElement(screen.getByText("A busy repo"));
+    expect(document.activeElement).not.toContainElement(screen.getByRole("link", { name: "AI Scout" }));
+  });
+
+  it("tells a screen reader when AI turns on, and lists only the steps", async () => {
+    const api = fakeApi(firstRun);
+    openShell("/");
+    const list = within(await checklist());
+    const status = await list.findByRole("status");
+    expect(status).toHaveTextContent("AI features are off until a provider is ready.");
+    expect(list.getAllByRole("listitem").map((item) => item.getAttribute("aria-labelledby"))).not.toContain(
+      null,
+    );
+    api.answers["/api/ai/cli-status"] = () =>
+      Response.json({
+        providers: [
+          NOT_READY.providers[0],
+          { id: "claude-cli", state: "ready", message: "claude 2.1.0 is ready.", version: "2.1.0" },
+        ],
+      });
+
+    fireEvent.click(list.getByRole("button", { name: "Check the command-line tools again" }));
+
+    await waitFor(() => expect(status).toHaveTextContent("Commit classification is on."));
+  });
+
   it("is still there for another person who signs in on the same computer", async () => {
     fakeApi(firstRun);
     openShell("/");

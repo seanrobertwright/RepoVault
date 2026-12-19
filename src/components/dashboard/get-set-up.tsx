@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { RefreshCw, X } from "lucide-react";
 import { useSession } from "@/shell/session";
 import { useAISettings, useCliStatuses } from "@/hooks/use-ai";
 import { instanceSettingsQuery } from "@/components/settings/instance-settings-page";
@@ -23,7 +23,7 @@ function readDismissed(userId: string): boolean {
  * to turn them on. Each signed-in user can dismiss it, and it stays dismissed for them in
  * this browser or app.
  */
-export function GetSetUp() {
+export function GetSetUp({ onDismissed }: { onDismissed: () => void }) {
   const { data: session } = useSession();
   const userId = session?.user?.id;
   // The user the dismissal was read for, so another user signing in reads their own.
@@ -39,6 +39,8 @@ export function GetSetUp() {
       // localStorage unavailable: it stays dismissed until the page closes.
     }
     setDismissed({ userId, value: true });
+    // The button that had focus is gone, so hand focus to what replaces it.
+    onDismissed();
   };
   return <Checklist onDismiss={dismiss} />;
 }
@@ -72,7 +74,7 @@ function Checklist({ onDismiss }: { onDismiss: () => void }) {
         </button>
       </div>
       {settings && (
-        <div className="mt-2 flex flex-col gap-1 text-sm">
+        <div role="status" className="mt-2 flex flex-col gap-1 text-sm">
           <p>
             {aiReady(settings, cli.statuses)
               ? "AI features are on."
@@ -92,16 +94,6 @@ function Checklist({ onDismiss }: { onDismiss: () => void }) {
             {status.command && <code className="font-mono text-xs">{status.command}</code>}
           </Step>
         ))}
-        <li>
-          <button
-            type="button"
-            onClick={cli.refresh}
-            disabled={cli.refreshing}
-            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50"
-          >
-            Check the command-line tools again
-          </button>
-        </li>
         <Step title="Add an API key" done={settings ? hasApiKeyProvider(settings) : undefined}>
           <Link href="/settings/ai" className="text-primary underline">
             Open AI settings
@@ -113,6 +105,18 @@ function Checklist({ onDismiss }: { onDismiss: () => void }) {
           </Link>
         </Step>
       </ul>
+      {cli.failed && !cli.statuses && (
+        <p className="mt-3 text-sm text-muted-foreground">The AI command-line tools can&apos;t be checked.</p>
+      )}
+      <button
+        type="button"
+        onClick={cli.refresh}
+        disabled={cli.refreshing}
+        className="mt-3 inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50"
+      >
+        <RefreshCw className={`size-4 ${cli.refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
+        Check the command-line tools again
+      </button>
     </section>
   );
 }
