@@ -11,6 +11,7 @@ mod notifications;
 mod quit;
 mod scout;
 mod transport;
+mod updates;
 mod window;
 mod window_memory;
 
@@ -48,6 +49,10 @@ pub use notifications::{
 pub use quit::{QuitChoice, QuitPrompt, Quitting, SystemQuitPrompt, on_run_event};
 pub use scout::{Scout, SessionCookie, WebviewCookies};
 pub use transport::answer;
+pub use updates::{
+    Installer, Schedule, SystemUpdatePrompt, Update, UpdateInstaller, UpdatePrompt, UpdateSettings,
+    UpdateSource, Updates, check_for_updates_on_schedule,
+};
 pub use window_memory::{Bounds, WindowMemory};
 
 /// The scheme that the window loads the UI and the API through.
@@ -86,6 +91,8 @@ pub fn context<R: Runtime>() -> Context<R> {
 /// AI programs and the work and closes the database when the app ends.
 pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
+        // Only for its Rust side. The capability file doesn't let the UI use its commands.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_page_load(|webview, payload| {
             if payload.event() == PageLoadEvent::Started {
                 scout::page_gone(webview, webview.label());
@@ -111,7 +118,11 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             commands::save_response,
             import::import_database,
             scout::stream_scout_reply,
-            scout::cancel_scout_reply
+            scout::cancel_scout_reply,
+            updates::check_for_update,
+            updates::install_update,
+            updates::update_settings,
+            updates::set_automatic_updates
         ])
 }
 
@@ -203,7 +214,23 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         scans,
     ));
     app.manage(Downloads::new(app.path().download_dir()?));
+    let source = UpdateSource::this_build();
+    if source.is_none() {
+        tracing::warn!(
+            "This build doesn't know where updates come from, so it can't update. Build it \
+             with {} and {} set",
+            updates::MANIFEST,
+            updates::PUBLIC_KEY
+        );
+    }
+    app.manage(Updates::new(
+        source,
+        folder.join("updates.json"),
+        Arc::new(SystemUpdatePrompt),
+        Arc::new(UpdateInstaller),
+    ));
     window::open(app, &folder)?;
+    check_for_updates_on_schedule(app, Schedule::DAILY);
     Ok(())
 }
 

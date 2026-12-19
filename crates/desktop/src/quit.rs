@@ -51,6 +51,13 @@ impl QuitPrompt for SystemQuitPrompt {
 
 /// What the prompt says about the work that runs.
 fn describe(running: &[Running]) -> String {
+    let mut text = still_running(running);
+    text.push_str("\nIf you quit, it stops, and you can retry it the next time.");
+    text
+}
+
+/// The list of the work that runs, one line each.
+pub(crate) fn still_running(running: &[Running]) -> String {
     let mut text = String::from("This is still running:\n");
     for work in running {
         let line = match work {
@@ -64,7 +71,6 @@ fn describe(running: &[Running]) -> String {
         text.push_str(&line);
         text.push('\n');
     }
-    text.push_str("\nIf you quit, it stops, and you can retry it the next time.");
     text
 }
 
@@ -84,6 +90,23 @@ impl Quitting {
             asking: Arc::default(),
         }
     }
+
+    /// The work that runs now.
+    pub(crate) fn running(&self) -> Vec<Running> {
+        self.shutdown.running()
+    }
+}
+
+/// Stops what the app runs before it ends: first the AI programs it started, so that a chat
+/// waiting on a program ends and no program outlives the app, then its work, and closes the
+/// database, waiting at most [`QUIT_TIME_LIMIT`].
+pub(crate) async fn stop_work<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(ai) = app.try_state::<Ai>() {
+        ai.stop_programs();
+    }
+    if let Some(quitting) = app.try_state::<Quitting>() {
+        quitting.shutdown.run(QUIT_TIME_LIMIT).await;
+    }
 }
 
 /// Whether the window may close now. While work runs, it may not: the user is asked, and
@@ -92,7 +115,7 @@ fn may_close<R: Runtime>(app: &AppHandle<R>, label: &str) -> bool {
     let Some(quitting) = app.try_state::<Quitting>() else {
         return true;
     };
-    let running = quitting.shutdown.running();
+    let running = quitting.running();
     if running.is_empty() {
         return true;
     }
@@ -131,16 +154,7 @@ pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {
                 api.prevent_close();
             }
         }
-        RunEvent::Exit => {
-            if let Some(ai) = app.try_state::<Ai>() {
-                // First, so that a chat waiting on a program ends, and no AI program the
-                // app started outlives it.
-                ai.stop_programs();
-            }
-            if let Some(quitting) = app.try_state::<Quitting>() {
-                block_on(quitting.shutdown.run(QUIT_TIME_LIMIT));
-            }
-        }
+        RunEvent::Exit => block_on(stop_work(app)),
         _ => {}
     }
 }

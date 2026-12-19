@@ -7,6 +7,10 @@
     "allow-save-response",
     "allow-import-database",
     "allow-stream-scout-reply",
-    "allow-cancel-scout-reply"
+    "allow-cancel-scout-reply",
+    "allow-check-for-update",
+    "allow-install-update",
+    "allow-update-settings",
+    "allow-set-automatic-updates"
   ]
 }
