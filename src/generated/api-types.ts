@@ -526,6 +526,12 @@ export type CommitStats = {
 	total: number,
 };
 
+/**
+ *  The kinds of commit, as the Python agent listed them. The UI's list of them, for the
+ *  graph's badges, is checked against the generated `CommitType`.
+ */
+export type CommitType = "feat" | "fix" | "refactor" | "perf" | "docs" | "test" | "build" | "ci" | "chore" | "security" | "revert";
+
 /**  One of the user's saved repos, on the compare page. */
 export type ComparableRepo = {
 	id: string,

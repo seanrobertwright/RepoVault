@@ -1,18 +1,25 @@
+import type { CommitType } from "@/generated/api-types";
+
+export type { CommitType };
+
 /**
- * The kinds of commit that classification gives, in the order the graph's badges list
- * them. The Rust classifier (crates/core/src/classify) uses the same list.
+ * Every kind of commit, in the order the graph's badges list them. `CommitType` is
+ * generated from the Rust classifier's list, so the type checker refuses this object if
+ * it leaves a kind out or adds one.
  */
-export const COMMIT_TYPES = [
-  "feat",
-  "fix",
-  "refactor",
-  "perf",
-  "docs",
-  "test",
-  "build",
-  "ci",
-  "chore",
-  "security",
-  "revert",
-] as const;
-export type CommitType = (typeof COMMIT_TYPES)[number];
+const BADGE_ORDER: Record<CommitType, true> = {
+  feat: true,
+  fix: true,
+  refactor: true,
+  perf: true,
+  docs: true,
+  test: true,
+  build: true,
+  ci: true,
+  chore: true,
+  security: true,
+  revert: true,
+};
+
+/** The kinds of commit that classification gives, in the order of `BADGE_ORDER`. */
+export const COMMIT_TYPES: readonly CommitType[] = Object.keys(BADGE_ORDER) as CommitType[];

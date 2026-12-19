@@ -9,11 +9,59 @@
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
-/// The kinds of commit, as the Python agent listed them.
-const TYPES: [&str; 11] = [
-    "feat", "fix", "refactor", "perf", "docs", "test", "build", "ci", "chore", "security", "revert",
-];
+/// The kinds of commit, as the Python agent listed them. The UI's list of them, for the
+/// graph's badges, is checked against the generated `CommitType`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum CommitType {
+    Feat,
+    Fix,
+    Refactor,
+    Perf,
+    Docs,
+    Test,
+    Build,
+    Ci,
+    Chore,
+    Security,
+    Revert,
+}
+
+impl CommitType {
+    /// Every kind, in the order the rules list them.
+    const ALL: [Self; 11] = [
+        Self::Feat,
+        Self::Fix,
+        Self::Refactor,
+        Self::Perf,
+        Self::Docs,
+        Self::Test,
+        Self::Build,
+        Self::Ci,
+        Self::Chore,
+        Self::Security,
+        Self::Revert,
+    ];
+
+    /// The kind as the rules and the database write it.
+    const fn as_str(self) -> &'static str {
+        match self {
+            Self::Feat => "feat",
+            Self::Fix => "fix",
+            Self::Refactor => "refactor",
+            Self::Perf => "perf",
+            Self::Docs => "docs",
+            Self::Test => "test",
+            Self::Build => "build",
+            Self::Ci => "ci",
+            Self::Chore => "chore",
+            Self::Security => "security",
+            Self::Revert => "revert",
+        }
+    }
+}
 
 /// The parts of a program a commit can touch.
 const DOMAINS: [&str; 5] = ["auth", "db", "ui", "api", "infra"];
@@ -81,7 +129,7 @@ Return ONLY valid JSON in this exact shape, with one object for each commit and 
 {{\"results\": [{{\"sha\": \"<sha>\", \"type\": \"<type>\", \"domains\": [], \"explanation\": null}}]}}
 
 {explanation_clause}",
-        types = TYPES.join(", "),
+        types = CommitType::ALL.map(CommitType::as_str).join(", "),
         domains = DOMAINS.join(", "),
     )
 }
@@ -100,7 +148,7 @@ pub(super) fn data(commits: &[CommitInput]) -> String {
 pub(super) struct Label {
     pub sha: String,
     #[serde(rename = "type")]
-    pub kind: String,
+    pub kind: CommitType,
     pub domains: Vec<String>,
     pub explanation: Option<String>,
 }
@@ -116,8 +164,6 @@ struct Labels {
 pub(super) enum BadReply {
     #[error("the answer isn't the JSON asked for: {0}")]
     NotTheFormat(String),
-    #[error("the answer gives the commit {0} a type that isn't on the list")]
-    UnknownType(String),
     #[error("the answer gives the commit {0} a domain that isn't on the list")]
     UnknownDomain(String),
     #[error("the answer's explanation of the commit {0} is too long")]
@@ -140,9 +186,6 @@ pub(super) fn read(text: &str, asked: &[CommitInput]) -> Result<Vec<Label>, BadR
     let labels: Labels =
         serde_json::from_str(json).map_err(|error| BadReply::NotTheFormat(error.to_string()))?;
     for label in &labels.results {
-        if !TYPES.contains(&label.kind.as_str()) {
-            return Err(BadReply::UnknownType(label.sha.clone()));
-        }
         if label
             .domains
             .iter()

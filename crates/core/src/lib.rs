@@ -57,7 +57,7 @@ pub use chat::{
     ChatMessage, ChatRename, ChatRole, ChatSession, ChatSessionWithCount, ChatWithMessages,
     MessageCount, NEW_CHAT_TITLE, NewChat,
 };
-pub use classify::{CLASSIFYING_VERSION, ClassifyAccepted, ClassifyStart};
+pub use classify::{CLASSIFYING_VERSION, ClassifyAccepted, ClassifyStart, CommitType};
 pub use collections::{
     AddedRepo, Change, Collection, CollectionCard, CollectionChanges, CollectionDetail,
     CollectionDetailPage, CollectionDraft, CollectionHeading, CollectionLink, CollectionPageRepo,

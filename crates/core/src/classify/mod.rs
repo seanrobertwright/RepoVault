@@ -42,6 +42,7 @@ use crate::{
     new_id,
     work::{RunningWork, WorkKind},
 };
+pub use prompt::CommitType;
 use prompt::{CommitInput, DiffFile, TruncatedFiles};
 
 /// Raise it to classify every commit again on the next run.
@@ -72,6 +73,10 @@ const EXPLAINED_BATCH_CENTS: i32 = 4;
 const REVERT_MODEL: &str = "deterministic-revert";
 const MERGE_MODEL: &str = "deterministic-merge";
 
+/// The `status` of a commit in a batch that is out to Claude, and of a labelled one.
+const CLASSIFYING: &str = "classifying";
+const CLASSIFIED: &str = "classified";
+
 /// The user's repo with a `fullName`, binding the name and then the user.
 const REPO_BY_NAME: &str =
     "SELECT id FROM Repo WHERE fullName = ? AND userId = ? ORDER BY rowid LIMIT 1";
@@ -96,6 +101,13 @@ pub enum ClassifyStart {
     NoRepo,
 }
 
+/// A commit that a run hasn't classified yet.
+#[derive(sqlx::FromRow)]
+struct PendingCommit {
+    sha: String,
+    message: String,
+}
+
 /// One run, for the user's repo `owner/name`.
 struct Job {
     user_id: String,
@@ -115,40 +127,21 @@ impl Database {
         owner: &str,
         name: &str,
     ) -> Result<ClassifyStart, Error> {
-        let full_name = format!("{owner}/{name}");
-        let inserted = sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
-            "INSERT INTO ClassifierLock (repoId, startedAt) \
-             SELECT id, ? FROM ({REPO_BY_NAME}) RETURNING repoId"
-        )))
-        .bind(Timestamp::now())
-        .bind(&full_name)
-        .bind(user_id)
-        .fetch_optional(self.pool())
-        .await;
-        let repo_id = match inserted {
-            Ok(Some(repo_id)) => repo_id,
-            Ok(None) => return Ok(ClassifyStart::NoRepo),
-            Err(error) if is_unique_violation(&error) => {
-                let repo_id: Option<String> = sqlx::query_scalar(REPO_BY_NAME)
-                    .bind(&full_name)
-                    .bind(user_id)
-                    .fetch_optional(self.pool())
-                    .await?;
-                return Ok(repo_id.map_or(ClassifyStart::NoRepo, ClassifyStart::AlreadyRunning));
-            }
-            Err(error) => return Err(error.into()),
+        let Some(repo_id): Option<String> = sqlx::query_scalar(REPO_BY_NAME)
+            .bind(format!("{owner}/{name}"))
+            .bind(user_id)
+            .fetch_optional(self.pool())
+            .await?
+        else {
+            return Ok(ClassifyStart::NoRepo);
         };
-        self.run_classification(
-            ai,
-            github,
-            Job {
-                user_id: user_id.to_owned(),
-                repo_id: repo_id.clone(),
-                owner: owner.to_owned(),
-                name: name.to_owned(),
-            },
-        );
-        Ok(ClassifyStart::Started(repo_id))
+        let job = Job {
+            user_id: user_id.to_owned(),
+            repo_id,
+            owner: owner.to_owned(),
+            name: name.to_owned(),
+        };
+        self.start_locked(ai, github, job).await
     }
 
     /// Classifies the new commits of the user's repo after a sync, unless it is being
@@ -169,33 +162,45 @@ impl Database {
         else {
             return Ok(());
         };
+        let (owner, name) = full_name.split_once('/').unwrap_or((&full_name, ""));
+        let job = Job {
+            user_id: user_id.to_owned(),
+            repo_id: repo_id.to_owned(),
+            owner: owner.to_owned(),
+            name: name.to_owned(),
+        };
+        self.start_locked(ai, github, job).await?;
+        Ok(())
+    }
+
+    /// Takes the lock of the job's repo and runs the job in the background. The lock's
+    /// primary key lets only one run per repo take it.
+    async fn start_locked(
+        &self,
+        ai: Ai,
+        github: Arc<GitHub>,
+        job: Job,
+    ) -> Result<ClassifyStart, Error> {
         let inserted = sqlx::query(
             "INSERT INTO ClassifierLock (repoId, startedAt) \
              SELECT id, ? FROM Repo WHERE id = ? AND userId = ?",
         )
         .bind(Timestamp::now())
-        .bind(repo_id)
-        .bind(user_id)
+        .bind(&job.repo_id)
+        .bind(&job.user_id)
         .execute(self.pool())
         .await;
         match inserted {
             Ok(done) if done.rows_affected() == 1 => {}
-            Ok(_) => return Ok(()),
-            Err(error) if is_unique_violation(&error) => return Ok(()),
+            Ok(_) => return Ok(ClassifyStart::NoRepo),
+            Err(error) if is_unique_violation(&error) => {
+                return Ok(ClassifyStart::AlreadyRunning(job.repo_id));
+            }
             Err(error) => return Err(error.into()),
         }
-        let (owner, name) = full_name.split_once('/').unwrap_or((&full_name, ""));
-        self.run_classification(
-            ai,
-            github,
-            Job {
-                user_id: user_id.to_owned(),
-                repo_id: repo_id.to_owned(),
-                owner: owner.to_owned(),
-                name: name.to_owned(),
-            },
-        );
-        Ok(())
+        let repo_id = job.repo_id.clone();
+        self.run_classification(ai, github, job);
+        Ok(ClassifyStart::Started(repo_id))
     }
 
     /// Runs the job, whose lock is held, in the background, and releases the lock at the
@@ -249,10 +254,11 @@ impl Database {
             return Ok(());
         };
         sqlx::query(
-            "DELETE FROM CommitClassification WHERE repoId = ? AND status = 'classifying' \
+            "DELETE FROM CommitClassification WHERE repoId = ? AND status = ? \
              AND repoId IN (SELECT id FROM Repo WHERE userId = ?)",
         )
         .bind(&repo_id)
+        .bind(CLASSIFYING)
         .bind(user_id)
         .execute(self.pool())
         .await?;
@@ -266,7 +272,8 @@ impl Database {
     /// because it is done for all of them. Returns how many runs there were.
     pub(crate) async fn end_unfinished_classifications(&self) -> Result<u64, Error> {
         let mut transaction = self.pool().begin().await?;
-        sqlx::query("DELETE FROM CommitClassification WHERE status = 'classifying'")
+        sqlx::query("DELETE FROM CommitClassification WHERE status = ?")
+            .bind(CLASSIFYING)
             .execute(&mut *transaction)
             .await?;
         let runs = sqlx::query("DELETE FROM ClassifierLock")
@@ -286,10 +293,11 @@ impl Database {
             return Ok(());
         };
         sqlx::query(
-            "DELETE FROM CommitClassification WHERE repoId = ? AND status = 'classifying' \
+            "DELETE FROM CommitClassification WHERE repoId = ? AND status = ? \
              AND classifiedAt < ? AND repoId IN (SELECT id FROM Repo WHERE userId = ?)",
         )
         .bind(&job.repo_id)
+        .bind(CLASSIFYING)
         .bind(Timestamp::now().plus(-STUCK_AFTER))
         .bind(&job.user_id)
         .execute(self.pool())
@@ -301,7 +309,7 @@ impl Database {
                 .await?
                 .unwrap_or(false);
 
-        let pending: Vec<(String, String)> = sqlx::query_as(
+        let pending: Vec<PendingCommit> = sqlx::query_as(
             "SELECT c.sha, c.message FROM \"Commit\" c \
              JOIN Repo r ON r.id = c.repoId AND r.userId = ? \
              LEFT JOIN CommitClassification k ON k.repoId = c.repoId AND k.commitSha = c.sha \
@@ -328,13 +336,14 @@ impl Database {
 
         let mut asked = Vec::new();
         let mut merges = Vec::new();
-        for (sha, message) in pending {
-            if message.starts_with("Revert ") || message.starts_with("Revert:") {
-                self.label(job, &sha, "revert", REVERT_MODEL).await?;
-            } else if parents.get(&sha).copied().unwrap_or(0) >= 2 {
-                merges.push(sha);
+        for commit in pending {
+            if commit.message.starts_with("Revert ") || commit.message.starts_with("Revert:") {
+                self.label(job, &commit.sha, CommitType::Revert, REVERT_MODEL)
+                    .await?;
+            } else if parents.get(&commit.sha).copied().unwrap_or(0) >= 2 {
+                merges.push(commit.sha);
             } else {
-                asked.push((sha, message));
+                asked.push(commit);
             }
         }
 
@@ -372,10 +381,10 @@ impl Database {
             .await?;
             let kind = first_parent
                 .flatten()
-                .and_then(|types| serde_json::from_str::<Vec<String>>(&types).ok())
+                .and_then(|types| serde_json::from_str::<Vec<CommitType>>(&types).ok())
                 .and_then(|types| types.into_iter().next())
-                .unwrap_or_else(|| "chore".to_owned());
-            self.label(job, sha, &kind, MERGE_MODEL).await?;
+                .unwrap_or(CommitType::Chore);
+            self.label(job, sha, kind, MERGE_MODEL).await?;
         }
         Ok(())
     }
@@ -387,20 +396,21 @@ impl Database {
         github: &GitHub,
         haiku: &Haiku,
         job: &Job,
-        batch: &[(String, String)],
+        batch: &[PendingCommit],
         include_explanation: bool,
     ) -> Result<(), Error> {
         let now = Timestamp::now();
-        for (sha, _) in batch {
+        for commit in batch {
             sqlx::query(
                 "INSERT INTO CommitClassification (repoId, commitSha, types, domains, modelUsed, \
                                                    status, classifiedAt) \
-                 SELECT id, ?, '[]', '[]', ?, 'classifying', ? FROM Repo WHERE id = ? AND userId = ? \
+                 SELECT id, ?, '[]', '[]', ?, ?, ? FROM Repo WHERE id = ? AND userId = ? \
                  ON CONFLICT (repoId, commitSha) DO UPDATE \
-                 SET status = 'classifying', classifiedAt = excluded.classifiedAt",
+                 SET status = excluded.status, classifiedAt = excluded.classifiedAt",
             )
-            .bind(sha)
+            .bind(&commit.sha)
             .bind(HAIKU)
+            .bind(CLASSIFYING)
             .bind(now)
             .bind(&job.repo_id)
             .bind(&job.user_id)
@@ -409,11 +419,11 @@ impl Database {
         }
 
         let mut inputs = Vec::with_capacity(batch.len());
-        for (sha, message) in batch {
-            let (files, truncated_files) = self.diff(github, job, sha).await;
+        for commit in batch {
+            let (files, truncated_files) = self.diff(github, job, &commit.sha).await;
             inputs.push(CommitInput {
-                sha: sha.clone(),
-                message: message.clone(),
+                sha: commit.sha.clone(),
+                message: commit.message.clone(),
                 files,
                 truncated_files,
             });
@@ -473,7 +483,7 @@ impl Database {
         for label in labels {
             sqlx::query(
                 "UPDATE CommitClassification SET types = ?, domains = ?, explanation = ?, \
-                 modelUsed = ?, classifyingVersion = ?, status = 'classified', classifiedAt = ? \
+                 modelUsed = ?, classifyingVersion = ?, status = ?, classifiedAt = ? \
                  WHERE repoId = ? AND commitSha = ? \
                  AND repoId IN (SELECT id FROM Repo WHERE userId = ?)",
             )
@@ -482,6 +492,7 @@ impl Database {
             .bind(label.explanation.filter(|_| include_explanation))
             .bind(HAIKU)
             .bind(CLASSIFYING_VERSION)
+            .bind(CLASSIFIED)
             .bind(now)
             .bind(&job.repo_id)
             .bind(&label.sha)
@@ -553,21 +564,28 @@ impl Database {
     }
 
     /// Labels a commit without asking anyone.
-    async fn label(&self, job: &Job, sha: &str, kind: &str, model: &str) -> Result<(), Error> {
+    async fn label(
+        &self,
+        job: &Job,
+        sha: &str,
+        kind: CommitType,
+        model: &str,
+    ) -> Result<(), Error> {
         let now = Timestamp::now();
         sqlx::query(
             "INSERT INTO CommitClassification (repoId, commitSha, types, domains, modelUsed, \
                                                classifyingVersion, status, classifiedAt) \
-             SELECT id, ?, ?, '[]', ?, ?, 'classified', ? FROM Repo WHERE id = ? AND userId = ? \
+             SELECT id, ?, ?, '[]', ?, ?, ?, ? FROM Repo WHERE id = ? AND userId = ? \
              ON CONFLICT (repoId, commitSha) DO UPDATE SET types = excluded.types, \
              domains = excluded.domains, modelUsed = excluded.modelUsed, \
-             classifyingVersion = excluded.classifyingVersion, status = 'classified', \
+             classifyingVersion = excluded.classifyingVersion, status = excluded.status, \
              classifiedAt = excluded.classifiedAt",
         )
         .bind(sha)
         .bind(serde_json::to_string(&[kind]).expect("strings serialize"))
         .bind(model)
         .bind(CLASSIFYING_VERSION)
+        .bind(CLASSIFIED)
         .bind(now)
         .bind(&job.repo_id)
         .bind(&job.user_id)
