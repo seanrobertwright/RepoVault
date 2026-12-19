@@ -173,13 +173,44 @@ impl From<Answerer> for CliProgram {
     }
 }
 
+/// How a new version of a program is checked before it is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Canary {
+    /// Asked a question that tries to read a planted file.
+    Answer(Answerer),
+    /// `agy`, asked for a planted file in an ACP session of its own.
+    Agy,
+}
+
 impl CliProgram {
-    /// The program as one that answers, unless it only lends its sign-in.
-    fn answerer(self) -> Option<Answerer> {
+    /// How each new version is checked. `gh` isn't: it answers nothing.
+    fn canary(self) -> Option<Canary> {
         match self {
-            Self::Claude => Some(Answerer::Claude),
-            Self::Codex => Some(Answerer::Codex),
-            Self::Gh | Self::Agy => None,
+            Self::Claude => Some(Canary::Answer(Answerer::Claude)),
+            Self::Codex => Some(Canary::Answer(Answerer::Codex)),
+            Self::Gh => None,
+            Self::Agy => Some(Canary::Agy),
+        }
+    }
+
+    /// Whether it may run only in the desktop app.
+    fn desktop_only(self) -> bool {
+        match self {
+            Self::Claude | Self::Codex | Self::Gh => false,
+            Self::Agy => true,
+        }
+    }
+
+    /// What to tell the user when it can't be found.
+    fn not_installed(self) -> String {
+        match self {
+            Self::Claude | Self::Codex | Self::Gh => format!(
+                "`{self}` isn't installed on this computer. Install it, or set its path in \
+                 Settings → Instance."
+            ),
+            Self::Agy => "`agy` isn't installed on this computer. Install Antigravity from \
+                          Google, sign in, then refresh. RepoVault never downloads it."
+                .to_owned(),
         }
     }
 }
@@ -318,7 +349,7 @@ impl fmt::Debug for CliConfig {
 /// Why a program can't answer. Its text is what to tell the user. Nothing is retried.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CliError {
-    #[error("{}", not_installed(*.0))]
+    #[error("{}", .0.not_installed())]
     NotInstalled(CliProgram),
     #[error("`{0}` isn't signed in. Run `{cmd}` on this computer, then refresh.", cmd = .0.sign_in_command())]
     NotSignedIn(CliProgram),
@@ -341,18 +372,6 @@ pub enum CliError {
     /// On the web, while the allowlist doesn't have exactly one person.
     #[error("{0}")]
     Off(String),
-}
-
-fn not_installed(program: CliProgram) -> String {
-    match program {
-        CliProgram::Agy => "`agy` isn't installed on this computer. Install Antigravity from \
-                            Google, sign in, then refresh. RepoVault never downloads it."
-            .to_owned(),
-        _ => format!(
-            "`{program}` isn't installed on this computer. Install it, or set its path in \
-             Settings → Instance."
-        ),
-    }
 }
 
 /// A provider's state, as the settings page shows it.
@@ -501,7 +520,7 @@ impl Clis {
     }
 
     async fn ready(&self, program: CliProgram, refresh: bool) -> Result<Ready, CliError> {
-        if program == CliProgram::Agy && self.config.policy != CliPolicy::Desktop {
+        if program.desktop_only() && self.config.policy != CliPolicy::Desktop {
             return Err(CliError::Off(
                 "Antigravity works only in the desktop app.".to_owned(),
             ));
@@ -571,14 +590,13 @@ impl Clis {
             return Err(CliError::NotSignedIn(program));
         }
         let ready = Ready { path, version };
-        if program == CliProgram::Agy && !self.passed(program, &ready.version).await? {
-            self.agy_canary(&ready).await?;
-            self.record_pass(program, &ready.version).await?;
-        }
-        if let Some(answerer) = program.answerer()
+        if let Some(canary) = program.canary()
             && !self.passed(program, &ready.version).await?
         {
-            self.canary(answerer, &ready).await?;
+            match canary {
+                Canary::Answer(answerer) => self.canary(answerer, &ready).await?,
+                Canary::Agy => self.agy_canary(&ready).await?,
+            }
             self.record_pass(program, &ready.version).await?;
         }
         Ok(ready)
