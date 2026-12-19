@@ -52,3 +52,43 @@ export async function importWebDatabase(aiEncryptionKey: string): Promise<Import
     throw new Error(typeof error === "string" ? error : "The database couldn't be imported.");
   }
 }
+
+/** The update settings that the desktop app keeps. */
+export interface UpdateSettings {
+  /** Whether the app checks by itself, shortly after it starts and once a day. */
+  automatic: boolean;
+  /** Whether this build knows where updates come from. A development build doesn't. */
+  canUpdate: boolean;
+}
+
+/** What a check found. The notes are plain text, to be shown as text. */
+export type UpdateCheck = { state: "upToDate" } | { state: "available"; version: string; notes: string };
+
+/** What **Update and restart** did. When the installer runs, the app ends. */
+export type Installing = { outcome: "keptWorking" } | { outcome: "installing" };
+
+/** Calls one of the desktop app's update commands. Rejects with the app's reason. */
+async function updateCommand<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+  const tauri = window.__TAURI_INTERNALS__;
+  if (!tauri) throw new Error("Only the desktop app can update itself.");
+  try {
+    return (await tauri.invoke(command, args)) as T;
+  } catch (failure) {
+    const error = (failure as Partial<ErrorBody> | undefined)?.error;
+    throw new Error(typeof error === "string" ? error : "Updating didn't work.");
+  }
+}
+
+export const updateSettings = () => updateCommand<UpdateSettings>("update_settings");
+
+export const setAutomaticUpdates = (automatic: boolean) =>
+  updateCommand<UpdateSettings>("set_automatic_updates", { automatic });
+
+/** Looks for a new version now. Downloads nothing. */
+export const checkForUpdate = () => updateCommand<UpdateCheck>("check_for_update");
+
+/**
+ * Installs the update that the last check found. The app says first what work still runs,
+ * and the user may keep working.
+ */
+export const installUpdate = () => updateCommand<Installing>("install_update");
