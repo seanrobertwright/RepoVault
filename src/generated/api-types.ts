@@ -262,6 +262,34 @@ export type Checks = {
 	combinedStatus: CombinedStatus,
 };
 
+/**  One provider that runs a program, and whether it can answer. */
+export type CliProviderStatus = {
+	/**  The provider's ID, such as `claude-cli`. */
+	id: string,
+	state: CliState,
+	/**  What to tell the user. */
+	message: string,
+	/**  The exact command that fixes it, to run on the computer RepoVault runs on. */
+	command?: string | null,
+	/**  The program's version, once it was found. */
+	version?: string | null,
+};
+
+/**  A provider's state, as the settings page shows it. */
+export type CliState = "ready" | "notInstalled" | "notSignedIn" | 
+/**
+ *  Installed and signed in, but it can't be used: it failed a check, or the check
+ *  couldn't finish.
+ */
+"unusable" | 
+/**  The installation doesn't allow it. */
+"off";
+
+/**  What `GET /api/ai/cli-status` answers. */
+export type CliStatuses = {
+	providers: CliProviderStatus[],
+};
+
 export type CodeScanning = {
 	status: FeatureStatus,
 	message?: string | null,

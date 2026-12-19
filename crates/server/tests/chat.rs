@@ -584,16 +584,22 @@ async fn the_environments_search_address_wins_over_the_saved_one() {
 }
 
 #[tokio::test]
-async fn a_cli_provider_cannot_answer_here_yet_and_the_question_is_kept() {
+async fn a_cli_provider_that_cant_answer_says_why_and_the_question_is_kept() {
     let app = app(None).await;
-    app.choose(json!({ "provider": "claude-cli" })).await;
+    // Saved before the programs were turned off on this server.
+    app.choose(json!({ "provider": "anthropic", "apiKey": "key-a" }))
+        .await;
+    app.sql("UPDATE ai_settings SET provider = 'claude-cli'")
+        .await;
 
-    let (status, answer) = app.send(Method::POST, STREAM, Some(question())).await;
+    let events = app.ask().await;
 
-    assert_eq!(status, StatusCode::NOT_IMPLEMENTED, "{answer}");
-    assert_eq!(
-        answer["error"],
-        "Claude Code CLI (uses claude -p) can't answer here yet. Choose a provider with an API key in Settings > AI."
+    assert_eq!(names(&events), ["error"], "{events:?}");
+    assert!(
+        events[0].1["message"]
+            .as_str()
+            .unwrap()
+            .contains("AI command-line tools are off")
     );
     assert_eq!(app.messages().await.len(), 1);
     assert!(app.fake.seen().is_empty());

@@ -107,25 +107,24 @@
       },
       {
         "id": "codex-cli",
-        "label": "OpenAI Codex CLI (requires OpenAI API key)",
+        "label": "OpenAI Codex CLI",
         "shortLabel": "Codex",
-        "defaultModel": "gpt-4o-mini",
+        "defaultModel": "default",
         "models": [
-          "gpt-4o",
-          "gpt-4o-mini",
-          "o3-mini"
+          "default",
+          "gpt-5-codex",
+          "gpt-5"
         ],
         "authType": "cli",
         "isCliProvider": true,
         "availableInRemote": false,
         "requiresApiKey": false,
         "endpointEditable": false,
-        "cliDescription": "Requires a real OpenAI API key. ChatGPT subscription tokens are not supported. Set `OPENAI_API_KEY` in your environment, or the `OPENAI_API_KEY` field in `~/.codex/auth.json`.",
-        "cliEnvVar": "OPENAI_API_KEY"
+        "cliDescription": "Runs your own `codex` on the computer RepoVault runs on, with your own sign-in. Its own tools are switched off. `default` leaves the model to `codex`."
       },
       {
         "id": "claude-cli",
-        "label": "Claude Code CLI (uses claude -p)",
+        "label": "Claude Code CLI",
         "shortLabel": "Claude",
         "defaultModel": "sonnet",
         "models": [
@@ -138,7 +137,7 @@
         "availableInRemote": false,
         "requiresApiKey": false,
         "endpointEditable": false,
-        "cliDescription": "Uses claude -p subprocess. Requires Claude Code to be installed and authenticated. In Docker, set CLAUDE_OAUTH_CREDENTIALS in your environment."
+        "cliDescription": "Runs your own `claude -p` on the computer RepoVault runs on, with your own sign-in, including a Claude subscription. RepoVault never reads it. Its own tools are switched off."
       },
       {
         "id": "github-copilot",
@@ -158,7 +157,7 @@
         "availableInRemote": false,
         "requiresApiKey": false,
         "endpointEditable": false,
-        "cliDescription": "Uses GitHub CLI (gh) authentication. In Docker, set GH_TOKEN in your environment.",
+        "cliDescription": "Uses the sign-in of your own GitHub CLI (`gh auth token`) on the computer RepoVault runs on. In Docker, set GH_TOKEN in your environment.",
         "cliEnvVar": "GH_TOKEN"
       }
     ]

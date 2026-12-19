@@ -386,5 +386,17 @@
     "title": "A sync that GitHub refuses with 401 forgets the token instead of refreshing it",
     "reason": "Next.js refreshed the token and tried again when the account had a refresh token, which GitHub OAuth apps don't issue by default; without one the sync failed with GitHub request returned 401 and kept the token. Spec #34, \"Sign-in and sessions\": a 401 from GitHub clears the stored token, and no token refresh is built. Rust fails the sync with the same words and forgets the token, so the next sync fails with No GitHub account linked until the user signs in again. A golden case can't show it, because the fake GitHub would refuse every other case's token too; the Rust test a_sync_that_github_refuses_with_401_fails_and_forgets_the_token_without_refreshing_it in crates/server/tests/sync.rs covers it.",
     "cases": []
+  },
+  {
+    "title": "The providers that run programs use the user's own sign-in",
+    "reason": "#72: claude, codex and GitHub Models run on the sign-ins of the computer RepoVault runs on, which the user makes with each program's own command. The settings answer describes them that way, without the API key that the old codex description asked for, and codex offers its own default model.",
+    "cases": [
+      "ai/get-settings-ai/a-user-who-saved-nothing-has-no-provider-and-no-key",
+      "ai/get-settings-ai/another-user-sees-only-their-own",
+      "ai/get-settings-ai/ignores-a-parameter-asking-for-another-user",
+      "ai/get-settings-ai/moved-from-the-gemini-cli-and-asked-for-a-key",
+      "ai/get-settings-ai/no-key-of-their-own-and-a-default-key-from-the-environment",
+      "ai/get-settings-ai/the-users-own-choices-without-the-key"
+    ]
   }
 ]

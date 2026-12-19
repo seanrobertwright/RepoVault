@@ -31,6 +31,7 @@
     { "prefix": "/api/ai/spend", "backend": "rust" },
     { "prefix": "/api/ai/chat", "backend": "rust" },
     { "prefix": "/api/ai/search", "backend": "rust" },
+    { "prefix": "/api/ai/cli-status", "backend": "rust" },
     { "prefix": "/api/github/issues", "backend": "rust" },
     { "prefix": "/api/github/labels", "backend": "rust" },
     { "prefix": "/api/github/milestones", "backend": "rust" },

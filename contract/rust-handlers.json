@@ -20,6 +20,7 @@
   "DELETE /api/security/reports/{id}",
   "DELETE /api/tags",
   "DELETE /api/user-vault",
+  "GET /api/ai/cli-status",
   "GET /api/ai/spend",
   "GET /api/auth/callback/github",
   "GET /api/auth/session",
