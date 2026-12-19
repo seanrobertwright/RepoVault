@@ -22,7 +22,7 @@ use std::{
 
 use axum::Router;
 use repovault_core::{Ai, AiConfig, DataDir, Database, FieldKey, github::GitHub, security::Scans};
-use repovault_server::{Build, DesktopSignIn, DesktopWindow, Ui};
+use repovault_server::{Build, DesktopSignIn, DesktopWindow, Environment, Instance, Ui};
 use rfd::{MessageDialog, MessageLevel};
 use tauri::{AppHandle, Builder, Context, Manager, Runtime, Url, async_runtime::block_on};
 
@@ -122,8 +122,14 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         ui,
         Build::Desktop,
         Some(sign_in.into()),
-        // No Settings → Instance page yet: `Editors::Owner` doesn't read `desktop_owner`.
-        None,
+        // Settings → Instance, which only the owner may change. No environment variable
+        // sets a setting here, and no other computer can reach the app, so the allowlist
+        // may be empty.
+        Some(Instance {
+            field_key: FieldKey::new(&master_key),
+            environment: Environment::default(),
+            empty_allowlist_allowed: true,
+        }),
         GitHub::new(None),
         scans,
     ));
