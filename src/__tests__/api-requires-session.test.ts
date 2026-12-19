@@ -78,7 +78,7 @@ describe("API routes without a valid session", () => {
 
   it("finds the API routes", () => {
     expect(routes).toContain("ai/cli-status/route.ts");
-    expect(routes).toContain("trending/route.ts");
+    expect(routes).toContain("settings/claude-login/route.ts");
   });
 
   it("refuses a request with no session", async () => {

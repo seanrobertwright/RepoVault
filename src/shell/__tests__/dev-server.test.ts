@@ -162,6 +162,8 @@ describe("development server", () => {
     ["/api/chat/s1/messages/stream", "rust"],
     ["/api/pages/scout", "rust"],
     ["/api/chatter", "next"],
+    ["/api/trending?window=week&refresh=true", "rust"],
+    ["/api/trendingtopics", "next"],
     ["/api/tagsets", "next"],
     ["/api/authors", "next"],
   ])("sends %s to the backend that backends.json names", async (path, backend) => {

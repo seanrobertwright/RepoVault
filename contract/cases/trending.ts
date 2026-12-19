@@ -234,6 +234,19 @@ export const trendingCases: ContractCase[] = [
   },
   {
     handler: "GET /api/trending",
+    kind: "other-user",
+    name: "another user's tag on the user's own repo isn't one of their interests",
+    as: "user-bob",
+    // Ada's tag "rust" on Bob's repo. Ranked without AI, so each reason shows the tags used.
+    sql: [
+      "INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')",
+      "UPDATE ai_settings SET provider = 'none', api_key = '' WHERE user_id = 'user-bob'",
+    ],
+    path: ASK,
+    upstream: [search({})],
+  },
+  {
+    handler: "GET /api/trending",
     kind: "bad-input",
     name: "a window that isn't day, week or month",
     path: "/api/trending?window=year&refresh=true",

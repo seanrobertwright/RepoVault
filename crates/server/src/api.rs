@@ -76,6 +76,10 @@ pub use repovault_core::{
     ChatEvent, ChatMessage, ChatRename, ChatSession, ChatSessionWithCount, ChatWithMessages,
     MessageCount, NewChat, ScoutPage, ScoutQuestion, ScoutSuggestion, SuggestionRepo,
 };
+pub use repovault_core::{
+    RankedBy, RecommendedTrendingRepo, TimeWindow, TrendingAnswer, TrendingFilters, TrendingMeta,
+    TrendingRepo, TrendingRepos, TrendingSort,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 

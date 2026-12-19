@@ -174,7 +174,7 @@ async fn connect(folder: &Path) -> SqliteConnection {
 #[tokio::test]
 async fn an_old_ai_key_is_stored_again_under_the_master_key_and_never_printed() {
     let old_key = "an old key of another length";
-    // Made by `encrypt` in `src/lib/ai/encryption.ts`.
+    // Made by `encrypt` in the Next.js version's `src/lib/ai/encryption.ts`.
     let stored = "9AxZa4h3BQpL20Qaqj/lYA==:RXfjVk4sm8cE1JzeFc43hg==:PuHHK5sHh2sdcD+ouPz+bog=";
     let folder = folder();
     save_api_key(folder.path(), stored).await;

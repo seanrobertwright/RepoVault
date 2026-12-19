@@ -30,6 +30,7 @@ mod security;
 mod sign_in;
 mod sync;
 mod tags;
+mod trending;
 mod ui;
 mod user_settings;
 mod vault;
@@ -390,7 +391,19 @@ pub fn router(
                 .with_state(chat::ChatState {
                     database: database.clone(),
                     ai: ai.clone(),
-                    github,
+                    github: github.clone(),
+                }),
+        )
+        .merge(
+            Router::new()
+                .route("/api/trending", get(trending::trending))
+                .with_state(trending::TrendingState {
+                    code: github_handler::CodeState {
+                        database: database.clone(),
+                        github,
+                    },
+                    ai: ai.clone(),
+                    cache: Arc::default(),
                 }),
         )
         .merge(

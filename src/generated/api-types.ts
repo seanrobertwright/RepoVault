@@ -1856,6 +1856,13 @@ export type QuestionOptions = {
 	temperature?: number | null,
 };
 
+/**  Who ranked the recommendations. */
+export type RankedBy = 
+/**  The user's AI provider. */
+"ai-agent" | 
+/**  The relevance ranking, without AI. */
+"fallback";
+
 /**  The answer when GitHub's rate limit left no requests. */
 export type RateLimited = {
 	error: string,
@@ -1894,6 +1901,25 @@ export type Readme = {
 export type RecommendedRepo = {
 	/**  `owner/name`. */
 	repoFullName?: string,
+};
+
+/**  A repo the AI or the ranking recommends to the user. */
+export type RecommendedTrendingRepo = {
+	githubId: number,
+	fullName: string,
+	name: string,
+	owner: string,
+	description?: string | null,
+	url: string,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	/**  Why it's recommended. */
+	reason: string,
+	topics: string[],
+	/**  How well it matches the user, from 0 to 10. */
+	personalScore: number,
+	whyTrending: string,
 };
 
 export type RefusalCode = 
@@ -2693,6 +2719,9 @@ export type Thumbnail = {
 	url?: string | null,
 };
 
+/**  How far back a repo may have been created to count as trending. */
+export type TimeWindow = "day" | "week" | "month";
+
 /**
  *  A moment in UTC, to the millisecond. The API sends it as ISO text, such as
  *  `2026-03-01T09:30:00.250Z`.
@@ -2707,6 +2736,57 @@ export type Tree = {
 	/**  Whether GitHub left entries out, because there were too many. */
 	truncated: boolean,
 };
+
+/**  What `GET /api/trending` answers. */
+export type TrendingAnswer = TrendingRepos | 
+/**  GitHub's search rate limit stopped it. */
+{ rateLimited: boolean; 
+/**  When the limit ends, in seconds since 1970, if GitHub said. */
+resetAt?: number | null };
+
+/**  The filters the answer is for. */
+export type TrendingFilters = {
+	timeWindow: TimeWindow,
+	language?: string | null,
+	sort: TrendingSort,
+};
+
+export type TrendingMeta = {
+	source: RankedBy,
+	/**  The AI model that ranked them. */
+	model?: string | null,
+	/**  When the kept answer was made, if this is one. */
+	cachedAt?: Timestamp | null,
+	refreshedAt: Timestamp,
+	/**  Why the AI didn't rank them, in words for the user, when it didn't. */
+	aiUnavailable?: string | null,
+};
+
+/**  A trending repo that isn't among the recommendations. */
+export type TrendingRepo = {
+	githubId: number,
+	fullName: string,
+	name: string,
+	owner: string,
+	description?: string | null,
+	url: string,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	topics: string[],
+	whyTrending: string,
+};
+
+/**  The trending page's repos. */
+export type TrendingRepos = {
+	forYou: RecommendedTrendingRepo[],
+	explore: TrendingRepo[],
+	filters: TrendingFilters,
+	meta: TrendingMeta,
+};
+
+/**  How the page orders what it shows. The answer only passes it back. */
+export type TrendingSort = "personalized" | "trending";
 
 /**  From `GET /api/github/notifications/unread-count`: up to 100. */
 export type UnreadCount = {
