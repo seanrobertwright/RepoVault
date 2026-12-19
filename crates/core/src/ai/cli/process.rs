@@ -11,7 +11,7 @@ use std::{
     ffi::OsString,
     io::{BufRead, BufReader, Read, Write},
     path::Path,
-    process::{Child, ChildStdin, Command, Stdio},
+    process::{Child, ChildStderr, ChildStdin, Command, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -154,19 +154,14 @@ const STDERR_BYTES: usize = 16 * 1024;
 /// started still holds it.
 const AFTER_EXIT: Duration = Duration::from_secs(2);
 
-/// Runs `program` with `arguments` in `folder` with only `environment`, writes `input`
-/// to it, and gives each line it writes to `on_line`.
-#[allow(clippy::too_many_arguments)]
-pub(super) async fn run(
-    running: &Running,
+/// The command that runs `program` with `arguments` in `folder` with only `environment`,
+/// its standard streams piped, in a process group of its own and without a window.
+fn command(
     program: &Path,
     arguments: &[String],
     environment: &[(OsString, OsString)],
     folder: &Path,
-    input: String,
-    limits: Limits,
-    on_line: &mut (dyn FnMut(&str) -> Flow + Send),
-) -> Result<Finished, Stopped> {
+) -> Command {
     let mut command = Command::new(program);
     command
         .args(arguments)
@@ -188,7 +183,47 @@ pub(super) async fn run(
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = command.spawn().map_err(Stopped::NotStarted)?;
+    command
+}
+
+/// Reads `stderr` on a thread of its own until it ends, keeping its first
+/// `STDERR_BYTES` bytes.
+fn keep_stderr(stderr: Option<ChildStderr>) -> Arc<Mutex<Vec<u8>>> {
+    let kept = Arc::new(Mutex::new(Vec::new()));
+    if let Some(stderr) = stderr {
+        let kept = kept.clone();
+        thread::spawn(move || {
+            let mut reader = BufReader::new(stderr);
+            let mut buffer = [0; 4096];
+            while let Ok(read) = reader.read(&mut buffer) {
+                if read == 0 {
+                    break;
+                }
+                let mut kept = kept.lock().expect("stderr isn't poisoned");
+                let room = STDERR_BYTES.saturating_sub(kept.len());
+                kept.extend_from_slice(&buffer[..read.min(room)]);
+            }
+        });
+    }
+    kept
+}
+
+/// Runs `program` with `arguments` in `folder` with only `environment`, writes `input`
+/// to it, and gives each line it writes to `on_line`.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn run(
+    running: &Running,
+    program: &Path,
+    arguments: &[String],
+    environment: &[(OsString, OsString)],
+    folder: &Path,
+    input: String,
+    limits: Limits,
+    on_line: &mut (dyn FnMut(&str) -> Flow + Send),
+) -> Result<Finished, Stopped> {
+    let mut child = command(program, arguments, environment, folder)
+        .spawn()
+        .map_err(Stopped::NotStarted)?;
     let pid = child.id();
     let stdin = child.stdin.take();
     let stdout = child.stdout.take();
@@ -244,22 +279,7 @@ pub(super) async fn run(
             let _ = reports.send(Report::End);
         });
     }
-    let stderr_text = Arc::new(Mutex::new(Vec::new()));
-    if let Some(stderr) = stderr {
-        let kept = stderr_text.clone();
-        thread::spawn(move || {
-            let mut reader = BufReader::new(stderr);
-            let mut buffer = [0; 4096];
-            while let Ok(read) = reader.read(&mut buffer) {
-                if read == 0 {
-                    break;
-                }
-                let mut kept = kept.lock().expect("stderr isn't poisoned");
-                let room = STDERR_BYTES.saturating_sub(kept.len());
-                kept.extend_from_slice(&buffer[..read.min(room)]);
-            }
-        });
-    }
+    let stderr_text = keep_stderr(stderr);
     {
         let process = process.clone();
         thread::spawn(move || {
@@ -394,27 +414,9 @@ pub(super) fn spawn(
     environment: &[(OsString, OsString)],
     folder: &Path,
 ) -> Result<Long, Stopped> {
-    let mut command = Command::new(program);
-    command
-        .args(arguments)
-        .current_dir(folder)
-        .env_clear()
-        .envs(environment.iter().map(|(name, value)| (name, value)))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        command.process_group(0);
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    let mut child = command.spawn().map_err(Stopped::NotStarted)?;
+    let mut child = command(program, arguments, environment, folder)
+        .spawn()
+        .map_err(Stopped::NotStarted)?;
     let (Some(stdin), Some(stdout), Some(stderr)) =
         (child.stdin.take(), child.stdout.take(), child.stderr.take())
     else {
@@ -444,22 +446,7 @@ pub(super) fn spawn(
             }
         }
     });
-    let kept = Arc::new(Mutex::new(Vec::new()));
-    {
-        let kept = kept.clone();
-        thread::spawn(move || {
-            let mut reader = BufReader::new(stderr);
-            let mut buffer = [0; 4096];
-            while let Ok(read) = reader.read(&mut buffer) {
-                if read == 0 {
-                    break;
-                }
-                let mut kept = kept.lock().expect("stderr isn't poisoned");
-                let room = STDERR_BYTES.saturating_sub(kept.len());
-                kept.extend_from_slice(&buffer[..read.min(room)]);
-            }
-        });
-    }
+    let kept = keep_stderr(Some(stderr));
     {
         let process = process.clone();
         thread::spawn(move || {
