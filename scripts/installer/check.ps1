@@ -33,8 +33,10 @@ $ErrorActionPreference = 'Stop'
 # started from there.
 $env:PSModulePath = Join-Path $PSHOME 'Modules'
 
-$Installer = (Resolve-Path -LiteralPath $Installer).Path
-$OlderInstaller = (Resolve-Path -LiteralPath $OlderInstaller).Path
+if (-not $RemoveLeftovers) {
+    $Installer = (Resolve-Path -LiteralPath $Installer).Path
+    $OlderInstaller = (Resolve-Path -LiteralPath $OlderInstaller).Path
+}
 
 $Program = Join-Path $env:LOCALAPPDATA 'RepoVault'
 $App = Join-Path $Program 'repovault-desktop.exe'
