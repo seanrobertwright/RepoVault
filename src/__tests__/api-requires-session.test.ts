@@ -77,8 +77,7 @@ describe("API routes without a valid session", () => {
   });
 
   it("finds the API routes", () => {
-    expect(routes).toContain("ai/cli-status/route.ts");
-    expect(routes).toContain("settings/claude-login/route.ts");
+    expect(routes).toContain("classify/repo/[owner]/[name]/route.ts");
   });
 
   it("refuses a request with no session", async () => {
@@ -100,17 +99,18 @@ describe("API routes without a valid session", () => {
   }, 120_000);
 
   it("refuses an expired session and accepts a current one", async () => {
-    // Answers 200 without the network, because it reports an agent it can't reach.
-    const file = "ai/cli-status/route.ts";
-    const { GET } = (await import(resolve(API_DIR, file))) as { GET: Handler };
+    // Answers without the network: a current session gets past sign-in to the repo the
+    // user hasn't saved.
+    const file = "classify/repo/[owner]/[name]/route.ts";
+    const { POST } = (await import(resolve(API_DIR, file))) as { POST: Handler };
     const user = await prisma.user.create({ data: { name: "Session owner" } });
     const status = async (offset: number) => {
       const cookie = await storeSession(user.id, new Date(Date.now() + offset));
-      return (await call(file, "GET", GET, cookie)).status;
+      return (await call(file, "POST", POST, cookie)).status;
     };
     try {
       expect(await status(-60_000)).toBe(401);
-      expect(await status(60_000)).toBe(200);
+      expect(await status(60_000)).toBe(404);
     } finally {
       await cleanupUser(user.id);
     }

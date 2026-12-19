@@ -11,8 +11,8 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use repovault_core::{
-    Ai, AiConfig, DataDir, Database, FieldKey, InstanceSetting, MasterKey, github::GitHub,
-    security::Scans,
+    Ai, AiConfig, CliConfig, CliPolicy, CliProgram, DataDir, Database, FieldKey, InstanceSetting,
+    MasterKey, github::GitHub, security::Scans,
 };
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
 use secrecy::ExposeSecret;
@@ -103,6 +103,14 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .values
         .get(&InstanceSetting::SearxngUrl)
         .and_then(|address| Url::parse(address.expose_secret()).ok());
+    // Paths from the environment win over those saved on the Settings → Instance page.
+    let cli_paths = CliProgram::ALL
+        .into_iter()
+        .filter_map(|program| {
+            let path = instance.values.get(&program.setting())?;
+            Some((program, path.expose_secret().trim().into()))
+        })
+        .collect();
     let ai = Ai::new(
         database.clone(),
         FieldKey::new(&master_key),
@@ -112,6 +120,11 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             upstream: test_upstream.clone(),
             time_limit: None,
             search_address,
+            cli: CliConfig {
+                policy: CliPolicy::Web,
+                paths: cli_paths,
+                ..CliConfig::default()
+            },
         },
     );
     let instance = Instance {
@@ -147,7 +160,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
     );
     let router = repovault_server::router(
         database,
-        ai,
+        ai.clone(),
         ui,
         Build::Web,
         Some(sign_in.into()),
@@ -155,6 +168,47 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         github,
         scans,
     );
-    axum::serve(listener, router).await?;
+    let stopping = ai.clone();
+    let served = axum::serve(listener, router)
+        .with_graceful_shutdown(async move {
+            stop_requested().await;
+            tracing::info!("RepoVault is stopping");
+            // First, so that a chat waiting on a program ends instead of holding the
+            // server open.
+            stopping.stop_programs();
+        })
+        .await;
+    // No program the server started outlives it.
+    ai.stop_programs();
+    served?;
     Ok(())
+}
+
+/// Waits until the server is asked to stop: Ctrl-C, or on Unix SIGTERM, which is what
+/// `docker stop` sends.
+async fn stop_requested() {
+    let interrupted = async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            tracing::warn!(%error, "Can't watch for Ctrl-C");
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(unix)]
+    let terminated = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut terminate) => {
+                terminate.recv().await;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "Can't watch for SIGTERM");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminated = std::future::pending::<()>();
+    tokio::select! {
+        () = interrupted => {}
+        () = terminated => {}
+    }
 }

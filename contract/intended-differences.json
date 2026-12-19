@@ -393,6 +393,18 @@
     "cases": []
   },
   {
+    "title": "The providers that run programs use the user's own sign-in",
+    "reason": "#72: claude, codex and GitHub Models run on the sign-ins of the computer RepoVault runs on, which the user makes with each program's own command. The settings answer describes them that way, without the API key that the old codex description asked for, and codex offers its own default model.",
+    "cases": [
+      "ai/get-settings-ai/a-user-who-saved-nothing-has-no-provider-and-no-key",
+      "ai/get-settings-ai/another-user-sees-only-their-own",
+      "ai/get-settings-ai/ignores-a-parameter-asking-for-another-user",
+      "ai/get-settings-ai/moved-from-the-gemini-cli-and-asked-for-a-key",
+      "ai/get-settings-ai/no-key-of-their-own-and-a-default-key-from-the-environment",
+      "ai/get-settings-ai/the-users-own-choices-without-the-key"
+    ]
+  },
+  {
     "title": "The trending page says why AI didn't rank its recommendations, and keeps to the daily AI limit",
     "reason": "Next.js ranked the recommendations by relevance without saying why when the AI provider wasn't set up or failed, and asked the provider even past the user's daily AI limit, which only commit classification checked. Ticket #71: without a working AI provider, trending still loads and recommendations show why they're off; usage respects the daily limit (spec #34, user story 44). Rust doesn't ask the provider once the user's spend in the last day reaches their limit, and adds meta.aiUnavailable, in words for the user, whenever the recommendations are ranked by relevance.",
     "cases": [

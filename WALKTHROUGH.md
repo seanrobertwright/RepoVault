@@ -73,12 +73,12 @@ To provide more robust and strictly validated AI recommendations, we migrated th
 - **Pydantic Validation**: We now use Pydantic models in Python to strictly enforce the structure of Anthropic's output (name and reason), ensuring the frontend never receives malformed data.
 - **FastAPI Microservice**: The AI logic is now decoupled into a `python-agent` service running on `localhost:8000`.
 - **Centralized Settings**: A new **Settings** page has been added to the sidebar.
-- **Claude OAuth Flow**: Clicking "Login to Claude Code" in Settings will securely trigger the CLI authentication process on your local machine, opening a browser window for a seamless login experience.
+- **Claude sign-in**: RepoVault no longer signs `claude` in for you. Settings → AI shows whether `claude` is ready, and if it isn't signed in, the exact command to run on your computer (`claude auth login`), with a refresh button.
 
 ### Verification Steps
 
 1. Navigate to **Settings** in the sidebar.
-2. Click **Login to Claude Code** and complete the auth if you haven't already.
+2. If Settings → AI says `claude` isn't signed in, run `claude auth login` on your computer, then click **Refresh**.
 3. Visit the **Trending Repos** page to see the Python agent in action, generating structured project matches!
 
 ## 7. Feature: Dockerization & WebTerm

@@ -67,10 +67,10 @@ pub use repovault_core::{
 };
 pub use repovault_core::{
     AiSearch, AiSearchResult, AiSearchResults, AiSettingsChange, AiSettingsView, Answer,
-    AnswerUsage, AuthType, DashboardPage, Dismissal, Feedback, Message, NewFeedback, NotesChange,
-    ProviderDescriptor, Question, QuestionOptions, RecommendedRepo, RepoDetailPage, RepoList,
-    ReposPage, Role, SavedNotes, SavedSuggestion, Spend, SuggestedRepo, UsageRecord, UsageStats,
-    UsageTotals,
+    AnswerUsage, AuthType, CliProviderStatus, CliState, CliStatuses, DashboardPage, Dismissal,
+    Feedback, Message, NewFeedback, NotesChange, ProviderDescriptor, Question, QuestionOptions,
+    RecommendedRepo, RepoDetailPage, RepoList, ReposPage, Role, SavedNotes, SavedSuggestion, Spend,
+    SuggestedRepo, UsageRecord, UsageStats, UsageTotals,
 };
 pub use repovault_core::{
     ChatEvent, ChatMessage, ChatRename, ChatSession, ChatSessionWithCount, ChatWithMessages,

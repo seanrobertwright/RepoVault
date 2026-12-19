@@ -6,6 +6,7 @@ import type {
   AiSettingsChange,
   AiSettingsView,
   Answer,
+  CliStatuses,
   Question,
   UsageStats,
 } from "@/generated/api-types";
@@ -55,6 +56,35 @@ export function useUpdateAISettings() {
       queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
     },
   });
+}
+
+async function fetchCliStatuses(refresh: boolean): Promise<CliStatuses> {
+  const res = await fetch(refresh ? "/api/ai/cli-status?refresh=true" : "/api/ai/cli-status");
+  if (!res.ok) throw new Error("Failed to check the AI command-line tools");
+  return (await res.json()) as CliStatuses;
+}
+
+/**
+ * Whether each provider that runs a program on the server's computer can answer, and the
+ * command that fixes it when it can't. `refresh` checks again now.
+ */
+export function useCliStatuses() {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["ai-cli-status"],
+    queryFn: () => fetchCliStatuses(false),
+    staleTime: 60 * 1000,
+  });
+  const refresh = useMutation({
+    mutationFn: () => fetchCliStatuses(true),
+    onSuccess: (statuses) => queryClient.setQueryData(["ai-cli-status"], statuses),
+  });
+  return {
+    statuses: query.data,
+    failed: query.isError || refresh.isError,
+    refresh: () => refresh.mutate(),
+    refreshing: query.isFetching || refresh.isPending,
+  };
 }
 
 export function useAIUsage(startDate?: string, endDate?: string) {

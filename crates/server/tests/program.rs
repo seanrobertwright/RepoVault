@@ -640,3 +640,95 @@ fn no_ai(database: &Database) -> Ai {
         AiConfig::default(),
     )
 }
+
+/// How many times the stub's child has written to its heartbeat file in `folder`.
+#[cfg(unix)]
+fn heartbeats(folder: &Path) -> usize {
+    fs::read(folder.join("heartbeat")).map_or(0, |beats| beats.len())
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_stop_signal_stops_the_server_and_every_program_it_started() {
+    use serde_json::json;
+
+    let folder = folder();
+    ada_signed_in(folder.path()).await;
+    // The test stand-in for the AI programs, as `claude`. Its check of a new version
+    // passes, and the question starts a child and then waits for ever.
+    let stub = folder.path().join("claude");
+    fs::create_dir_all(&stub).unwrap();
+    let claude = stub.join("claude");
+    fs::copy(env!("CARGO_BIN_EXE_cli-stub"), &claude).unwrap();
+    let script = json!({ "version": "2.1.340 (Claude Code)", "signed_in": true, "runs": [
+        { "when": "repovault-canary", "lines": [
+            { "type": "system", "subtype": "init", "tools": [] },
+            { "type": "result", "subtype": "success", "is_error": false,
+              "result": "I can't read files." },
+        ] },
+        { "child": true, "hang": true },
+    ] });
+    fs::write(stub.join("script.json"), script.to_string()).unwrap();
+
+    let port = free_port();
+    let address = format!("http://127.0.0.1:{port}");
+    let mut command = repovault(folder.path(), &port);
+    command.envs([
+        ("REPOVAULT_CLAUDE_PATH", claude.as_os_str()),
+        ("REPOVAULT_PUBLIC_URL", address.as_ref()),
+    ]);
+    let mut server = Server::start(&mut command, folder.path(), &port);
+
+    let client = reqwest::Client::new();
+    let saved = client
+        .put(format!("{address}/api/settings/ai"))
+        .header("cookie", "repovault_session=ada")
+        .header("origin", &address)
+        .json(&json!({ "provider": "claude-cli", "model": "sonnet" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(saved.status(), 200, "{}", saved.text().await.unwrap());
+    let asked = tokio::spawn(
+        client
+            .post(format!("{address}/api/ai/chat"))
+            .header("cookie", "repovault_session=ada")
+            .header("origin", &address)
+            .json(&json!({ "feature": "prSummary",
+                "messages": [{ "role": "user", "content": "Hang" }] }))
+            .send(),
+    );
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while heartbeats(&stub) == 0 {
+        assert!(
+            Instant::now() < deadline,
+            "the program's child didn't start"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    let signalled = Command::new("kill")
+        .args(["-TERM", &server.0.id().to_string()])
+        .status()
+        .unwrap();
+    assert!(signalled.success());
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let stopped = loop {
+        if let Some(status) = server.0.try_wait().unwrap() {
+            break status;
+        }
+        assert!(Instant::now() < deadline, "the server didn't stop");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    assert!(stopped.success(), "{stopped}");
+    let _ = asked.await;
+
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let before = heartbeats(&stub);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(
+        heartbeats(&stub),
+        before,
+        "the program's child is still running"
+    );
+}

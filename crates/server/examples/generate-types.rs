@@ -37,6 +37,7 @@ use repovault_server::api::{
     UserList, UserProfile, UserSettings, VariableList, Wiki, WorkflowDispatch, WorkflowList,
     WorkflowRunList,
 };
+use repovault_server::api::{CliProviderStatus, CliState, CliStatuses};
 use repovault_server::api::{
     FollowingImported, FollowingRefused, ImportedRepo, ReleaseImport, ReleasesImported,
     ReposImported, SingleImport,
@@ -99,6 +100,9 @@ fn generate() -> String {
         .register::<GraphData>()
         .register::<AiSettingsView>()
         .register::<AiSettingsChange>()
+        .register::<CliStatuses>()
+        .register::<CliProviderStatus>()
+        .register::<CliState>()
         .register::<UsageStats>()
         .register::<Spend>()
         .register::<Question>()

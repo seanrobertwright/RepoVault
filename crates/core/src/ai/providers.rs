@@ -6,6 +6,8 @@ use serde::Serialize;
 use specta::Type;
 use url::{Host, Url};
 
+use super::cli::{Answerer, CliProgram};
+
 /// Where the server runs. `remote` means other people can reach it over the internet, so
 /// it offers no provider that uses the host's own sign-ins, and no private address.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -24,9 +26,26 @@ pub(crate) enum Api {
     OpenAi {
         default_endpoint: &'static str,
     },
-    /// A program on the host, which #72 runs.
-    Cli,
+    /// A program on the host that answers: `claude` or `codex`.
+    Cli(Answerer),
+    /// GitHub Models' OpenAI-compatible API, with the token of `gh`'s sign-in.
+    GitHubModels,
 }
+
+impl Api {
+    /// The program on the host that the provider needs: the one that answers, or `gh`
+    /// for its sign-in.
+    pub(crate) fn program(self) -> Option<CliProgram> {
+        match self {
+            Self::Cli(answerer) => Some(answerer.into()),
+            Self::GitHubModels => Some(CliProgram::Gh),
+            Self::None | Self::Anthropic | Self::OpenAi { .. } => None,
+        }
+    }
+}
+
+/// GitHub Models' address, as the Next.js version used.
+pub(crate) const GITHUB_MODELS_ENDPOINT: &str = "https://models.inference.ai.azure.com";
 
 /// One provider, as the settings page shows it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
@@ -168,25 +187,23 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
     },
     ProviderDescriptor {
         id: "codex-cli",
-        label: "OpenAI Codex CLI (requires OpenAI API key)",
+        label: "OpenAI Codex CLI",
         short_label: "Codex",
-        default_model: "gpt-4o-mini",
-        models: Some(&["gpt-4o", "gpt-4o-mini", "o3-mini"]),
+        default_model: super::cli::DEFAULT_MODEL,
+        models: Some(&[super::cli::DEFAULT_MODEL, "gpt-5-codex", "gpt-5"]),
         auth_type: AuthType::Cli,
         is_cli_provider: true,
         available_in_remote: false,
         cli_description: Some(
-            "Requires a real OpenAI API key. ChatGPT subscription tokens are not supported. Set \
-             `OPENAI_API_KEY` in your environment, or the `OPENAI_API_KEY` field in \
-             `~/.codex/auth.json`.",
+            "Runs your own `codex` on the computer RepoVault runs on, with your own sign-in. \
+             Its own tools are switched off. `default` leaves the model to `codex`.",
         ),
-        cli_env_var: Some("OPENAI_API_KEY"),
-        api: Api::Cli,
+        api: Api::Cli(Answerer::Codex),
         ..NONE
     },
     ProviderDescriptor {
         id: "claude-cli",
-        label: "Claude Code CLI (uses claude -p)",
+        label: "Claude Code CLI",
         short_label: "Claude",
         default_model: "sonnet",
         models: Some(&["sonnet", "opus", "haiku"]),
@@ -194,10 +211,11 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
         is_cli_provider: true,
         available_in_remote: false,
         cli_description: Some(
-            "Uses claude -p subprocess. Requires Claude Code to be installed and \
-             authenticated. In Docker, set CLAUDE_OAUTH_CREDENTIALS in your environment.",
+            "Runs your own `claude -p` on the computer RepoVault runs on, with your own \
+             sign-in, including a Claude subscription. RepoVault never reads it. Its own tools \
+             are switched off.",
         ),
-        api: Api::Cli,
+        api: Api::Cli(Answerer::Claude),
         ..NONE
     },
     ProviderDescriptor {
@@ -217,10 +235,11 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
         is_cli_provider: true,
         available_in_remote: false,
         cli_description: Some(
-            "Uses GitHub CLI (gh) authentication. In Docker, set GH_TOKEN in your environment.",
+            "Uses the sign-in of your own GitHub CLI (`gh auth token`) on the computer \
+             RepoVault runs on. In Docker, set GH_TOKEN in your environment.",
         ),
         cli_env_var: Some("GH_TOKEN"),
-        api: Api::Cli,
+        api: Api::GitHubModels,
         ..NONE
     },
 ];

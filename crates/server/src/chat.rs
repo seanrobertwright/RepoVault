@@ -112,7 +112,8 @@ impl From<ReplyError> for Refusal {
             ReplyError::Database(failure) => return Self::server_error(failure),
             ReplyError::NoChat => StatusCode::NOT_FOUND,
             ReplyError::NoContent | ReplyError::InvalidEndpoint => StatusCode::BAD_REQUEST,
-            ReplyError::NoProvider | ReplyError::NotAvailableYet(_) => StatusCode::NOT_IMPLEMENTED,
+            ReplyError::NoProvider => StatusCode::NOT_IMPLEMENTED,
+            ReplyError::Cli(failure) => crate::ai::cli_failure_status(failure),
             ReplyError::CantStart(_) => StatusCode::BAD_GATEWAY,
         };
         Self::new((status, &refusal.to_string()))

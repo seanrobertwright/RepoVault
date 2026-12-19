@@ -27,8 +27,15 @@ interface Answer {
   body: string;
 }
 
-/** A route that Next.js still serves, which needs a session. Move it to another as routes move to Rust. */
-const NEXT_ROUTE = "/api/ai/cli-status";
+/**
+ * A route that Next.js still serves, which needs a session. Move it to another as routes move to Rust.
+ * Classifying a repo the user hasn't saved answers 404 once past sign-in, without asking another service.
+ */
+const NEXT_ROUTE = "/api/classify/repo/acme/not-saved";
+/** What NEXT_ROUTE answers a signed-in user. */
+const SIGNED_IN = 404;
+/** Sends NEXT_ROUTE to Next.js. */
+const askNext = (cookie: string) => send(NEXT_ROUTE, cookie, { method: "POST", next: true });
 
 /** Sends a request to the Rust server, or to Next.js with `next`, as a browser on RepoVault's page. */
 async function send(path: string, cookie = "", init: RequestInit & { next?: boolean } = {}): Promise<Answer> {
@@ -103,7 +110,7 @@ describe("signing in with GitHub", () => {
 
     const signedIn = JSON.parse((await send("/api/auth/session", session)).body);
     expect(signedIn).toMatchObject({ user: { id: "user-ada", name: "Ada" }, githubReauthRequired: false });
-    expect((await send(NEXT_ROUTE, session, { next: true })).status).toBe(200);
+    expect((await askNext(session)).status).toBe(SIGNED_IN);
   });
 
   it("accepts a code only once", async () => {
@@ -135,13 +142,13 @@ describe("signing in with GitHub", () => {
 describe("signing out", () => {
   it("ends the session on both backends, so a copy of the cookie stops working", async () => {
     const { cookie } = await signIn(client, "user-ada");
-    expect((await send(NEXT_ROUTE, cookie, { next: true })).status).toBe(200);
+    expect((await askNext(cookie)).status).toBe(SIGNED_IN);
 
     const answer = await send("/api/auth/signout", cookie, { method: "POST" });
     expect(answer.status).toBe(204);
     expect(answer.cookies[SESSION_COOKIE]).toBe("");
 
-    expect((await send(NEXT_ROUTE, cookie, { next: true })).status).toBe(401);
+    expect((await askNext(cookie)).status).toBe(401);
     expect((await send("/api/auth/session", cookie)).body).toBe("null");
   });
 });
@@ -162,8 +169,8 @@ describe("a GitHub token that GitHub refuses", () => {
   const askedGitHub = async () =>
     expect((await upstream.takeRequests()).map(({ expected }) => expected)).toEqual([true]);
 
-  // NEXT_ROUTE asks the local CLI proxy for each provider's status, and the cases above
-  // don't read those requests back, so they would show up here.
+  // Requests that earlier cases sent to other services and didn't read back would show
+  // up here.
   beforeEach(async () => {
     await upstream.takeRequests();
   });
@@ -177,7 +184,7 @@ describe("a GitHub token that GitHub refuses", () => {
     expect(await tokenOf("user-ada")).toBeNull();
 
     // Still signed in, so local data stays available.
-    expect((await send(NEXT_ROUTE, cookie, { next: true })).status).toBe(200);
+    expect((await askNext(cookie)).status).toBe(SIGNED_IN);
     expect(JSON.parse((await send("/api/auth/session", cookie)).body)).toMatchObject({
       githubReauthRequired: true,
     });

@@ -414,6 +414,7 @@ pub fn router(
                 .route("/api/ai/spend", get(ai::spend))
                 .route("/api/ai/chat", post(ai::chat))
                 .route("/api/ai/search", post(ai::search))
+                .route("/api/ai/cli-status", get(ai::cli_status))
                 .with_state(ai::AiState {
                     database: database.clone(),
                     ai,

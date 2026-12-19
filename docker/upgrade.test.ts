@@ -50,8 +50,9 @@ const columnsOf = async (database: string, table: string) =>
   (await query(database, `SELECT name FROM pragma_table_info('${table}')`)).map((c) => c.name);
 
 describe("starting the image on an older database", () => {
-  // Sign-in is in the Rust backend now (#50), which this Node image doesn't have, so
-  // the image only shows that it answers. The Rust image serves the rows in #88.
+  // Sign-in is in the Rust backend now (#50), which this Node image doesn't have, and the
+  // API routes are moving there too, so the image only shows that it answers with its login
+  // page. The Rust image serves the rows in #88.
   it("keeps the rows of a database from the first version and answers", async () => {
     const database = databaseBefore("20260223191418");
     await addRows(database);
@@ -59,8 +60,8 @@ describe("starting the image on an older database", () => {
     installation.copyIn(database);
 
     await installation.serve((app) => {
-      const response = app.get("/api/ai/cli-status");
-      expect(response?.status).toBe(401);
+      const response = app.get("/login");
+      expect(response?.status).toBe(200);
     });
 
     expect(await query(join(installation.copyOut(), "dev.db"), SAVED)).toEqual(ADAS_ROWS);
