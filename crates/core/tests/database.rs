@@ -10,7 +10,7 @@ use sqlx::Connection;
 
 /// Tables, triggers and indexes that migrations after the Prisma schema add. The
 /// TypeScript code doesn't use the tables through Prisma.
-const ADDED_LATER: [&str; 16] = [
+const ADDED_LATER: [&str; 17] = [
     "auth_session",
     "allowlist_entry",
     "github_response_cache",
@@ -27,6 +27,7 @@ const ADDED_LATER: [&str; 16] = [
     "SyncJob_one_unfinished_per_repo",
     "Repo_userId_githubId_key",
     "cli_version_check",
+    "agy_session",
 ];
 
 /// Indexes of the Prisma schema that later migrations replace. A saved repo was unique by
