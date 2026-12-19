@@ -397,6 +397,7 @@
     "reason": "Next.js ranked the recommendations by relevance without saying why when the AI provider wasn't set up or failed, and asked the provider even past the user's daily AI limit, which only commit classification checked. Ticket #71: without a working AI provider, trending still loads and recommendations show why they're off; usage respects the daily limit (spec #34, user story 44). Rust doesn't ask the provider once the user's spend in the last day reaches their limit, and adds meta.aiUnavailable, in words for the user, whenever the recommendations are ranked by relevance.",
     "cases": [
       "trending/get-trending/an-ai-provider-that-fails-ranked-by-relevance",
+      "trending/get-trending/another-users-tag-on-the-users-own-repo-isnt-one-of-their-interests",
       "trending/get-trending/past-the-daily-ai-limit-ranked-by-relevance",
       "trending/get-trending/without-an-ai-provider-ranked-by-relevance"
     ]

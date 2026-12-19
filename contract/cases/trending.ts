@@ -237,9 +237,11 @@ export const trendingCases: ContractCase[] = [
     kind: "other-user",
     name: "another user's tag on the user's own repo isn't one of their interests",
     as: "user-bob",
-    // Ada's tag "rust" on Bob's repo. Ranked without AI, so each reason shows the tags used.
+    // Ada's tag "rust" on Bob's repo. Ranked without AI, in the settings that each backend
+    // reads, so each reason shows the tags used.
     sql: [
       "INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')",
+      "UPDATE AISettings SET provider = 'none', apiKey = '' WHERE id = 1",
       "UPDATE ai_settings SET provider = 'none', api_key = '' WHERE user_id = 'user-bob'",
     ],
     path: ASK,

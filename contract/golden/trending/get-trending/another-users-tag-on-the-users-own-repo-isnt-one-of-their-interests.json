@@ -150,8 +150,7 @@
     },
     "meta": {
       "source": "fallback",
-      "refreshedAt": "<time:now>",
-      "aiUnavailable": "AI not configured. Set up a provider in Settings > AI."
+      "refreshedAt": "<time:now>"
     }
   },
   "database": {}
