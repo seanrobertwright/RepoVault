@@ -44,6 +44,7 @@ use axum::{
 };
 use repovault_core::{Ai, Database, Editors, github::GitHub, security::Scans};
 
+pub use chat::{Refusal, ScoutReplies};
 pub use desktop_sign_in::{DesktopSignIn, DesktopWindow, TIME_LIMIT};
 pub use github::GitHubCredentials;
 pub use instance::{
@@ -382,7 +383,7 @@ pub fn router(
                 .with_state(chat::ChatState {
                     database: database.clone(),
                     ai: ai.clone(),
-                    github,
+                    replies: chat::ScoutReplies::sharing(database.clone(), ai.clone(), github),
                 }),
         )
         .merge(

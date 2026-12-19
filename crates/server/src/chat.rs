@@ -16,7 +16,10 @@ use repovault_core::{
 };
 use serde_json::Value;
 
-use crate::vault::{Answer, OrServerError, User, error, parse_body, server_error, success};
+use crate::{
+    api::ErrorBody,
+    vault::{Answer, OrServerError, User, error, parse_body, success},
+};
 
 const NO_CHAT: &str = "Chat session not found";
 
@@ -25,7 +28,111 @@ const NO_CHAT: &str = "Chat session not found";
 pub(crate) struct ChatState {
     pub database: Database,
     pub ai: Ai,
-    pub github: Arc<GitHub>,
+    pub replies: ScoutReplies,
+}
+
+/// Starts Scout's answers. The web's stream handler and the desktop app's command both
+/// start them here, so that both check and refuse in the same way.
+#[derive(Clone)]
+pub struct ScoutReplies {
+    database: Database,
+    ai: Ai,
+    github: Arc<GitHub>,
+}
+
+impl ScoutReplies {
+    pub fn new(database: Database, ai: Ai, github: GitHub) -> Self {
+        Self::sharing(database, ai, Arc::new(github))
+    }
+
+    pub(crate) fn sharing(database: Database, ai: Ai, github: Arc<GitHub>) -> Self {
+        Self {
+            database,
+            ai,
+            github,
+        }
+    }
+
+    /// Starts the answer to `question` in a chat of the user whose session `session` is,
+    /// the value of the session cookie. Without a signed-in session, it is refused as the
+    /// web refuses a request without one.
+    pub async fn start(
+        &self,
+        session: Option<&str>,
+        chat_id: &str,
+        question: &ScoutQuestion,
+    ) -> Result<ChatEvents, Refusal> {
+        let Some(session) = session else {
+            return Err(Refusal::unauthorized());
+        };
+        match self.database.signed_in_user(session).await {
+            Ok(Some(user)) => self.start_for(&user, chat_id, question).await,
+            Ok(None) => Err(Refusal::unauthorized()),
+            Err(failure) => Err(Refusal::server_error(&failure)),
+        }
+    }
+
+    /// Starts the answer in the user's chat.
+    pub(crate) async fn start_for(
+        &self,
+        user_id: &str,
+        chat_id: &str,
+        question: &ScoutQuestion,
+    ) -> Result<ChatEvents, Refusal> {
+        self.ai
+            .start_reply(self.github.clone(), user_id, chat_id, question)
+            .await
+            .map_err(Refusal::from)
+    }
+}
+
+/// Why an answer didn't start: the status and the body that the web answers with.
+#[derive(Debug)]
+pub struct Refusal {
+    pub status: StatusCode,
+    pub body: ErrorBody,
+}
+
+impl Refusal {
+    fn new(status: StatusCode, message: &str) -> Self {
+        Self {
+            status,
+            body: ErrorBody {
+                error: message.to_owned(),
+            },
+        }
+    }
+
+    fn unauthorized() -> Self {
+        Self::new(StatusCode::UNAUTHORIZED, "Unauthorized")
+    }
+
+    fn server_error(failure: &repovault_core::Error) -> Self {
+        tracing::error!(%failure, "A request failed");
+        Self::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
+    }
+}
+
+impl From<ReplyError> for Refusal {
+    fn from(refusal: ReplyError) -> Self {
+        let status = match &refusal {
+            ReplyError::NoGitHubToken => {
+                return Self::new(StatusCode::UNAUTHORIZED, "github_reauth_required");
+            }
+            ReplyError::Database(failure) => return Self::server_error(failure),
+            ReplyError::NoChat => StatusCode::NOT_FOUND,
+            ReplyError::NoContent | ReplyError::InvalidEndpoint => StatusCode::BAD_REQUEST,
+            ReplyError::NoProvider | ReplyError::NotAvailableYet(_) => StatusCode::NOT_IMPLEMENTED,
+            ReplyError::CantStart(_) => StatusCode::BAD_GATEWAY,
+        };
+        Self::new(status, &refusal.to_string())
+    }
+}
+
+impl IntoResponse for Refusal {
+    fn into_response(self) -> Response {
+        error(self.status, &self.body.error)
+    }
 }
 
 impl FromRef<ChatState> for Database {
@@ -124,10 +231,10 @@ pub(crate) async fn stream(
 ) -> Answer {
     let question: ScoutQuestion = parse_body(&body)?;
     let events = state
-        .ai
-        .start_reply(state.github.clone(), &user, &id, &question)
+        .replies
+        .start_for(&user, &id, &question)
         .await
-        .map_err(refused)?;
+        .map_err(IntoResponse::into_response)?;
     let body = axum::body::Body::from_stream(futures_util::stream::unfold(
         events,
         |mut events: ChatEvents| async move {
@@ -146,19 +253,6 @@ pub(crate) async fn stream(
     );
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     Ok(response)
-}
-
-/// The answer for an answer that didn't start.
-fn refused(refusal: ReplyError) -> Response {
-    let status = match &refusal {
-        ReplyError::NoGitHubToken => return crate::github_handler::reauth_required(),
-        ReplyError::Database(failure) => return server_error(failure),
-        ReplyError::NoChat => StatusCode::NOT_FOUND,
-        ReplyError::NoContent | ReplyError::InvalidEndpoint => StatusCode::BAD_REQUEST,
-        ReplyError::NoProvider | ReplyError::NotAvailableYet(_) => StatusCode::NOT_IMPLEMENTED,
-        ReplyError::CantStart(_) => StatusCode::BAD_GATEWAY,
-    };
-    error(status, &refusal.to_string())
 }
 
 /// One event in the form of server-sent events: `event: <kind>`, then `data: <JSON>`.
