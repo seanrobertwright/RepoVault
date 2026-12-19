@@ -112,6 +112,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             upstream: test_upstream.clone(),
             time_limit: None,
             search_address,
+            langfuse: Default::default(),
         },
     );
     let instance = Instance {

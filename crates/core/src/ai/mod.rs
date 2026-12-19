@@ -11,9 +11,14 @@ mod scout;
 mod search;
 mod settings;
 mod stream;
+mod trace;
 mod usage;
 
-use std::{collections::BTreeMap, sync::Arc, time::Duration};
+use std::{
+    collections::BTreeMap,
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
 
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
@@ -30,11 +35,13 @@ pub use scout::{
 };
 pub use search::{AiSearch, AiSearchError, AiSearchResult, AiSearchResults, EmbeddingSearch};
 pub use settings::{AiSettings, AiSettingsChange};
+pub use trace::LangfuseSettings;
 pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 
 use crate::{Database, Error, FieldKey};
 use client::{Http, Prompt};
 use providers::{Api, provider};
+use trace::{Generation, Tracer, names};
 use usage::Call;
 
 /// The message for an address that prompts may not go to. Unchanged from the Next.js
@@ -93,6 +100,9 @@ pub struct AiConfig {
     /// The SearXNG server that Scout searches the web with, from the environment. It
     /// wins over the one saved on the Settings → Instance page.
     pub search_address: Option<Url>,
+    /// Langfuse, from the environment. Each value wins over the one saved on the
+    /// Settings → Instance page.
+    pub langfuse: LangfuseSettings,
 }
 
 /// What `GET /api/settings/ai` answers. It never holds a key.
@@ -197,6 +207,7 @@ struct Inner {
     http: Http,
     /// See [`AiConfig::search_address`].
     search_address: Option<Url>,
+    tracer: Tracer,
 }
 
 /// The provider a user's settings name, and the key to send it, if they can answer.
@@ -219,6 +230,7 @@ impl Ai {
                 config.upstream,
             ),
             search_address: config.search_address,
+            tracer: Tracer::new(config.langfuse),
         }))
     }
 
@@ -295,17 +307,42 @@ impl Ai {
             max_tokens: options.max_tokens.unwrap_or(4096),
             temperature: options.temperature.unwrap_or(0.7),
         };
-        let reply = match (choice.provider.api, &choice.endpoint) {
-            (Api::Anthropic, _) => self.0.http.anthropic(key, &prompt).await?,
+        let started = SystemTime::now();
+        let (name, reply) = match (choice.provider.api, &choice.endpoint) {
+            (Api::Anthropic, _) => (names::ANTHROPIC, self.0.http.anthropic(key, &prompt).await),
             (Api::OpenAi { .. }, Some(endpoint)) => {
                 // Checked again, in case the mode changed since the address was saved.
                 if !is_allowed_endpoint(endpoint, self.0.mode) {
                     return Err(AnswerError::InvalidEndpoint);
                 }
-                self.0.http.openai(endpoint, key, &prompt).await?
+                (
+                    names::OPENAI,
+                    self.0.http.openai(endpoint, key, &prompt).await,
+                )
             }
             _ => return Err(AnswerError::NotConfigured),
         };
+        self.trace(&Generation {
+            name,
+            provider: choice.provider.id,
+            feature,
+            model: reply.as_ref().map_or(model, |reply| &reply.model),
+            max_tokens: prompt.max_tokens,
+            temperature: prompt.temperature,
+            input: serde_json::json!(messages),
+            output: reply
+                .as_ref()
+                .map(|reply| reply.content.as_str())
+                .map_err(ToString::to_string),
+            usage: reply
+                .as_ref()
+                .ok()
+                .map(|reply| (reply.input_tokens, reply.output_tokens)),
+            started,
+            ended: SystemTime::now(),
+            secrets: &[key],
+        });
+        let reply = reply?;
         self.0
             .database
             .record_ai_call(

@@ -127,6 +127,7 @@ async fn app(mode: DeploymentMode, default_keys: &[(&str, &str)], time_limit: Du
             upstream: Some(upstream.parse().unwrap()),
             time_limit: Some(time_limit),
             search_address: None,
+            langfuse: Default::default(),
         },
     );
     App {
