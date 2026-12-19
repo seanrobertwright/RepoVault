@@ -480,8 +480,10 @@ pub async fn trending(
     let dismissed = sources.database.dismissed(user_id).await?;
 
     let fetched = query.limit.max(query.recommended_limit).max(LEAST_FETCHED);
-    let created_after = now.plus(-TimeDelta::days(query.window.days())).iso_utc();
-    let mut search = format!("created:>{} stars:>50", &created_after[..10]);
+    let created_after = now
+        .plus(-TimeDelta::days(query.window.days()))
+        .iso_utc_day();
+    let mut search = format!("created:>{created_after} stars:>50");
     if let Some(language) = &query.language {
         search.push_str(&format!(" language:{language}"));
     }

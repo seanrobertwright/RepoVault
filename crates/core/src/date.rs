@@ -60,6 +60,11 @@ impl Timestamp {
         self.0.to_rfc3339_opts(SecondsFormat::Millis, true)
     }
 
+    /// `2026-03-01`, the day in UTC, as GitHub's search reads a date.
+    pub fn iso_utc_day(&self) -> String {
+        self.0.format("%Y-%m-%d").to_string()
+    }
+
     /// Seconds since 1970, which cookies and signed values count in.
     pub fn unix_seconds(&self) -> i64 {
         self.0.timestamp()
