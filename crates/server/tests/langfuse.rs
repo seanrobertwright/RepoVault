@@ -573,3 +573,110 @@ async fn each_round_of_a_scout_answer_is_traced() {
         assert!(input.contains("Is there a Rust parser?"), "{input}");
     }
 }
+
+#[tokio::test]
+async fn nothing_is_sent_without_both_keys_and_an_address() {
+    for missing in ["address", "public key", "secret key"] {
+        let app = app().await;
+        let address = app.langfuse.clone();
+        app.save_langfuse(
+            (missing != "address").then_some(&address),
+            (missing != "public key").then_some("pk-lf-1"),
+            (missing != "secret key").then_some("sk-lf-1"),
+        )
+        .await;
+        app.choose(json!({ "provider": "anthropic", "apiKey": "key-a" }))
+            .await;
+
+        let (status, _) = app.ask("prSummary", "Summarise this").await;
+
+        assert_eq!(status, StatusCode::OK);
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(app.exports().is_empty(), "without the {missing}");
+    }
+}
+
+#[tokio::test]
+async fn a_slow_or_failing_langfuse_never_slows_or_breaks_an_answer() {
+    for behaviour in [Behaviour::Slow, Behaviour::Fails] {
+        let app = app_with(behaviour, LangfuseSettings::default()).await;
+        app.save_fake_langfuse().await;
+        app.choose(json!({ "provider": "anthropic", "apiKey": "key-a" }))
+            .await;
+
+        for _ in 0..2 {
+            let asked = std::time::Instant::now();
+            let (status, answer) = app.ask("prSummary", "Summarise this").await;
+            assert_eq!(status, StatusCode::OK, "{answer}");
+            assert_eq!(answer["content"], "From Claude");
+            assert!(
+                asked.elapsed() < Duration::from_secs(2),
+                "{:?}",
+                asked.elapsed()
+            );
+            let (status, _) = app
+                .send(
+                    Method::POST,
+                    "/api/chat/chat/messages/stream",
+                    Some(json!({ "content": "Is there a Rust parser?" })),
+                )
+                .await;
+            assert_eq!(status, StatusCode::OK);
+            assert!(
+                asked.elapsed() < Duration::from_secs(2),
+                "{:?}",
+                asked.elapsed()
+            );
+        }
+        assert_eq!(app.received(4).await.len(), 4, "every call was sent");
+    }
+}
+
+#[tokio::test]
+async fn keys_tokens_and_session_cookies_never_appear_in_traces() {
+    let app = app().await;
+    app.save_fake_langfuse().await;
+    let session = app.cookie.split_once('=').unwrap().1.to_owned();
+
+    // A provider that repeats the key in its refusal.
+    app.choose(
+        json!({ "provider": "openai-compat", "apiKey": "sk-provider-secret",
+                       "endpointUrl": "https://fails.example/v1" }),
+    )
+    .await;
+    let (status, answer) = app.ask("prSummary", "Summarise this").await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "{answer}");
+    app.choose(json!({ "provider": "anthropic", "apiKey": "sk-ant-secret" }))
+        .await;
+    app.ask("prSummary", "Summarise this").await;
+    app.send(
+        Method::POST,
+        "/api/chat/chat/messages/stream",
+        Some(json!({ "content": "Is there a Rust parser?" })),
+    )
+    .await;
+
+    let exports = app.received(3).await;
+    let refused = spans(&exports[0])
+        .into_iter()
+        .chain(spans(&exports[1]))
+        .chain(spans(&exports[2]))
+        .find(|span| span.name == "OpenAI.chat")
+        .unwrap();
+    assert_eq!(refused.text("langfuse.observation.level"), "ERROR");
+    assert_eq!(
+        refused.text("langfuse.observation.status_message"),
+        "The AI provider answered 401: Invalid API key: Bearer [redacted]"
+    );
+    for export in &exports {
+        for secret in [
+            "sk-provider-secret",
+            "sk-ant-secret",
+            "sk-lf-1",
+            GITHUB_TOKEN,
+            session.as_str(),
+        ] {
+            assert!(!export.body.contains(secret), "{secret} in {}", export.body);
+        }
+    }
+}

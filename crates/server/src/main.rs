@@ -11,8 +11,8 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use repovault_core::{
-    Ai, AiConfig, DataDir, Database, FieldKey, InstanceSetting, MasterKey, github::GitHub,
-    security::Scans,
+    Ai, AiConfig, DataDir, Database, FieldKey, InstanceSetting, LangfuseSettings, MasterKey,
+    github::GitHub, security::Scans,
 };
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
 use secrecy::ExposeSecret;
@@ -103,6 +103,15 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .values
         .get(&InstanceSetting::SearxngUrl)
         .and_then(|address| Url::parse(address.expose_secret()).ok());
+    let value = |setting| instance.values.get(&setting).cloned();
+    // Each was checked when the settings were read.
+    let langfuse = LangfuseSettings {
+        base_url: value(InstanceSetting::LangfuseBaseUrl)
+            .and_then(|address| Url::parse(address.expose_secret()).ok()),
+        public_key: value(InstanceSetting::LangfusePublicKey)
+            .map(|key| key.expose_secret().to_owned()),
+        secret_key: value(InstanceSetting::LangfuseSecretKey),
+    };
     let ai = Ai::new(
         database.clone(),
         FieldKey::new(&master_key),
@@ -112,7 +121,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             upstream: test_upstream.clone(),
             time_limit: None,
             search_address,
-            langfuse: Default::default(),
+            langfuse,
         },
     );
     let instance = Instance {
