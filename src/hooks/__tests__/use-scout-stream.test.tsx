@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ChatEvent, ScoutSuggestion } from "@/generated/api-types";
-import { type ScoutTransport, useScoutStream, webTransport } from "../use-scout-stream";
+import { desktopTransport, type ScoutTransport, useScoutStream, webTransport } from "../use-scout-stream";
 
 const SUGGESTION: ScoutSuggestion = {
   repo: {
@@ -244,5 +244,117 @@ describe("webTransport", () => {
     await expect(collect(webTransport("chat-1", { content: "Hi" }, new AbortController().signal))).rejects.toThrow(
       "HTTP 502",
     );
+  });
+});
+
+describe("desktopTransport", () => {
+  /**
+   * The parts of the desktop app's IPC that a channel uses. `deliver` sends a channel's
+   * raw message as the app does: `{ message, index }`, or `{ end, index }` once the app
+   * drops the channel.
+   */
+  function desktop() {
+    const callbacks = new Map<number, (raw: unknown) => void>();
+    let nextId = 40;
+    const invoke = vi.fn<(command: string, args: Record<string, unknown>) => Promise<unknown>>();
+    vi.stubGlobal("__TAURI_INTERNALS__", {
+      invoke,
+      transformCallback: (callback: (raw: unknown) => void) => {
+        nextId += 1;
+        callbacks.set(nextId, callback);
+        return nextId;
+      },
+      unregisterCallback: (id: number) => callbacks.delete(id),
+    });
+    const deliver = (channel: unknown, raw: unknown) => {
+      const id = Number(String(channel).replace("__CHANNEL__:", ""));
+      callbacks.get(id)?.(raw);
+    };
+    return { invoke, deliver, callbacks };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const collect = async (events: AsyncIterable<ChatEvent>) => {
+    const all: ChatEvent[] = [];
+    for await (const event of events) all.push(event);
+    return all;
+  };
+
+  it("asks the app's command and gives the channel's events in the order they were sent", async () => {
+    const { invoke, deliver, callbacks } = desktop();
+    invoke.mockImplementation(async (_command, args) => {
+      // A large message comes later than the small one after it.
+      deliver(args.events, { message: { event: "text", data: { content: "acme/alpha." } }, index: 1 });
+      deliver(args.events, { message: { event: "text", data: { content: "Try " } }, index: 0 });
+      setTimeout(() => {
+        deliver(args.events, { message: { event: "done", data: { messageId: "m1", usage: null } }, index: 2 });
+        deliver(args.events, { end: true, index: 3 });
+      }, 10);
+      return null;
+    });
+    const signal = new AbortController().signal;
+
+    const events = await collect(desktopTransport("chat-1", { content: "A parser?" }, signal));
+
+    expect(events).toEqual([
+      { event: "text", data: { content: "Try " } },
+      { event: "text", data: { content: "acme/alpha." } },
+      { event: "done", data: { messageId: "m1", usage: null } },
+    ]);
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("stream_scout_reply", {
+      chatId: "chat-1",
+      question: { content: "A parser?" },
+      events: "__CHANNEL__:41",
+    });
+    expect(callbacks.size).toBe(0);
+  });
+
+  it("throws the app's message when the answer can't start", async () => {
+    const { invoke, callbacks } = desktop();
+    invoke.mockRejectedValue({ error: "Unauthorized" });
+
+    await expect(
+      collect(desktopTransport("chat-1", { content: "Hi" }, new AbortController().signal)),
+    ).rejects.toThrow("Unauthorized");
+    expect(invoke).not.toHaveBeenCalledWith("cancel_scout_reply", expect.anything());
+    expect(callbacks.size).toBe(0);
+  });
+
+  it("asks the app to stop the answer when the user cancels", async () => {
+    const { invoke, deliver } = desktop();
+    invoke.mockImplementation((command, args) => {
+      if (command === "cancel_scout_reply") return Promise.resolve(null);
+      deliver(args.events, { message: { event: "text", data: { content: "Thinking" } }, index: 0 });
+      return new Promise(() => {});
+    });
+    const controller = new AbortController();
+    const events = desktopTransport("chat-1", { content: "Hi" }, controller.signal)[Symbol.asyncIterator]();
+
+    expect(await events.next()).toEqual({ done: false, value: { event: "text", data: { content: "Thinking" } } });
+    const after = events.next();
+    controller.abort();
+
+    expect(await after).toEqual({ done: true, value: undefined });
+    expect(invoke).toHaveBeenCalledWith("cancel_scout_reply", { reply: 41 });
+  });
+
+  it("is what the hook uses in the desktop app", async () => {
+    const { invoke, deliver } = desktop();
+    invoke.mockImplementation(async (_command, args) => {
+      deliver(args.events, { message: { event: "text", data: { content: "From the app" } }, index: 0 });
+      deliver(args.events, { end: true, index: 1 });
+      return null;
+    });
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const { result } = renderHook(() => useScoutStream());
+
+    await act(() => result.current.sendMessage("chat-1", "A parser?"));
+
+    expect(result.current.streamedText).toBe("From the app");
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

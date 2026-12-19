@@ -5,6 +5,9 @@ declare global {
     /** Only in the desktop app. */
     __TAURI_INTERNALS__?: {
       invoke: (command: string, args: Record<string, unknown>) => Promise<unknown>;
+      /** Registers a function that the app can call, such as a channel's. Returns its ID. */
+      transformCallback: (callback: (data: never) => void) => number;
+      unregisterCallback: (id: number) => void;
     };
   }
 }
