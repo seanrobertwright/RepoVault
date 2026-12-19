@@ -7,6 +7,7 @@ mod github_app;
 mod import;
 mod key;
 mod links;
+mod scout;
 mod transport;
 mod window;
 mod window_memory;
@@ -25,10 +26,13 @@ use repovault_core::{
     Ai, AiConfig, CliConfig, CliPolicy, DataDir, Database, FieldKey, github::GitHub,
     security::Scans,
 };
-use repovault_server::{Build, DesktopSignIn, DesktopWindow, Environment, Instance, Ui};
+use repovault_server::{
+    Build, DesktopSignIn, DesktopWindow, Environment, Instance, ScoutReplies, Ui,
+};
 use rfd::{MessageDialog, MessageLevel};
 use tauri::{
-    AppHandle, Builder, Context, Manager, RunEvent, Runtime, Url, async_runtime::block_on,
+    AppHandle, Builder, Context, Manager, RunEvent, Runtime, Url, WindowEvent,
+    async_runtime::block_on, webview::PageLoadEvent,
 };
 
 pub use downloads::Downloads;
@@ -36,6 +40,7 @@ pub use github_app::{BuiltIn, github_app};
 pub use import::{FilePicker, Import, SystemDialog};
 pub use key::{KeyError, master_key};
 pub use links::Destination;
+pub use scout::{Scout, SessionCookie, WebviewCookies};
 pub use transport::answer;
 pub use window_memory::{Bounds, WindowMemory};
 
@@ -76,9 +81,25 @@ pub fn context<R: Runtime>() -> Context<R> {
 }
 
 /// Gives the app its scheme and its commands. Both use the managed [`Router`], so it has
-/// to be there before the window is.
+/// to be there before the window is. Scout's answers stop when the page that asked goes
+/// away: when the webview loads another page, or its window closes.
 pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
+        .on_page_load(|webview, payload| {
+            if payload.event() == PageLoadEvent::Started {
+                scout::page_gone(webview, webview.label());
+            }
+        })
+        .on_window_event(|window, event| {
+            if matches!(event, WindowEvent::Destroyed) {
+                // The main window's webview has the window's label. Its webviews may
+                // already be gone from the list by now.
+                scout::page_gone(window, window.label());
+                for webview in window.webviews() {
+                    scout::page_gone(window, webview.label());
+                }
+            }
+        })
         .register_asynchronous_uri_scheme_protocol(SCHEME, |context, request, responder| {
             let router = context.app_handle().state::<Router>().inner().clone();
             tauri::async_runtime::spawn(async move {
@@ -87,7 +108,9 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         })
         .invoke_handler(tauri::generate_handler![
             commands::save_response,
-            import::import_database
+            import::import_database,
+            scout::stream_scout_reply,
+            scout::cancel_scout_reply
         ])
 }
 
@@ -131,6 +154,10 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         },
     );
     app.manage(ai.clone());
+    app.manage(Scout::new(
+        ScoutReplies::new(database.clone(), ai.clone(), GitHub::new(None)),
+        Arc::new(WebviewCookies(app.clone())),
+    ));
     app.manage(Import::new(
         database.clone(),
         FieldKey::new(&master_key),

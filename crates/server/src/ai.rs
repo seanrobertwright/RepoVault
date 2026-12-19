@@ -178,7 +178,12 @@ fn provider_failure(failure: ProviderError) -> Response {
 
 /// A typed answer for each way a program can fail. Nothing is retried.
 pub(crate) fn cli_failure(failure: &CliError) -> Response {
-    let status = match failure {
+    error(cli_failure_status(failure), &failure.to_string())
+}
+
+/// The status that answers each way a program can fail.
+pub(crate) fn cli_failure_status(failure: &CliError) -> StatusCode {
+    match failure {
         CliError::RateLimited(_) => StatusCode::TOO_MANY_REQUESTS,
         CliError::TimedOut(_) => StatusCode::GATEWAY_TIMEOUT,
         CliError::Busy(_) | CliError::Cancelled(_) => StatusCode::SERVICE_UNAVAILABLE,
@@ -187,6 +192,5 @@ pub(crate) fn cli_failure(failure: &CliError) -> Response {
         | CliError::NotSignedIn(_)
         | CliError::Unusable(_)
         | CliError::Off(_) => StatusCode::BAD_REQUEST,
-    };
-    error(status, &failure.to_string())
+    }
 }

@@ -1,6 +1,6 @@
 //! What the UI can ask the app to do. A command also has to be listed in `build.rs`, and
 //! the main window may use it only if `capabilities/main.json` allows it. Importing the
-//! web version's database is the other command, in `import.rs`.
+//! web version's database is in `import.rs`, and Scout's answers are in `scout.rs`.
 
 use std::path::PathBuf;
 
