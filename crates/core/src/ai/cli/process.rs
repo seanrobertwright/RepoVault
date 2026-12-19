@@ -11,7 +11,7 @@ use std::{
     ffi::OsString,
     io::{BufRead, BufReader, Read, Write},
     path::Path,
-    process::{Child, Command, Stdio},
+    process::{Child, ChildStderr, ChildStdin, Command, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -154,19 +154,14 @@ const STDERR_BYTES: usize = 16 * 1024;
 /// started still holds it.
 const AFTER_EXIT: Duration = Duration::from_secs(2);
 
-/// Runs `program` with `arguments` in `folder` with only `environment`, writes `input`
-/// to it, and gives each line it writes to `on_line`.
-#[allow(clippy::too_many_arguments)]
-pub(super) async fn run(
-    running: &Running,
+/// The command that runs `program` with `arguments` in `folder` with only `environment`,
+/// its standard streams piped, in a process group of its own and without a window.
+fn command(
     program: &Path,
     arguments: &[String],
     environment: &[(OsString, OsString)],
     folder: &Path,
-    input: String,
-    limits: Limits,
-    on_line: &mut (dyn FnMut(&str) -> Flow + Send),
-) -> Result<Finished, Stopped> {
+) -> Command {
     let mut command = Command::new(program);
     command
         .args(arguments)
@@ -188,7 +183,47 @@ pub(super) async fn run(
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = command.spawn().map_err(Stopped::NotStarted)?;
+    command
+}
+
+/// Reads `stderr` on a thread of its own until it ends, keeping its first
+/// `STDERR_BYTES` bytes.
+fn keep_stderr(stderr: Option<ChildStderr>) -> Arc<Mutex<Vec<u8>>> {
+    let kept = Arc::new(Mutex::new(Vec::new()));
+    if let Some(stderr) = stderr {
+        let kept = kept.clone();
+        thread::spawn(move || {
+            let mut reader = BufReader::new(stderr);
+            let mut buffer = [0; 4096];
+            while let Ok(read) = reader.read(&mut buffer) {
+                if read == 0 {
+                    break;
+                }
+                let mut kept = kept.lock().expect("stderr isn't poisoned");
+                let room = STDERR_BYTES.saturating_sub(kept.len());
+                kept.extend_from_slice(&buffer[..read.min(room)]);
+            }
+        });
+    }
+    kept
+}
+
+/// Runs `program` with `arguments` in `folder` with only `environment`, writes `input`
+/// to it, and gives each line it writes to `on_line`.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn run(
+    running: &Running,
+    program: &Path,
+    arguments: &[String],
+    environment: &[(OsString, OsString)],
+    folder: &Path,
+    input: String,
+    limits: Limits,
+    on_line: &mut (dyn FnMut(&str) -> Flow + Send),
+) -> Result<Finished, Stopped> {
+    let mut child = command(program, arguments, environment, folder)
+        .spawn()
+        .map_err(Stopped::NotStarted)?;
     let pid = child.id();
     let stdin = child.stdin.take();
     let stdout = child.stdout.take();
@@ -244,22 +279,7 @@ pub(super) async fn run(
             let _ = reports.send(Report::End);
         });
     }
-    let stderr_text = Arc::new(Mutex::new(Vec::new()));
-    if let Some(stderr) = stderr {
-        let kept = stderr_text.clone();
-        thread::spawn(move || {
-            let mut reader = BufReader::new(stderr);
-            let mut buffer = [0; 4096];
-            while let Ok(read) = reader.read(&mut buffer) {
-                if read == 0 {
-                    break;
-                }
-                let mut kept = kept.lock().expect("stderr isn't poisoned");
-                let room = STDERR_BYTES.saturating_sub(kept.len());
-                kept.extend_from_slice(&buffer[..read.min(room)]);
-            }
-        });
-    }
+    let stderr_text = keep_stderr(stderr);
     {
         let process = process.clone();
         thread::spawn(move || {
@@ -346,6 +366,116 @@ pub(super) async fn run(
     let stderr =
         String::from_utf8_lossy(&stderr_text.lock().expect("stderr isn't poisoned")).into_owned();
     Ok(Finished { code, stderr })
+}
+
+/// A program that keeps running, such as `agy acp`, which RepoVault talks to over its
+/// standard input and output.
+pub(super) struct Long {
+    pub stdin: ChildStdin,
+    /// Each line it writes to standard output. Ends when its output does.
+    pub lines: mpsc::UnboundedReceiver<String>,
+    /// The start of what it wrote to standard error.
+    pub stderr: Arc<Mutex<Vec<u8>>>,
+    pub handle: LongHandle,
+}
+
+/// Stops the program, with every process it started, when dropped.
+#[derive(Debug)]
+pub(super) struct LongHandle {
+    running: Arc<Running>,
+    id: u64,
+    process: Arc<Process>,
+}
+
+impl LongHandle {
+    /// Stops the program, which is then no longer running.
+    pub fn stop(&self) {
+        self.process.stop();
+        self.running
+            .processes
+            .lock()
+            .expect("the list isn't poisoned")
+            .remove(&self.id);
+    }
+}
+
+impl Drop for LongHandle {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// Starts `program` with `arguments` in `folder` with only `environment`, to keep running.
+/// It is on the list of running programs until its handle is dropped.
+pub(super) fn spawn(
+    running: &Arc<Running>,
+    program: &Path,
+    arguments: &[String],
+    environment: &[(OsString, OsString)],
+    folder: &Path,
+) -> Result<Long, Stopped> {
+    let mut child = command(program, arguments, environment, folder)
+        .spawn()
+        .map_err(Stopped::NotStarted)?;
+    let (Some(stdin), Some(stdout), Some(stderr)) =
+        (child.stdin.take(), child.stdout.take(), child.stderr.take())
+    else {
+        let _ = child.kill();
+        return Err(Stopped::NotStarted(std::io::Error::other(
+            "its standard streams can't be opened",
+        )));
+    };
+    let process = Arc::new(Process {
+        pid: child.id(),
+        child: Mutex::new(child),
+        exited: AtomicBool::new(false),
+        cancelled: AtomicBool::new(false),
+    });
+    let id = running.next.fetch_add(1, Ordering::SeqCst);
+    running
+        .processes
+        .lock()
+        .expect("the list isn't poisoned")
+        .insert(id, process.clone());
+    let (sender, lines) = mpsc::unbounded_channel();
+    thread::spawn(move || {
+        for line in BufReader::new(stdout).lines() {
+            let Ok(line) = line else { break };
+            if sender.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let kept = keep_stderr(Some(stderr));
+    {
+        let process = process.clone();
+        thread::spawn(move || {
+            loop {
+                let status = process
+                    .child
+                    .lock()
+                    .expect("the child isn't poisoned")
+                    .try_wait();
+                match status {
+                    Ok(None) => thread::sleep(Duration::from_millis(50)),
+                    _ => {
+                        process.exited.store(true, Ordering::SeqCst);
+                        return;
+                    }
+                }
+            }
+        });
+    }
+    Ok(Long {
+        stdin,
+        lines,
+        stderr: kept,
+        handle: LongHandle {
+            running: running.clone(),
+            id,
+            process,
+        },
+    })
 }
 
 /// Stops the process with this ID and every process it started.

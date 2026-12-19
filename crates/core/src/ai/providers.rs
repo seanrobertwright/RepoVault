@@ -6,7 +6,7 @@ use serde::Serialize;
 use specta::Type;
 use url::{Host, Url};
 
-use super::cli::{Answerer, CliProgram};
+use super::cli::{Answerer, CliPolicy, CliProgram};
 
 /// Where the server runs. `remote` means other people can reach it over the internet, so
 /// it offers no provider that uses the host's own sign-ins, and no private address.
@@ -28,6 +28,8 @@ pub(crate) enum Api {
     },
     /// A program on the host that answers: `claude` or `codex`.
     Cli(Answerer),
+    /// Antigravity (`agy`), through ACP, in Scout chat only.
+    Agy,
     /// GitHub Models' OpenAI-compatible API, with the token of `gh`'s sign-in.
     GitHubModels,
 }
@@ -38,6 +40,7 @@ impl Api {
     pub(crate) fn program(self) -> Option<CliProgram> {
         match self {
             Self::Cli(answerer) => Some(answerer.into()),
+            Self::Agy => Some(CliProgram::Agy),
             Self::GitHubModels => Some(CliProgram::Gh),
             Self::None | Self::Anthropic | Self::OpenAi { .. } => None,
         }
@@ -77,6 +80,14 @@ pub struct ProviderDescriptor {
     pub cli_description: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cli_env_var: Option<&'static str>,
+    /// Still being tried out. The settings page says so.
+    pub experimental: bool,
+    /// It answers only in Scout chat, and is chosen as the chat provider. Everything
+    /// else uses the main provider.
+    pub chat_only: bool,
+    /// Offered only in the desktop app.
+    #[serde(skip)]
+    pub(crate) desktop_only: bool,
     #[serde(skip)]
     pub(crate) api: Api,
 }
@@ -104,6 +115,9 @@ const NONE: ProviderDescriptor = ProviderDescriptor {
     endpoint_editable: false,
     cli_description: None,
     cli_env_var: None,
+    experimental: false,
+    chat_only: false,
+    desktop_only: false,
     api: Api::None,
 };
 
@@ -242,20 +256,54 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
         api: Api::GitHubModels,
         ..NONE
     },
+    ProviderDescriptor {
+        id: "antigravity-cli",
+        label: "Antigravity (experimental)",
+        short_label: "Antigravity",
+        default_model: super::cli::DEFAULT_MODEL,
+        models: Some(&[super::cli::DEFAULT_MODEL]),
+        auth_type: AuthType::Cli,
+        is_cli_provider: true,
+        available_in_remote: false,
+        cli_description: Some(
+            "Runs your own `agy` on this computer, with your own sign-in, for Scout chat \
+             only. RepoVault never reads it. It may use RepoVault's read-only tools and \
+             nothing else. Choose another provider for everything else.",
+        ),
+        experimental: true,
+        chat_only: true,
+        desktop_only: true,
+        api: Api::Agy,
+        ..NONE
+    },
 ];
 
-/// The provider with this ID, if it exists and the mode offers it.
-pub(crate) fn provider(id: &str, mode: DeploymentMode) -> Option<&'static ProviderDescriptor> {
-    available_providers(mode).find(|provider| provider.id == id)
+/// The provider with this ID, if it exists and the installation offers it.
+pub(crate) fn provider(
+    id: &str,
+    mode: DeploymentMode,
+    policy: CliPolicy,
+) -> Option<&'static ProviderDescriptor> {
+    offered_providers(mode, policy).find(|provider| provider.id == id)
 }
 
-/// The providers the mode offers, in order.
+/// The providers the mode offers, in order, without those offered only on desktop.
 pub fn available_providers(
     mode: DeploymentMode,
 ) -> impl Iterator<Item = &'static ProviderDescriptor> {
-    PROVIDERS
-        .iter()
-        .filter(move |provider| mode == DeploymentMode::Local || provider.available_in_remote)
+    offered_providers(mode, CliPolicy::Web)
+}
+
+/// The providers the mode offers, in order, with those offered only on desktop when this
+/// is the desktop app.
+pub(crate) fn offered_providers(
+    mode: DeploymentMode,
+    policy: CliPolicy,
+) -> impl Iterator<Item = &'static ProviderDescriptor> {
+    PROVIDERS.iter().filter(move |provider| {
+        (mode == DeploymentMode::Local || provider.available_in_remote)
+            && (!provider.desktop_only || policy == CliPolicy::Desktop)
+    })
 }
 
 /// Whether prompts may go to this address: `https`, or `http` to `localhost` or
