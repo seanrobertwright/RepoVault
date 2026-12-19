@@ -396,6 +396,7 @@ impl App {
                     known_folders: Some(vec![known]),
                     limits: setup.limits,
                     temp_root: Some(folder.path().join("tmp")),
+                    helper: None,
                 },
                 langfuse: if setup.traced {
                     LangfuseSettings {
@@ -1018,8 +1019,23 @@ async fn each_provider_shows_that_it_is_ready() {
         .iter()
         .map(|status| status["id"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["codex-cli", "claude-cli", "github-copilot"]);
-    for status in statuses["providers"].as_array().unwrap() {
+    // Antigravity is listed on desktop too, and has tests of its own in `antigravity.rs`.
+    // This setup doesn't install `agy`.
+    assert_eq!(
+        ids,
+        [
+            "codex-cli",
+            "claude-cli",
+            "github-copilot",
+            "antigravity-cli"
+        ]
+    );
+    let others = statuses["providers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|status| status["id"] != "antigravity-cli");
+    for status in others {
         assert_eq!(status["state"], "ready", "{status}");
         assert_eq!(status["command"], Value::Null);
     }

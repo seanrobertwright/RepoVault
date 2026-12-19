@@ -21,6 +21,8 @@ pub struct AiSettings {
     /// The user was on the Gemini CLI provider, which became Gemini with an API key, and
     /// hasn't saved a key or another provider since.
     pub moved_from_gemini_cli: bool,
+    /// The provider that answers in Scout chat. Empty for `provider`.
+    pub chat_provider: String,
 }
 
 /// What `PUT /api/settings/ai` takes. A field that is left out keeps its value. An empty
@@ -33,19 +35,32 @@ pub struct AiSettingsChange {
     pub model: Option<String>,
     pub endpoint_url: Option<String>,
     pub features: Option<BTreeMap<String, bool>>,
+    /// The provider that answers in Scout chat, such as Antigravity. Empty for the main
+    /// provider.
+    pub chat_provider: Option<String>,
 }
 
 impl Database {
     /// The user's AI settings.
     pub async fn ai_settings(&self, user_id: &str, key: &FieldKey) -> Result<AiSettings, Error> {
-        let row: Option<(String, String, String, String, String, bool)> = sqlx::query_as(
-            "SELECT provider, model, api_key, endpoint_url, features, moved_from_gemini_cli
+        type Row = (String, String, String, String, String, bool, String);
+        let row: Option<Row> = sqlx::query_as(
+            "SELECT provider, model, api_key, endpoint_url, features, moved_from_gemini_cli,
+                    chat_provider
              FROM ai_settings WHERE user_id = ?",
         )
         .bind(user_id)
         .fetch_optional(self.pool())
         .await?;
-        let Some((provider, model, api_key, endpoint_url, features, moved_from_gemini_cli)) = row
+        let Some((
+            provider,
+            model,
+            api_key,
+            endpoint_url,
+            features,
+            moved_from_gemini_cli,
+            chat_provider,
+        )) = row
         else {
             return Ok(AiSettings {
                 provider: "none".to_owned(),
@@ -60,6 +75,7 @@ impl Database {
             // A damaged value counts as no choices, as it did in the Next.js version.
             features: serde_json::from_str(&features).unwrap_or_default(),
             moved_from_gemini_cli,
+            chat_provider,
         })
     }
 
@@ -79,15 +95,17 @@ impl Database {
             .map(|features| serde_json::to_string(features).expect("a map of booleans is JSON"));
         sqlx::query(
             "INSERT INTO ai_settings
-                 (user_id, provider, model, api_key, endpoint_url, features, updated_at)
+                 (user_id, provider, model, api_key, endpoint_url, features, updated_at,
+                  chat_provider)
              VALUES (?1, coalesce(?2, 'none'), coalesce(?3, ''), coalesce(?4, ''),
-                     coalesce(?5, ''), coalesce(?6, '{}'), ?7)
+                     coalesce(?5, ''), coalesce(?6, '{}'), ?7, coalesce(?8, ''))
              ON CONFLICT (user_id) DO UPDATE SET
                  provider = coalesce(?2, provider),
                  model = coalesce(?3, model),
                  api_key = coalesce(?4, api_key),
                  endpoint_url = coalesce(?5, endpoint_url),
                  features = coalesce(?6, features),
+                 chat_provider = coalesce(?8, chat_provider),
                  moved_from_gemini_cli =
                      iif(?2 IS NULL AND ?4 IS NULL, moved_from_gemini_cli, 0),
                  updated_at = ?7",
@@ -99,6 +117,7 @@ impl Database {
         .bind(&change.endpoint_url)
         .bind(features)
         .bind(Timestamp::now())
+        .bind(&change.chat_provider)
         .execute(self.pool())
         .await?;
         Ok(())

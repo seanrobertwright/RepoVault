@@ -63,6 +63,11 @@ export type AiSettingsChange = {
 	model?: string | null,
 	endpointUrl?: string | null,
 	features?: { [key in string]: boolean } | null,
+	/**
+	 *  The provider that answers in Scout chat, such as Antigravity. Empty for the main
+	 *  provider.
+	 */
+	chatProvider?: string | null,
 };
 
 /**  What `GET /api/settings/ai` answers. It never holds a key. */
@@ -79,6 +84,8 @@ export type AiSettingsView = {
 	hasDefaultKey: boolean,
 	/**  The user was moved from the Gemini CLI provider, and must enter a Gemini key. */
 	movedFromGeminiCli: boolean,
+	/**  The provider that answers in Scout chat, such as Antigravity. Empty for `provider`. */
+	chatProvider: string,
 	/**  Always true: keys are encrypted with the installation's own key. */
 	encryptionConfigured: boolean,
 	availableProviders: ProviderDescriptor[],
@@ -1798,6 +1805,13 @@ export type ProviderDescriptor = {
 	endpointEditable: boolean,
 	cliDescription?: string | null,
 	cliEnvVar?: string | null,
+	/**  Still being tried out. The settings page says so. */
+	experimental: boolean,
+	/**
+	 *  It answers only in Scout chat, and is chosen as the chat provider. Everything
+	 *  else uses the main provider.
+	 */
+	chatOnly: boolean,
 };
 
 /**
