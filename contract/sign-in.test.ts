@@ -28,7 +28,7 @@ interface Answer {
 }
 
 /** A route that Next.js still serves, which needs a session. Move it to another as routes move to Rust. */
-const NEXT_ROUTE = "/api/chat";
+const NEXT_ROUTE = "/api/ai/cli-status";
 
 /** Sends a request to the Rust server, or to Next.js with `next`, as a browser on RepoVault's page. */
 async function send(path: string, cookie = "", init: RequestInit & { next?: boolean } = {}): Promise<Answer> {
@@ -161,6 +161,12 @@ describe("a GitHub token that GitHub refuses", () => {
     ]);
   const askedGitHub = async () =>
     expect((await upstream.takeRequests()).map(({ expected }) => expected)).toEqual([true]);
+
+  // NEXT_ROUTE asks the local CLI proxy for each provider's status, and the cases above
+  // don't read those requests back, so they would show up here.
+  beforeEach(async () => {
+    await upstream.takeRequests();
+  });
 
   it("is cleared after a 401, which asks the user to sign in with GitHub again", async () => {
     const { cookie } = await signIn(client, "user-ada");

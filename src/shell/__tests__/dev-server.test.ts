@@ -158,6 +158,10 @@ describe("development server", () => {
     ["/api/repos/import-single", "rust"],
     ["/api/github/pulls/12/reviews/submit?owner=acme&repo=gadget", "rust"],
     ["/api/pages/viewer/new-pull-request?owner=acme&repo=gadget", "rust"],
+    ["/api/chat", "rust"],
+    ["/api/chat/s1/messages/stream", "rust"],
+    ["/api/pages/scout", "rust"],
+    ["/api/chatter", "next"],
     ["/api/tagsets", "next"],
     ["/api/authors", "next"],
   ])("sends %s to the backend that backends.json names", async (path, backend) => {

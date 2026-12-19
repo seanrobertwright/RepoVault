@@ -291,6 +291,41 @@ export const SEED: Seed = {
       createdAt: CREATED,
     },
   ],
+  // Ada's chat with Scout that has an answer, a newer one without messages, and Bob's.
+  ChatSession: [
+    { id: "chat-ada", title: "Rust parsers", userId: "user-ada", createdAt: CREATED, updatedAt: UPDATED },
+    { id: "chat-ada-empty", title: "New Chat", userId: "user-ada", createdAt: UPDATED, updatedAt: UPDATED_LATER },
+    { id: "chat-bob", title: "Bob's chat", userId: "user-bob", createdAt: CREATED, updatedAt: UPDATED },
+  ],
+  ChatMessage: [
+    { id: "message-ada-question", sessionId: "chat-ada", role: "user", content: "A Rust parser?", createdAt: CREATED },
+    {
+      id: "message-ada-answer",
+      sessionId: "chat-ada",
+      role: "assistant",
+      content: "Try acme/alpha.",
+      repoResults: JSON.stringify([
+        {
+          repo: {
+            githubId: 0,
+            fullName: "acme/alpha",
+            name: "alpha",
+            owner: "acme",
+            description: "About alpha",
+            url: "https://github.com/acme/alpha",
+            language: "Rust",
+            stargazersCount: 12,
+            forksCount: 1,
+          },
+          why: "Try acme/alpha.",
+          relevanceScore: 0,
+          relevantFeatures: ["parser"],
+        },
+      ]),
+      createdAt: UPDATED,
+    },
+    { id: "message-bob-question", sessionId: "chat-bob", role: "user", content: "Bob's question", createdAt: CREATED },
+  ],
   // Different daily AI limits.
   UserSettings: [
     { id: "settings-ada", userId: "user-ada", aiDailyCapCents: 300, updatedAt: UPDATED },

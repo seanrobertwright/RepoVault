@@ -87,11 +87,18 @@ fn allows(github_ids: &str) -> String {
 /// Whether the list lets in the user whose ID is the SQL expression `user_id`, by any of
 /// the GitHub IDs stored for them, as an SQL condition.
 pub(crate) fn allows_user(user_id: &str) -> String {
-    allows(&format!(
+    allows(&user_github_ids(user_id))
+}
+
+/// The GitHub IDs stored for the user whose ID is the SQL expression `user_id`, as an SQL
+/// query: their `User.githubId` and the IDs of their linked GitHub accounts. The one place
+/// that says which GitHub accounts a user stands for.
+pub(crate) fn user_github_ids(user_id: &str) -> String {
+    format!(
         r#"SELECT githubId FROM "User" WHERE id = {user_id}
            UNION ALL
            SELECT providerAccountId FROM Account WHERE userId = {user_id} AND provider = 'github'"#
-    ))
+    )
 }
 
 impl Database {

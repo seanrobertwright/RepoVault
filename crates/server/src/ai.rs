@@ -127,31 +127,21 @@ pub(crate) async fn search(
 /// A typed answer for each way a provider can fail, so the UI can say whether to wait or
 /// to switch.
 fn provider_failure(failure: ProviderError) -> Response {
-    match failure {
-        ProviderError::RateLimited { retry_after } => {
-            let mut response = error(
-                StatusCode::TOO_MANY_REQUESTS,
-                "The AI provider is limiting requests. Try again later.",
-            );
-            if let Some(value) = retry_after.and_then(|value| HeaderValue::from_str(&value).ok()) {
-                response.headers_mut().insert(RETRY_AFTER, value);
-            }
-            response
-        }
-        ProviderError::TimedOut => error(
-            StatusCode::GATEWAY_TIMEOUT,
-            "The AI provider didn't answer in time.",
-        ),
-        ProviderError::Unreachable => {
-            error(StatusCode::BAD_GATEWAY, "The AI provider can't be reached.")
-        }
-        ProviderError::Refused { status, message } => error(
-            StatusCode::BAD_GATEWAY,
-            &format!("The AI provider answered {status}: {message}"),
-        ),
-        ProviderError::BadOutput => error(
-            StatusCode::BAD_GATEWAY,
-            "The AI provider's answer can't be read.",
-        ),
+    let status = match &failure {
+        ProviderError::RateLimited { .. } => StatusCode::TOO_MANY_REQUESTS,
+        ProviderError::TimedOut => StatusCode::GATEWAY_TIMEOUT,
+        ProviderError::Unreachable
+        | ProviderError::Refused { .. }
+        | ProviderError::BadOutput
+        | ProviderError::Stopped(_) => StatusCode::BAD_GATEWAY,
+    };
+    let mut response = error(status, &failure.to_string());
+    if let ProviderError::RateLimited {
+        retry_after: Some(retry_after),
+    } = failure
+        && let Ok(value) = HeaderValue::from_str(&retry_after)
+    {
+        response.headers_mut().insert(RETRY_AFTER, value);
     }
+    response
 }

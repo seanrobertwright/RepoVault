@@ -216,7 +216,7 @@ Tags give you a lightweight way to categorize repos. Some tags are auto-generate
 
 ### AI Scout
 
-The AI Scout is your personal repo discovery assistant. It's powered by a Python AI agent that analyzes your interests and suggests repos you might not have found on your own. Chat with it like you would any AI assistant.
+The AI Scout is your personal repo discovery assistant. It answers with the AI provider you chose in Settings → AI, knows only your own repos, tags and feedback, looks repos up on GitHub, and searches the web when a SearXNG address is set. Its answers stream in as they're written, and you can stop one at any time. Chat with it like you would any AI assistant.
 
 ![AI Scout](public/screenshots/scout.png)
 
@@ -408,7 +408,7 @@ The **Settings → Instance** page saves the instance settings in the database: 
 
 | Variable | Setting |
 |----------|---------|
-| `SEARXNG_URL` | SearXNG address, http or https |
+| `SEARXNG_URL` | SearXNG address, http or https. Without one, Scout leaves out web search, searches GitHub only, and its page says how to turn web search on. |
 | `REPOVAULT_CLAUDE_PATH`, `REPOVAULT_CODEX_PATH`, `REPOVAULT_GH_PATH` | Full path of `claude`, `codex` or `gh`, when it isn't found by itself |
 | `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY` | Langfuse address and public key |
 | `LANGFUSE_SECRET_KEY` | Langfuse secret key. The page saves it encrypted with the master key and never shows it again. |
