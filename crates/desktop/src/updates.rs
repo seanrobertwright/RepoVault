@@ -12,7 +12,7 @@ use std::{
     time::Duration,
 };
 
-use repovault_core::{Ai, QUIT_TIME_LIMIT, Running};
+use repovault_core::Running;
 use repovault_server::api::ErrorBody;
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use serde::{Deserialize, Serialize};
@@ -367,10 +367,9 @@ async fn install<R: Runtime>(
     let Some(update) = updates.found().clone() else {
         return Err(UpdateError::NothingFound);
     };
-    let quitting = app.try_state::<Quitting>();
-    let running = quitting
-        .as_ref()
-        .map(|quitting| quitting.shutdown.running())
+    let running = app
+        .try_state::<Quitting>()
+        .map(|quitting| quitting.running())
         .unwrap_or_default();
     if !running.is_empty() {
         let prompt = updates.prompt.clone();
@@ -382,12 +381,7 @@ async fn install<R: Runtime>(
         }
     }
     let package = update.download(|_, _| {}, || {}).await?;
-    if let Some(ai) = app.try_state::<Ai>() {
-        ai.stop_programs();
-    }
-    if let Some(quitting) = quitting {
-        quitting.shutdown.run(QUIT_TIME_LIMIT).await;
-    }
+    crate::quit::stop_work(app).await;
     let installer = updates.installer.clone();
     let installed = spawn_blocking(move || installer.install(&update, package))
         .await

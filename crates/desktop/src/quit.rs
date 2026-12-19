@@ -75,7 +75,7 @@ pub(crate) fn still_running(running: &[Running]) -> String {
 
 /// The app's work and the prompt that asks about it.
 pub struct Quitting {
-    pub(crate) shutdown: Shutdown,
+    shutdown: Shutdown,
     prompt: Arc<dyn QuitPrompt>,
     /// Whether the prompt is open, so that closing again doesn't open another.
     asking: Arc<AtomicBool>,
@@ -89,6 +89,23 @@ impl Quitting {
             asking: Arc::default(),
         }
     }
+
+    /// The work that runs now.
+    pub(crate) fn running(&self) -> Vec<Running> {
+        self.shutdown.running()
+    }
+}
+
+/// Stops what the app runs before it ends: first the AI programs it started, so that a chat
+/// waiting on a program ends and no program outlives the app, then its work, and closes the
+/// database, waiting at most [`QUIT_TIME_LIMIT`].
+pub(crate) async fn stop_work<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(ai) = app.try_state::<Ai>() {
+        ai.stop_programs();
+    }
+    if let Some(quitting) = app.try_state::<Quitting>() {
+        quitting.shutdown.run(QUIT_TIME_LIMIT).await;
+    }
 }
 
 /// Whether the window may close now. While work runs, it may not: the user is asked, and
@@ -97,7 +114,7 @@ fn may_close<R: Runtime>(app: &AppHandle<R>, label: &str) -> bool {
     let Some(quitting) = app.try_state::<Quitting>() else {
         return true;
     };
-    let running = quitting.shutdown.running();
+    let running = quitting.running();
     if running.is_empty() {
         return true;
     }
@@ -136,16 +153,7 @@ pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {
                 api.prevent_close();
             }
         }
-        RunEvent::Exit => {
-            if let Some(ai) = app.try_state::<Ai>() {
-                // First, so that a chat waiting on a program ends, and no AI program the
-                // app started outlives it.
-                ai.stop_programs();
-            }
-            if let Some(quitting) = app.try_state::<Quitting>() {
-                block_on(quitting.shutdown.run(QUIT_TIME_LIMIT));
-            }
-        }
+        RunEvent::Exit => block_on(stop_work(app)),
         _ => {}
     }
 }
