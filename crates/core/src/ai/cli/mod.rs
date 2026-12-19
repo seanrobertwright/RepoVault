@@ -1,5 +1,6 @@
-//! The AI command-line tools on this computer: `claude` and `codex`, which answer, and
-//! `gh`, whose sign-in GitHub Models uses.
+//! The AI command-line tools on this computer: `claude` and `codex`, which answer, `gh`,
+//! whose sign-in GitHub Models uses, and `agy`, which answers in Scout chat on desktop
+//! through ACP (see [`agy`]).
 //!
 //! One runner serves both programs that answer, with a small adapter each (#25). It
 //! starts a program without a shell, sends the prompt on standard input, and runs it in
