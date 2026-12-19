@@ -1,6 +1,8 @@
 //! Closing the window quits the app, and asks first while work runs. The prompt is a
 //! stand-in for the system's dialog.
 
+mod common;
+
 use std::{
     sync::{Arc, Mutex, mpsc},
     time::Duration,
@@ -47,14 +49,9 @@ struct App {
 fn app(answers: Vec<QuitChoice>) -> App {
     let folder = tempfile::tempdir().unwrap();
     let (database, scans) = block_on(async {
-        let database = Database::open(
-            DataDir::open(folder.path()).unwrap(),
-            repovault_core::FieldKey::new(
-                &repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap(),
-            ),
-        )
-        .await
-        .unwrap();
+        let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
+            .await
+            .unwrap();
         let scans = Scans::start(database.clone(), GitHub::new(Some(silent_github().await)))
             .await
             .unwrap();

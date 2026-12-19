@@ -2,6 +2,8 @@
 //! The contract suite shows the answers. These show what only GitHub sees: how often it
 //! is asked, and with which headers.
 
+mod common;
+
 use std::{
     collections::{HashMap, VecDeque},
     fs,
@@ -138,7 +140,7 @@ async fn app() -> App {
     .unwrap();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();

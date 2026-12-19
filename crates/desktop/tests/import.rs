@@ -1,6 +1,8 @@
 //! Importing the web version's database from the sign-in page, through the app's own
 //! command, with a stand-in for the system's file dialog.
 
+mod common;
+
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -44,7 +46,7 @@ fn app(file: Option<PathBuf>) -> App {
     let folder = tempfile::tempdir().unwrap();
     let database = block_on(Database::open(
         DataDir::open(folder.path()).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     ))
     .unwrap();
     let dialog = Arc::new(Dialog {
@@ -96,14 +98,9 @@ impl App {
 /// Makes a database of the web version in the folder, which these people signed in to.
 fn web_database(folder: &Path, people: &[(i64, &str)]) -> PathBuf {
     block_on(async {
-        let database = Database::open(
-            DataDir::open(folder).unwrap(),
-            repovault_core::FieldKey::new(
-                &repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap(),
-            ),
-        )
-        .await
-        .unwrap();
+        let database = Database::open(DataDir::open(folder).unwrap(), common::field_key())
+            .await
+            .unwrap();
         let token: SecretString = "gho_web_token".to_owned().into();
         for (id, name) in people {
             let account = GitHubUser {

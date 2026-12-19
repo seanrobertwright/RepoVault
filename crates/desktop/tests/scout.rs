@@ -2,6 +2,8 @@
 //! server-sent events. The same chat gives the same events, in the same order, as on the
 //! web. A fake server on this computer stands in for the provider and GitHub.
 
+mod common;
+
 use std::{
     fs,
     sync::{Arc, Mutex},
@@ -204,9 +206,7 @@ fn app(provider: &str) -> App {
         fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
         let database = Database::open(
             DataDir::open(&folder.path().join("data")).unwrap(),
-            repovault_core::FieldKey::new(
-                &repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap(),
-            ),
+            common::field_key(),
         )
         .await
         .unwrap();

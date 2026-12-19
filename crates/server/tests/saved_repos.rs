@@ -1,6 +1,8 @@
 //! The saved repo list and the pages that show saved repos, with more saved repos than
 //! one answer shows. The contract suite covers the rest of the saved repo handlers.
 
+mod common;
+
 use std::{
     fs,
     time::{Duration, Instant},
@@ -45,7 +47,7 @@ async fn app() -> App {
     .unwrap();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();

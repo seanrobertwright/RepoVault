@@ -3,6 +3,8 @@
 //! the files and compare it with the files that the Next.js handler made of the same
 //! report, in `fixtures/exports`.
 
+mod common;
+
 use std::collections::BTreeSet;
 
 use axum::{
@@ -46,7 +48,7 @@ async fn app() -> App {
     .unwrap();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();

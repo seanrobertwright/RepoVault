@@ -2,6 +2,8 @@
 //! A stub program stands in for `claude`, `codex` and `gh` (see `stub/cli_stub.rs`), and
 //! a fake server on this computer stands in for GitHub and GitHub Models.
 
+mod common;
+
 use std::{
     ffi::OsString,
     fs,
@@ -325,9 +327,7 @@ impl App {
         fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
         let database = Database::open(
             DataDir::open(&folder.path().join("data")).unwrap(),
-            repovault_core::FieldKey::new(
-                &repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap(),
-            ),
+            common::field_key(),
         )
         .await
         .unwrap();

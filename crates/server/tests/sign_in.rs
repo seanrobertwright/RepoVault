@@ -1,5 +1,7 @@
 //! Signing in with GitHub on the web, against a small server that stands in for GitHub.
 
+mod common;
+
 use secrecy::ExposeSecret;
 use std::{
     collections::HashMap,
@@ -104,7 +106,7 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
     fs::write(ui.join("index.html"), "<title>RepoVault</title>").unwrap();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();

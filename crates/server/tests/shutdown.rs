@@ -1,6 +1,8 @@
 //! Stopping the web server: what runs is cancelled and recorded, running requests get a
 //! grace period and no more, and the database is closed.
 
+mod common;
+
 use std::{
     fs,
     path::Path,
@@ -65,7 +67,7 @@ async fn serve(github: &str, grace: Duration) -> Server {
     .unwrap();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();

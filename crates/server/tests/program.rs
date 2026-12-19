@@ -1,5 +1,7 @@
 //! The `repovault` program, started the way a person or a container starts it.
 
+mod common;
+
 use std::{
     fs,
     io::Read,
@@ -151,7 +153,7 @@ async fn starts_with_a_new_database_and_serves_the_ui() {
 async fn save_api_key(folder: &Path, stored: &str) {
     let database = Database::open(
         DataDir::open(&folder.join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();
@@ -298,7 +300,7 @@ async fn a_changed_allowlist_ends_the_sessions_of_people_no_longer_on_it_when_it
     let folder = folder();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();
@@ -501,7 +503,7 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     let folder = folder();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();
@@ -535,7 +537,7 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
 async fn ada_signed_in(folder: &Path) {
     let database = Database::open(
         DataDir::open(&folder.join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();

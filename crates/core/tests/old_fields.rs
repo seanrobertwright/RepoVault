@@ -1,5 +1,7 @@
 //! AI keys that the TypeScript code saved with `AI_ENCRYPTION_KEY`.
 
+mod common;
+
 use std::path::Path;
 
 use repovault_core::{DataDir, Database, FieldKey, MasterKey, OldFieldKey};
@@ -44,14 +46,9 @@ struct Saved {
 impl Saved {
     async fn new(api_key: &str) -> Self {
         let folder = tempfile::tempdir().unwrap();
-        let database = Database::open(
-            DataDir::open(folder.path()).unwrap(),
-            repovault_core::FieldKey::new(
-                &repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap(),
-            ),
-        )
-        .await
-        .unwrap();
+        let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
+            .await
+            .unwrap();
         // Where an upgrade puts the key that the Next.js version shared, for its sole user.
         sqlx::raw_sql("INSERT INTO User (id) VALUES ('ada')")
             .execute(&mut connect(folder.path()).await)

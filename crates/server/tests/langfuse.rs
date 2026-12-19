@@ -2,6 +2,8 @@
 //! providers, and another for Langfuse, which records every export it receives. The tests
 //! read the traces from that fake receiver.
 
+mod common;
+
 use std::{
     fs,
     sync::{Arc, Mutex},
@@ -231,7 +233,7 @@ async fn app_with(behaviour: Behaviour, environment: LangfuseSettings) -> App {
     fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();

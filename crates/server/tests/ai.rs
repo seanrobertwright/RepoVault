@@ -2,6 +2,8 @@
 //! default keys at addresses a user typed, every API-key provider, and providers that
 //! time out or fail. A fake server on this computer stands in for the providers.
 
+mod common;
+
 use std::{
     fs,
     sync::{Arc, Mutex},
@@ -107,7 +109,7 @@ async fn app(mode: DeploymentMode, default_keys: &[(&str, &str)], time_limit: Du
     fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
     let database = Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap();

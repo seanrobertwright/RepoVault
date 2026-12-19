@@ -2,6 +2,8 @@
 //! the program lists and cancels the work that runs. The contract suite shows the
 //! answers and the rows a sync writes.
 
+mod common;
+
 use std::{fs, path::Path, time::Duration};
 
 use axum::{
@@ -58,7 +60,7 @@ async fn refusing_github() -> String {
 async fn open(folder: &TempDir) -> Database {
     Database::open(
         DataDir::open(&folder.path().join("data")).unwrap(),
-        repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap()),
+        common::field_key(),
     )
     .await
     .unwrap()
