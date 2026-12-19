@@ -15,6 +15,7 @@ import type {
   UserSettings,
 } from "@/generated/api-types";
 import { AIFeaturesCard } from "./ai-features-card";
+import { NotificationsCard } from "./notifications-card";
 import { timeAgo } from "@/lib/format";
 
 export function SettingsClient() {
@@ -236,6 +237,9 @@ export function SettingsClient() {
 
       {/* GitHub Sync Section */}
       <GitHubSyncCard />
+
+      {/* Windows notifications, on desktop only */}
+      <NotificationsCard />
 
       {/* Trending Repos Section */}
       <TrendingRepoCountCard />
