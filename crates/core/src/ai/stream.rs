@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::{
     client::{Api, Http, ProviderError},
-    trace::names,
+    trace::{Request, names},
 };
 
 /// A tool the model may ask for.
@@ -69,28 +69,24 @@ pub(crate) enum Conversation {
 }
 
 impl Conversation {
-    /// The name of its rounds' traces.
-    pub fn trace_name(&self) -> &'static str {
-        match self {
-            Self::Anthropic { .. } => names::ANTHROPIC,
-            Self::OpenAi { .. } => names::OPENAI,
-        }
-    }
-
-    /// What the next round sends the model, besides the settings and tools.
-    pub fn input(&self) -> Value {
+    /// What the next round sends, as its trace shows it: the trace's name, the messages
+    /// besides the settings and tools, and the key.
+    pub fn request(&self) -> Request<'_> {
         match self {
             Self::Anthropic {
-                system, messages, ..
-            } => json!({ "system": system, "messages": messages }),
-            Self::OpenAi { messages, .. } => json!(messages),
-        }
-    }
-
-    /// The key it is sent with.
-    pub fn key(&self) -> &SecretString {
-        match self {
-            Self::Anthropic { key, .. } | Self::OpenAi { key, .. } => key,
+                key,
+                system,
+                messages,
+            } => Request {
+                name: names::ANTHROPIC,
+                input: json!({ "system": system, "messages": messages }),
+                key,
+            },
+            Self::OpenAi { key, messages, .. } => Request {
+                name: names::OPENAI,
+                input: json!(messages),
+                key,
+            },
         }
     }
 

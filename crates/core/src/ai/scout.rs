@@ -359,23 +359,19 @@ impl Reply {
                 .collect();
             json!({ "text": round.text, "toolCalls": calls }).to_string()
         });
+        let request = self.conversation.request();
         self.ai.trace(&Generation {
-            name: self.conversation.trace_name(),
+            name: request.name,
             provider: self.provider,
             feature: FEATURE,
             model: &self.model,
             max_tokens: settings.max_tokens,
             temperature: settings.temperature,
-            input: self.conversation.input(),
+            input: request.input,
             output: output.as_deref().map_err(ToString::to_string),
-            usage: round
-                .as_ref()
-                .ok()
-                .and_then(|round| round.usage)
-                .map(|usage| (usage.input_tokens, usage.output_tokens)),
+            usage: round.as_ref().ok().and_then(|round| round.usage),
             started,
-            ended: SystemTime::now(),
-            secrets: &[self.conversation.key()],
+            secrets: &[request.key],
         });
     }
 

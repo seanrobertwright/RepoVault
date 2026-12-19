@@ -41,6 +41,7 @@ pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 use crate::{Database, Error, FieldKey};
 use client::{Http, Prompt};
 use providers::{Api, provider};
+use stream::Usage;
 use trace::{Generation, Tracer, names};
 use usage::Call;
 
@@ -334,12 +335,11 @@ impl Ai {
                 .as_ref()
                 .map(|reply| reply.content.as_str())
                 .map_err(ToString::to_string),
-            usage: reply
-                .as_ref()
-                .ok()
-                .map(|reply| (reply.input_tokens, reply.output_tokens)),
+            usage: reply.as_ref().ok().map(|reply| Usage {
+                input_tokens: reply.input_tokens,
+                output_tokens: reply.output_tokens,
+            }),
             started,
-            ended: SystemTime::now(),
             secrets: &[key],
         });
         let reply = reply?;

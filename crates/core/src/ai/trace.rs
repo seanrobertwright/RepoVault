@@ -20,7 +20,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde_json::{Value, json};
 use url::Url;
 
-use super::{Ai, usage::estimate_cost};
+use super::{Ai, stream::Usage, usage::estimate_cost};
 use crate::{Database, FieldKey, InstanceSetting};
 
 /// The Langfuse settings that environment variables set. Each wins over the one saved on
@@ -62,10 +62,10 @@ pub(crate) struct Generation<'a> {
     pub input: Value,
     /// The answer, or what went wrong.
     pub output: Result<&'a str, String>,
-    /// The input and output tokens the provider counted, when it said.
-    pub usage: Option<(i32, i32)>,
+    /// The tokens the provider counted, when it said.
+    pub usage: Option<Usage>,
+    /// When the call was sent. It ended when it is traced.
     pub started: SystemTime,
-    pub ended: SystemTime,
     /// Keys used for the call, which are blanked out of the trace.
     pub secrets: &'a [&'a SecretString],
 }
@@ -75,6 +75,14 @@ pub(crate) struct Generation<'a> {
 pub(crate) struct Tracer {
     client: Client,
     environment: LangfuseSettings,
+}
+
+/// What a call sent: the name its trace takes, its messages as JSON, and the key it
+/// carried.
+pub(crate) struct Request<'a> {
+    pub name: &'static str,
+    pub input: Value,
+    pub key: &'a SecretString,
 }
 
 /// Where traces go, and the header that lets them in.
@@ -134,48 +142,54 @@ impl Tracer {
             authorization: format!("Basic {credentials}").into(),
         })
     }
+
+    /// Sends one export to Langfuse, when it is set up. A refusal or an unreachable
+    /// Langfuse is only logged, without any key.
+    async fn send(&self, database: &Database, key: &FieldKey, export: String) {
+        let Some(destination) = self.destination(database, key).await else {
+            return;
+        };
+        let sent = self
+            .client
+            .post(&destination.address)
+            .header(
+                reqwest::header::AUTHORIZATION,
+                destination.authorization.expose_secret(),
+            )
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(export)
+            .send()
+            .await;
+        match sent {
+            Ok(response) if response.status().is_success() => {}
+            Ok(response) => tracing::warn!(
+                status = response.status().as_u16(),
+                "Langfuse refused a trace"
+            ),
+            Err(error) => tracing::warn!(
+                timed_out = error.is_timeout(),
+                "Langfuse can't be reached, so a trace was dropped"
+            ),
+        }
+    }
 }
 
 impl Ai {
-    /// Sends the call's trace to Langfuse in the background, when Langfuse is set up.
+    /// Sends the call's trace to Langfuse in the background, when Langfuse is set up. The
+    /// call ended now.
     pub(crate) fn trace(&self, generation: &Generation<'_>) {
-        let export = export(generation);
+        let export = export(generation, SystemTime::now());
         let ai = self.clone();
         tokio::spawn(async move {
             let inner = &ai.0;
-            let Some(destination) = inner.tracer.destination(&inner.database, &inner.key).await
-            else {
-                return;
-            };
-            let sent = inner
-                .tracer
-                .client
-                .post(&destination.address)
-                .header(
-                    reqwest::header::AUTHORIZATION,
-                    destination.authorization.expose_secret(),
-                )
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .body(export)
-                .send()
-                .await;
-            match sent {
-                Ok(response) if response.status().is_success() => {}
-                Ok(response) => tracing::warn!(
-                    status = response.status().as_u16(),
-                    "Langfuse refused a trace"
-                ),
-                Err(error) => tracing::warn!(
-                    timed_out = error.is_timeout(),
-                    "Langfuse can't be reached, so a trace was dropped"
-                ),
-            }
+            inner.tracer.send(&inner.database, &inner.key, export).await;
         });
     }
 }
 
-/// The OTLP JSON export of one generation, with the keys blanked out.
-fn export(generation: &Generation<'_>) -> String {
+/// The OTLP JSON export of one generation that ended at `ended`, with the keys blanked
+/// out.
+fn export(generation: &Generation<'_>, ended: SystemTime) -> String {
     let blank = |text: &str| blank_out(text, generation.secrets);
     let mut attributes: BTreeMap<&str, Value> = BTreeMap::new();
     let mut text = |key, value: String| attributes.insert(key, json!({ "stringValue": value }));
@@ -213,14 +227,17 @@ fn export(generation: &Generation<'_>) -> String {
             text("langfuse.observation.status_message", blank(error));
         }
     }
-    if let Some((input, output)) = generation.usage {
+    if let Some(usage) = generation.usage {
         text(
             "langfuse.observation.usage_details",
-            json!({ "input": input, "output": output }).to_string(),
+            json!({ "input": usage.input_tokens, "output": usage.output_tokens }).to_string(),
         );
         text(
             "langfuse.observation.cost_details",
-            json!({ "total": estimate_cost(generation.model, input, output) }).to_string(),
+            json!({
+                "total": estimate_cost(generation.model, usage.input_tokens, usage.output_tokens),
+            })
+            .to_string(),
         );
     }
     let attributes: Vec<Value> = attributes
@@ -245,7 +262,7 @@ fn export(generation: &Generation<'_>) -> String {
                     // Internal.
                     "kind": 1,
                     "startTimeUnixNano": unix_nanos(generation.started),
-                    "endTimeUnixNano": unix_nanos(generation.ended),
+                    "endTimeUnixNano": unix_nanos(ended),
                     "attributes": attributes,
                     "status": status,
                 }],
