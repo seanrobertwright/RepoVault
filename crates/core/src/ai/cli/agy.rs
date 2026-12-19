@@ -121,6 +121,22 @@ impl Connection {
         self.handle.stop();
     }
 
+    /// Answers request `id` with an error, as RepoVault doesn't support what it asks.
+    fn refuse(&self, id: &Value) {
+        let _ = self.write(&json!({ "jsonrpc": "2.0", "id": id,
+            "error": { "code": -32601, "message": "Not supported by RepoVault" } }));
+    }
+
+    /// How long ago it was last used.
+    fn idle(&self) -> Duration {
+        self.last_used.lock().expect("not poisoned").elapsed()
+    }
+
+    /// Whether no answer is running and it has been unused for at least `limit`.
+    fn idle_for(&self, limit: Duration) -> bool {
+        self.turn.lock().expect("turn isn't poisoned").is_none() && self.idle() >= limit
+    }
+
     fn write(&self, message: &Value) -> Result<(), CliError> {
         let mut stdin = self.stdin.lock().expect("stdin isn't poisoned");
         writeln!(stdin, "{message}")
@@ -204,8 +220,7 @@ async fn dispatch(connection: Weak<Connection>, mut lines: mpsc::UnboundedReceiv
                 };
                 if let Some(Incoming::Request { id, .. }) = unanswered {
                     // Nothing runs that could answer it, as when it asks to write a file.
-                    let _ = connection.write(&json!({ "jsonrpc": "2.0", "id": id,
-                        "error": { "code": -32601, "message": "Not supported by RepoVault" } }));
+                    connection.refuse(&id);
                 }
             }
             Some("session/update") => {
@@ -347,8 +362,7 @@ impl AgyTurn {
     /// Approves RepoVault's own tools, which only read, and refuses everything else.
     fn answer_request(&self, id: &Value, method: &str, params: &Value) {
         if method != "session/request_permission" {
-            let _ = self.connection.write(&json!({ "jsonrpc": "2.0", "id": id,
-                "error": { "code": -32601, "message": "Not supported by RepoVault" } }));
+            self.connection.refuse(id);
             return;
         }
         let name = tool_name(&params["toolCall"]);
@@ -721,16 +735,14 @@ async fn stop_when_idle(
             if !connection.alive() {
                 return;
             }
-            let idle = connection.last_used.lock().expect("not poisoned").elapsed();
-            let busy = connection
-                .turn
-                .lock()
-                .expect("turn isn't poisoned")
-                .is_some();
-            if !busy && idle >= limit {
+            if connection.idle_for(limit) {
                 None
             } else {
-                Some(limit.saturating_sub(idle).max(Duration::from_millis(50)))
+                Some(
+                    limit
+                        .saturating_sub(connection.idle())
+                        .max(Duration::from_millis(50)),
+                )
             }
         };
         match wait {
@@ -743,14 +755,9 @@ async fn stop_when_idle(
                         .upgrade()
                         .is_some_and(|connection| Arc::ptr_eq(&current.connection, &connection))
                 });
-                let still_idle = connection.upgrade().is_some_and(|connection| {
-                    connection
-                        .turn
-                        .lock()
-                        .expect("turn isn't poisoned")
-                        .is_none()
-                        && connection.last_used.lock().expect("not poisoned").elapsed() >= limit
-                });
+                let still_idle = connection
+                    .upgrade()
+                    .is_some_and(|connection| connection.idle_for(limit));
                 if ours && still_idle {
                     if let Some(current) = live.take() {
                         current.connection.stop();
