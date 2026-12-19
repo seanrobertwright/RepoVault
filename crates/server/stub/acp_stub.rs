@@ -301,8 +301,10 @@ impl Acp {
             }
             mcp = Some(server);
         }
-        self.log(json!({ "event": "session/new", "session": id, "params": params,
-            "tools": tools }));
+        self.log(
+            json!({ "event": "session/new", "session": id, "params": params,
+            "tools": tools }),
+        );
         self.sessions.insert(
             id.clone(),
             Session {
@@ -389,13 +391,15 @@ impl Acp {
         }
         Self::tool_update(session, &call, &full, "in_progress", "");
         let request = format!("permission-{}", self.next);
-        Self::send(&json!({ "jsonrpc": "2.0", "id": request, "method": "session/request_permission",
+        Self::send(
+            &json!({ "jsonrpc": "2.0", "id": request, "method": "session/request_permission",
             "params": { "sessionId": session,
                 "toolCall": { "toolCallId": call, "name": full, "status": "pending", "rawInput": args },
                 "options": [
                     { "optionId": "allow", "name": "Allow", "kind": "allow_once" },
                     { "optionId": "deny", "name": "Deny", "kind": "reject_once" },
-                ] } }));
+                ] } }),
+        );
         let answer = loop {
             let Ok(message) = self.messages.recv() else {
                 return;

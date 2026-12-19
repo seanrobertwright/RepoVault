@@ -48,7 +48,11 @@ struct Stub {
 impl Stub {
     fn install(folder: &Path, script: &Value) -> Self {
         fs::create_dir_all(folder).unwrap();
-        fs::copy(env!("CARGO_BIN_EXE_acp-stub"), folder.join(file_name("agy"))).unwrap();
+        fs::copy(
+            env!("CARGO_BIN_EXE_acp-stub"),
+            folder.join(file_name("agy")),
+        )
+        .unwrap();
         let stub = Self {
             folder: folder.to_path_buf(),
         };
@@ -611,7 +615,10 @@ async fn scout_answers_through_agy_acp_one_session_per_chat_one_turn_per_message
             .map(|argument| argument.as_str().unwrap())
             .collect();
         assert!(
-            matches!(arguments.as_slice(), ["--version"] | ["usage", "--json"] | ["acp"]),
+            matches!(
+                arguments.as_slice(),
+                ["--version"] | ["usage", "--json"] | ["acp"]
+            ),
             "{arguments:?}"
         );
     }
@@ -658,7 +665,10 @@ async fn repovault_tools_reach_agy_through_the_bridge_and_nothing_else_can_conne
     let stub = app.stub();
     let session = &chat_sessions(&stub)[0];
     // The tools were loaded when the session started, through the bridge.
-    assert_eq!(session["tools"], json!(["github_search", "github_repo_info"]));
+    assert_eq!(
+        session["tools"],
+        json!(["github_search", "github_repo_info"])
+    );
     assert_eq!(
         session["params"]["_meta"]["antigravity"]["eagerMcpServers"],
         json!(["repovault"])
@@ -688,7 +698,10 @@ async fn repovault_tools_reach_agy_through_the_bridge_and_nothing_else_can_conne
     assert_eq!(
         probes
             .iter()
-            .map(|probe| (probe["kind"].as_str().unwrap(), probe["accepted"].as_bool().unwrap()))
+            .map(|probe| (
+                probe["kind"].as_str().unwrap(),
+                probe["accepted"].as_bool().unwrap()
+            ))
             .collect::<Vec<_>>(),
         [("wrong", false), ("again", false)]
     );

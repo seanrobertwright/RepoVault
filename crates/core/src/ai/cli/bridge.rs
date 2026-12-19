@@ -109,7 +109,10 @@ async fn relay(address: OsString, token: String) -> ExitCode {
     };
     let (mut read, mut write) = tokio::io::split(stream);
     let mut answer = [0u8; 3];
-    let accepted = write.write_all(format!("{token}\n").as_bytes()).await.is_ok()
+    let accepted = write
+        .write_all(format!("{token}\n").as_bytes())
+        .await
+        .is_ok()
         && read.read_exact(&mut answer).await.is_ok()
         && &answer == b"ok\n";
     if !accepted {
@@ -259,9 +262,7 @@ impl Desk {
         if !sent {
             return Err("No answer is running.".to_owned());
         }
-        result
-            .await
-            .map_err(|_| "The answer stopped.".to_owned())
+        result.await.map_err(|_| "The answer stopped.".to_owned())
     }
 }
 
@@ -434,7 +435,9 @@ async fn serve<S: AsyncRead + AsyncWrite + Unpin>(stream: S, desk: &Desk) {
                     Ok(text) => {
                         json!({ "content": [{ "type": "text", "text": text }], "isError": false })
                     }
-                    Err(why) => json!({ "content": [{ "type": "text", "text": why }], "isError": true }),
+                    Err(why) => {
+                        json!({ "content": [{ "type": "text", "text": why }], "isError": true })
+                    }
                 })
             }
             _ => Err(json!({ "code": -32601, "message": "Method not found" })),

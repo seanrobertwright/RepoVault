@@ -393,6 +393,7 @@ impl App {
                     known_folders: Some(vec![known]),
                     limits: setup.limits,
                     temp_root: Some(folder.path().join("tmp")),
+                    helper: None,
                 },
                 ..AiConfig::default()
             },

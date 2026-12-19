@@ -139,7 +139,12 @@ impl Connection {
     }
 
     /// Sends a request and waits at most `limit` for its result.
-    async fn request(&self, method: &str, params: Value, limit: Duration) -> Result<Value, CliError> {
+    async fn request(
+        &self,
+        method: &str,
+        params: Value,
+        limit: Duration,
+    ) -> Result<Value, CliError> {
         let answer = self.send(method, params)?;
         match tokio::time::timeout(limit, answer).await {
             Ok(Ok(answer)) => result(&answer),
@@ -376,7 +381,9 @@ impl Drop for AgyTurn {
         *self.connection.turn.lock().expect("turn isn't poisoned") = None;
         *self.connection.last_used.lock().expect("not poisoned") = Instant::now();
         if !self.done {
-            let _ = self.connection.write(&json!({ "jsonrpc": "2.0", "method": "session/cancel",
+            let _ = self
+                .connection
+                .write(&json!({ "jsonrpc": "2.0", "method": "session/cancel",
                 "params": { "sessionId": self.session_id } }));
         }
     }
@@ -554,7 +561,9 @@ impl Clis {
             .clone()
             .unwrap_or_else(std::env::temp_dir);
         let endpoint = Endpoint::open(&root, desk.clone()).map_err(|error| {
-            CliError::Unusable(format!("RepoVault can't open the bridge for `agy`: {error}"))
+            CliError::Unusable(format!(
+                "RepoVault can't open the bridge for `agy`: {error}"
+            ))
         })?;
         let created = connection
             .request(
@@ -651,7 +660,9 @@ impl Clis {
             match turn.next().await {
                 Ok(TurnEvent::Text(piece)) => text.push_str(&piece),
                 Ok(TurnEvent::Tool(request)) => {
-                    let _ = request.reply.send(json!({ "error": "No tools" }).to_string());
+                    let _ = request
+                        .reply
+                        .send(json!({ "error": "No tools" }).to_string());
                 }
                 Ok(TurnEvent::Done(_)) => break Ok(()),
                 Err(CliError::UsedOwnTool(_)) => {
@@ -709,11 +720,7 @@ async fn stop_when_idle(
             if !connection.alive() {
                 return;
             }
-            let idle = connection
-                .last_used
-                .lock()
-                .expect("not poisoned")
-                .elapsed();
+            let idle = connection.last_used.lock().expect("not poisoned").elapsed();
             let busy = connection
                 .turn
                 .lock()
@@ -741,12 +748,7 @@ async fn stop_when_idle(
                         .lock()
                         .expect("turn isn't poisoned")
                         .is_none()
-                        && connection
-                            .last_used
-                            .lock()
-                            .expect("not poisoned")
-                            .elapsed()
-                            >= limit
+                        && connection.last_used.lock().expect("not poisoned").elapsed() >= limit
                 });
                 if ours && still_idle {
                     if let Some(current) = live.take() {
