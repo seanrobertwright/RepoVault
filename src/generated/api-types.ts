@@ -1905,22 +1905,11 @@ export type RecommendedRepo = {
 
 /**  A repo the AI or the ranking recommends to the user. */
 export type RecommendedTrendingRepo = {
-	githubId: number,
-	fullName: string,
-	name: string,
-	owner: string,
-	description?: string | null,
-	url: string,
-	language?: string | null,
-	stargazersCount: number,
-	forksCount: number,
 	/**  Why it's recommended. */
 	reason: string,
-	topics: string[],
 	/**  How well it matches the user, from 0 to 10. */
 	personalScore: number,
-	whyTrending: string,
-};
+} & TrendingRepo;
 
 export type RefusalCode = 
 /**  The body isn't a change. `400`. */
@@ -2762,7 +2751,7 @@ export type TrendingMeta = {
 	aiUnavailable?: string | null,
 };
 
-/**  A trending repo that isn't among the recommendations. */
+/**  A trending repo as the page lists it. Those that aren't recommended are listed as this. */
 export type TrendingRepo = {
 	githubId: number,
 	fullName: string,

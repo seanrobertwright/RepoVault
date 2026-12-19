@@ -165,27 +165,15 @@ impl TrendingQuery {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RecommendedTrendingRepo {
-    #[specta(type = i32)]
-    pub github_id: i64,
-    pub full_name: String,
-    pub name: String,
-    pub owner: String,
-    pub description: Option<String>,
-    pub url: String,
-    pub language: Option<String>,
-    #[specta(type = i32)]
-    pub stargazers_count: i64,
-    #[specta(type = i32)]
-    pub forks_count: i64,
+    #[serde(flatten)]
+    pub repo: TrendingRepo,
     /// Why it's recommended.
     pub reason: String,
-    pub topics: Vec<String>,
     /// How well it matches the user, from 0 to 10.
     pub personal_score: i32,
-    pub why_trending: String,
 }
 
-/// A trending repo that isn't among the recommendations.
+/// A trending repo as the page lists it. Those that aren't recommended are listed as this.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct TrendingRepo {
@@ -336,6 +324,18 @@ struct Found {
     topics: Option<Vec<String>>,
 }
 
+impl Found {
+    /// Its language, unless GitHub gave none.
+    fn language(&self) -> Option<&str> {
+        named(&self.language)
+    }
+}
+
+/// The text, unless it is missing or empty.
+fn named(text: &Option<String>) -> Option<&str> {
+    text.as_deref().filter(|text| !text.is_empty())
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 struct FoundOwner {
@@ -366,6 +366,24 @@ impl Candidate {
         }
     }
 
+    /// It as the page lists it.
+    fn listed(&self, why_trending: String) -> TrendingRepo {
+        let found = &self.found;
+        TrendingRepo {
+            github_id: found.id,
+            full_name: found.full_name.clone(),
+            name: found.name.clone(),
+            owner: found.owner.login.clone(),
+            description: found.description.clone(),
+            url: found.html_url.clone(),
+            language: found.language.clone(),
+            stargazers_count: found.stargazers_count,
+            forks_count: found.forks_count,
+            topics: self.topics.clone(),
+            why_trending,
+        }
+    }
+
     /// Days since it was last pushed to, which is negative for a time to come.
     fn days_since_push(&self, now: Timestamp) -> Option<f64> {
         self.pushed
@@ -391,6 +409,13 @@ struct OwnRepo {
     description: Option<String>,
     language: Option<String>,
     tags: Vec<String>,
+}
+
+impl OwnRepo {
+    /// Its language, unless it has none.
+    fn language(&self) -> Option<&str> {
+        named(&self.language)
+    }
 }
 
 impl Database {
@@ -508,9 +533,10 @@ pub async fn trending(
         Err(failure) => return Err(failure),
     };
 
+    let signals = Signals::of(&interests);
     let recommended =
         match ai_recommendations(sources, user_id, &interests, &candidates, query, now).await? {
-            Ok(Recommended { picks, model }) => {
+            AiRanking::Ranked(Recommended { picks, model }) => {
                 let picked: HashSet<&str> = picks
                     .iter()
                     .map(|(candidate, _)| candidate.found.full_name.as_str())
@@ -520,7 +546,8 @@ pub async fn trending(
                     candidates
                         .iter()
                         .filter(|candidate| !picked.contains(candidate.found.full_name.as_str())),
-                    &interests,
+                    &signals,
+                    &interests.feedback,
                     now,
                 )
                 .into_iter()
@@ -534,8 +561,8 @@ pub async fn trending(
                     unavailable: None,
                 }
             }
-            Err(why) => Ranking {
-                picks: by_relevance(candidates.iter(), &interests, now)
+            AiRanking::Unavailable(why) => Ranking {
+                picks: by_relevance(candidates.iter(), &signals, &interests.feedback, now)
                     .into_iter()
                     .take(query.recommended_limit as usize)
                     .collect(),
@@ -545,7 +572,6 @@ pub async fn trending(
             },
         };
 
-    let signals = Signals::of(&interests);
     let picked_ids: HashSet<i64> = recommended
         .picks
         .iter()
@@ -556,23 +582,10 @@ pub async fn trending(
         .iter()
         .filter(|(candidate, _)| !dismissed.contains(&candidate.found.full_name))
         .take(query.recommended_limit as usize)
-        .map(|(candidate, reason)| {
-            let found = &candidate.found;
-            RecommendedTrendingRepo {
-                github_id: found.id,
-                full_name: found.full_name.clone(),
-                name: found.name.clone(),
-                owner: found.owner.login.clone(),
-                description: found.description.clone(),
-                url: found.html_url.clone(),
-                language: found.language.clone(),
-                stargazers_count: found.stargazers_count,
-                forks_count: found.forks_count,
-                reason: reason.clone(),
-                topics: candidate.topics.clone(),
-                personal_score: signals.personal_score(candidate, now),
-                why_trending: signals.why_trending(candidate, true, now),
-            }
+        .map(|(candidate, reason)| RecommendedTrendingRepo {
+            repo: candidate.listed(signals.why_trending(candidate, true, now)),
+            reason: reason.clone(),
+            personal_score: signals.personal_score(candidate, now),
         })
         .collect();
     let explore = candidates
@@ -580,22 +593,7 @@ pub async fn trending(
         .filter(|candidate| !picked_ids.contains(&candidate.found.id))
         .filter(|candidate| !dismissed.contains(&candidate.found.full_name))
         .take(query.limit as usize)
-        .map(|candidate| {
-            let found = &candidate.found;
-            TrendingRepo {
-                github_id: found.id,
-                full_name: found.full_name.clone(),
-                name: found.name.clone(),
-                owner: found.owner.login.clone(),
-                description: found.description.clone(),
-                url: found.html_url.clone(),
-                language: found.language.clone(),
-                stargazers_count: found.stargazers_count,
-                forks_count: found.forks_count,
-                topics: candidate.topics.clone(),
-                why_trending: signals.why_trending(candidate, false, now),
-            }
-        })
+        .map(|candidate| candidate.listed(signals.why_trending(candidate, false, now)))
         .collect();
     let repos = TrendingRepos {
         for_you,
@@ -631,6 +629,13 @@ struct Recommended<'a> {
     model: String,
 }
 
+/// What came of asking the user's AI provider.
+enum AiRanking<'a> {
+    Ranked(Recommended<'a>),
+    /// The AI didn't rank them, and why, in words for the user.
+    Unavailable(String),
+}
+
 /// The message for a user past their daily AI limit.
 pub const DAILY_LIMIT_REACHED: &str = "You've reached your daily AI spending limit, so these are ranked by relevance. Raise the limit in Settings > AI Features, or wait for it to reset.";
 
@@ -639,7 +644,7 @@ const UNREADABLE: &str =
     "The AI provider's answer couldn't be read, so these are ranked by relevance.";
 
 /// Asks the user's AI provider to recommend from the candidates, within their daily
-/// limit. The inner `Err` says, for the user, why the AI didn't.
+/// limit. Only a database failure is an `Err`.
 async fn ai_recommendations<'a>(
     sources: &TrendingSources<'_>,
     user_id: &str,
@@ -647,10 +652,10 @@ async fn ai_recommendations<'a>(
     candidates: &'a [Candidate],
     query: &TrendingQuery,
     now: Timestamp,
-) -> Result<Result<Recommended<'a>, String>, Error> {
+) -> Result<AiRanking<'a>, Error> {
     let spend = sources.database.ai_spend(user_id, now).await?;
     if spend.spend_cents >= spend.cap_cents {
-        return Ok(Err(DAILY_LIMIT_REACHED.to_owned()));
+        return Ok(AiRanking::Unavailable(DAILY_LIMIT_REACHED.to_owned()));
     }
     let question = Question {
         feature: Some("recommendations".to_owned()),
@@ -663,10 +668,10 @@ async fn ai_recommendations<'a>(
     let answer = match sources.ai.answer(user_id, &question).await {
         Ok(answer) => answer,
         Err(crate::AnswerError::Database(failure)) => return Err(failure),
-        Err(why) => return Ok(Err(why.to_string())),
+        Err(why) => return Ok(AiRanking::Unavailable(why.to_string())),
     };
     let Some(recommendations) = read_recommendations(&answer.content) else {
-        return Ok(Err(UNREADABLE.to_owned()));
+        return Ok(AiRanking::Unavailable(UNREADABLE.to_owned()));
     };
     let picks = recommendations
         .into_iter()
@@ -680,7 +685,7 @@ async fn ai_recommendations<'a>(
             Some((candidate, reason))
         })
         .collect();
-    Ok(Ok(Recommended {
+    Ok(AiRanking::Ranked(Recommended {
         picks,
         model: answer.model,
     }))
@@ -776,12 +781,13 @@ fn read_recommendations(text: &str) -> Option<Vec<(String, Option<String>)>> {
 /// Candidates as relevant as each other keep their order.
 fn by_relevance<'a>(
     candidates: impl Iterator<Item = &'a Candidate>,
-    interests: &Interests,
+    signals: &Signals,
+    feedback: &HashMap<String, bool>,
     now: Timestamp,
 ) -> Vec<(&'a Candidate, String)> {
     let mut scored: Vec<(i32, &Candidate, String)> = candidates
         .map(|candidate| {
-            let (score, reason) = relevance(candidate, interests, now);
+            let (score, reason) = signals.relevance(candidate, feedback, now);
             (score, candidate, reason)
         })
         .collect();
@@ -792,137 +798,27 @@ fn by_relevance<'a>(
         .collect()
 }
 
-/// How relevant a candidate is to the user, from 0 to 10, and why in words.
-fn relevance(candidate: &Candidate, interests: &Interests, now: Timestamp) -> (i32, String) {
-    let found = &candidate.found;
-    let mut score = 0;
-    let mut reasons: Vec<String> = Vec::new();
-    let lowercase = |text: &str| text.to_lowercase();
+/// The user's languages and tags, lowercase, and those of the repos they looked at lately,
+/// for ranking the candidates. Made once for all of them.
+struct Signals {
+    languages: HashSet<String>,
+    topics: HashSet<String>,
+    recent_languages: HashSet<String>,
+    recent_topics: HashSet<String>,
+}
 
-    let languages: HashSet<String> = interests
-        .repos
-        .iter()
-        .filter_map(|repo| repo.language.as_deref().filter(|l| !l.is_empty()))
-        .map(lowercase)
-        .collect();
-    if let Some(language) = found.language.as_deref().filter(|l| !l.is_empty())
-        && languages.contains(&lowercase(language))
-    {
-        score += 3;
-        reasons.push(format!(
-            "Written in {language}, which matches your collection"
-        ));
-    }
-
-    let tags: HashSet<String> = interests
-        .repos
-        .iter()
-        .flat_map(|repo| &repo.tags)
-        .map(|tag| lowercase(tag))
-        .collect();
-    let topics: Vec<String> = candidate.topics.iter().map(|t| lowercase(t)).collect();
-    let overlap: Vec<&String> = topics
-        .iter()
-        .filter(|topic| tags.contains(*topic))
-        .collect();
-    if !overlap.is_empty() {
-        score += (overlap.len() as i32 * 2).min(4);
-        let named: Vec<&str> = overlap.iter().take(3).map(|topic| topic.as_str()).collect();
-        reasons.push(format!(
-            "Topics overlap with your interests: {}",
-            named.join(", ")
-        ));
-    }
-
-    if found.stargazers_count > 1000 {
-        score += 2;
-        reasons.push(format!(
-            "Popular project with {} stars",
-            with_thousands(found.stargazers_count)
-        ));
-    } else if found.stargazers_count > 100 {
-        score += 1;
-    }
-
-    if candidate
-        .days_since_push(now)
-        .is_some_and(|days| days < 7.0)
-    {
-        score += 1;
-        reasons.push("Recently active".to_owned());
-    }
-
-    if !interests.recently_viewed.is_empty() {
+impl Signals {
+    fn of(interests: &Interests) -> Self {
         let recent: Vec<&OwnRepo> = interests
             .repos
             .iter()
             .filter(|repo| interests.recently_viewed.contains(&repo.full_name))
             .collect();
-        let recent_languages: HashSet<String> = recent
-            .iter()
-            .filter_map(|repo| repo.language.as_deref().filter(|l| !l.is_empty()))
-            .map(lowercase)
-            .collect();
-        let recent_tags: HashSet<String> = recent
-            .iter()
-            .flat_map(|repo| &repo.tags)
-            .map(|tag| lowercase(tag))
-            .collect();
-        let mut boost = 0;
-        if let Some(language) = found.language.as_deref().filter(|l| !l.is_empty())
-            && recent_languages.contains(&lowercase(language))
-        {
-            boost += 1;
-        }
-        if topics.iter().any(|topic| recent_tags.contains(topic)) {
-            boost += 1;
-        }
-        if boost > 0 {
-            score += boost;
-            reasons.push("Matches your recent activity".to_owned());
-        }
-    }
-
-    if let Some(up) = interests.feedback.get(&found.full_name) {
-        score += if *up { 2 } else { -3 };
-    }
-
-    let reason = if reasons.is_empty() {
-        format!(
-            "Trending {} project.",
-            found
-                .language
-                .as_deref()
-                .filter(|l| !l.is_empty())
-                .unwrap_or("open-source")
-        )
-    } else {
-        format!("{}.", reasons.join(". "))
-    };
-    (score.clamp(0, 10), reason)
-}
-
-/// The user's languages and tags, lowercase, for the personal score and why a repo trends.
-struct Signals {
-    languages: HashSet<String>,
-    topics: HashSet<String>,
-}
-
-impl Signals {
-    fn of(interests: &Interests) -> Self {
         Self {
-            languages: interests
-                .repos
-                .iter()
-                .filter_map(|repo| repo.language.as_deref().filter(|l| !l.is_empty()))
-                .map(str::to_lowercase)
-                .collect(),
-            topics: interests
-                .repos
-                .iter()
-                .flat_map(|repo| &repo.tags)
-                .map(|tag| tag.to_lowercase())
-                .collect(),
+            languages: languages(&interests.repos),
+            topics: topics(&interests.repos),
+            recent_languages: languages(recent.iter().copied()),
+            recent_topics: topics(recent.iter().copied()),
         }
     }
 
@@ -930,16 +826,95 @@ impl Signals {
         language.is_some_and(|language| self.languages.contains(&language.to_lowercase()))
     }
 
+    /// How relevant a candidate is to the user, from 0 to 10, and why in words.
+    fn relevance(
+        &self,
+        candidate: &Candidate,
+        feedback: &HashMap<String, bool>,
+        now: Timestamp,
+    ) -> (i32, String) {
+        let found = &candidate.found;
+        let mut score = 0;
+        let mut reasons: Vec<String> = Vec::new();
+
+        if let Some(language) = found.language()
+            && self.speaks(Some(language))
+        {
+            score += 3;
+            reasons.push(format!(
+                "Written in {language}, which matches your collection"
+            ));
+        }
+
+        let topics: Vec<String> = candidate.topics.iter().map(|t| t.to_lowercase()).collect();
+        let overlap: Vec<&String> = topics
+            .iter()
+            .filter(|topic| self.topics.contains(*topic))
+            .collect();
+        if !overlap.is_empty() {
+            score += (overlap.len() as i32 * 2).min(4);
+            let named: Vec<&str> = overlap.iter().take(3).map(|topic| topic.as_str()).collect();
+            reasons.push(format!(
+                "Topics overlap with your interests: {}",
+                named.join(", ")
+            ));
+        }
+
+        if found.stargazers_count > 1000 {
+            score += 2;
+            reasons.push(format!(
+                "Popular project with {} stars",
+                with_thousands(found.stargazers_count)
+            ));
+        } else if found.stargazers_count > 100 {
+            score += 1;
+        }
+
+        if candidate
+            .days_since_push(now)
+            .is_some_and(|days| days < 7.0)
+        {
+            score += 1;
+            reasons.push("Recently active".to_owned());
+        }
+
+        let mut boost = 0;
+        if found
+            .language()
+            .is_some_and(|language| self.recent_languages.contains(&language.to_lowercase()))
+        {
+            boost += 1;
+        }
+        if topics
+            .iter()
+            .any(|topic| self.recent_topics.contains(topic))
+        {
+            boost += 1;
+        }
+        if boost > 0 {
+            score += boost;
+            reasons.push("Matches your recent activity".to_owned());
+        }
+
+        if let Some(up) = feedback.get(&found.full_name) {
+            score += if *up { 2 } else { -3 };
+        }
+
+        let reason = if reasons.is_empty() {
+            format!(
+                "Trending {} project.",
+                found.language().unwrap_or("open-source")
+            )
+        } else {
+            format!("{}.", reasons.join(". "))
+        };
+        (score.clamp(0, 10), reason)
+    }
+
     /// How well a candidate matches the user, from 0 to 10.
     fn personal_score(&self, candidate: &Candidate, now: Timestamp) -> i32 {
         let mut score = 0;
-        if self.speaks(
-            candidate
-                .found
-                .language
-                .as_deref()
-                .filter(|l| !l.is_empty()),
-        ) {
+        if self.speaks(candidate.found.language()) {
             score += 3;
         }
         let overlap = candidate
@@ -968,7 +943,7 @@ impl Signals {
         if found.stargazers_count > 1000 {
             signals.push(format!("{} stars", with_thousands(found.stargazers_count)));
         }
-        if let Some(language) = found.language.as_deref().filter(|l| !l.is_empty()) {
+        if let Some(language) = found.language() {
             if personal && self.speaks(Some(language)) {
                 signals.push(format!("Matches your {language} repos"));
             } else {
@@ -998,6 +973,24 @@ impl Signals {
             .next()
             .unwrap_or_else(|| "Trending on GitHub".to_owned())
     }
+}
+
+/// The languages of these repos, lowercase.
+fn languages<'a>(repos: impl IntoIterator<Item = &'a OwnRepo>) -> HashSet<String> {
+    repos
+        .into_iter()
+        .filter_map(OwnRepo::language)
+        .map(str::to_lowercase)
+        .collect()
+}
+
+/// The user's tags on these repos, lowercase.
+fn topics<'a>(repos: impl IntoIterator<Item = &'a OwnRepo>) -> HashSet<String> {
+    repos
+        .into_iter()
+        .flat_map(|repo| &repo.tags)
+        .map(|tag| tag.to_lowercase())
+        .collect()
 }
 
 /// A whole number with a comma between each group of three digits, as
