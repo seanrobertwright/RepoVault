@@ -63,6 +63,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await vite?.close();
+  // The streamed reply's connection may still be open, which `close` would wait for.
+  rust.closeAllConnections();
   await new Promise((done) => rust.close(done));
 });
 
