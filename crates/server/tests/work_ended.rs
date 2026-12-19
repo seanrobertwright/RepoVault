@@ -17,7 +17,7 @@ use axum::{
 };
 use repovault_core::{
     Ai, AiConfig, DataDir, Database, EndedWork, FieldKey, GitHubUser, MasterKey, Outcome,
-    WorkEnded, date::Timestamp, github::GitHub, security::Scans,
+    SyncOutcome, WorkEnded, date::Timestamp, github::GitHub, security::Scans,
 };
 use repovault_server::{Build, SESSION_COOKIE, Ui};
 use serde_json::{Value, json};
@@ -221,10 +221,7 @@ impl App {
 }
 
 /// Checks the times, which the test can't know, and returns the rest.
-fn without_times(
-    ended: &[WorkEnded],
-    before: Timestamp,
-) -> Vec<(String, String, EndedWork, Outcome)> {
+fn without_times(ended: &[WorkEnded], before: Timestamp) -> Vec<(String, String, EndedWork)> {
     ended
         .iter()
         .map(|ended| {
@@ -234,12 +231,7 @@ fn without_times(
                 "it ended after it started"
             );
             assert!(ended.ended_at <= Timestamp::now(), "it ended before now");
-            (
-                ended.user_id.clone(),
-                ended.repo.clone(),
-                ended.work,
-                ended.outcome,
-            )
+            (ended.user_id.clone(), ended.repo.clone(), ended.work)
         })
         .collect()
 }
@@ -257,8 +249,7 @@ async fn a_sync_that_fails_ends_once_as_failed() {
         vec![(
             app.user_id.clone(),
             "acme/alpha".to_owned(),
-            EndedWork::Sync,
-            Outcome::Failed
+            EndedWork::Sync(SyncOutcome::Failed)
         )]
     );
 }
@@ -278,8 +269,7 @@ async fn a_classification_that_the_user_starts_ends_once_as_finished() {
         vec![(
             app.user_id.clone(),
             "acme/alpha".to_owned(),
-            EndedWork::Classify,
-            Outcome::Finished
+            EndedWork::Classify(Outcome::Finished)
         )]
     );
 }
@@ -298,8 +288,7 @@ async fn a_sync_and_the_classification_it_starts_end_once_as_the_sync() {
         vec![(
             app.user_id.clone(),
             "acme/alpha".to_owned(),
-            EndedWork::Sync,
-            Outcome::Finished
+            EndedWork::Sync(SyncOutcome::Finished)
         )]
     );
     let (synced, classified): (String, String) = sqlx::query_as("SELECT kind, status FROM SyncJob")
@@ -340,8 +329,7 @@ async fn a_scan_ends_once_as_its_report_does() {
         vec![(
             app.user_id.clone(),
             "acme/alpha".to_owned(),
-            EndedWork::Scan,
-            Outcome::Finished
+            EndedWork::Scan(Outcome::Finished)
         )]
     );
     let id = body["id"].as_str().unwrap();
@@ -367,8 +355,7 @@ async fn a_scan_of_the_local_skills_ends_once_under_their_name() {
         vec![(
             app.user_id.clone(),
             "Local Skills".to_owned(),
-            EndedWork::Scan,
-            Outcome::Finished
+            EndedWork::Scan(Outcome::Finished)
         )]
     );
 }

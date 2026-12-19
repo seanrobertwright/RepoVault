@@ -40,7 +40,7 @@ use crate::{
     date::Timestamp,
     github::{Address, GitHub},
     new_id,
-    work::{EndedWork, Outcome, RunningWork, WorkEnded, WorkKind},
+    work::{EndedWork, Outcome, RunningWork, SyncOutcome, WorkEnded, WorkKind},
 };
 pub use prompt::CommitType;
 use prompt::{CommitInput, DiffFile, TruncatedFiles};
@@ -212,44 +212,34 @@ impl Database {
     /// Runs the job, whose lock is held, in the background, and releases the lock at the
     /// end.
     fn run_classification(&self, ai: Ai, github: Arc<GitHub>, job: Job) {
+        let repo = format!("{}/{}", job.owner, job.name);
         let work = RunningWork {
             id: new_id(),
-            kind: WorkKind::Classify {
-                repo: format!("{}/{}", job.owner, job.name),
-            },
+            kind: WorkKind::Classify { repo: repo.clone() },
             started_at: Timestamp::now(),
         };
         let database = self.clone();
         let user_id = job.user_id.clone();
-        let repo = format!("{}/{}", job.owner, job.name);
         // A classification that a sync started ends as that sync, which has finished.
-        let (ended_work, started_at, failed) = match job.after_sync {
-            Some(sync_started_at) => (
-                EndedWork::Sync,
-                sync_started_at,
-                Outcome::SyncedButNotClassified,
-            ),
-            None => (EndedWork::Classify, work.started_at, Outcome::Failed),
-        };
+        let started_at = job.after_sync.unwrap_or(work.started_at);
+        let after_sync = job.after_sync.is_some();
         self.work().start(work, &user_id, async move {
-            let outcome = match database.classify(&ai, &github, &job).await {
-                Ok(()) => Outcome::Finished,
-                Err(error) => {
-                    tracing::warn!(repo = job.repo_id, %error, "A classification failed");
-                    failed
-                }
-            };
+            let classified = database.classify(&ai, &github, &job).await;
+            if let Err(error) = &classified {
+                tracing::warn!(repo = job.repo_id, %error, "A classification failed");
+            }
             if let Err(error) = database.release_classifier(&job.user_id, &job.repo_id).await {
                 tracing::error!(repo = job.repo_id, %error, "A classifier lock couldn't be released");
             }
-            database.work().ended(WorkEnded {
-                user_id: job.user_id.clone(),
-                repo,
-                work: ended_work,
-                outcome,
-                started_at,
-                ended_at: Timestamp::now(),
-            });
+            let ended = match (after_sync, classified.is_ok()) {
+                (true, true) => EndedWork::Sync(SyncOutcome::Finished),
+                (true, false) => EndedWork::Sync(SyncOutcome::FinishedButNotClassified),
+                (false, true) => EndedWork::Classify(Outcome::Finished),
+                (false, false) => EndedWork::Classify(Outcome::Failed),
+            };
+            database
+                .work()
+                .ended(WorkEnded::now(&job.user_id, repo, ended, started_at));
         });
     }
 

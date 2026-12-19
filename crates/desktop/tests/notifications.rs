@@ -1,7 +1,7 @@
 //! Windows notifications: when long work ends while the user is in another window, the
 //! app tells them which repo it was and how it ended, and nothing more.
 
-use repovault_core::{EndedWork, Outcome, WorkEnded, date::Timestamp};
+use repovault_core::{EndedWork, Outcome, SyncOutcome, WorkEnded, date::Timestamp};
 use repovault_desktop::{LONG_WORK, Notice, WindowState, notice};
 
 const ELSEWHERE: WindowState = WindowState {
@@ -10,26 +10,25 @@ const ELSEWHERE: WindowState = WindowState {
 };
 
 /// Work on `acme/alpha` that took `seconds`.
-fn ended(work: EndedWork, outcome: Outcome, seconds: i64) -> WorkEnded {
+fn ended(work: EndedWork, seconds: i64) -> WorkEnded {
     let started = 1_800_000_000;
     WorkEnded {
         user_id: "ada".to_owned(),
         repo: "acme/alpha".to_owned(),
         work,
-        outcome,
         started_at: Timestamp::from_unix_seconds(started).unwrap(),
         ended_at: Timestamp::from_unix_seconds(started + seconds).unwrap(),
     }
 }
 
-fn long(work: EndedWork, outcome: Outcome) -> WorkEnded {
-    ended(work, outcome, 31)
+fn long(work: EndedWork) -> WorkEnded {
+    ended(work, 31)
 }
 
 #[test]
 fn work_that_took_about_30_seconds_or_more_is_told() {
     assert_eq!(LONG_WORK.as_secs(), 30);
-    let sync = |seconds| ended(EndedWork::Sync, Outcome::Finished, seconds);
+    let sync = |seconds| ended(EndedWork::Sync(SyncOutcome::Finished), seconds);
 
     assert_eq!(notice(&sync(29), ELSEWHERE, LONG_WORK), None);
     assert!(notice(&sync(30), ELSEWHERE, LONG_WORK).is_some());
@@ -38,7 +37,7 @@ fn work_that_took_about_30_seconds_or_more_is_told() {
 
 #[test]
 fn it_is_told_only_while_the_window_is_minimised_or_not_in_focus() {
-    let sync = long(EndedWork::Sync, Outcome::Finished);
+    let sync = long(EndedWork::Sync(SyncOutcome::Finished));
     let window = |focused, minimised| WindowState { focused, minimised };
 
     assert_eq!(notice(&sync, window(true, false), LONG_WORK), None);
@@ -50,9 +49,15 @@ fn it_is_told_only_while_the_window_is_minimised_or_not_in_focus() {
 
 #[test]
 fn failed_work_is_told_too() {
-    for work in [EndedWork::Sync, EndedWork::Classify, EndedWork::Scan] {
+    let failed = [
+        EndedWork::Sync(SyncOutcome::Failed),
+        EndedWork::Sync(SyncOutcome::FinishedButNotClassified),
+        EndedWork::Classify(Outcome::Failed),
+        EndedWork::Scan(Outcome::Failed),
+    ];
+    for work in failed {
         assert!(
-            notice(&long(work, Outcome::Failed), ELSEWHERE, LONG_WORK).is_some(),
+            notice(&long(work), ELSEWHERE, LONG_WORK).is_some(),
             "{work:?}"
         );
     }
@@ -61,42 +66,37 @@ fn failed_work_is_told_too() {
 #[test]
 fn the_text_names_the_repo_and_how_the_work_ended() {
     let cases = [
-        (EndedWork::Sync, Outcome::Finished, "The sync finished."),
-        (EndedWork::Sync, Outcome::Failed, "The sync failed."),
+        (EndedWork::Sync(SyncOutcome::Finished), "The sync finished."),
+        (EndedWork::Sync(SyncOutcome::Failed), "The sync failed."),
         (
-            EndedWork::Sync,
-            Outcome::SyncedButNotClassified,
+            EndedWork::Sync(SyncOutcome::FinishedButNotClassified),
             "The sync finished, but its commits couldn't be classified.",
         ),
         (
-            EndedWork::Classify,
-            Outcome::Finished,
+            EndedWork::Classify(Outcome::Finished),
             "Its commits are classified.",
         ),
         (
-            EndedWork::Classify,
-            Outcome::Failed,
+            EndedWork::Classify(Outcome::Failed),
             "Classifying its commits failed.",
         ),
         (
-            EndedWork::Scan,
-            Outcome::Finished,
+            EndedWork::Scan(Outcome::Finished),
             "The security scan finished.",
         ),
         (
-            EndedWork::Scan,
-            Outcome::Failed,
+            EndedWork::Scan(Outcome::Failed),
             "The security scan failed.",
         ),
     ];
-    for (work, outcome, body) in cases {
+    for (work, body) in cases {
         assert_eq!(
-            notice(&long(work, outcome), ELSEWHERE, LONG_WORK),
+            notice(&long(work), ELSEWHERE, LONG_WORK),
             Some(Notice {
                 title: "acme/alpha".to_owned(),
                 body: body.to_owned(),
             }),
-            "{work:?} {outcome:?}"
+            "{work:?}"
         );
     }
 }

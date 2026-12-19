@@ -45,24 +45,31 @@ pub struct RunningWork {
     pub started_at: Timestamp,
 }
 
-/// What the user started that ended.
+/// What the user started that ended, and how it ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EndedWork {
     /// A sync, with the classification it started, if any.
-    Sync,
+    Sync(SyncOutcome),
     /// A classification that the user started, not a sync.
-    Classify,
+    Classify(Outcome),
     /// A security scan.
-    Scan,
+    Scan(Outcome),
 }
 
-/// How work ended.
+/// How a classification or a security scan ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Finished,
     Failed,
+}
+
+/// How a sync, with the classification it started, ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SyncOutcome {
+    Finished,
+    Failed,
     /// The sync finished, but classifying the commits it brought failed.
-    SyncedButNotClassified,
+    FinishedButNotClassified,
 }
 
 /// A sync, a classification or a security scan that ended by itself: it finished or
@@ -75,10 +82,22 @@ pub struct WorkEnded {
     /// The repo it worked on, as `owner/name`, or the name of what a scan looked at.
     pub repo: String,
     pub work: EndedWork,
-    pub outcome: Outcome,
     /// When the user started it. For a sync that classified, when the sync started.
     pub started_at: Timestamp,
     pub ended_at: Timestamp,
+}
+
+impl WorkEnded {
+    /// That `work`, which the user started at `started_at`, ended now.
+    pub(crate) fn now(user_id: &str, repo: String, work: EndedWork, started_at: Timestamp) -> Self {
+        Self {
+            user_id: user_id.to_owned(),
+            repo,
+            work,
+            started_at,
+            ended_at: Timestamp::now(),
+        }
+    }
 }
 
 /// What the program does when work ends.

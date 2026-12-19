@@ -7,7 +7,7 @@
 
 use std::{sync::Arc, time::Duration};
 
-use repovault_core::{Database, EndedWork, Outcome, WorkEnded};
+use repovault_core::{Database, EndedWork, Outcome, SyncOutcome, WorkEnded};
 use tauri::{AppHandle, Runtime};
 
 use crate::window;
@@ -44,20 +44,16 @@ pub fn notice(ended: &WorkEnded, window: WindowState, long_work: Duration) -> Op
     if took < long_work || (window.focused && !window.minimised) {
         return None;
     }
-    let body = match (ended.work, ended.outcome) {
-        (EndedWork::Sync, Outcome::Finished) => "The sync finished.",
-        (EndedWork::Sync, Outcome::Failed) => "The sync failed.",
-        (EndedWork::Sync, Outcome::SyncedButNotClassified) => {
+    let body = match ended.work {
+        EndedWork::Sync(SyncOutcome::Finished) => "The sync finished.",
+        EndedWork::Sync(SyncOutcome::Failed) => "The sync failed.",
+        EndedWork::Sync(SyncOutcome::FinishedButNotClassified) => {
             "The sync finished, but its commits couldn't be classified."
         }
-        (EndedWork::Classify, Outcome::Finished) => "Its commits are classified.",
-        (EndedWork::Classify, Outcome::Failed | Outcome::SyncedButNotClassified) => {
-            "Classifying its commits failed."
-        }
-        (EndedWork::Scan, Outcome::Finished) => "The security scan finished.",
-        (EndedWork::Scan, Outcome::Failed | Outcome::SyncedButNotClassified) => {
-            "The security scan failed."
-        }
+        EndedWork::Classify(Outcome::Finished) => "Its commits are classified.",
+        EndedWork::Classify(Outcome::Failed) => "Classifying its commits failed.",
+        EndedWork::Scan(Outcome::Finished) => "The security scan finished.",
+        EndedWork::Scan(Outcome::Failed) => "The security scan failed.",
     };
     Some(Notice {
         title: ended.repo.clone(),

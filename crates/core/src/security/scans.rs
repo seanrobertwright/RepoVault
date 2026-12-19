@@ -461,14 +461,12 @@ async fn run(inner: Arc<Inner>, scan: RunningScan, job: Job) {
             tracing::error!(%error, report_id = scan.report_id, "Couldn't fail a scan");
         }
     }
-    inner.database.work().ended(WorkEnded {
-        user_id: scan.user_id.clone(),
-        repo: scan.repo_name.clone(),
-        work: EndedWork::Scan,
-        outcome,
-        started_at: scan.started_at,
-        ended_at: Timestamp::now(),
-    });
+    inner.database.work().ended(WorkEnded::now(
+        &scan.user_id,
+        scan.repo_name.clone(),
+        EndedWork::Scan(outcome),
+        scan.started_at,
+    ));
 }
 
 fn milliseconds(since: Instant) -> i32 {

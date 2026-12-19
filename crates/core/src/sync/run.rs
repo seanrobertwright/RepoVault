@@ -16,7 +16,7 @@ use crate::{
     Ai, Database, Error,
     date::Timestamp,
     github::{Address, AsUser, Cached, GitHub, GitHubError},
-    work::{EndedWork, Outcome, WorkEnded},
+    work::{EndedWork, SyncOutcome, WorkEnded},
 };
 
 /// The most commits one sync stores, newest first.
@@ -69,15 +69,13 @@ pub(crate) struct Job {
 
 impl Job {
     /// That the sync ended this way now.
-    fn ended(&self, outcome: Outcome) -> WorkEnded {
-        WorkEnded {
-            user_id: self.user_id.clone(),
-            repo: format!("{}/{}", self.owner, self.name),
-            work: EndedWork::Sync,
-            outcome,
-            started_at: self.started_at,
-            ended_at: Timestamp::now(),
-        }
+    fn ended(&self, outcome: SyncOutcome) -> WorkEnded {
+        WorkEnded::now(
+            &self.user_id,
+            format!("{}/{}", self.owner, self.name),
+            EndedWork::Sync(outcome),
+            self.started_at,
+        )
     }
 }
 
@@ -146,7 +144,7 @@ pub(crate) async fn run(database: Database, github: Arc<GitHub>, job: Job) {
         tracing::error!(job = job.id, %error, "A sync's end couldn't be recorded");
     }
     if failure.is_some() {
-        database.work().ended(job.ended(Outcome::Failed));
+        database.work().ended(job.ended(SyncOutcome::Failed));
         return;
     }
     if synced == Synced::Changed
@@ -173,7 +171,7 @@ pub(crate) async fn run(database: Database, github: Arc<GitHub>, job: Job) {
             }
         }
     }
-    database.work().ended(job.ended(Outcome::Finished));
+    database.work().ended(job.ended(SyncOutcome::Finished));
 }
 
 #[derive(Deserialize)]
