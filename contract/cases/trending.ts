@@ -60,7 +60,7 @@ function daysAgo(days: number): string {
 }
 
 /** GitHub's repository search for the trending repos, answered with `reply`. */
-const search = (
+export const search = (
   { days = 7, language, perPage = 50 }: { days?: number; language?: string; perPage?: number },
   reply: Stub["reply"] = { json: { total_count: TRENDING.length, incomplete_results: false, items: TRENDING } },
 ): Stub => {
@@ -86,7 +86,7 @@ const RECOMMENDATIONS = [
 ].join("\n");
 
 /** Anthropic's answer to a request made with this key. */
-const anthropic = (key: string, text = RECOMMENDATIONS, status = 200): Stub => ({
+export const anthropic = (key: string, text = RECOMMENDATIONS, status = 200): Stub => ({
   method: "POST",
   url: "https://api.anthropic.com/v1/messages",
   headers: { "x-api-key": key },
@@ -108,10 +108,10 @@ const anthropic = (key: string, text = RECOMMENDATIONS, status = 200): Stub => (
 });
 
 /** Next.js asks with the key that everyone shared, and Rust with Ada's own. */
-const ADAS_PROVIDER = [anthropic(AI_KEYS.shared), anthropic(AI_KEYS.ada)];
+export const ADAS_PROVIDER = [anthropic(AI_KEYS.shared), anthropic(AI_KEYS.ada)];
 
 /** Bob's own server, which Rust asks for him. */
-const BOBS_SERVER: Stub = {
+export const BOBS_SERVER: Stub = {
   method: "POST",
   url: "https://llm.bob.example/v1/chat/completions",
   headers: { authorization: `Bearer ${AI_KEYS.bob}` },
