@@ -421,5 +421,25 @@
       "trending/get-trending/a-limit-that-isnt-a-number",
       "trending/get-trending/a-sort-that-isnt-personalized-or-trending"
     ]
+  },
+  {
+    "title": "Commits are classified through the claude CLI or an Anthropic API key",
+    "reason": "Next.js sent every batch to the Python agent, which asked Claude only through its claude CLI. Ticket #73 and spec #34, \"AI providers\": classification is pinned to Claude Haiku 4.5, through the claude CLI first or an Anthropic API key, whatever provider the user chose. Rust asks the CLI when it can answer, and otherwise uses the user's own Anthropic key when Anthropic is their provider, or the installation's ANTHROPIC_API_KEY.",
+    "cases": []
+  },
+  {
+    "title": "Without the claude CLI or an Anthropic key, nothing is labelled",
+    "reason": "Next.js labelled reverts and merges without asking anyone, then left each batch classifying when the agent couldn't answer, until a run after 65 minutes. Ticket #73: with neither option available, commits show as unclassified and nothing is blocked. Rust checks first and writes nothing, so every commit shows as unclassified and no batch is left classifying.",
+    "cases": []
+  },
+  {
+    "title": "A reply that can't be read is not asked for again",
+    "reason": "The Python agent asked Claude a second time when it couldn't read the first reply. Spec #34, \"AI providers\": there are no automatic retries. Rust rejects the reply, leaves the batch classifying, and a run after 65 minutes asks about its commits again.",
+    "cases": []
+  },
+  {
+    "title": "A classification left by a stopped process is cleaned up at startup",
+    "reason": "Next.js cleared a repo's classifier lock when it was more than 65 minutes old, the next time a run tried to take it. Ticket #73: work left stuck by a dead process is cleaned up at startup. Rust deletes every lock and every classifying row when it opens the database, and releases a lock when its run ends or is cancelled, so it no longer clears locks by age.",
+    "cases": []
   }
 ]
