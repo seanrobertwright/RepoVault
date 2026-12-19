@@ -6,6 +6,8 @@ fn main() {
         "import_database",
         "stream_scout_reply",
         "cancel_scout_reply",
+        "check_for_update",
+        "install_update",
     ]);
     let attributes = tauri_build::Attributes::new().app_manifest(commands);
     tauri_build::try_build(attributes).expect("the Tauri files are valid");

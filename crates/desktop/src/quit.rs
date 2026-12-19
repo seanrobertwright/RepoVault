@@ -69,7 +69,7 @@ fn describe(running: &[Running]) -> String {
 
 /// The app's work and the prompt that asks about it.
 pub struct Quitting {
-    shutdown: Shutdown,
+    pub(crate) shutdown: Shutdown,
     prompt: Arc<dyn QuitPrompt>,
     /// Whether the prompt is open, so that closing again doesn't open another.
     asking: Arc<AtomicBool>,
