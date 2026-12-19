@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
+import { GetSetUp } from "@/components/dashboard/get-set-up";
 import { ImportButton } from "@/components/dashboard/import-button";
 import type { DashboardPage } from "@/generated/api-types";
 
@@ -7,6 +8,15 @@ import type { DashboardPage } from "@/generated/api-types";
 export type DashboardPageData = DashboardPage;
 
 export function DashboardHome({ initialRepos }: DashboardPageData) {
+  return (
+    <>
+      <GetSetUp />
+      <Repos initialRepos={initialRepos} />
+    </>
+  );
+}
+
+function Repos({ initialRepos }: DashboardPageData) {
   // Signed in, but nothing has been imported yet
   if (initialRepos.length === 0) {
     return (
