@@ -33,6 +33,11 @@ export interface Stub {
     headers?: Record<string, string>;
     /** How long to wait before answering, to keep work that waits for it going. */
     delayMs?: number;
+    /**
+     * Sends the answer and then keeps it open, as a provider does while it writes a long
+     * answer, until the backend closes the request. `openAnswers` counts these.
+     */
+    stall?: boolean;
   } & (
     | { json?: Json; text?: never; base64?: never }
     | { text: string; json?: never; base64?: never }
@@ -109,6 +114,8 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
   /** How many requests each stub has answered, by its place in `stubs`. */
   let answered: number[] = [];
   let requests: UpstreamRequest[] = [];
+  /** Stalled answers that the backend hasn't closed yet. */
+  let open = 0;
 
   const server = createServer(async (request, response) => {
     const method = request.method ?? "";
@@ -119,6 +126,10 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
       stubs = JSON.parse(body);
       answered = stubs.map(() => 0);
       response.end();
+      return;
+    }
+    if (path === `${CONTROL}/open`) {
+      response.end(JSON.stringify(open));
       return;
     }
     if (path === `${CONTROL}/requests`) {
@@ -155,6 +166,12 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
     // The client follows a redirect without passing through the preload again.
     if (headers.location) headers.location = headers.location.replace(/^https?:\/\//, `${origin}/`);
     response.writeHead(stub.reply.status ?? 200, headers);
+    if (stub.reply.stall) {
+      open += 1;
+      response.once("close", () => (open -= 1));
+      response.write(answer);
+      return;
+    }
     response.end(answer);
   });
 
@@ -180,6 +197,10 @@ export function upstreamClient(url: string) {
     /** Replaces the expected requests. */
     async stub(stubs: Stub[]): Promise<void> {
       await fetch(`${url}${CONTROL}/stubs`, { method: "PUT", body: JSON.stringify(stubs) });
+    },
+    /** How many stalled answers the backend still has open. */
+    async openAnswers(): Promise<number> {
+      return (await fetch(`${url}${CONTROL}/open`)).json();
     },
     /** The requests received since the last call. */
     async takeRequests(): Promise<UpstreamRequest[]> {

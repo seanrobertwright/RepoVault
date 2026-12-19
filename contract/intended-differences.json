@@ -115,6 +115,11 @@
     "cases": []
   },
   {
+    "title": "A reader who goes away leaves no answer",
+    "reason": "Both backends stop the request to the provider when the reader closes the answer. Next.js then saved whatever had arrived as the answer, as if the provider had finished, which the OpenAI-compatible providers did. Rust saves no answer, as for an answer that stops with an error, so a cut-off answer never looks finished in the chat. Spec #34 doesn't say; the work for #70 decided it. contract/chat-stream.test.ts checks what both do, and crates/server/tests/chat.rs checks that Rust keeps only the question.",
+    "cases": []
+  },
+  {
     "title": "Scout answers only with API-key providers until #72",
     "reason": "Next.js also answered with the Claude, Codex and GitHub Models command-line tools. Rust answers 501 for them, as POST /api/ai/chat has since #67: the shared runner for command-line tools is #72. Spec #34, \"AI providers\".",
     "cases": []
@@ -153,6 +158,9 @@
       "ai/put-settings-ai/keeps-the-saved-key-when-none-is-sent",
       "ai/put-settings-ai/with-every-field",
       "chat/post-chat-sessionid-messages-stream/a-chat-with-messages-keeps-its-title",
+      "chat/post-chat-sessionid-messages-stream/a-local-server-without-a-key-answers-after-looking-a-repo-up-on-github",
+      "chat/post-chat-sessionid-messages-stream/an-openai-compatible-server-answers-after-looking-a-repo-up-on-github",
+      "chat/post-chat-sessionid-messages-stream/openrouter-answers-after-looking-a-repo-up-on-github",
       "chat/post-chat-sessionid-messages-stream/scout-knows-only-the-users-own-repos-and-feedback",
       "chat/post-chat-sessionid-messages-stream/searches-the-web-and-github",
       "chat/post-chat-sessionid-messages-stream/streams-an-answer-that-looks-a-repo-up-on-github-and-saves-it"

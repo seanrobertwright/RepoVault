@@ -1,4 +1,4 @@
-import { AI_KEYS } from "../harness/ai-keys";
+import { AI_KEYS, encryptedForNext, encryptedForRust } from "../harness/ai-keys";
 import type { ContractCase } from "../harness/case";
 import { SEARXNG_URL } from "../harness/rust-backend";
 import type { Stub } from "../harness/upstream";
@@ -90,6 +90,72 @@ const anthropic = (stream: string, options: { afterTools?: boolean; bodyIncludes
     ...(options.bodyIncludes !== undefined && { bodyIncludes: options.bodyIncludes }),
     reply: { text: stream, headers: STREAM_HEADERS },
   }));
+
+/** One round of an answer from an OpenAI-compatible API, streamed, ending with its usage. */
+function openAiRound(round: { text: string } | { tool: string; id: string; input: Record<string, unknown> }): string {
+  const chunk = (delta: unknown, finishReason: string | null = null) =>
+    event(null, {
+      id: "chatcmpl-1",
+      object: "chat.completion.chunk",
+      model: "gpt-4o-mini",
+      choices: [{ index: 0, delta, finish_reason: finishReason }],
+    });
+  const parts =
+    "text" in round
+      ? [chunk({ role: "assistant", content: round.text }), chunk({}, "stop")]
+      : [
+          chunk({
+            role: "assistant",
+            tool_calls: [{ index: 0, id: round.id, type: "function", function: { name: round.tool, arguments: "" } }],
+          }),
+          chunk({ tool_calls: [{ index: 0, function: { arguments: JSON.stringify(round.input) } }] }),
+          chunk({}, "tool_calls"),
+        ];
+  parts.push(
+    event(null, {
+      id: "chatcmpl-1",
+      object: "chat.completion.chunk",
+      model: "gpt-4o-mini",
+      choices: [],
+      usage: { prompt_tokens: 50, completion_tokens: 10, total_tokens: 60 },
+    }),
+    event(null, "[DONE]"),
+  );
+  return parts.join("");
+}
+
+/** Ada's provider on both backends: the row Next.js shares, and her own on Rust. */
+export const adaChooses = (provider: string, key: string, endpointUrl: string) => [
+  `UPDATE AISettings SET provider = '${provider}', model = 'gpt-4o-mini', endpointUrl = '${endpointUrl}',
+     apiKey = '${key === "" ? "" : encryptedForNext(key)}'`,
+  `UPDATE ai_settings SET provider = '${provider}', model = 'gpt-4o-mini', endpoint_url = '${endpointUrl}',
+     api_key = '${key === "" ? "" : encryptedForRust(key)}' WHERE user_id = 'user-ada'`,
+];
+
+/**
+ * Each provider with an OpenAI-compatible API, as both backends offer it: its settings, and
+ * the address and authorization its requests go with. Local servers take any key.
+ */
+const OPENAI_PROVIDERS = [
+  {
+    name: "an OpenAI-compatible server",
+    sql: adaChooses("openai-compat", "ada-openai-key", "https://llm.example.com/v1"),
+    url: "https://llm.example.com/v1/chat/completions",
+    authorization: "Bearer ada-openai-key",
+  },
+  {
+    name: "OpenRouter",
+    sql: adaChooses("openrouter", "ada-openrouter-key", "https://openrouter.ai/api/v1"),
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    authorization: "Bearer ada-openrouter-key",
+  },
+  {
+    name: "a local server without a key",
+    sql: adaChooses("local", "", "http://localhost:11434/v1"),
+    url: "http://localhost:11434/v1/chat/completions",
+    authorization: "Bearer ollama",
+  },
+];
 
 /** GitHub's answer about acme/alpha, as Scout's github_repo_info tool asks for it. */
 const ALPHA_ON_GITHUB: Stub = {
@@ -295,6 +361,36 @@ export const chatCases: ContractCase[] = [
       ALPHA_ON_GITHUB,
     ],
   },
+  ...OPENAI_PROVIDERS.map(
+    ({ name, sql, url, authorization }): ContractCase => ({
+      handler: "POST /api/chat/[sessionId]/messages/stream",
+      kind: "success",
+      name: `${name} answers after looking a repo up on GitHub`,
+      path: STREAM,
+      json: QUESTION,
+      sql,
+      upstream: [
+        // The request that sends the tool's result first, as it would match the other too.
+        {
+          method: "POST",
+          url,
+          headers: { authorization },
+          bodyIncludes: '"role":"tool"',
+          reply: { text: openAiRound({ text: "Try acme/alpha.\n\nIt is a Rust parser." }), headers: STREAM_HEADERS },
+        },
+        {
+          method: "POST",
+          url,
+          headers: { authorization },
+          reply: {
+            text: openAiRound({ tool: "github_repo_info", id: "call_1", input: { owner: "acme", repo: "alpha" } }),
+            headers: STREAM_HEADERS,
+          },
+        },
+        ALPHA_ON_GITHUB,
+      ],
+    }),
+  ),
   {
     handler: "POST /api/chat/[sessionId]/messages/stream",
     kind: "success",

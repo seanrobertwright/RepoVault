@@ -1,0 +1,123 @@
+{
+  "handler": "POST /api/chat/[sessionId]/messages/stream",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/chat/chat-ada-empty/messages/stream",
+  "requestBody": {
+    "content": "Is there a Rust parser?"
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "text/event-stream",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": [
+    {
+      "event": "tool_call",
+      "data": {
+        "query": "acme/alpha",
+        "tool": "github_repo_info"
+      }
+    },
+    {
+      "event": "text",
+      "data": {
+        "content": "Try acme/alpha.\n\nIt is a Rust parser."
+      }
+    },
+    {
+      "event": "repos",
+      "data": {
+        "suggestions": [
+          {
+            "relevanceScore": 0,
+            "relevantFeatures": [
+              "parser",
+              "rust"
+            ],
+            "repo": {
+              "description": "A Rust parser",
+              "forksCount": 3,
+              "fullName": "acme/alpha",
+              "githubId": 0,
+              "language": "Rust",
+              "name": "alpha",
+              "owner": "acme",
+              "stargazersCount": 12,
+              "url": "https://github.com/acme/alpha"
+            },
+            "why": "Try acme/alpha."
+          }
+        ]
+      }
+    },
+    {
+      "event": "done",
+      "data": {
+        "messageId": "<id:new-1>",
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 10
+        }
+      }
+    }
+  ],
+  "database": {
+    "ChatMessage": {
+      "added": [
+        {
+          "id": "<id:new-2>",
+          "sessionId": "<id:chat-ada-empty>",
+          "role": "user",
+          "content": "Is there a Rust parser?",
+          "repoResults": null,
+          "createdAt": "<time:now>"
+        },
+        {
+          "id": "<id:new-1>",
+          "sessionId": "<id:chat-ada-empty>",
+          "role": "assistant",
+          "content": "Try acme/alpha.\n\nIt is a Rust parser.",
+          "repoResults": "[{\"repo\":{\"githubId\":0,\"fullName\":\"acme/alpha\",\"name\":\"alpha\",\"owner\":\"acme\",\"description\":\"A Rust parser\",\"url\":\"https://github.com/acme/alpha\",\"language\":\"Rust\",\"stargazersCount\":12,\"forksCount\":3},\"why\":\"Try acme/alpha.\",\"relevanceScore\":0,\"relevantFeatures\":[\"parser\",\"rust\"]}]",
+          "createdAt": "<time:now>"
+        }
+      ]
+    },
+    "ChatSession": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:chat-ada-empty>"
+          },
+          "from": {
+            "title": "New Chat",
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "title": "Is there a Rust parser?",
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    },
+    "ai_usage": {
+      "added": [
+        {
+          "id": 5,
+          "user_id": "<id:user-ada>",
+          "feature": "scout-stream",
+          "provider": "local",
+          "model": "gpt-4o-mini",
+          "input_tokens": 50,
+          "output_tokens": 10,
+          "cost_estimate": 0.0000135,
+          "created_at": "<time:now>"
+        }
+      ]
+    }
+  }
+}
