@@ -56,6 +56,7 @@ fn describe(running: &[Running]) -> String {
         let line = match work {
             Running::Work(work) => match &work.kind {
                 WorkKind::Sync { repo } => format!("• A sync of {repo}"),
+                WorkKind::Classify { repo } => format!("• Classifying the commits of {repo}"),
                 WorkKind::Reply { .. } => "• An answer from Scout".to_owned(),
             },
             Running::Scan(scan) => format!("• A security scan of {}", scan.repo_name),

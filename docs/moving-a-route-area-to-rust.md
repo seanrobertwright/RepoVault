@@ -31,7 +31,6 @@ How to move a group of API routes from Next.js to the Rust server. It follows th
 - `backends.json`: add the area's prefixes for `rust`, above `/api/`. A prefix matches whole parts of an address, and `*` stands for one part, as in `/api/repos/*/tags`.
 - `contract/rust-handlers.json`: add each handler, as `GET /api/tags/{id}`.
 - `src/shell/__tests__/dev-server.test.ts`: add an address of the area, and a neighbour that stays in Next.js.
-- If `contract/sign-in.test.ts` used one of the moved routes as `NEXT_ROUTE`, choose another.
 
 ## 5. Compare with the golden files
 

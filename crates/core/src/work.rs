@@ -27,6 +27,8 @@ use crate::date::Timestamp;
 pub enum WorkKind {
     /// A sync of the repo, as `owner/name`.
     Sync { repo: String },
+    /// Classifying the commits of the repo, as `owner/name`.
+    Classify { repo: String },
     /// Scout answering in the chat with this ID.
     Reply { chat_id: String },
 }

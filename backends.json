@@ -67,6 +67,7 @@
     { "prefix": "/api/pages/viewer/new-pull-request", "backend": "rust" },
     { "prefix": "/api/import", "backend": "rust" },
     { "prefix": "/api/trending", "backend": "rust" },
+    { "prefix": "/api/classify", "backend": "rust" },
     { "prefix": "/api/", "backend": "next" }
   ],
   "devPorts": {
