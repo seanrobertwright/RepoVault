@@ -27,6 +27,7 @@ mod recommendations;
 mod reports;
 mod saved_repos;
 mod security;
+mod serve;
 mod sign_in;
 mod sync;
 mod tags;
@@ -53,6 +54,7 @@ pub use instance::{
     variable as instance_variable,
 };
 pub use security::{Build, DESKTOP_HOST, DESKTOP_ORIGIN};
+pub use serve::{GRACE_PERIOD, serve};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};
 
