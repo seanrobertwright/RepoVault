@@ -109,6 +109,7 @@ function report(title, lines, isProblem) {
 }
 
 report("Handlers with no cases", noCases, false);
+report("Live in Rust", [...rust.values()], false);
 report("Live in both backends", inBoth, inBoth.length > 0);
 
 // The development proxy and the suite send each route to the backend that backends.json names.
