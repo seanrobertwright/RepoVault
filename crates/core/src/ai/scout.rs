@@ -15,8 +15,8 @@ use url::Url;
 
 use super::{
     Ai, AnswerUsage, CliError, cli,
-    providers::{Api, GITHUB_MODELS_ENDPOINT},
-    stream::{Conversation, Round, Settings, Tool, Usage},
+    providers::{Api, GITHUB_MODELS_ENDPOINT, provider},
+    stream::{Conversation, Settings, Tool, Usage},
     usage::Call,
 };
 use crate::{
@@ -178,6 +178,31 @@ impl Ai {
             .ok_or(ReplyError::NoChat)?;
 
         let settings = database.ai_settings(user_id, &self.0.key).await?;
+        let search = self.search_address().await?;
+        let system = system_prompt(&context(database, user_id).await?, search.is_some());
+        let history = database.chat_messages(user_id, chat_id).await?;
+
+        // A provider that answers only in chat, such as Antigravity, wins here.
+        let chat_provider = provider(&settings.chat_provider, self.0.mode, self.0.policy)
+            .filter(|chosen| chosen.chat_only);
+        if let Some(chosen) = chat_provider {
+            let way = Way::Agy(AgyChat {
+                session: format!("{user_id}/{chat_id}"),
+                instructions: system,
+                message: content.to_owned(),
+                with_history: with_history(&history, content),
+            });
+            return Ok(self.start(
+                github,
+                user_id,
+                chat_id,
+                chosen.id,
+                chosen.default_model.to_owned(),
+                search,
+                way,
+            ));
+        }
+
         if settings.provider == "none" {
             return Err(ReplyError::NoProvider);
         }
@@ -189,10 +214,6 @@ impl Ai {
         } else {
             settings.model
         };
-
-        let search = self.search_address().await?;
-        let system = system_prompt(&context(database, user_id).await?, search.is_some());
-        let history = database.chat_messages(user_id, chat_id).await?;
         let conversation = match (choice.provider.api, choice.key, choice.endpoint) {
             (Api::Cli(program), _, _) => Conversation::Cli {
                 program,
@@ -228,17 +249,40 @@ impl Ai {
             }
             _ => return Err(ReplyError::CantStart(choice.provider.id.to_owned())),
         };
+        Ok(self.start(
+            github,
+            user_id,
+            chat_id,
+            choice.provider.id,
+            model,
+            search,
+            Way::Rounds(conversation),
+        ))
+    }
 
+    /// Starts the answer as running work, and returns its events.
+    #[allow(clippy::too_many_arguments)]
+    fn start(
+        &self,
+        github: Arc<GitHub>,
+        user_id: &str,
+        chat_id: &str,
+        provider: &'static str,
+        model: String,
+        search: Option<Url>,
+        way: Way,
+    ) -> ChatEvents {
+        let database = &self.0.database;
         let (sender, receiver) = mpsc::unbounded_channel();
         let reply = Reply {
             ai: self.clone(),
             github,
             user_id: user_id.to_owned(),
             chat_id: chat_id.to_owned(),
-            provider: choice.provider.id,
+            provider,
             model,
             search,
-            conversation,
+            way,
         };
         let id = new_id();
         let work = RunningWork {
@@ -255,7 +299,7 @@ impl Ai {
                 () = sender.closed() => {}
             }
         });
-        Ok(ChatEvents { id, receiver })
+        ChatEvents { id, receiver }
     }
 
     /// The SearXNG server that Scout searches the web with: the environment's, or else
@@ -301,6 +345,45 @@ fn transcript(system: &str, history: &[ChatMessage]) -> String {
     transcript
 }
 
+/// The message, and what came before it in the chat, as the text of a session's first
+/// turn. A session that starts in a chat with earlier messages, as after `agy` stopped,
+/// is told what they were.
+fn with_history(history: &[ChatMessage], content: &str) -> String {
+    let earlier = &history[..history.len().saturating_sub(1)];
+    if earlier.is_empty() {
+        return content.to_owned();
+    }
+    let mut text = "## The conversation so far".to_owned();
+    for message in earlier {
+        let who = match message.role {
+            ChatRole::User => "User",
+            ChatRole::Assistant => "Assistant",
+        };
+        cli::push_turn(&mut text, who, &message.content);
+    }
+    text.push_str("\n\n## The user's new message\n\n");
+    text.push_str(content);
+    text
+}
+
+/// How an answer is written.
+enum Way {
+    /// In rounds: RepoVault asks the provider again with the results of the tools it
+    /// asked for.
+    Rounds(Conversation),
+    /// In one turn of the chat's session in `agy`, which runs its own loop and asks for
+    /// RepoVault's tools through the bridge.
+    Agy(AgyChat),
+}
+
+struct AgyChat {
+    /// Names the chat's session.
+    session: String,
+    instructions: String,
+    message: String,
+    with_history: String,
+}
+
 /// One answer being written.
 struct Reply {
     ai: Ai,
@@ -310,7 +393,7 @@ struct Reply {
     provider: &'static str,
     model: String,
     search: Option<Url>,
-    conversation: Conversation,
+    way: Way,
 }
 
 impl Reply {
@@ -323,6 +406,9 @@ impl Reply {
 
     async fn answer(&mut self, events: &mpsc::UnboundedSender<ChatEvent>) -> Result<(), String> {
         let tools = tools(self.search.is_some());
+        if let Way::Agy(_) = self.way {
+            return self.answer_in_agy(events, &tools).await;
+        }
         let settings = Settings {
             model: &self.model,
             max_tokens: 4096,
@@ -332,8 +418,10 @@ impl Reply {
         let mut text = String::new();
         let mut looked_up: Vec<RepoDetail> = Vec::new();
         for _ in 0..MAX_ROUNDS {
-            let round = self
-                .conversation
+            let Way::Rounds(conversation) = &self.way else {
+                unreachable!("an answer in rounds stays in rounds");
+            };
+            let round = conversation
                 .round(&self.ai, &settings, &mut |piece| {
                     text.push_str(piece);
                     let _ = events.send(ChatEvent::Text {
@@ -343,7 +431,8 @@ impl Reply {
                 .await
                 .map_err(|failure| failure.to_string())?;
             if round.tool_calls.is_empty() {
-                return self.finish(events, &text, &looked_up, &round).await;
+                let usage = round.usage;
+                return self.finish(events, &text, &looked_up, usage).await;
             }
             let mut results = Vec::new();
             for call in &round.tool_calls {
@@ -353,9 +442,62 @@ impl Reply {
                 });
                 results.push(self.use_tool(&call.name, &call.input, &mut looked_up).await);
             }
-            self.conversation.add_round(&round, &results);
+            let Way::Rounds(conversation) = &mut self.way else {
+                unreachable!("an answer in rounds stays in rounds");
+            };
+            conversation.add_round(&round, &results);
         }
         Err("Max tool call rounds exceeded".to_owned())
+    }
+
+    /// Writes the answer in one turn of the chat's session in `agy`, running the tools
+    /// it asks for as it asks.
+    async fn answer_in_agy(
+        &self,
+        events: &mpsc::UnboundedSender<ChatEvent>,
+        tools: &[Tool],
+    ) -> Result<(), String> {
+        let Way::Agy(chat) = &self.way else {
+            unreachable!("only called for `agy`");
+        };
+        let mut turn = self
+            .ai
+            .0
+            .clis
+            .agy_turn(cli::TurnRequest {
+                chat: &chat.session,
+                instructions: &chat.instructions,
+                message: chat.message.clone(),
+                message_with_history: chat.with_history.clone(),
+                tools,
+            })
+            .await
+            .map_err(|failure| failure.to_string())?;
+        let mut text = String::new();
+        let mut looked_up: Vec<RepoDetail> = Vec::new();
+        loop {
+            match turn.next().await.map_err(|failure| failure.to_string())? {
+                cli::TurnEvent::Text(piece) => {
+                    text.push_str(&piece);
+                    let _ = events.send(ChatEvent::Text { content: piece });
+                }
+                cli::TurnEvent::Tool(request) => {
+                    let _ = events.send(ChatEvent::ToolCall {
+                        tool: request.name.clone(),
+                        query: query_of(&request.input),
+                    });
+                    let result = self
+                        .use_tool(&request.name, &request.input, &mut looked_up)
+                        .await;
+                    let _ = request.reply.send(result);
+                }
+                cli::TurnEvent::Done(usage) => {
+                    // The next answer may start while this one is saved.
+                    drop(turn);
+                    return self.finish(events, &text, &looked_up, usage).await;
+                }
+            }
+        }
     }
 
     /// Saves the answer and its suggestions, records what it cost, and says it is done.
@@ -364,7 +506,7 @@ impl Reply {
         events: &mpsc::UnboundedSender<ChatEvent>,
         text: &str,
         looked_up: &[RepoDetail],
-        round: &Round,
+        usage: Option<Usage>,
     ) -> Result<(), String> {
         let suggestions: Vec<ScoutSuggestion> = looked_up
             .iter()
@@ -394,7 +536,7 @@ impl Reply {
         if let Some(Usage {
             input_tokens,
             output_tokens,
-        }) = round.usage
+        }) = usage
         {
             let call = Call {
                 feature: FEATURE,
@@ -409,7 +551,7 @@ impl Reply {
         }
         let _ = events.send(ChatEvent::Done {
             message_id,
-            usage: round.usage.map(|usage| AnswerUsage {
+            usage: usage.map(|usage| AnswerUsage {
                 input_tokens: usage.input_tokens,
                 output_tokens: usage.output_tokens,
             }),

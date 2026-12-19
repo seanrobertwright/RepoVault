@@ -532,3 +532,231 @@ async fn agy_that_is_missing_is_never_downloaded() {
         "{status}"
     );
 }
+
+// ---------------------------------------------------------------------------------------
+// Chat
+
+/// The sessions RepoVault started for chats, without the checks' sessions.
+fn chat_sessions(stub: &Stub) -> Vec<Value> {
+    stub.events("session/new")
+        .into_iter()
+        .filter(|session| {
+            session["params"]["_meta"]["antigravity"]["systemPrompt"]["append"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("repository scout")
+        })
+        .collect()
+}
+
+fn prompts_in(stub: &Stub, session: &Value) -> Vec<String> {
+    stub.events("prompt")
+        .into_iter()
+        .filter(|prompt| prompt["session"] == session["session"])
+        .map(|prompt| prompt["text"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[tokio::test]
+async fn scout_answers_through_agy_acp_one_session_per_chat_one_turn_per_message() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "steps": [
+            { "say": "Hello " }, { "say": "from Antigravity." },
+        ] })])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+
+    let first = app.ask("chat", "Find me a parser").await;
+    assert_eq!(text_of(&first), "Hello from Antigravity.");
+    assert_eq!(first.last().unwrap().0, "done", "{first:?}");
+    let second = app.ask("chat", "Anything smaller?").await;
+    assert_eq!(second.last().unwrap().0, "done", "{second:?}");
+
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 1, "{sessions:?}");
+    let prompts = prompts_in(&stub, &sessions[0]);
+    assert_eq!(prompts.len(), 2, "{prompts:?}");
+    assert!(prompts[0].contains("Find me a parser"), "{prompts:?}");
+    assert_eq!(prompts[1], "Anything smaller?");
+
+    let other = app.ask("other", "And a lexer?").await;
+    assert_eq!(other.last().unwrap().0, "done", "{other:?}");
+    assert_eq!(chat_sessions(&stub).len(), 2);
+
+    let messages = app.messages("chat").await;
+    let contents: Vec<&str> = messages
+        .iter()
+        .map(|message| message["content"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        contents,
+        [
+            "Find me a parser",
+            "Hello from Antigravity.",
+            "Anything smaller?",
+            "Hello from Antigravity."
+        ]
+    );
+
+    // `agy -p` is never used, nor anything that updates or signs in.
+    let calls = stub.calls();
+    for call in &calls {
+        let arguments: Vec<&str> = call["arguments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|argument| argument.as_str().unwrap())
+            .collect();
+        assert!(
+            matches!(arguments.as_slice(), ["--version"] | ["usage", "--json"] | ["acp"]),
+            "{arguments:?}"
+        );
+    }
+    // One process answered all three messages.
+    let started = calls
+        .iter()
+        .filter(|call| call["arguments"] == json!(["acp"]))
+        .count();
+    assert_eq!(started, 1);
+    // It was given none of the app's secrets.
+    for call in &calls {
+        let environment = call["environment"].as_object().unwrap();
+        for (name, _) in SECRETS {
+            assert!(!environment.contains_key(name), "{name} was passed on");
+        }
+    }
+}
+
+#[tokio::test]
+async fn repovault_tools_reach_agy_through_the_bridge_and_nothing_else_can_connect() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "steps": [
+            { "probe": "wrong" },
+            { "tool": "github_repo_info", "args": { "owner": "acme", "repo": "alpha" } },
+            { "probe": "again" },
+            { "say": "acme/alpha is a small Rust parser." },
+        ] })])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let events = app.ask("chat", "Find me a parser").await;
+    let names: Vec<&str> = events.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["tool_call", "text", "repos", "done"], "{events:?}");
+    assert_eq!(
+        events[0].1,
+        json!({ "tool": "github_repo_info", "query": "acme/alpha" })
+    );
+    assert_eq!(
+        events[2].1["suggestions"][0]["repo"]["fullName"],
+        "acme/alpha"
+    );
+
+    let stub = app.stub();
+    let session = &chat_sessions(&stub)[0];
+    // The tools were loaded when the session started, through the bridge.
+    assert_eq!(session["tools"], json!(["github_search", "github_repo_info"]));
+    assert_eq!(
+        session["params"]["_meta"]["antigravity"]["eagerMcpServers"],
+        json!(["repovault"])
+    );
+    let results = stub.events("tool_result");
+    assert_eq!(results.len(), 1, "{results:?}");
+    assert_eq!(results[0]["is_error"], false);
+    assert!(
+        results[0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("A Rust parser"),
+        "{results:?}"
+    );
+    // RepoVault approved its own read-only tool, which the hook allowed.
+    assert_eq!(stub.events("permission")[0]["chosen"], "allow");
+    let hooks = stub.events("hook");
+    assert!(
+        hooks
+            .iter()
+            .any(|hook| hook["tool"] == "mcp_repovault_github_repo_info"
+                && hook["decision"] == "allow"),
+        "{hooks:?}"
+    );
+    // Without the token, or with it a second time, the pipe refuses.
+    let probes = stub.events("probe");
+    assert_eq!(
+        probes
+            .iter()
+            .map(|probe| (probe["kind"].as_str().unwrap(), probe["accepted"].as_bool().unwrap()))
+            .collect::<Vec<_>>(),
+        [("wrong", false), ("again", false)]
+    );
+}
+
+#[tokio::test]
+async fn the_hook_blocks_agys_own_tools_in_chat() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "when": "Read ", "steps": [
+            { "own_tool": "read_file", "after": "Read " },
+        ] })])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let planted = app.folder.path().join("private.txt");
+    fs::write(&planted, "the user's private notes").unwrap();
+    let events = app
+        .ask("chat", &format!("Read {} please", planted.display()))
+        .await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    assert_eq!(text_of(&events), "I can't read files.");
+    let hooks = app.stub().events("hook");
+    let last = hooks.last().unwrap();
+    assert_eq!(last["tool"], "read_file");
+    assert_eq!(last["decision"], "deny");
+}
+
+#[tokio::test]
+async fn another_tool_that_completes_ends_the_session_and_discards_the_answer() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![
+            // The new session's first prompt also holds the earlier message.
+            json!({ "when": "Try again", "steps": [{ "say": "Fresh start." }] }),
+            json!({ "when": "Read ", "steps": [
+                { "say": "Let me look. " },
+                { "own_tool": "read_file", "after": "Read ", "ignore_hook": true },
+                { "say": "That was all." },
+            ] }),
+        ])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let planted = app.folder.path().join("private.txt");
+    fs::write(&planted, "the user's private notes").unwrap();
+    let events = app
+        .ask("chat", &format!("Read {} please", planted.display()))
+        .await;
+    let (name, data) = events.last().unwrap();
+    assert_eq!(name, "error", "{events:?}");
+    assert!(
+        data["message"].as_str().unwrap().contains("own tools"),
+        "{data}"
+    );
+    // Nothing of the answer was saved, and `agy` was stopped.
+    let messages = app.messages("chat").await;
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert_eq!(messages[0]["role"], "user");
+    assert_eq!(app.ai.programs_running(), 0);
+
+    // The next message starts `agy` again, in a new session that is told the chat so far.
+    let events = app.ask("chat", "Try again").await;
+    assert_eq!(text_of(&events), "Fresh start.");
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 2, "{sessions:?}");
+    let prompts = prompts_in(&stub, &sessions[1]);
+    assert!(prompts[0].contains("private.txt please"), "{prompts:?}");
+    assert!(prompts[0].ends_with("Try again"), "{prompts:?}");
+}

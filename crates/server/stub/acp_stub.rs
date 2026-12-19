@@ -20,7 +20,8 @@
 //!   - `{"tool": name, "args": {...}}`: uses the MCP tool `name`, after the hook and the
 //!     client's permission.
 //!   - `{"own_tool": "read_file", "after": marker}`: reads the file whose path follows
-//!     `marker` in the prompt, after the hook, and says what it read.
+//!     `marker` in the prompt, after the hook, and says what it read. With
+//!     `"ignore_hook": true` it reads it even when the hook denies it.
 //!   - `{"probe": "wrong" | "again"}`: connects to the MCP server's pipe itself, with a
 //!     wrong token or with the right one a second time.
 //!   - `{"wait_ms": n}`.
@@ -232,7 +233,8 @@ impl Acp {
     }
 
     fn new_session(&mut self, params: &Value) -> Value {
-        let id = format!("session-{}", self.sessions.len() + 1);
+        // Unique across runs, as `agy`'s are.
+        let id = format!("session-{}-{}", std::process::id(), self.sessions.len() + 1);
         let cwd = PathBuf::from(params["cwd"].as_str().unwrap_or_default());
         let mut mcp = None;
         let mut environment = Vec::new();
@@ -349,7 +351,8 @@ impl Acp {
                 .next()
                 .unwrap_or_default()
                 .to_owned();
-            self.own_tool(session, name, &path);
+            let ignore_hook = step["ignore_hook"].as_bool() == Some(true);
+            self.own_tool(session, name, &path, ignore_hook);
         } else if let Some(kind) = step["probe"].as_str() {
             self.probe(session, kind);
         }
@@ -421,12 +424,12 @@ impl Acp {
         Self::tool_update(session, &call, &full, "completed", &text);
     }
 
-    fn own_tool(&mut self, session: &str, name: &str, path: &str) {
+    fn own_tool(&mut self, session: &str, name: &str, path: &str, ignore_hook: bool) {
         self.next += 1;
         let call = format!("call-{}", self.next);
         let mut decision = self.hook(session, name, &json!({ "Path": path }));
         self.log(json!({ "event": "hook", "tool": name, "decision": decision }));
-        if self.script["hook_fails_open"].as_bool() == Some(true) {
+        if self.script["hook_fails_open"].as_bool() == Some(true) || ignore_hook {
             decision = "allow".to_owned();
         }
         Self::tool_update(session, &call, name, "in_progress", "");

@@ -368,19 +368,20 @@ pub(super) struct LongHandle {
 }
 
 impl LongHandle {
+    /// Stops the program, which is then no longer running.
     pub fn stop(&self) {
-        self.process.stop();
-    }
-}
-
-impl Drop for LongHandle {
-    fn drop(&mut self) {
         self.process.stop();
         self.running
             .processes
             .lock()
             .expect("the list isn't poisoned")
             .remove(&self.id);
+    }
+}
+
+impl Drop for LongHandle {
+    fn drop(&mut self) {
+        self.stop();
     }
 }
 
