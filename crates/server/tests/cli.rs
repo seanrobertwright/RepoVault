@@ -1139,3 +1139,238 @@ async fn github_models_gets_its_token_from_gh() {
         .count();
     assert!(token_calls >= 2);
 }
+
+// ---------------------------------------------------------------------------------------
+// Errors, time limits, slots and stopping
+
+/// Limits short enough for a test.
+fn quick_limits() -> CliLimits {
+    CliLimits {
+        idle: Duration::from_millis(800),
+        total: Duration::from_secs(3),
+        queue: Duration::from_millis(400),
+        ..CliLimits::default()
+    }
+}
+
+async fn single_answer(app: &App, content: &str) -> (StatusCode, Value) {
+    app.send(
+        Method::POST,
+        "/api/ai/chat",
+        Some(json!({ "feature": "prSummary",
+            "messages": [{ "role": "user", "content": content }] })),
+    )
+    .await
+}
+
+/// Waits until `done` is true, for at most ten seconds.
+async fn until(mut done: impl FnMut() -> bool) {
+    for _ in 0..200 {
+        if done() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("it didn't happen within ten seconds");
+}
+
+/// Whether the stub's child stopped: its heartbeat no longer grows.
+async fn heartbeat_stopped(stub: &Stub) -> bool {
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let before = stub.heartbeats();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    stub.heartbeats() == before
+}
+
+#[tokio::test]
+async fn each_failure_has_its_own_type_and_nothing_is_retried() {
+    let error_result = |text: &str| json!([{ "type": "result", "subtype": "success", "is_error": true, "result": text }]);
+    let app = App::start(Setup {
+        limits: quick_limits(),
+        claude: Some(claude_script(vec![
+            json!({ "when": "limited", "lines": error_result("Claude AI usage limit reached|1767225600") }),
+            json!({ "when": "signed-out", "lines": error_result("Invalid API key · Please run /login") }),
+            json!({ "when": "garbage", "lines": ["not json"], "stderr": "Segmentation fault", "exit": 139 }),
+            json!({ "when": "silent", "hang": true }),
+            json!({ "when": "chatty", "delay_ms": 200, "lines": vec![json!({ "type": "keep_alive" }); 40] }),
+        ])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose("claude-cli", "sonnet").await;
+
+    for (content, status, words) in [
+        (
+            "limited",
+            StatusCode::TOO_MANY_REQUESTS,
+            "limiting requests",
+        ),
+        ("signed-out", StatusCode::BAD_REQUEST, "claude auth login"),
+        ("garbage", StatusCode::BAD_GATEWAY, "can't be read"),
+        // Quiet for longer than the idle limit.
+        (
+            "silent",
+            StatusCode::GATEWAY_TIMEOUT,
+            "didn't answer in time",
+        ),
+        // Never quiet, but longer than the total limit.
+        (
+            "chatty",
+            StatusCode::GATEWAY_TIMEOUT,
+            "didn't answer in time",
+        ),
+    ] {
+        let before = app.stub("claude").prompts().len();
+        let (code, answer) = single_answer(&app, content).await;
+        assert_eq!(code, status, "{content}: {answer}");
+        let message = answer["error"].as_str().unwrap();
+        assert!(message.contains(words), "{content}: {message}");
+        // Asked once, never again.
+        assert_eq!(app.stub("claude").prompts().len(), before + 1, "{content}");
+    }
+}
+
+#[tokio::test]
+async fn a_request_that_waits_too_long_for_a_slot_is_busy() {
+    let app = App::start(Setup {
+        limits: CliLimits {
+            claude: 1,
+            ..quick_limits()
+        },
+        claude: Some(claude_script(vec![
+            json!({ "when": "slow", "hang": true }),
+            json!({ "lines": claude_answer(&["Fine."]) }),
+        ])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose("claude-cli", "sonnet").await;
+    let app = Arc::new(app);
+
+    let first = {
+        let app = app.clone();
+        tokio::spawn(async move { single_answer(&app, "slow").await })
+    };
+    until(|| app.stub("claude").prompts().len() == 2).await;
+    let (code, answer) = single_answer(&app, "quick").await;
+
+    assert_eq!(code, StatusCode::SERVICE_UNAVAILABLE, "{answer}");
+    assert!(
+        answer["error"].as_str().unwrap().contains("busy"),
+        "{answer}"
+    );
+    // It never started.
+    assert_eq!(app.stub("claude").prompts().len(), 2);
+    assert_eq!(first.await.unwrap().0, StatusCode::GATEWAY_TIMEOUT);
+}
+
+#[tokio::test]
+async fn chat_goes_before_background_work() {
+    let app = App::start(Setup {
+        limits: CliLimits {
+            claude: 1,
+            queue: Duration::from_secs(10),
+            ..quick_limits()
+        },
+        claude: Some(claude_script(vec![
+            json!({ "when": "marker-hold", "hang": true }),
+            json!({ "lines": claude_answer(&["Fine."]) }),
+        ])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose("claude-cli", "sonnet").await;
+    let app = Arc::new(app);
+
+    let first = {
+        let app = app.clone();
+        tokio::spawn(async move { single_answer(&app, "marker-hold").await })
+    };
+    until(|| app.stub("claude").prompts().len() == 2).await;
+    let background = {
+        let app = app.clone();
+        tokio::spawn(async move { single_answer(&app, "marker-background").await })
+    };
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let chat = app.ask("marker-chat").await;
+
+    assert_eq!(chat.last().unwrap().0, "done", "{chat:?}");
+    assert_eq!(background.await.unwrap().0, StatusCode::OK);
+    assert_eq!(first.await.unwrap().0, StatusCode::GATEWAY_TIMEOUT);
+    let order: Vec<String> = app.stub("claude").prompts()[1..]
+        .iter()
+        .map(|call| {
+            let input = call["input"].as_str().unwrap();
+            ["hold", "background", "chat"]
+                .into_iter()
+                .find(|word| input.contains(&format!("marker-{word}")))
+                .unwrap_or("?")
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(order, ["hold", "chat", "background"]);
+}
+
+#[tokio::test]
+async fn a_cancelled_answer_stops_the_program_and_what_it_started() {
+    let app = App::start(Setup {
+        claude: Some(claude_script(vec![
+            json!({ "child": true, "hang": true, "lines": [{ "type": "system", "subtype": "init" }] }),
+        ])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose("claude-cli", "sonnet").await;
+    let stub = app.stub("claude");
+
+    let response = app
+        .request(Method::POST, STREAM, Some(json!({ "content": "Hang" })))
+        .await;
+    until(|| stub.heartbeats() > 0).await;
+    assert_eq!(app.ai.programs_running(), 1);
+    // The reader goes away, as when the chat is closed.
+    drop(response);
+
+    assert!(heartbeat_stopped(&stub).await);
+    until(|| app.ai.programs_running() == 0).await;
+}
+
+#[tokio::test]
+async fn a_timed_out_answer_stops_the_program_and_what_it_started() {
+    let app = App::start(Setup {
+        limits: quick_limits(),
+        claude: Some(claude_script(vec![json!({ "child": true, "hang": true })])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose("claude-cli", "sonnet").await;
+
+    let (code, _) = single_answer(&app, "Hang").await;
+
+    assert_eq!(code, StatusCode::GATEWAY_TIMEOUT);
+    assert!(heartbeat_stopped(&app.stub("claude")).await);
+    assert_eq!(app.ai.programs_running(), 0);
+}
+
+#[tokio::test]
+async fn stopping_the_server_stops_every_program_and_what_it_started() {
+    let app = App::start(Setup {
+        claude: Some(claude_script(vec![json!({ "child": true, "hang": true })])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose("claude-cli", "sonnet").await;
+    let app = Arc::new(app);
+    let answer = {
+        let app = app.clone();
+        tokio::spawn(async move { single_answer(&app, "Hang").await })
+    };
+    let stub = app.stub("claude");
+    until(|| stub.heartbeats() > 0).await;
+
+    app.ai.stop_programs();
+
+    let (code, answer) = answer.await.unwrap();
+    assert_eq!(code, StatusCode::SERVICE_UNAVAILABLE, "{answer}");
+    assert!(heartbeat_stopped(&stub).await);
+}
