@@ -189,6 +189,14 @@ pub fn router(
                     get(reports::export_report),
                 )
                 .route(
+                    "/api/security/reports/{id}/findings/{index}",
+                    patch(reports::review_finding),
+                )
+                .route(
+                    "/api/security/reports/{id}/sign-off",
+                    post(reports::sign_off),
+                )
+                .route(
                     "/api/security/scan-local-skills",
                     post(reports::scan_local_skills),
                 )

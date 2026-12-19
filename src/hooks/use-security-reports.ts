@@ -2,14 +2,19 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
   ErrorBody,
+  Finding,
+  FindingReview,
+  FindingReviewed,
   NewScan,
   Report,
   ReportProgress,
   ReportSummary,
   ScanStarted,
+  SignedOff,
+  SignOff,
   Success,
 } from "@/generated/api-types";
-import type { Finding, FindingReviewResult, FindingStatus, ReportReview } from "@/lib/security/types";
+import type { FindingStatus, ReportReview } from "@/lib/security/types";
 
 interface ReportFilters {
   search?: string;
@@ -162,11 +167,11 @@ function useShowReviewChange(reportId: string) {
 export function useReviewFinding(reportId: string) {
   const showChange = useShowReviewChange(reportId);
   return useMutation({
-    mutationFn: ({ index, ...review }: { index: number; status: FindingStatus; reviewNote: string }) =>
-      sendReview<FindingReviewResult>(
+    mutationFn: ({ index, status, reviewNote }: { index: number; status: FindingStatus; reviewNote: string }) =>
+      sendReview<FindingReviewed>(
         `/api/security/reports/${reportId}/findings/${index}`,
         "PATCH",
-        review,
+        { status, reviewNote } satisfies FindingReview,
       ),
     onSuccess: ({ finding, reviewedScore, reviewedGrade }, { index }) =>
       showChange((report) => ({
@@ -183,11 +188,7 @@ export function useSignOffReport(reportId: string) {
   const showChange = useShowReviewChange(reportId);
   return useMutation({
     mutationFn: (notes: string) =>
-      sendReview<Pick<ReportReview, "reviewedAt" | "reviewNotes">>(
-        `/api/security/reports/${reportId}/sign-off`,
-        "POST",
-        { notes },
-      ),
+      sendReview<SignedOff>(`/api/security/reports/${reportId}/sign-off`, "POST", { notes } satisfies SignOff),
     onSuccess: (signOff) => showChange(() => signOff),
   });
 }
