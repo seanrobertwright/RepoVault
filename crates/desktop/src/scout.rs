@@ -126,7 +126,7 @@ pub fn cancel_scout_reply<R: Runtime>(webview: Webview<R>, scout: State<'_, Scou
 }
 
 /// Gives the user's answer to an approval that Scout's answer in their chat waits for:
-/// `allow` lets the one action it asked about run, and anything else denies it. Like the
+/// `true` lets the one action it asked about run, and `false` denies it. Like the
 /// web, it checks the session first. Refused when nothing in that chat of theirs waits for
 /// the approval, as when it was answered already or the answer stopped.
 #[tauri::command]
