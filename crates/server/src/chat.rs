@@ -56,14 +56,8 @@ impl ScoutReplies {
         chat_id: &str,
         question: &ScoutQuestion,
     ) -> Result<ChatEvents, Refusal> {
-        let Some(session) = session else {
-            return Err(Refusal::unauthorized());
-        };
-        match self.database.signed_in_user(session).await {
-            Ok(Some(user)) => self.start_for(&user, chat_id, question).await,
-            Ok(None) => Err(Refusal::unauthorized()),
-            Err(failure) => Err(Refusal::server_error(&failure)),
-        }
+        let user = self.signed_in_user(session).await?;
+        self.start_for(&user, chat_id, question).await
     }
 
     /// Gives the user's answer to an approval that Scout's answer in their chat waits
@@ -77,18 +71,24 @@ impl ScoutReplies {
         approval_id: &str,
         allow: bool,
     ) -> Result<(), Refusal> {
-        let Some(session) = session else {
-            return Err(Refusal::unauthorized());
-        };
-        let user = match self.database.signed_in_user(session).await {
-            Ok(Some(user)) => user,
-            Ok(None) => return Err(Refusal::unauthorized()),
-            Err(failure) => return Err(Refusal::server_error(&failure)),
-        };
+        let user = self.signed_in_user(session).await?;
         if self.ai.answer_approval(&user, chat_id, approval_id, allow) {
             Ok(())
         } else {
             Err(Refusal::new((StatusCode::NOT_FOUND, NO_APPROVAL)))
+        }
+    }
+
+    /// The id of the user whose session `session` is. Without a signed-in session, it is
+    /// refused as the web refuses a request without one.
+    async fn signed_in_user(&self, session: Option<&str>) -> Result<String, Refusal> {
+        let Some(session) = session else {
+            return Err(Refusal::unauthorized());
+        };
+        match self.database.signed_in_user(session).await {
+            Ok(Some(user)) => Ok(user),
+            Ok(None) => Err(Refusal::unauthorized()),
+            Err(failure) => Err(Refusal::server_error(&failure)),
         }
     }
 
