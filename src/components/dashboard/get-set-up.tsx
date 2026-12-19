@@ -5,7 +5,8 @@ import { useSession } from "@/shell/session";
 import { useAISettings, useCliStatuses } from "@/hooks/use-ai";
 import { instanceSettingsQuery } from "@/components/settings/instance-settings-page";
 import { Link } from "@/shell/link";
-import type { AiSettingsView, CliProviderStatus, CliStatuses } from "@/generated/api-types";
+import { aiReady, classificationReady, hasApiKeyProvider } from "@/lib/ai-readiness";
+import type { CliProviderStatus } from "@/generated/api-types";
 
 /** Where this browser remembers that a user dismissed the checklist. */
 const dismissedKey = (userId: string) => `repovault.getSetUp.dismissed.${userId}`;
@@ -120,30 +121,6 @@ function Checklist({ onDismiss }: { onDismiss: () => void }) {
       </button>
     </section>
   );
-}
-
-const isReady = (statuses: CliStatuses | undefined, id: string) =>
-  statuses?.providers.some((status) => status.id === id && status.state === "ready") ?? false;
-
-/** The user's chosen provider can answer: it has what it needs, and its program is ready. */
-function aiReady(settings: AiSettingsView, statuses: CliStatuses | undefined) {
-  const chosen = settings.availableProviders.find((p) => p.id === settings.provider);
-  if (!chosen || chosen.id === "none" || !settings.isConfigured) return false;
-  return !chosen.isCliProvider || isReady(statuses, chosen.id);
-}
-
-/**
- * Commits are classified by Claude Haiku whatever provider the user chose, through the
- * `claude` program or an Anthropic API key.
- */
-function classificationReady(settings: AiSettingsView, statuses: CliStatuses | undefined) {
-  return isReady(statuses, "claude-cli") || (settings.provider === "anthropic" && settings.isConfigured);
-}
-
-/** The user's chosen provider answers through an API, and has the key it needs. */
-function hasApiKeyProvider(settings: AiSettingsView) {
-  const chosen = settings.availableProviders.find((p) => p.id === settings.provider);
-  return !!chosen && chosen.id !== "none" && !chosen.isCliProvider && settings.isConfigured;
 }
 
 function Step({ title, done, children }: { title: string; done?: boolean; children: ReactNode }) {
