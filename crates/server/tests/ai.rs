@@ -127,6 +127,7 @@ async fn app(mode: DeploymentMode, default_keys: &[(&str, &str)], time_limit: Du
             upstream: Some(upstream.parse().unwrap()),
             time_limit: Some(time_limit),
             search_address: None,
+            ..AiConfig::default()
         },
     );
     App {
@@ -434,18 +435,18 @@ async fn remote_mode_offers_no_cli_provider_and_refuses_a_private_address_saved_
 }
 
 #[tokio::test]
-async fn a_cli_provider_says_it_cannot_answer_here_yet() {
+async fn a_cli_provider_cant_be_chosen_while_it_cant_answer() {
+    // On the web with nobody on the allowlist, the programs are off.
     let app = local().await;
-    app.save(json!({ "provider": "claude-cli" })).await;
-    assert_eq!(app.settings().await["isConfigured"], true);
-
-    let (status, answer) = app.ask().await;
+    let (status, answer) = app.save(json!({ "provider": "claude-cli" })).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(
-        answer["error"],
-        "Claude Code CLI (uses claude -p) can't answer here yet. Choose a provider with an API \
-         key in Settings > AI."
+    assert!(
+        answer["error"]
+            .as_str()
+            .unwrap()
+            .contains("AI command-line tools are off"),
+        "{answer}"
     );
 }
 

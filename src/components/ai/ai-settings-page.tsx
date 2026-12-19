@@ -1,18 +1,21 @@
 "use client";
-import { useState, useEffect, useMemo, useId } from "react";
-import { useAISettings, useUpdateAISettings, useAIUsage } from "@/hooks/use-ai";
-import { useTimer } from "@/hooks/use-timer";
-import { LogIn, RefreshCw, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
-import type { AiSettingsChange, ProviderDescriptor } from "@/generated/api-types";
+import { useState, useId } from "react";
+import { useAISettings, useUpdateAISettings, useAIUsage, useCliStatuses } from "@/hooks/use-ai";
+import { RefreshCw, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import type {
+  AiSettingsChange,
+  CliProviderStatus,
+  CliState,
+  ProviderDescriptor,
+} from "@/generated/api-types";
 
-// The /api/ai/cli-status endpoint keys its response by these short ids. This is
-// an API-response shape (not provider identity), so it stays a local lookup
-// distinct from the registry descriptors.
-const CLI_STATUS_KEYS: Record<string, string> = {
-  "claude-cli": "claude",
-  "codex-cli": "codex",
-  "gemini-cli": "gemini",
-  "github-copilot": "github",
+/** What the provider list adds to a provider whose program can't answer. */
+const STATE_WORDS: Record<CliState, string> = {
+  ready: "",
+  notInstalled: "not installed",
+  notSignedIn: "not signed in",
+  unusable: "unavailable",
+  off: "off",
 };
 
 const AI_FEATURES = [
@@ -31,6 +34,7 @@ export function AISettingsPage() {
   const { data: settings, isLoading } = useAISettings();
   const { data: usage } = useAIUsage();
   const updateSettings = useUpdateAISettings();
+  const cli = useCliStatuses();
 
   const formId = useId();
   const [provider, setProvider] = useState("");
@@ -68,6 +72,17 @@ export function AISettingsPage() {
   const descriptorOf = (id: string) => availableProviders.find((p) => p.id === id);
   const descriptor = descriptorOf(provider);
   const isCLIProvider = !!descriptor?.isCliProvider;
+  const statusOf = (id: string) => cli.statuses?.providers.find((status) => status.id === id);
+  // A provider that runs a program can be chosen only while it's ready. The one already
+  // chosen stays in the list, so the choice still shows.
+  const unavailable = (p: ProviderDescriptor) =>
+    p.isCliProvider && p.id !== provider && statusOf(p.id)?.state !== "ready";
+  // On the web, the programs are off unless exactly one person may sign in. Say why once.
+  const offReason = cli.statuses?.providers.find((status) => status.state === "off")?.message;
+  const optionLabel = (p: ProviderDescriptor) => {
+    const state = p.isCliProvider ? statusOf(p.id)?.state : undefined;
+    return state && state !== "ready" ? `${p.label} (${STATE_WORDS[state]})` : p.label;
+  };
   // The saved provider still needs a key of the user's own: keys aren't shared between
   // people, and a key from the server's environment doesn't cover it.
   const needsOwnKey =
@@ -98,12 +113,16 @@ export function AISettingsPage() {
           className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white"
         >
           {availableProviders.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
+            <option key={p.id} value={p.id} disabled={unavailable(p)}>
+              {optionLabel(p)}
             </option>
           ))}
         </select>
       </div>
+
+      {offReason && (
+        <p className="-mt-4 mb-6 text-xs text-muted-foreground">{offReason}</p>
+      )}
 
       {settings.movedFromGeminiCli && provider === "gemini" && (
         <div role="status" className="mb-6 p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg text-sm text-yellow-300">
@@ -120,9 +139,15 @@ export function AISettingsPage() {
 
       {provider !== "none" && (
         <>
-          {/* CLI Provider Status + Login */}
+          {/* A provider that runs a program: whether it's ready, and what fixes it */}
           {isCLIProvider && descriptor && (
-            <CLIStatusPanel descriptor={descriptor} />
+            <CLIStatusPanel
+              descriptor={descriptor}
+              status={statusOf(descriptor.id)}
+              failed={cli.failed}
+              refreshing={cli.refreshing}
+              onRefresh={cli.refresh}
+            />
           )}
 
           {/* API Key (only for non-CLI providers). Local AI is keyless — the field
@@ -335,255 +360,85 @@ export function AISettingsPage() {
 
 // --- CLI Status Panel ---
 
-function CLIStatusPanel({ descriptor }: { descriptor: ProviderDescriptor }) {
-  // Build the panel's view model from the server's descriptor (identity, copy,
-  // env var) plus the cli-status API key — no local provider map remains.
-  // Memoize on the descriptor's fields so `cli` keeps a stable identity across
-  // renders. Rebuilding this object literal every render made the effect
-  // that checks the status fire on every render → infinite setState loop.
-  const { id, shortLabel, cliDescription, cliEnvVar } = descriptor;
-  const cli = useMemo(() => {
-    const statusKey = CLI_STATUS_KEYS[id];
-    return statusKey
-      ? {
-          key: statusKey,
-          name: shortLabel,
-          description: cliDescription ?? "",
-          envVar: cliEnvVar ?? undefined,
-        }
-      : null;
-  }, [id, shortLabel, cliDescription, cliEnvVar]);
-  const [status, setStatus] = useState<{
-    checking: boolean;
-    available: boolean;
-    authenticated: boolean;
-    error?: string;
-  }>({ checking: true, available: false, authenticated: false });
-  const [loginPending, setLoginPending] = useState(false);
-  const [loginMessage, setLoginMessage] = useState<string | null>(null);
-  const [deviceCode, setDeviceCode] = useState<string | null>(null);
-  const [showCodeInput, setShowCodeInput] = useState(false);
-  const [authCode, setAuthCode] = useState("");
-  const [codeSubmitting, setCodeSubmitting] = useState(false);
-
-  // Raised to check again
-  const [checkCount, setCheckCount] = useState(0);
-  const checkAgain = () => setCheckCount((count) => count + 1);
-  const startCheckTimer = useTimer();
-
-  useEffect(() => {
-    let cancelled = false;
-    async function checkStatus() {
-      if (!cli) return;
-      setStatus((s) => ({ ...s, checking: true }));
-      const failed = { checking: false, available: false, authenticated: false, error: "Failed to check" };
-      try {
-        const res = await fetch("/api/ai/cli-status");
-        const data = res.ok ? await res.json() : null;
-        if (cancelled) return;
-        const cliStatus = data?.[cli.key];
-        setStatus(
-          data
-            ? {
-                checking: false,
-                available: cliStatus?.available ?? false,
-                authenticated: cliStatus?.authenticated ?? false,
-                error: cliStatus?.error,
-              }
-            : failed
-        );
-      } catch {
-        if (!cancelled) setStatus(failed);
-      }
-    }
-    checkStatus();
-    return () => {
-      cancelled = true;
-    };
-  }, [cli, checkCount]);
-
-  const handleLogin = async () => {
-    if (!cli) return;
-
-    // For Claude CLI: show credential paste instructions
-    if (cli.key === "claude" && !status.available) {
-      setShowCodeInput(true);
-      setLoginMessage("Claude Code CLI not found. If running in Docker, paste your credentials JSON below.");
-      return;
-    }
-
-    // For other CLIs: if not available at all, show env var fallback hint
-    if (cli.envVar && !status.available) {
-      setLoginMessage(`${cli.name} not reachable. Try the interactive login below, or set ${cli.envVar} in your docker-compose environment as a fallback.`);
-    }
-
-    setLoginPending(true);
-    setLoginMessage(null);
-    try {
-      const res = await fetch("/api/ai/cli-status", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cli: cli.key }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setLoginMessage(data.message || "Login started. Complete in your browser.");
-        if (data.userCode) {
-          setDeviceCode(data.userCode);
-        }
-        if (data.url) {
-          window.open(data.url, "_blank");
-          // Only show manual code input for non-device-auth flows
-          if (!data.userCode) {
-            setShowCodeInput(true);
-          }
-        }
-      } else {
-        setLoginMessage(data.error || "Login failed");
-      }
-    } catch {
-      // If the agent is unreachable, show the manual credential flow
-      setShowCodeInput(true);
-      setLoginMessage("Could not reach AI agent service. You can paste credentials manually below.");
-    } finally {
-      setLoginPending(false);
-    }
-  };
-
-  const handleSubmitCode = async () => {
-    if (!authCode.trim()) return;
-    setCodeSubmitting(true);
-
-    // Detect if input is credentials JSON vs OAuth code
-    const trimmed = authCode.trim();
-    const isJson = trimmed.startsWith("{");
-
-    try {
-      const res = await fetch("/api/settings/claude-login", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isJson ? { credentials: trimmed } : { code: trimmed }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setLoginMessage(data.message || "Credentials saved successfully.");
-        setShowCodeInput(false);
-        setAuthCode("");
-        startCheckTimer(checkAgain, 1500);
-      } else {
-        setLoginMessage(data.error || "Failed to submit.");
-      }
-    } catch {
-      setLoginMessage("Failed to submit authentication.");
-    }
-    setCodeSubmitting(false);
-  };
-
-  if (!cli) return null;
+/**
+ * Whether a provider that runs a program on the server's computer can answer. When it
+ * can't, it shows why and the exact command that fixes it, which the user runs there
+ * themselves: RepoVault never signs a program in.
+ */
+function CLIStatusPanel({
+  descriptor,
+  status,
+  failed,
+  refreshing,
+  onRefresh,
+}: {
+  descriptor: ProviderDescriptor;
+  status: CliProviderStatus | undefined;
+  failed: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const ready = status?.state === "ready";
+  const tone = !status
+    ? "bg-gray-800 border border-gray-700 text-gray-400"
+    : ready
+      ? "bg-green-900/20 border border-green-700/30 text-green-300"
+      : status.state === "notSignedIn"
+        ? "bg-yellow-900/20 border border-yellow-700/30 text-yellow-300"
+        : "bg-red-900/20 border border-red-700/30 text-red-300";
 
   return (
     <div className="mb-6 space-y-3">
-      <p className="text-sm text-gray-400">{cli.description}</p>
+      {descriptor.cliDescription && (
+        <p className="text-sm text-gray-400">{descriptor.cliDescription}</p>
+      )}
 
-      {/* Status */}
-      <div className={`flex items-center gap-2 p-3 rounded-lg text-sm ${
-        status.checking
-          ? "bg-gray-800 border border-gray-700 text-gray-400"
-          : status.authenticated
-            ? "bg-green-900/20 border border-green-700/30 text-green-300"
-            : status.available
-              ? "bg-yellow-900/20 border border-yellow-700/30 text-yellow-300"
-              : "bg-red-900/20 border border-red-700/30 text-red-300"
-      }`}>
-        {status.checking ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Checking {cli.name} status...
-          </>
-        ) : status.authenticated ? (
-          <>
-            <CheckCircle2 className="w-4 h-4" />
-            {cli.name} is authenticated and ready
-          </>
-        ) : status.available ? (
-          <>
-            <AlertCircle className="w-4 h-4" />
-            {cli.name} found but not authenticated
-          </>
+      <div role="status" className={`flex items-center gap-2 p-3 rounded-lg text-sm ${tone}`}>
+        {!status ? (
+          failed ? (
+            <>
+              <AlertCircle className="w-4 h-4" aria-hidden="true" />
+              <span>{descriptor.shortLabel}&apos;s status can&apos;t be checked.</span>
+            </>
+          ) : (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <span>Checking {descriptor.shortLabel}…</span>
+            </>
+          )
         ) : (
           <>
-            <AlertCircle className="w-4 h-4" />
-            {status.error || `${cli.name} not found`}
+            {ready ? (
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span>{status.message}</span>
           </>
         )}
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex items-center gap-3">
-        {!status.authenticated && !status.checking && (
-          <button
-            onClick={handleLogin}
-            disabled={loginPending}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-purple-600/20 border border-purple-500/30 text-purple-300 rounded-md hover:bg-purple-600/30 disabled:opacity-50"
-          >
-            {loginPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
-            {loginPending ? "Starting..." : `Login to ${cli.name}`}
-          </button>
-        )}
-        <button
-          onClick={checkAgain}
-          disabled={status.checking}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm border border-gray-700 text-gray-400 rounded-md hover:text-white hover:border-gray-600 disabled:opacity-50"
-        >
-          <RefreshCw className={`w-4 h-4 ${status.checking ? "animate-spin" : ""}`} />
-          Check Status
-        </button>
-      </div>
-
-      {/* Login Message */}
-      {loginMessage && (
-        <div className="p-3 bg-blue-900/20 border border-blue-700/30 rounded-lg text-sm text-blue-300">
-          {loginMessage}
-        </div>
-      )}
-
-      {/* Device Code Display */}
-      {deviceCode && (
-        <div className="p-4 bg-purple-900/20 border border-purple-700/30 rounded-lg text-center space-y-2">
-          <p className="text-sm text-gray-300">Enter this code in your browser:</p>
-          <p className="text-2xl font-mono font-bold text-white tracking-widest">{deviceCode}</p>
-          <p className="text-xs text-gray-500">After confirming, click &ldquo;Check Status&rdquo; to verify.</p>
-        </div>
-      )}
-
-      {/* Auth Code / Credentials Input */}
-      {showCodeInput && (
-        <div className="p-4 bg-gray-800/50 border border-gray-700 rounded-lg space-y-3">
+      {status?.command && (
+        <div className="p-3 bg-gray-800/50 border border-gray-700 rounded-lg space-y-2">
           <p className="text-sm text-gray-300">
-            Paste the authentication code from the browser, or paste the full credentials JSON from <code className="text-xs bg-gray-900 px-1 py-0.5 rounded">~/.claude/.credentials.json</code> on your host machine:
+            Run this on the computer RepoVault runs on, then refresh:
           </p>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={authCode}
-              onChange={(e) => setAuthCode(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleSubmitCode(); }}
-              placeholder="Paste auth code or credentials JSON..."
-              className="flex-1 px-3 py-2 text-sm bg-gray-900 border border-gray-600 rounded-md text-gray-200 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-purple-500 focus:border-purple-500 font-mono"
-            />
-            <button
-              onClick={handleSubmitCode}
-              disabled={codeSubmitting || !authCode.trim()}
-              className="px-4 py-2 text-sm bg-purple-600/30 border border-purple-500/40 text-purple-300 rounded-md hover:bg-purple-600/40 disabled:opacity-50"
-            >
-              {codeSubmitting ? "Submitting..." : "Submit"}
-            </button>
-          </div>
-          <p className="text-xs text-gray-500">
-            Tip: Run <code className="bg-gray-900 px-1 py-0.5 rounded">claude auth login</code> on your host, then copy the contents of <code className="bg-gray-900 px-1 py-0.5 rounded">~/.claude/.credentials.json</code>
-          </p>
+          <code className="block text-sm bg-gray-900 px-2 py-1 rounded font-mono text-gray-200">
+            {status.command}
+          </code>
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={onRefresh}
+        disabled={refreshing}
+        aria-label="Refresh status"
+        className="inline-flex items-center gap-2 px-4 py-2 text-sm border border-gray-700 text-gray-400 rounded-md hover:text-white hover:border-gray-600 disabled:opacity-50"
+      >
+        <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
+        Refresh
+      </button>
     </div>
   );
 }

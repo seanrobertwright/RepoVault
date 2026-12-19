@@ -262,6 +262,34 @@ export type Checks = {
 	combinedStatus: CombinedStatus,
 };
 
+/**  One provider that runs a program, and whether it can answer. */
+export type CliProviderStatus = {
+	/**  The provider's ID, such as `claude-cli`. */
+	id: string,
+	state: CliState,
+	/**  What to tell the user. */
+	message: string,
+	/**  The exact command that fixes it, to run on the computer RepoVault runs on. */
+	command?: string | null,
+	/**  The program's version, once it was found. */
+	version?: string | null,
+};
+
+/**  A provider's state, as the settings page shows it. */
+export type CliState = "ready" | "notInstalled" | "notSignedIn" | 
+/**
+ *  Installed and signed in, but it can't be used: it failed a check, or the check
+ *  couldn't finish.
+ */
+"unusable" | 
+/**  The installation doesn't allow it. */
+"off";
+
+/**  What `GET /api/ai/cli-status` answers. */
+export type CliStatuses = {
+	providers: CliProviderStatus[],
+};
+
 export type CodeScanning = {
 	status: FeatureStatus,
 	message?: string | null,
@@ -1856,6 +1884,13 @@ export type QuestionOptions = {
 	temperature?: number | null,
 };
 
+/**  Who ranked the recommendations. */
+export type RankedBy = 
+/**  The user's AI provider. */
+"ai-agent" | 
+/**  The relevance ranking, without AI. */
+"fallback";
+
 /**  The answer when GitHub's rate limit left no requests. */
 export type RateLimited = {
 	error: string,
@@ -1895,6 +1930,14 @@ export type RecommendedRepo = {
 	/**  `owner/name`. */
 	repoFullName?: string,
 };
+
+/**  A repo the AI or the ranking recommends to the user. */
+export type RecommendedTrendingRepo = {
+	/**  Why it's recommended. */
+	reason: string,
+	/**  How well it matches the user, from 0 to 10. */
+	personalScore: number,
+} & TrendingRepo;
 
 export type RefusalCode = 
 /**  The body isn't a change. `400`. */
@@ -2693,6 +2736,9 @@ export type Thumbnail = {
 	url?: string | null,
 };
 
+/**  How far back a repo may have been created to count as trending. */
+export type TimeWindow = "day" | "week" | "month";
+
 /**
  *  A moment in UTC, to the millisecond. The API sends it as ISO text, such as
  *  `2026-03-01T09:30:00.250Z`.
@@ -2707,6 +2753,57 @@ export type Tree = {
 	/**  Whether GitHub left entries out, because there were too many. */
 	truncated: boolean,
 };
+
+/**  What `GET /api/trending` answers. */
+export type TrendingAnswer = TrendingRepos | 
+/**  GitHub's search rate limit stopped it. */
+{ rateLimited: boolean; 
+/**  When the limit ends, in seconds since 1970, if GitHub said. */
+resetAt?: number | null };
+
+/**  The filters the answer is for. */
+export type TrendingFilters = {
+	timeWindow: TimeWindow,
+	language?: string | null,
+	sort: TrendingSort,
+};
+
+export type TrendingMeta = {
+	source: RankedBy,
+	/**  The AI model that ranked them. */
+	model?: string | null,
+	/**  When the kept answer was made, if this is one. */
+	cachedAt?: Timestamp | null,
+	refreshedAt: Timestamp,
+	/**  Why the AI didn't rank them, in words for the user, when it didn't. */
+	aiUnavailable?: string | null,
+};
+
+/**  A trending repo as the page lists it. Those that aren't recommended are listed as this. */
+export type TrendingRepo = {
+	githubId: number,
+	fullName: string,
+	name: string,
+	owner: string,
+	description?: string | null,
+	url: string,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	topics: string[],
+	whyTrending: string,
+};
+
+/**  The trending page's repos. */
+export type TrendingRepos = {
+	forYou: RecommendedTrendingRepo[],
+	explore: TrendingRepo[],
+	filters: TrendingFilters,
+	meta: TrendingMeta,
+};
+
+/**  How the page orders what it shows. The answer only passes it back. */
+export type TrendingSort = "personalized" | "trending";
 
 /**  From `GET /api/github/notifications/unread-count`: up to 100. */
 export type UnreadCount = {

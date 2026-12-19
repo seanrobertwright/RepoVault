@@ -1,6 +1,7 @@
-//! `/api/settings/ai`, `/api/settings/ai/usage`, `/api/ai/spend`, `/api/ai/chat` and
-//! `/api/ai/search`: each user's AI settings, usage and spend, single answers, and AI search
-//! of their own embeddings.
+//! `/api/settings/ai`, `/api/settings/ai/usage`, `/api/ai/spend`, `/api/ai/chat`,
+//! `/api/ai/search` and `/api/ai/cli-status`: each user's AI settings, usage and spend,
+//! single answers, AI search of their own embeddings, and whether the providers that run
+//! programs on this computer can answer.
 
 use axum::{
     Json,
@@ -9,8 +10,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use repovault_core::{
-    Ai, AiSearch, AiSearchError, AiSettingsChange, AnswerError, Database, ProviderError, Question,
-    SaveError, UsageRange, date::Timestamp,
+    Ai, AiSearch, AiSearchError, AiSettingsChange, AnswerError, CliError, Database, ProviderError,
+    Question, SaveError, UsageRange, date::Timestamp,
 };
 use serde::Deserialize;
 
@@ -103,8 +104,36 @@ pub(crate) async fn chat(
         Ok(answer) => Ok(Json(answer).into_response()),
         Err(AnswerError::Database(failure)) => Err(server_error(&failure)),
         Err(AnswerError::Provider(failure)) => Err(provider_failure(failure)),
+        Err(AnswerError::Cli(failure)) => Err(cli_failure(&failure)),
         Err(refused) => Err(error(StatusCode::BAD_REQUEST, &refused.to_string())),
     }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct StatusQuery {
+    refresh: Option<String>,
+}
+
+/// `GET /api/ai/cli-status?refresh=true`: whether each provider that runs a program on
+/// this computer can answer, and the exact command that fixes it when it can't. Checked
+/// again with `refresh`, or once the last check is a minute old. There are no sign-in
+/// endpoints: the user runs the command.
+pub(crate) async fn cli_status(
+    State(state): State<AiState>,
+    User(_user): User,
+    Query(query): Query<StatusQuery>,
+) -> Answer {
+    let refresh = match query.refresh.as_deref() {
+        None | Some("false") => false,
+        Some("true") => true,
+        Some(_) => {
+            return Err(error(
+                StatusCode::BAD_REQUEST,
+                "refresh must be true or false",
+            ));
+        }
+    };
+    Ok(Json(state.ai.cli_statuses(refresh).await).into_response())
 }
 
 /// `POST /api/ai/search`: the user's own content closest to the query, closest first. The
@@ -120,6 +149,7 @@ pub(crate) async fn search(
         Err(AiSearchError::Answer(AnswerError::Provider(failure))) => {
             Err(provider_failure(failure))
         }
+        Err(AiSearchError::Answer(AnswerError::Cli(failure))) => Err(cli_failure(&failure)),
         Err(refused) => Err(error(StatusCode::BAD_REQUEST, &refused.to_string())),
     }
 }
@@ -144,4 +174,23 @@ fn provider_failure(failure: ProviderError) -> Response {
         response.headers_mut().insert(RETRY_AFTER, value);
     }
     response
+}
+
+/// A typed answer for each way a program can fail. Nothing is retried.
+pub(crate) fn cli_failure(failure: &CliError) -> Response {
+    error(cli_failure_status(failure), &failure.to_string())
+}
+
+/// The status that answers each way a program can fail.
+pub(crate) fn cli_failure_status(failure: &CliError) -> StatusCode {
+    match failure {
+        CliError::RateLimited(_) => StatusCode::TOO_MANY_REQUESTS,
+        CliError::TimedOut(_) => StatusCode::GATEWAY_TIMEOUT,
+        CliError::Busy(_) | CliError::Cancelled(_) => StatusCode::SERVICE_UNAVAILABLE,
+        CliError::BadOutput(_) | CliError::UsedOwnTool(_) => StatusCode::BAD_GATEWAY,
+        CliError::NotInstalled(_)
+        | CliError::NotSignedIn(_)
+        | CliError::Unusable(_)
+        | CliError::Off(_) => StatusCode::BAD_REQUEST,
+    }
 }

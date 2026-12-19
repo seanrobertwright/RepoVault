@@ -10,6 +10,14 @@ publish.workspace = true
 name = "repovault"
 path = "src/main.rs"
 
+# A stand-in for `claude`, `codex` and `gh`, which the tests copy under those names. It
+# isn't part of the server.
+[[bin]]
+name = "cli-stub"
+path = "stub/cli_stub.rs"
+test = false
+doc = false
+
 # Writes the TypeScript types. `cargo test` runs the test in it, which fails when the
 # committed file is out of date.
 [[example]]

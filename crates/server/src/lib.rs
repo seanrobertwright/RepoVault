@@ -31,6 +31,7 @@ mod serve;
 mod sign_in;
 mod sync;
 mod tags;
+mod trending;
 mod ui;
 mod user_settings;
 mod vault;
@@ -390,7 +391,23 @@ pub fn router(
                 )
                 .route("/api/chat/{id}/messages/stream", post(chat::stream))
                 .route("/api/pages/scout", get(chat::page))
-                .with_state(ScoutReplies::new(database.clone(), ai.clone(), github)),
+                .with_state(ScoutReplies::new(
+                    database.clone(),
+                    ai.clone(),
+                    github.clone(),
+                )),
+        )
+        .merge(
+            Router::new()
+                .route("/api/trending", get(trending::trending))
+                .with_state(trending::TrendingState {
+                    code: github_handler::CodeState {
+                        database: database.clone(),
+                        github,
+                    },
+                    ai: ai.clone(),
+                    cache: Arc::default(),
+                }),
         )
         .merge(
             Router::new()
@@ -399,6 +416,7 @@ pub fn router(
                 .route("/api/ai/spend", get(ai::spend))
                 .route("/api/ai/chat", post(ai::chat))
                 .route("/api/ai/search", post(ai::search))
+                .route("/api/ai/cli-status", get(ai::cli_status))
                 .with_state(ai::AiState {
                     database: database.clone(),
                     ai,

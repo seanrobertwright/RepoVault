@@ -114,7 +114,7 @@ describe("development server", () => {
     ["/api/ai/chat", "rust"],
     ["/api/settings/sync", "rust"],
     ["/api/ai/search", "rust"],
-    ["/api/ai/cli-status", "next"],
+    ["/api/ai/cli-status?refresh=true", "rust"],
     ["/api/settings/sync-more", "next"],
     ["/api/github/repo?fullName=acme%2Fgadget", "rust"],
     ["/api/github/commits/c0ffee?owner=acme&repo=gadget", "rust"],
@@ -162,6 +162,8 @@ describe("development server", () => {
     ["/api/chat/s1/messages/stream", "rust"],
     ["/api/pages/scout", "rust"],
     ["/api/chatter", "next"],
+    ["/api/trending?window=week&refresh=true", "rust"],
+    ["/api/trendingtopics", "next"],
     ["/api/tagsets", "next"],
     ["/api/authors", "next"],
   ])("sends %s to the backend that backends.json names", async (path, backend) => {

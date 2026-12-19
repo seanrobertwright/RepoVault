@@ -7,7 +7,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use repovault_core::{QUIT_TIME_LIMIT, Running, Shutdown, WorkKind};
+use repovault_core::{Ai, QUIT_TIME_LIMIT, Running, Shutdown, WorkKind};
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use tauri::{AppHandle, Manager, RunEvent, Runtime, WindowEvent, async_runtime::block_on};
 
@@ -116,8 +116,9 @@ fn may_close<R: Runtime>(app: &AppHandle<R>, label: &str) -> bool {
 }
 
 /// Handles the app's events while it runs. Closing a window asks first while work runs,
-/// if the app has [`Quitting`]. When the app ends, for whatever reason, its work is
-/// stopped and the database is closed, waiting at most [`QUIT_TIME_LIMIT`].
+/// if the app has [`Quitting`]. When the app ends, for whatever reason, the AI programs it
+/// started are stopped, then its work is stopped and the database is closed, waiting at
+/// most [`QUIT_TIME_LIMIT`].
 pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {
     match event {
         RunEvent::WindowEvent {
@@ -130,6 +131,11 @@ pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {
             }
         }
         RunEvent::Exit => {
+            if let Some(ai) = app.try_state::<Ai>() {
+                // First, so that a chat waiting on a program ends, and no AI program the
+                // app started outlives it.
+                ai.stop_programs();
+            }
             if let Some(quitting) = app.try_state::<Quitting>() {
                 block_on(quitting.shutdown.run(QUIT_TIME_LIMIT));
             }

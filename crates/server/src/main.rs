@@ -12,8 +12,8 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use repovault_core::{
-    Ai, AiConfig, DataDir, Database, FieldKey, InstanceSetting, MasterKey, Shutdown,
-    github::GitHub, security::Scans,
+    Ai, AiConfig, CliConfig, CliPolicy, CliProgram, DataDir, Database, FieldKey, InstanceSetting,
+    MasterKey, Shutdown, github::GitHub, security::Scans,
 };
 use repovault_server::{
     Build, GRACE_PERIOD, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui,
@@ -123,6 +123,14 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .values
         .get(&InstanceSetting::SearxngUrl)
         .and_then(|address| Url::parse(address.expose_secret()).ok());
+    // Paths from the environment win over those saved on the Settings → Instance page.
+    let cli_paths = CliProgram::ALL
+        .into_iter()
+        .filter_map(|program| {
+            let path = instance.values.get(&program.setting())?;
+            Some((program, path.expose_secret().trim().into()))
+        })
+        .collect();
     let ai = Ai::new(
         database.clone(),
         FieldKey::new(&master_key),
@@ -132,6 +140,11 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             upstream: test_upstream.clone(),
             time_limit: None,
             search_address,
+            cli: CliConfig {
+                policy: CliPolicy::Web,
+                paths: cli_paths,
+                ..CliConfig::default()
+            },
         },
     );
     let instance = Instance {
@@ -168,7 +181,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
     );
     let router = repovault_server::router(
         database,
-        ai,
+        ai.clone(),
         ui,
         Build::Web,
         Some(sign_in.into()),
@@ -176,7 +189,17 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         github,
         scans,
     );
-    repovault_server::serve(listener, router, shutdown, stop_signal(), GRACE_PERIOD).await?;
+    let stopping = ai.clone();
+    let stop = async move {
+        stop_signal().await;
+        // First, so that a chat waiting on a program ends instead of holding the server
+        // open for the grace period.
+        stopping.stop_programs();
+    };
+    let served = repovault_server::serve(listener, router, shutdown, stop, GRACE_PERIOD).await;
+    // No program the server started outlives it.
+    ai.stop_programs();
+    served?;
     tracing::info!("RepoVault has stopped");
     Ok(())
 }

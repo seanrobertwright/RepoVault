@@ -1,9 +1,4 @@
 [
   "GET /api/ai/cli-status",
-  "GET /api/settings/claude-login",
-  "GET /api/trending",
-  "PATCH /api/settings/claude-login",
-  "POST /api/ai/cli-status",
-  "POST /api/classify/repo/[owner]/[name]",
-  "POST /api/settings/claude-login"
+  "POST /api/classify/repo/[owner]/[name]"
 ]

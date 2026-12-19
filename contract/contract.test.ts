@@ -26,6 +26,7 @@ import { pullCases } from "./cases/pulls";
 import { securityCases } from "./cases/security";
 import { syncCases } from "./cases/sync";
 import { tagCases } from "./cases/tags";
+import { trendingCases } from "./cases/trending";
 import getMayChange from "./get-may-change.json";
 import { ownerOf, urlFor } from "./harness/backends";
 import { describeFile } from "./harness/binary";
@@ -65,6 +66,7 @@ const AREAS: Record<string, ContractCase[]> = {
   security: securityCases,
   sync: syncCases,
   tags: tagCases,
+  trending: trendingCases,
 };
 const CASES = Object.entries(AREAS).flatMap(([area, cases]) =>
   cases.map((contractCase) => ({ ...contractCase, golden: goldenName(area, contractCase) })),

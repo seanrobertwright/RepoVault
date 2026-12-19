@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { TrendingAnswer } from "@/generated/api-types";
 import { TrendingClient } from "./trending-client";
 
 vi.mock("@/shell/navigation", () => ({
@@ -61,6 +62,27 @@ describe("TrendingClient", () => {
     expect(trending).toHaveLength(1);
     expect(trending[0].searchParams.get("window")).toBe("day");
     expect(trending[0].searchParams.get("language")).toBe("Rust");
+  });
+
+  it("says why the recommendations are ranked without AI", async () => {
+    const answer: TrendingAnswer = {
+      forYou: [],
+      explore: [],
+      filters: { timeWindow: "day", language: "Rust", sort: "personalized" },
+      meta: {
+        source: "fallback",
+        refreshedAt: "2026-03-01T09:00:00.000Z",
+        aiUnavailable: "AI not configured. Set up a provider in Settings > AI.",
+      },
+    };
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(url.startsWith("/api/trending") ? answer : {}),
+    );
+    render(<TrendingClient />);
+
+    expect(await screen.findByText(/Ranked by relevance/)).toHaveTextContent(
+      "Ranked by relevance: AI not configured. Set up a provider in Settings > AI.",
+    );
   });
 
   it("ignores a late star status for a list that has changed since", async () => {

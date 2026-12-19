@@ -10,14 +10,14 @@ use axum::{
 use repovault_core::{
     Database, MOST_LISTED, NotesChange, RepoFilter, SavedNotes, SavedSuggestion, SuggestedRepo,
     Suggestion,
-    github::{AsUser, GitHubError},
+    github::GitHubError,
     repo_github::{OrStatus, Thumbnail},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{
-    github_handler::{CodeState, as_user, reauth_required},
+    github_handler::{CodeState, as_user, as_user_or_403, reauth_required},
     vault::{Answer, Body, NO_REPO, OrServerError, User, error, non_empty, server_error},
 };
 
@@ -180,16 +180,6 @@ fn plain_parts(owner: &str, name: &str) -> bool {
 /// Parts that aren't empty and have no slash, as the GitHub info handler took them.
 fn two_parts(owner: &str, name: &str) -> bool {
     !owner.is_empty() && !name.is_empty() && !name.contains('/')
-}
-
-/// GitHub as the user sees it, or the answer of the handlers that called a missing token
-/// a GitHub account that isn't connected.
-async fn as_user_or_403<'a>(state: &'a CodeState, user: &'a User) -> Result<AsUser<'a>, Response> {
-    match state.github.as_user(&state.database, &user.0).await {
-        Ok(Some(github)) => Ok(github),
-        Ok(None) => Err(error(StatusCode::FORBIDDEN, "GitHub account not connected")),
-        Err(failure) => Err(server_error(&failure)),
-    }
 }
 
 /// `GET /api/repos/{id}/readme`

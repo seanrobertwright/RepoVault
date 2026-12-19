@@ -24,7 +24,8 @@ use std::{
 
 use axum::Router;
 use repovault_core::{
-    Ai, AiConfig, DataDir, Database, FieldKey, Shutdown, github::GitHub, security::Scans,
+    Ai, AiConfig, CliConfig, CliPolicy, DataDir, Database, FieldKey, Shutdown, github::GitHub,
+    security::Scans,
 };
 use repovault_server::{
     Build, DesktopSignIn, DesktopWindow, Environment, Instance, ScoutReplies, Ui,
@@ -78,7 +79,7 @@ pub fn context<R: Runtime>() -> Context<R> {
 /// to be there before the window is. Scout's answers stop when the page that asked goes
 /// away: when the webview loads another page, or its window closes. Run the app with
 /// [`on_run_event`], which asks before the window closes while work runs, and stops the
-/// work and closes the database when the app ends.
+/// AI programs and the work and closes the database when the app ends.
 pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
         .on_page_load(|webview, payload| {
@@ -140,11 +141,19 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     let sign_in = DesktopSignIn::new(github, Arc::new(Window(app.clone())));
 
     // The desktop app runs on the user's own computer, and has no environment of keys.
+    // Its owner signed the AI programs in, so they may always use them.
     let ai = Ai::new(
         database.clone(),
         FieldKey::new(&master_key),
-        AiConfig::default(),
+        AiConfig {
+            cli: CliConfig {
+                policy: CliPolicy::Desktop,
+                ..CliConfig::default()
+            },
+            ..AiConfig::default()
+        },
     );
+    app.manage(ai.clone());
     app.manage(Scout::new(
         ScoutReplies::new(database.clone(), ai.clone(), GitHub::new(None)),
         Arc::new(WebviewCookies(app.clone())),
