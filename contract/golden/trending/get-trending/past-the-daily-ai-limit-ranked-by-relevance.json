@@ -1,0 +1,173 @@
+{
+  "handler": "GET /api/trending",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/trending?window=week&sort=personalized&refresh=true&limit=10&recommendedLimit=5",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "forYou": [
+      {
+        "githubId": 2008,
+        "fullName": "rustacean/macros",
+        "name": "macros",
+        "owner": "rustacean",
+        "description": "About macros",
+        "url": "https://github.com/rustacean/macros",
+        "language": "Rust",
+        "stargazersCount": 60,
+        "forksCount": 6,
+        "reason": "You keep Rust parsers, and this writes them for you.",
+        "topics": [
+          "rust",
+          "macros"
+        ],
+        "personalScore": 4,
+        "whyTrending": "Matches your Rust repos"
+      },
+      {
+        "githubId": 2003,
+        "fullName": "pyfolk/snake",
+        "name": "snake",
+        "owner": "pyfolk",
+        "description": "About snake",
+        "url": "https://github.com/pyfolk/snake",
+        "language": "Python",
+        "stargazersCount": 1200,
+        "forksCount": 120,
+        "reason": "Recommended by AI analysis.",
+        "topics": [
+          "cli",
+          "bob"
+        ],
+        "personalScore": 1,
+        "whyTrending": "1,200 stars"
+      },
+      {
+        "githubId": 2001,
+        "fullName": "rustacean/fastparse",
+        "name": "fastparse",
+        "owner": "rustacean",
+        "description": "About fastparse",
+        "url": "https://github.com/rustacean/fastparse",
+        "language": "Rust",
+        "stargazersCount": 15000,
+        "forksCount": 1500,
+        "reason": "Written in Rust, which matches your collection. Topics overlap with your interests: rust. Popular project with 15,000 stars.",
+        "topics": [
+          "parser",
+          "rust"
+        ],
+        "personalScore": 6,
+        "whyTrending": "15,000 stars"
+      },
+      {
+        "githubId": 2004,
+        "fullName": "rustacean/tinyhttp",
+        "name": "tinyhttp",
+        "owner": "rustacean",
+        "description": "About tinyhttp",
+        "url": "https://github.com/rustacean/tinyhttp",
+        "language": "Rust",
+        "stargazersCount": 800,
+        "forksCount": 80,
+        "reason": "Written in Rust, which matches your collection.",
+        "topics": [],
+        "personalScore": 4,
+        "whyTrending": "Matches your Rust repos"
+      },
+      {
+        "githubId": 2005,
+        "fullName": "tsfolk/newthing",
+        "name": "newthing",
+        "owner": "tsfolk",
+        "description": "About newthing",
+        "url": "https://github.com/tsfolk/newthing",
+        "language": "TypeScript",
+        "stargazersCount": 600,
+        "forksCount": 60,
+        "reason": "Topics overlap with your interests: rust. Recently active.",
+        "topics": [
+          "rust"
+        ],
+        "personalScore": 4,
+        "whyTrending": "Trending in TypeScript"
+      }
+    ],
+    "explore": [
+      {
+        "githubId": 2002,
+        "fullName": "webfolk/dismissme",
+        "name": "dismissme",
+        "owner": "webfolk",
+        "description": "About dismissme",
+        "url": "https://github.com/webfolk/dismissme",
+        "language": "Go",
+        "stargazersCount": 2500,
+        "forksCount": 250,
+        "topics": [
+          "web"
+        ],
+        "whyTrending": "2,500 stars"
+      },
+      {
+        "githubId": 2006,
+        "fullName": "cfolk/oldie",
+        "name": "oldie",
+        "owner": "cfolk",
+        "description": "About oldie",
+        "url": "https://github.com/cfolk/oldie",
+        "language": "C",
+        "stargazersCount": 300,
+        "forksCount": 30,
+        "topics": [],
+        "whyTrending": "Trending in C"
+      },
+      {
+        "githubId": 2007,
+        "fullName": "nolang/docs",
+        "name": "docs",
+        "owner": "nolang",
+        "description": "About docs",
+        "url": "https://github.com/nolang/docs",
+        "language": null,
+        "stargazersCount": 120,
+        "forksCount": 12,
+        "topics": [],
+        "whyTrending": "Trending on GitHub"
+      }
+    ],
+    "filters": {
+      "timeWindow": "week",
+      "language": null,
+      "sort": "personalized"
+    },
+    "meta": {
+      "source": "ai-agent",
+      "model": "claude-sonnet-4-20250514",
+      "refreshedAt": "<time:now>"
+    }
+  },
+  "database": {
+    "AIUsage": {
+      "added": [
+        {
+          "id": 3,
+          "feature": "recommendations",
+          "provider": "anthropic",
+          "model": "claude-sonnet-4-20250514",
+          "inputTokens": 900,
+          "outputTokens": 120,
+          "costEstimate": 0.0045000000000000005,
+          "createdAt": "<time:now>"
+        }
+      ]
+    }
+  }
+}
