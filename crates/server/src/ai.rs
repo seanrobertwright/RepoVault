@@ -135,7 +135,7 @@ fn provider_failure(failure: ProviderError) -> Response {
         | ProviderError::BadOutput
         | ProviderError::Stopped(_) => StatusCode::BAD_GATEWAY,
     };
-    let mut response = error(status, &failure.message());
+    let mut response = error(status, &failure.to_string());
     if let ProviderError::RateLimited {
         retry_after: Some(retry_after),
     } = failure

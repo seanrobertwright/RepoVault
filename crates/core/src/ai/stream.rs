@@ -3,11 +3,10 @@
 //! one round. The caller runs the tools the model asked for, and asks again with their
 //! results.
 
-use reqwest::{RequestBuilder, Response};
-use secrecy::{ExposeSecret, SecretString};
+use secrecy::SecretString;
 use serde_json::{Value, json};
 
-use super::client::{ANTHROPIC_MESSAGES, Http, ProviderError, failure, refusal};
+use super::client::{Api, Http, ProviderError};
 
 /// A tool the model may ask for.
 pub(crate) struct Tool {
@@ -168,13 +167,7 @@ async fn anthropic_round(
     if !system.is_empty() {
         body["system"] = system.into();
     }
-    let request = http
-        .client
-        .post(http.address(ANTHROPIC_MESSAGES)?)
-        .header("x-api-key", key.expose_secret())
-        .header("anthropic-version", "2023-06-01")
-        .json(&body);
-    let mut events = Events::start(request).await?;
+    let mut events = http.stream(Api::Anthropic { key }, &body).await?;
 
     /// A block of the answer, by its index.
     enum Block {
@@ -301,21 +294,16 @@ async fn openai_round(
             })
         })
         .collect();
-    let address = format!("{}/chat/completions", endpoint.trim_end_matches('/'));
-    let request = http
-        .client
-        .post(http.address(&address)?)
-        .bearer_auth(key.expose_secret())
-        .json(&json!({
-            "model": settings.model,
-            "max_tokens": settings.max_tokens,
-            "temperature": settings.temperature,
-            "messages": messages,
-            "tools": tools,
-            "stream": true,
-            "stream_options": { "include_usage": true },
-        }));
-    let mut events = Events::start(request).await?;
+    let body = json!({
+        "model": settings.model,
+        "max_tokens": settings.max_tokens,
+        "temperature": settings.temperature,
+        "messages": messages,
+        "tools": tools,
+        "stream": true,
+        "stream_options": { "include_usage": true },
+    });
+    let mut events = http.stream(Api::OpenAi { endpoint, key }, &body).await?;
 
     /// A tool call as it arrives in pieces, by its index.
     struct Pieces {
@@ -400,72 +388,4 @@ fn count(value: &Value) -> i32 {
     value
         .as_i64()
         .map_or(0, |count| i32::try_from(count).unwrap_or(i32::MAX))
-}
-
-/// The `data` of each server-sent event of an answer, in order.
-struct Events {
-    response: Response,
-    /// What arrived and hasn't been read yet.
-    buffer: String,
-    /// Bytes that end inside a character.
-    partial: Vec<u8>,
-    ended: bool,
-}
-
-impl Events {
-    /// Sends the request, and fails unless the provider answers with a success.
-    async fn start(request: RequestBuilder) -> Result<Self, ProviderError> {
-        let response = request.send().await.map_err(failure)?;
-        let status = response.status();
-        if !status.is_success() {
-            return Err(refusal(status, response).await);
-        }
-        Ok(Self {
-            response,
-            buffer: String::new(),
-            partial: Vec::new(),
-            ended: false,
-        })
-    }
-
-    /// The next event's data, or `None` at the end of the answer.
-    async fn next(&mut self) -> Result<Option<String>, ProviderError> {
-        loop {
-            if let Some(end) = self.buffer.find("\n\n") {
-                let block: String = self.buffer.drain(..end + 2).collect();
-                if let Some(data) = data_of(&block) {
-                    return Ok(Some(data));
-                }
-                continue;
-            }
-            if self.ended {
-                let rest = std::mem::take(&mut self.buffer);
-                return Ok(data_of(&rest));
-            }
-            match self.response.chunk().await.map_err(failure)? {
-                Some(bytes) => {
-                    self.partial.extend_from_slice(&bytes);
-                    let valid = match std::str::from_utf8(&self.partial) {
-                        Ok(text) => text.len(),
-                        Err(error) => error.valid_up_to(),
-                    };
-                    let text: Vec<u8> = self.partial.drain(..valid).collect();
-                    let text = String::from_utf8(text).map_err(|_| ProviderError::BadOutput)?;
-                    self.buffer.push_str(&text.replace("\r\n", "\n"));
-                }
-                None => self.ended = true,
-            }
-        }
-    }
-}
-
-/// The data of one event, from its `data:` lines. `None` for an event without any, such
-/// as a comment.
-fn data_of(block: &str) -> Option<String> {
-    let lines: Vec<&str> = block
-        .lines()
-        .filter_map(|line| line.strip_prefix("data:"))
-        .map(|data| data.strip_prefix(' ').unwrap_or(data))
-        .collect();
-    (!lines.is_empty()).then(|| lines.join("\n"))
 }

@@ -1,5 +1,7 @@
-//! Single answers from the API-key providers: Anthropic's Messages API, and the OpenAI
-//! chat completions API that OpenAI, OpenRouter, Gemini and local servers share.
+//! Requests to the API-key providers: Anthropic's Messages API, and the OpenAI chat
+//! completions API that OpenAI, OpenRouter, Gemini and local servers share. `Http` knows
+//! where each request goes and with which key, and reads single answers and the events of
+//! streamed ones.
 
 use std::time::Duration;
 
@@ -25,42 +27,25 @@ pub struct Message {
     pub content: String,
 }
 
-/// Why a provider gave no answer.
+/// Why a provider gave no answer. Its text is what to tell the user, so they can tell
+/// whether to wait or to switch.
 #[derive(Debug, thiserror::Error)]
 pub enum ProviderError {
     /// The provider answered `429`. `retry_after` is its `Retry-After` header.
-    #[error("the AI provider is limiting requests")]
+    #[error("The AI provider is limiting requests. Try again later.")]
     RateLimited { retry_after: Option<String> },
-    #[error("the AI provider didn't answer in time")]
+    #[error("The AI provider didn't answer in time.")]
     TimedOut,
-    #[error("the AI provider can't be reached")]
+    #[error("The AI provider can't be reached.")]
     Unreachable,
     /// Any other error status, with the provider's own message when it sent one.
-    #[error("the AI provider answered {status}: {message}")]
+    #[error("The AI provider answered {status}: {message}")]
     Refused { status: u16, message: String },
-    #[error("the AI provider's answer can't be read")]
+    #[error("The AI provider's answer can't be read.")]
     BadOutput,
     /// The provider sent an error part-way through a streamed answer.
-    #[error("the AI provider stopped: {0}")]
+    #[error("The AI provider stopped: {0}")]
     Stopped(String),
-}
-
-impl ProviderError {
-    /// What to tell the user, so they can tell whether to wait or to switch.
-    pub fn message(&self) -> String {
-        match self {
-            Self::RateLimited { .. } => {
-                "The AI provider is limiting requests. Try again later.".to_owned()
-            }
-            Self::TimedOut => "The AI provider didn't answer in time.".to_owned(),
-            Self::Unreachable => "The AI provider can't be reached.".to_owned(),
-            Self::Refused { status, message } => {
-                format!("The AI provider answered {status}: {message}")
-            }
-            Self::BadOutput => "The AI provider's answer can't be read.".to_owned(),
-            Self::Stopped(message) => format!("The AI provider stopped: {message}"),
-        }
-    }
 }
 
 /// What a provider answered, and what it counted.
@@ -84,13 +69,26 @@ pub(crate) struct Prompt<'a> {
 /// address it was meant for.
 #[derive(Clone, Debug)]
 pub(crate) struct Http {
-    pub(super) client: Client,
+    client: Client,
     /// For tests only: sends each request for `https://<host>/<path>` to
     /// `<upstream>/<host>/<path>` instead.
     upstream: Option<Url>,
 }
 
-pub(super) const ANTHROPIC_MESSAGES: &str = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_MESSAGES: &str = "https://api.anthropic.com/v1/messages";
+
+/// The API a request goes to, with the key it carries.
+#[derive(Clone, Copy)]
+pub(crate) enum Api<'a> {
+    Anthropic {
+        key: &'a SecretString,
+    },
+    OpenAi {
+        /// The API's base address, such as `https://api.openai.com/v1`.
+        endpoint: &'a str,
+        key: &'a SecretString,
+    },
+}
 
 impl Http {
     pub fn new(timeout: Duration, upstream: Option<Url>) -> Self {
@@ -107,7 +105,7 @@ impl Http {
     }
 
     /// The address to send a request for `real` to.
-    pub(super) fn address(&self, real: &str) -> Result<Url, ProviderError> {
+    fn address(&self, real: &str) -> Result<Url, ProviderError> {
         let real = Url::parse(real).map_err(|_| ProviderError::Unreachable)?;
         let Some(upstream) = &self.upstream else {
             return Ok(real);
@@ -146,13 +144,7 @@ impl Http {
         if !system.is_empty() {
             body["system"] = system.join("\n\n").into();
         }
-        let request = self
-            .client
-            .post(self.address(ANTHROPIC_MESSAGES)?)
-            .header("x-api-key", key.expose_secret())
-            .header("anthropic-version", "2023-06-01")
-            .json(&body);
-        let answer: AnthropicAnswer = send(request).await?;
+        let answer: AnthropicAnswer = send(self.post(Api::Anthropic { key }, &body)?).await?;
         Ok(Reply {
             content: answer
                 .content
@@ -173,18 +165,13 @@ impl Http {
         key: &SecretString,
         prompt: &Prompt<'_>,
     ) -> Result<Reply, ProviderError> {
-        let address = format!("{}/chat/completions", endpoint.trim_end_matches('/'));
-        let request = self
-            .client
-            .post(self.address(&address)?)
-            .bearer_auth(key.expose_secret())
-            .json(&json!({
-                "model": prompt.model,
-                "messages": prompt.messages,
-                "max_tokens": prompt.max_tokens,
-                "temperature": prompt.temperature,
-            }));
-        let answer: OpenAiAnswer = send(request).await?;
+        let body = json!({
+            "model": prompt.model,
+            "messages": prompt.messages,
+            "max_tokens": prompt.max_tokens,
+            "temperature": prompt.temperature,
+        });
+        let answer: OpenAiAnswer = send(self.post(Api::OpenAi { endpoint, key }, &body)?).await?;
         let content = answer
             .choices
             .into_iter()
@@ -199,6 +186,98 @@ impl Http {
             output_tokens: usage.completion_tokens,
         })
     }
+
+    /// Sends `body` to the API and returns the events of its streamed answer. Fails unless
+    /// the provider answers with a success.
+    pub(super) async fn stream(&self, api: Api<'_>, body: &Value) -> Result<Events, ProviderError> {
+        let response = self.post(api, body)?.send().await.map_err(failure)?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(refusal(status, response).await);
+        }
+        Ok(Events {
+            response,
+            buffer: String::new(),
+            partial: Vec::new(),
+            ended: false,
+        })
+    }
+
+    /// A `GET` of `real` on the same client, such as a tool's search.
+    pub(super) fn get(&self, real: &str) -> Result<RequestBuilder, ProviderError> {
+        Ok(self.client.get(self.address(real)?))
+    }
+
+    /// A request to the API with its key and its `body`.
+    fn post(&self, api: Api<'_>, body: &Value) -> Result<RequestBuilder, ProviderError> {
+        let request = match api {
+            Api::Anthropic { key } => self
+                .client
+                .post(self.address(ANTHROPIC_MESSAGES)?)
+                .header("x-api-key", key.expose_secret())
+                .header("anthropic-version", "2023-06-01"),
+            Api::OpenAi { endpoint, key } => {
+                let address = format!("{}/chat/completions", endpoint.trim_end_matches('/'));
+                self.client
+                    .post(self.address(&address)?)
+                    .bearer_auth(key.expose_secret())
+            }
+        };
+        Ok(request.json(body))
+    }
+}
+
+/// The `data` of each server-sent event of a streamed answer, in order.
+pub(crate) struct Events {
+    response: Response,
+    /// What arrived and hasn't been read yet.
+    buffer: String,
+    /// Bytes that end inside a character.
+    partial: Vec<u8>,
+    ended: bool,
+}
+
+impl Events {
+    /// The next event's data, or `None` at the end of the answer.
+    pub(super) async fn next(&mut self) -> Result<Option<String>, ProviderError> {
+        loop {
+            if let Some(end) = self.buffer.find("\n\n") {
+                let block: String = self.buffer.drain(..end + 2).collect();
+                if let Some(data) = data_of(&block) {
+                    return Ok(Some(data));
+                }
+                continue;
+            }
+            if self.ended {
+                let rest = std::mem::take(&mut self.buffer);
+                return Ok(data_of(&rest));
+            }
+            match self.response.chunk().await.map_err(failure)? {
+                Some(bytes) => {
+                    self.partial.extend_from_slice(&bytes);
+                    let valid = match std::str::from_utf8(&self.partial) {
+                        Ok(text) => text.len(),
+                        Err(error) => error.valid_up_to(),
+                    };
+                    let text: Vec<u8> = self.partial.drain(..valid).collect();
+                    let text = String::from_utf8(text).map_err(|_| ProviderError::BadOutput)?;
+                    self.buffer.push_str(&text.replace("\r\n", "\n"));
+                }
+                None => self.ended = true,
+            }
+        }
+    }
+}
+
+/// The data of one event, from its `data:` lines. `None` for an event without any, such
+/// as a comment.
+fn data_of(block: &str) -> Option<String> {
+    let lines: Vec<&str> = block
+        .lines()
+        .filter_map(|line| line.strip_prefix("data:"))
+        .map(|data| data.strip_prefix(' ').unwrap_or(data))
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
 /// Sends the request, and reads a successful answer. There are no retries.
@@ -212,7 +291,7 @@ async fn send<T: for<'de> Deserialize<'de>>(request: RequestBuilder) -> Result<T
     Err(refusal(status, response).await)
 }
 
-pub(super) fn failure(error: reqwest::Error) -> ProviderError {
+fn failure(error: reqwest::Error) -> ProviderError {
     if error.is_timeout() {
         ProviderError::TimedOut
     } else if error.is_decode() || error.is_body() {
@@ -222,7 +301,7 @@ pub(super) fn failure(error: reqwest::Error) -> ProviderError {
     }
 }
 
-pub(super) async fn refusal(status: StatusCode, response: Response) -> ProviderError {
+async fn refusal(status: StatusCode, response: Response) -> ProviderError {
     if status == StatusCode::TOO_MANY_REQUESTS {
         let retry_after = response
             .headers()

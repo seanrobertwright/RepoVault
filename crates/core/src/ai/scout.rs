@@ -316,7 +316,7 @@ impl Reply {
                     });
                 })
                 .await
-                .map_err(|failure: ProviderError| failure.message())?;
+                .map_err(|failure: ProviderError| failure.to_string())?;
             if round.tool_calls.is_empty() {
                 return self.finish(events, &text, &looked_up, &round).await;
             }
@@ -416,13 +416,12 @@ impl Reply {
             .append_pair("q", &text_of(&input["query"]))
             .append_pair("format", "json")
             .append_pair("categories", "it");
-        let http = &self.ai.0.http;
-        let address = http
-            .address(url.as_str())
-            .map_err(|_| "Web search failed: the address can't be reached".to_owned())?;
-        let response = http
-            .client
-            .get(address)
+        let response = self
+            .ai
+            .0
+            .http
+            .get(url.as_str())
+            .map_err(|_| "Web search failed: the address can't be reached".to_owned())?
             .timeout(TOOL_TIME_LIMIT)
             .send()
             .await
