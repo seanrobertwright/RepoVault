@@ -48,7 +48,14 @@ export class Installation {
     containers.push(id);
     docker("start", id);
     const port = docker("port", id, "6809/tcp").trim().split("\n")[0].split(":").pop();
-    const app = new RunningApp(id, `http://127.0.0.1:${port}`);
+    // The published port is on the computer that runs Docker. When these tests run in a
+    // container themselves (a self-hosted CI runner that shares that Docker), they reach
+    // the app at its own address on Docker's network instead.
+    const address = docker("inspect", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", id)
+      .trim()
+      .split(" ")[0];
+    const origins = [`http://127.0.0.1:${port}`, ...(address ? [`http://${address}:6809`] : [])];
+    const app = new RunningApp(id, origins);
     await app.ready();
     await check(app);
     docker("stop", "--time", "5", id);
@@ -56,14 +63,19 @@ export class Installation {
 }
 
 class RunningApp {
+  /** The first of `origins` that answers, once the app is ready. */
+  private origin: string;
+
   constructor(
     private readonly id: string,
-    private readonly origin: string,
-  ) {}
+    private readonly origins: string[],
+  ) {
+    this.origin = origins[0];
+  }
 
-  async get(path: string): Promise<Answer | null> {
+  async get(path: string, origin = this.origin): Promise<Answer | null> {
     try {
-      const response = await fetch(this.origin + path);
+      const response = await fetch(origin + path, { signal: AbortSignal.timeout(5_000) });
       return { status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() };
     } catch {
       return null;
@@ -73,7 +85,12 @@ class RunningApp {
   async ready() {
     for (let attempt = 0; attempt < 120; attempt++) {
       if (docker("inspect", "--format", "{{.State.Running}}", this.id).trim() !== "true") break;
-      if ((await this.get("/healthz"))?.status === 200) return;
+      for (const origin of this.origins) {
+        if ((await this.get("/healthz", origin))?.status === 200) {
+          this.origin = origin;
+          return;
+        }
+      }
       await new Promise((done) => setTimeout(done, 1000));
     }
     const { stdout, stderr } = spawnSync("docker", ["logs", this.id], {
