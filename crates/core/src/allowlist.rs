@@ -100,36 +100,55 @@ impl Database {
     /// account it stands for. Returns how many sessions ended.
     pub async fn replace_allowlist(&self, allowlist: &Allowlist) -> Result<u64, Error> {
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
-        let entries: BTreeSet<String> = allowlist.0.iter().map(Entry::stored).collect();
-        let stored: Vec<String> = sqlx::query_scalar("SELECT entry FROM allowlist_entry")
-            .fetch_all(&mut *transaction)
-            .await?;
-        for entry in stored.iter().filter(|entry| !entries.contains(*entry)) {
-            sqlx::query("DELETE FROM allowlist_entry WHERE entry = ?")
-                .bind(entry)
-                .execute(&mut *transaction)
-                .await?;
-        }
-        for entry in &allowlist.0 {
-            sqlx::query(
-                "INSERT INTO allowlist_entry (entry, github_id) VALUES (?1, ?2)
-                 ON CONFLICT (entry) DO NOTHING",
-            )
-            .bind(entry.stored())
-            .bind(entry.github_id())
-            .execute(&mut *transaction)
-            .await?;
-        }
-        let ended = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "DELETE FROM auth_session WHERE NOT {}",
-            allows_user("auth_session.user_id")
-        )))
-        .execute(&mut *transaction)
-        .await?
-        .rows_affected();
+        let ended = replace(&mut transaction, allowlist).await?;
         transaction.commit().await?;
         Ok(ended)
     }
+
+    /// The entries on the allowlist, as they are stored: numeric GitHub IDs, and logins
+    /// in lower case, in that order.
+    pub async fn allowlist_entries(&self) -> Result<Vec<String>, Error> {
+        let mut entries: Vec<String> = sqlx::query_scalar("SELECT entry FROM allowlist_entry")
+            .fetch_all(self.pool())
+            .await?;
+        entries.sort_by_key(|entry| Entry::parse(entry));
+        Ok(entries)
+    }
+}
+
+/// [`Database::replace_allowlist`], inside a transaction that the caller commits.
+pub(crate) async fn replace(
+    connection: &mut sqlx::SqliteConnection,
+    allowlist: &Allowlist,
+) -> Result<u64, Error> {
+    let entries: BTreeSet<String> = allowlist.0.iter().map(Entry::stored).collect();
+    let stored: Vec<String> = sqlx::query_scalar("SELECT entry FROM allowlist_entry")
+        .fetch_all(&mut *connection)
+        .await?;
+    for entry in stored.iter().filter(|entry| !entries.contains(*entry)) {
+        sqlx::query("DELETE FROM allowlist_entry WHERE entry = ?")
+            .bind(entry)
+            .execute(&mut *connection)
+            .await?;
+    }
+    for entry in &allowlist.0 {
+        sqlx::query(
+            "INSERT INTO allowlist_entry (entry, github_id) VALUES (?1, ?2)
+             ON CONFLICT (entry) DO NOTHING",
+        )
+        .bind(entry.stored())
+        .bind(entry.github_id())
+        .execute(&mut *connection)
+        .await?;
+    }
+    let ended = sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DELETE FROM auth_session WHERE NOT {}",
+        allows_user("auth_session.user_id")
+    )))
+    .execute(&mut *connection)
+    .await?
+    .rows_affected();
+    Ok(ended)
 }
 
 /// Lets in the GitHub account `github_id` with this `login`, inside a transaction that

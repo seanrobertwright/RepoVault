@@ -39,7 +39,7 @@ A case can add `headers` that replace the suite's own, such as another `cookie` 
 
 The suite gives both backends a home folder of their own, through `HOME` and `USERPROFILE`. A case can name files to put in it with `home`, as the local skills scan's cases do. The folder is emptied before every case, and recordings name it `<home>`.
 
-A request that starts work in the background, such as a security scan, names that work in `settled`: SQL that returns rows while it is still going. The suite reads the database once it returns none. Columns in `varies`, such as how long a scan took, show `<varies>`.
+A request that starts work in the background, such as a security scan or a sync, names that work in `settled`: SQL that returns rows while it is still going. The suite reads the database once it returns none. Columns in `varies`, such as how long a scan took, show `<varies>`. A timestamp written while the suite waits counts as `<time:now>`.
 
 Only the database is reset. The server keeps running, so what it holds in memory carries over to the next case.
 
@@ -53,6 +53,8 @@ That a secret's value is sealed so that GitHub can open it is in `secrets.test.t
 
 What the handlers that ask GitHub do across requests is in `github.test.ts`: an answer cached for one user is never given to another, and a token that GitHub refuses with a `401` is forgotten.
 
+Finding a saved repo's thumbnail is in `thumbnail.test.ts`. It is a `GET` that keeps the image's address in `Repo.thumbnailUrl`, so that GitHub is asked once, and `get-may-change.json` can't allow that without allowing the whole table.
+
 Signing in step by step, as a browser does, is in `sign-in.test.ts`. It follows one cookie across both backends. The sign-in cases in `cases/auth.ts` reach the callback with a state cookie that `harness/sign-in.ts` signs with the master key the suite gives the Rust server.
 
 How the server answers every address that isn't a handler's is in `ui.test.ts`: the files of the built UI, its page, and a `404` below `/api`.
@@ -65,6 +67,7 @@ How the server answers every address that isn't a handler's is in `ui.test.ts`: 
 - An ID made of a repo's GitHub name, such as `github:acme/gadget`, stays visible, because it is the same on every run.
 - The ID of a repo's content in AI search, such as `README.md` or an issue number, stays visible for the same reason.
 - `<time:now>` falls within the request, and `<time:earlier>` before it. A server's clock can run a few milliseconds ahead of the suite's, so `<time:now>` also covers the second after the request. A timestamp in another format stays visible, so the case fails.
+- In the database, a timestamp in the form that SQLite's `CURRENT_TIMESTAMP` default writes, such as `2026-01-01 09:00:00`, is `<sqlite-time:now>` or `<sqlite-time:earlier>`. A port that writes the other form fails.
 
 IDs and timestamps inside a column that holds JSON are masked too.
 
@@ -72,13 +75,13 @@ The fake upstream server's address is written as the real address it stands for,
 
 The rows of the GitHub response caches, `GithubCache` and `github_response_cache`, are left out. They hold whatever GitHub answered and when, and each backend has its own table.
 
-Tokens, cookie values, and email addresses outside `example.com` are removed before a file is written. So are the random state and PKCE challenge in an address that sends the browser to GitHub, and the backends' own addresses, which change on every run.
+Tokens, cookie values, email addresses outside `example.com`, and the text of a `stack` field are removed before a file is written. A stack trace names folders on the machine that ran the server, so a golden file keeps only `<stack trace>`. So are the random state and PKCE challenge in an address that sends the browser to GitHub, and the backends' own addresses, which change on every run.
 
 Golden files change only with `-u`. Read the diff before you commit it, because it's a change to the API. Rust never rewrites a golden file that Next.js recorded, even with `-u`, apart from the `.rust.json` files of the cases in `intended-differences.json`. It records a case of a route that only Rust has when the file doesn't exist yet, so delete the file to record such a case again.
 
 ## Fake upstream server
 
-`harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers. A stub can also name headers the request must have, which the AI cases use to show whose API key a call used. A query parameter given as `<any>` matches any value, for a value the backend works out from the clock, such as the `since` of a repo's analytics. The fake keeps what each request sent, which a test can read with `takeRequests`. A request that changes something at GitHub names the JSON it must send in `body`, which must match exactly, in any key order; any other body makes the request unexpected.
+`harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers. A stub can also name headers the request must have, which the AI cases use to show whose API key a call used. A query parameter given as `<any>` matches any value, for a value the backend works out from the clock, such as the `since` of a repo's analytics. The fake keeps what each request sent, which a test can read with `takeRequests`. A request that changes something at GitHub names the JSON it must send in `body`, which must match exactly, in any key order; any other body makes the request unexpected. A stub with `times` answers that many requests and is then used up, so the next stub for the same request answers, as GitHub does once a rate limit ends.
 
 The server for `https://api.github.com/user` is at `http://127.0.0.1:<port>/api.github.com/user`. Next.js is sent there by `harness/preload.mjs`, which covers `fetch` and Node's `http` and `https`. It doesn't cover programs that the server starts, such as `git`. The Rust server is sent there by `REPOVAULT_TEST_UPSTREAM_URL`, which only accepts an address on this computer.
 

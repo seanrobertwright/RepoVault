@@ -1,0 +1,18 @@
+{
+  "handler": "GET /api/settings/sync",
+  "kind": "signed-out",
+  "as": null,
+  "request": "GET /api/settings/sync",
+  "status": 401,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "error": "Unauthorized"
+  },
+  "database": {}
+}

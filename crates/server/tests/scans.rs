@@ -130,6 +130,7 @@ async fn app_in(folder: TempDir) -> App {
         Ui::open(&folder.path().join("ui")).unwrap(),
         Build::Web,
         None,
+        None,
         github(),
         scans.clone(),
     );

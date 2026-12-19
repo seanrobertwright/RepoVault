@@ -18,7 +18,7 @@ import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { RateLimitNotice } from "@/components/rate-limit-notice";
 import { errorMessage } from "@/lib/errors";
-import type { StarsAndForks } from "@/generated/api-types";
+import type { RecommendedRepo, StarsAndForks, UserSettings } from "@/generated/api-types";
 
 interface ForYouRepo {
   githubId: number;
@@ -226,7 +226,7 @@ function TrendingClientInner() {
       try {
         const settingsRes = await fetch("/api/settings/sync");
         if (settingsRes.ok) {
-          const settingsData = await settingsRes.json();
+          const settingsData: UserSettings = await settingsRes.json();
           repoLimit = settingsData.trendingRepoCount ?? 10;
           recLimit = settingsData.recommendedRepoCount ?? 10;
           setTrendingLimit(repoLimit);
@@ -304,7 +304,7 @@ function TrendingClientInner() {
           await fetch('/api/dismissed', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ repoFullName }),
+            body: JSON.stringify({ repoFullName } satisfies RecommendedRepo),
           });
           fetchTrending(timeWindow, language);
         }

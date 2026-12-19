@@ -11,5 +11,7 @@ export default defineConfig({
     // All cases share one server and one database.
     fileParallelism: false,
     testTimeout: 30_000,
+    // Resetting the database before a case can take over the default 10 s on a busy machine.
+    hookTimeout: 30_000,
   },
 });

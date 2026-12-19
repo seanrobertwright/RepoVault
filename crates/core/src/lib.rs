@@ -16,6 +16,7 @@ pub mod github;
 mod graph;
 mod import;
 pub mod insights;
+mod instance_settings;
 pub mod issues;
 mod keys;
 pub mod layout;
@@ -24,11 +25,18 @@ mod migrations;
 pub mod notifications;
 pub mod people;
 mod projects;
+pub mod pulls;
+mod recommendations;
+pub mod repo_github;
 mod repos;
+mod saved_repos;
 mod schema;
 pub mod security;
 mod sessions;
+mod sync;
 mod tags;
+mod user_settings;
+mod work;
 
 pub use ai::{
     ANSWER_TIME_LIMIT, Ai, AiConfig, AiSearch, AiSearchError, AiSearchResult, AiSearchResults,
@@ -55,6 +63,9 @@ pub use error::Error;
 pub use fields::{FieldKey, OldFieldKey};
 pub use graph::{GraphBranch, GraphCommitMeta, GraphData, GraphTag};
 pub use import::PendingImport;
+pub use instance_settings::{
+    Changed, Editors, InstanceChange, InstanceSetting, ReadOnly, Standing, Warning,
+};
 pub use keys::MasterKey;
 pub use projects::{
     AddRefused, Added, AddedProjectRepos, ExportedRepo, NewProject, NewProjectRepo,
@@ -64,11 +75,20 @@ pub use projects::{
     ProjectRepoCount, ProjectRepoDetails, ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos,
     ProjectsPage, RepoStatus, add_repos_to_project,
 };
+pub use recommendations::{Dismissal, Feedback, NewFeedback, RecommendedRepo};
 pub use repos::{PublicRepo, SavedRepo};
+pub use saved_repos::{
+    DashboardPage, ListedRepo, MOST_LISTED, NotesChange, RepoCard, RepoCollectionLink, RepoDetail,
+    RepoDetailPage, RepoFilter, RepoList, ReposPage, SavedNotes, SavedOrPublicRepo,
+    SavedSuggestion, SuggestedRepo, Suggestion,
+};
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
 };
+pub use sync::{SyncAlreadyRunning, SyncJobStatus, SyncStart, SyncStarted, SyncStatus};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
+pub use user_settings::{InvalidSetting, SettingsChange, UserSettings};
+pub use work::{RunningWork, WorkKind};
 
 /// Text that is missing when it is empty, as `||` treats it in JavaScript and as the
 /// Next.js handlers treated their parameters.

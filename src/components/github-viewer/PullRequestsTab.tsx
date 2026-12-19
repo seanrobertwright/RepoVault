@@ -4,18 +4,8 @@ import { useState } from "react";
 import { GitPullRequest } from "lucide-react";
 import { PRDetail } from "@/components/pulls/pr-detail";
 import { usePagedGitHubList } from "@/hooks/use-paged-github-list";
+import type { GitHubPull } from "@/hooks/use-pr";
 import { timeAgo } from "@/lib/format";
-
-interface GitHubPullRequest {
-  number: number;
-  title: string;
-  state: "open" | "closed";
-  merged_at: string | null;
-  mergedState: "open" | "merged" | "closed";
-  html_url: string;
-  created_at: string;
-  head: { ref: string };
-}
 
 interface PullRequestsTabProps {
   owner: string;
@@ -38,7 +28,7 @@ function prDotColor(mergedState: string): string {
 
 export function PullRequestsTab({ owner, name, onRateLimitUpdate }: PullRequestsTabProps) {
   const [selectedPR, setSelectedPR] = useState<number | null>(null);
-  const { items: prs, hasMore, loading, loadingMore, failed, loadMore } = usePagedGitHubList<GitHubPullRequest>(
+  const { items: prs, hasMore, loading, loadingMore, failed, loadMore } = usePagedGitHubList<GitHubPull>(
     `/api/github/pulls?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(name)}&state=all`,
     onRateLimitUpdate
   );

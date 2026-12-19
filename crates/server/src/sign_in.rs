@@ -18,10 +18,11 @@ use serde::{Deserialize, Serialize};
 use url::Url;
 
 use crate::{
-    api::{ErrorBody, Session, SessionUser},
+    api::{Session, SessionUser},
     cookies::{self, Attributes, Signer},
     failure::Failure,
     github::{GitHubApp, GitHubCredentials},
+    vault::server_error,
 };
 
 /// The cookie that holds the session token.
@@ -345,14 +346,6 @@ pub(crate) fn same_text(given: &str, expected: &str) -> bool {
             .zip(expected.bytes())
             .fold(0, |difference, (a, b)| difference | (a ^ b))
             == 0
-}
-
-pub(crate) fn server_error(error: &repovault_core::Error) -> Response {
-    tracing::error!(%error, "A session couldn't be read or written");
-    let body = ErrorBody {
-        error: "Internal server error".to_owned(),
-    };
-    (StatusCode::INTERNAL_SERVER_ERROR, Json(body)).into_response()
 }
 
 fn redirect<const N: usize>(location: &str, cookies: [HeaderValue; N]) -> Response {

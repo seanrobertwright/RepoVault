@@ -1,9 +1,10 @@
 import { Link } from "@/shell/link";
 import { ArrowLeft } from "lucide-react";
-import { RepoDetailPanel, type RepoDetailPanelProps } from "./repo-detail-panel";
+import type { RepoDetailPage as RepoDetailPageResponse } from "@/generated/api-types";
+import { RepoDetailPanel } from "./repo-detail-panel";
 
 /** The props of a saved repo's page, which `GET /api/pages/repos/[id]` returns. */
-export type RepoDetailPageData = RepoDetailPanelProps;
+export type RepoDetailPageData = RepoDetailPageResponse;
 
 export function RepoDetailPage(props: RepoDetailPageData) {
   return (

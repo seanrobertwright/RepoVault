@@ -26,20 +26,10 @@ describe("importing Next.js", { timeout: 30_000 }, () => {
     expect(await broken(file, line)).toContain("no-restricted-imports");
   });
 
-  // The layout engine has its own import rule, which must not replace this one.
-  it.each(["engine.ts", "persist.ts", "new.ts"])(
-    "fails lint in src/lib/graph/layout/%s",
-    async (file) => {
-      expect(await broken(`src/lib/graph/layout/${file}`, `import "next/server";`)).toContain(
-        "no-restricted-imports",
-      );
-    },
-  );
-
   it.each([
     ["src/components/new/card.tsx", `void import("next/link");`],
     ["src/components/new/card.tsx", "void import(`next/link`);"],
-    ["src/lib/graph/layout/new.ts", `void import("next");`],
+    ["src/lib/graph/new.ts", `void import("next");`],
     ["src/shell/new.tsx", `void import("next-auth/react");`],
     ["src/shell/routes/new.tsx", `void import("nuqs");`],
     ["src/hooks/use-new.ts", `export type Link = typeof import("next/link");`],

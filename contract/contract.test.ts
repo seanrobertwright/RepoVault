@@ -7,6 +7,7 @@ import { aiCases } from "./cases/ai";
 import { authCases } from "./cases/auth";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
+import { instanceCases } from "./cases/instance";
 import { compareCases } from "./cases/compare";
 import { exportCases } from "./cases/exports";
 import { graphCases } from "./cases/graph";
@@ -18,7 +19,10 @@ import { pageCases } from "./cases/pages";
 import { peopleCases } from "./cases/people";
 import { projectCases } from "./cases/projects";
 import { localSkillCases, scanCases } from "./cases/scans";
+import { repoCases } from "./cases/repos";
+import { pullCases } from "./cases/pulls";
 import { securityCases } from "./cases/security";
+import { syncCases } from "./cases/sync";
 import { tagCases } from "./cases/tags";
 import getMayChange from "./get-may-change.json";
 import { ownerOf, urlFor } from "./harness/backends";
@@ -39,6 +43,7 @@ const AREAS: Record<string, ContractCase[]> = {
   auth: authCases,
   code: codeCases,
   collections: collectionCases,
+  instance: instanceCases,
   compare: compareCases,
   exports: exportCases,
   graph: graphCases,
@@ -51,7 +56,10 @@ const AREAS: Record<string, ContractCase[]> = {
   people: peopleCases,
   projects: projectCases,
   scans: scanCases,
+  repos: repoCases,
+  pulls: pullCases,
   security: securityCases,
+  sync: syncCases,
   tags: tagCases,
 };
 const CASES = Object.entries(AREAS).flatMap(([area, cases]) =>

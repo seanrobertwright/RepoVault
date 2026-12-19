@@ -42,7 +42,8 @@ use crate::{
     },
     failure::Failure,
     github::{GitHubApp, GitHubCredentials},
-    sign_in::{CALLBACK_PATH, SessionCookies, same_text, server_error},
+    sign_in::{CALLBACK_PATH, SessionCookies, same_text},
+    vault::server_error,
 };
 
 /// How long the app waits for GitHub to send the browser back.

@@ -122,6 +122,8 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         ui,
         Build::Desktop,
         Some(sign_in.into()),
+        // No Settings → Instance page yet: `Editors::Owner` doesn't read `desktop_owner`.
+        None,
         GitHub::new(None),
         scans,
     ));

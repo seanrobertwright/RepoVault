@@ -141,7 +141,20 @@ const ROUTES: Array<[string, string[]]> = [
     "/api/github/repos/branch-protection?owner=acme&repo=refused&branch=main",
     ["/repos/acme/refused/branches/main/protection"],
   ],
+  ["/api/repos/github%3Aacme%2Frefused/readme", ["/repos/acme/refused/readme"]],
+  ["/api/repos/github%3Aacme%2Frefused/contents", ["/repos/acme/refused/contents/"]],
+  ["/api/repos/github%3Aacme%2Frefused/github-info", ["/repos/acme/refused"]],
+  ["/api/repos/repo-alpha/thumbnail", ["/repos/acme/alpha/readme"]],
   ["/api/github/star?fullName=acme%2Frefused", ["/user/starred/acme/refused"]],
+  [
+    "/api/github/pulls?owner=acme&repo=refused&state=open",
+    ["/repos/acme/refused/pulls?state=open&per_page=25&page=1&sort=updated&direction=desc"],
+  ],
+  ["/api/github/pulls/12?owner=acme&repo=refused", ["/repos/acme/refused/pulls/12"]],
+  ["/api/github/pulls/12/files?owner=acme&repo=refused", ["/repos/acme/refused/pulls/12/files?per_page=100"]],
+  ["/api/github/pulls/12/comments?owner=acme&repo=refused", ["/repos/acme/refused/pulls/12/comments?per_page=100"]],
+  ["/api/github/pulls/12/reviews?owner=acme&repo=refused", ["/repos/acme/refused/pulls/12/reviews"]],
+  ["/api/pages/viewer/new-pull-request?owner=acme&repo=refused", ["/repos/acme/refused"]],
 ];
 
 /** GitHub's answer to each path, a GET unless it starts with another method, as in "POST /graphql". */

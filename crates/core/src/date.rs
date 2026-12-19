@@ -2,7 +2,7 @@
 
 use std::{fmt, str::FromStr};
 
-use chrono::{DateTime, SecondsFormat, SubsecRound, TimeDelta, Utc};
+use chrono::{DateTime, Local, SecondsFormat, SubsecRound, TimeDelta, Utc};
 use sqlx::{
     Decode, Encode, Sqlite, Type, TypeInfo,
     encode::IsNull,
@@ -21,6 +21,14 @@ pub struct Timestamp(DateTime<Utc>);
 impl serde::Serialize for Timestamp {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(&self.iso_utc())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Timestamp {
+    /// Reads the text that [`FromStr`] reads.
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        text.parse().map_err(serde::de::Error::custom)
     }
 }
 
@@ -60,6 +68,21 @@ impl Timestamp {
     /// Milliseconds since 1970, which the commit graph sends dates in.
     pub fn unix_millis(&self) -> i64 {
         self.0.timestamp_millis()
+    }
+
+    /// The moment this many seconds after 1970 began, if a date can hold it.
+    pub fn from_unix_seconds(seconds: i64) -> Option<Self> {
+        DateTime::from_timestamp(seconds, 0).map(Self::from_utc)
+    }
+
+    /// The moment this many milliseconds after 1970 began, if a date can hold it.
+    pub fn from_unix_millis(millis: i64) -> Option<Self> {
+        DateTime::from_timestamp_millis(millis).map(Self::from_utc)
+    }
+
+    /// The hour and minute on this computer's clock, such as `14:05`.
+    pub fn local_time_of_day(&self) -> String {
+        self.0.with_timezone(&Local).format("%H:%M").to_string()
     }
 
     /// The time `earlier` was, as a duration before this one. Zero if it is later.

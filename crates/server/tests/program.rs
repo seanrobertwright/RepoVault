@@ -19,7 +19,7 @@ use tempfile::TempDir;
 
 /// Every variable the program reads, so that a developer's own don't reach it. The
 /// default AI keys are in `DefaultKeys::VARIABLES`.
-const VARIABLES: [&str; 16] = [
+const VARIABLES: [&str; 23] = [
     "REPOVAULT_DATA_DIR",
     "REPOVAULT_UI_DIR",
     "REPOVAULT_BIND_ADDRESS",
@@ -35,6 +35,13 @@ const VARIABLES: [&str; 16] = [
     "GITHUB_SECRET",
     "AUTH_ALLOWED_GITHUB_LOGINS",
     "REPOVAULT_TEST_UPSTREAM_URL",
+    "SEARXNG_URL",
+    "REPOVAULT_CLAUDE_PATH",
+    "REPOVAULT_CODEX_PATH",
+    "REPOVAULT_GH_PATH",
+    "LANGFUSE_BASE_URL",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
     "DEPLOYMENT_MODE",
 ];
 
@@ -495,6 +502,7 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
         ui,
         Build::Web,
         None,
+        None,
         GitHub::new(None),
         scans,
     );
@@ -504,6 +512,124 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     assert_eq!(output.status.code(), Some(1));
     let message = String::from_utf8(output.stderr).unwrap();
     assert!(message.contains("database isn't answering"), "{message}");
+}
+
+/// A database with Ada (GitHub ID 101) on the allowlist and signed in with the session
+/// token `ada`.
+async fn ada_signed_in(folder: &Path) {
+    let database = Database::open(DataDir::open(&folder.join("data")).unwrap())
+        .await
+        .unwrap();
+    sqlx::raw_sql(
+        r#"INSERT INTO "User" (id, githubId) VALUES ('ada', '101');
+           INSERT INTO allowlist_entry (entry, github_id) VALUES ('101', '101');"#,
+    )
+    .execute(&mut connect(folder).await)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO auth_session (token_hash, user_id, expires_at, last_seen_at)
+         VALUES (?, 'ada', '2999-01-01T00:00:00.000+00:00', '2026-12-01T00:00:00.000+00:00')",
+    )
+    .bind(hex::encode(<sha2::Sha256 as sha2::Digest>::digest(b"ada")))
+    .execute(&mut connect(folder).await)
+    .await
+    .unwrap();
+    database.close().await;
+}
+
+async fn instance_settings(port: &str) -> serde_json::Value {
+    let response = reqwest::Client::new()
+        .get(format!("http://127.0.0.1:{port}/api/settings/instance"))
+        .header("cookie", "repovault_session=ada")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    response.json().await.unwrap()
+}
+
+#[tokio::test]
+async fn an_allowlist_saved_on_the_instance_page_lasts_when_no_variable_sets_it() {
+    let folder = folder();
+    ada_signed_in(folder.path()).await;
+    for allowlist in [None, Some(""), Some(" , ")] {
+        let port = free_port();
+        let mut command = repovault(folder.path(), &port);
+        if let Some(allowlist) = allowlist {
+            command.env("AUTH_ALLOWED_GITHUB_LOGINS", allowlist);
+        }
+        let _server = Server::start(&mut command, folder.path(), &port);
+        let settings = instance_settings(&port).await;
+        assert_eq!(
+            settings["allowlist"],
+            serde_json::json!({ "entries": ["101"], "setByEnvironment": false }),
+            "{allowlist:?}"
+        );
+        assert_eq!(settings["editable"], serde_json::json!(true));
+    }
+}
+
+#[tokio::test]
+async fn environment_variables_win_over_saved_instance_settings() {
+    let folder = folder();
+    ada_signed_in(folder.path()).await;
+    // Absolute on every platform. It needn't exist yet.
+    let claude = folder.path().join("bin/claude");
+    let claude = claude.to_str().unwrap();
+    let port = free_port();
+    let mut command = repovault(folder.path(), &port);
+    command.envs([
+        ("AUTH_ALLOWED_GITHUB_LOGINS", "101"),
+        ("SEARXNG_URL", "http://searxng:8080"),
+        ("REPOVAULT_CLAUDE_PATH", claude),
+        ("LANGFUSE_SECRET_KEY", "sk-lf-from-the-environment"),
+        // Empty, as `.env.example` leaves it, means not set.
+        ("LANGFUSE_PUBLIC_KEY", ""),
+    ]);
+    let _server = Server::start(&mut command, folder.path(), &port);
+    let settings = instance_settings(&port).await;
+    assert_eq!(
+        settings["searxngUrl"],
+        serde_json::json!({ "value": "http://searxng:8080", "setByEnvironment": true })
+    );
+    assert_eq!(
+        settings["claudePath"],
+        serde_json::json!({ "value": claude, "setByEnvironment": true })
+    );
+    assert_eq!(
+        settings["langfuseSecretKey"],
+        serde_json::json!({ "isSet": true, "setByEnvironment": true })
+    );
+    assert_eq!(
+        settings["langfusePublicKey"],
+        serde_json::json!({ "value": null, "setByEnvironment": false })
+    );
+    assert_eq!(
+        settings["allowlist"]["setByEnvironment"],
+        serde_json::json!(true)
+    );
+    assert!(!settings.to_string().contains("sk-lf-from-the-environment"));
+}
+
+#[test]
+fn a_bad_instance_setting_variable_stops_it_without_printing_a_secret() {
+    for (name, value) in [
+        ("SEARXNG_URL", "localhost:8888"),
+        ("LANGFUSE_BASE_URL", "ftp://langfuse.example"),
+        ("REPOVAULT_CLAUDE_PATH", "claude"),
+        ("LANGFUSE_SECRET_KEY", "sk lf secret"),
+    ] {
+        let message = refusal(|command, _| {
+            command.env(name, value);
+        });
+        assert!(message.contains(name), "{message}");
+        assert_eq!(
+            message.contains(value),
+            name != "LANGFUSE_SECRET_KEY",
+            "{message}"
+        );
+    }
 }
 
 /// AI that the test doesn't use.

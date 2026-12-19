@@ -44,6 +44,7 @@ import type {
   ProjectRepoChanges,
   ProjectRepoOrder,
   ProjectRepoRemoval,
+  RepoList,
 } from "@/generated/api-types";
 
 function InlineEdit({
@@ -194,13 +195,13 @@ function ProjectDetailClientInner({
     try {
       const res = await fetch("/api/repos?limit=9999");
       if (res.ok) {
-        const data = await res.json();
+        const data: RepoList = await res.json();
         setVaultRepos(
-          (data.repos || []).map((r: { id: string; name: string; fullName: string; language: string | null }) => ({
+          data.repos.map((r) => ({
             id: r.id,
             name: r.name,
             fullName: r.fullName,
-            language: r.language,
+            language: r.language ?? null,
           }))
         );
       }

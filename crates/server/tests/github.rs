@@ -13,7 +13,7 @@ use axum::{
     Router,
     body::{Body, to_bytes},
     extract::State,
-    http::{HeaderMap, Request, StatusCode, Uri},
+    http::{HeaderMap, Method, Request, StatusCode, Uri},
     response::{IntoResponse, Response},
 };
 use repovault_core::{
@@ -29,8 +29,9 @@ use tower::ServiceExt;
 /// A request that the fake GitHub received.
 #[derive(Clone, Debug)]
 struct Received {
-    method: String,
+    method: Method,
     path: String,
+    body: String,
     authorization: Option<String>,
     if_none_match: Option<String>,
     content_length: Option<String>,
@@ -70,9 +71,10 @@ type Shared = Arc<Mutex<Fake>>;
 
 async fn answer(
     State(fake): State<Shared>,
-    method: axum::http::Method,
+    method: Method,
     uri: Uri,
     headers: HeaderMap,
+    body: String,
 ) -> Response {
     let path = uri
         .path_and_query()
@@ -85,8 +87,9 @@ async fn answer(
     };
     let mut fake = fake.lock().unwrap();
     fake.received.push(Received {
-        method: method.to_string(),
+        method,
         path: path.clone(),
+        body,
         authorization: text("authorization"),
         if_none_match: text("if-none-match"),
         content_length: text("content-length"),
@@ -157,6 +160,7 @@ async fn router(folder: &TempDir, database: &Database, upstream: &str) -> Router
         Ui::open(&folder.path().join("ui")).unwrap(),
         Build::Web,
         None,
+        None,
         GitHub::new(Some(upstream.parse().unwrap())),
         Scans::start(
             database.clone(),
@@ -210,6 +214,27 @@ impl App {
 
     async fn get(&self, path: &str, cookie: &str) -> (StatusCode, Value) {
         get(&self.router, path, cookie).await
+    }
+
+    /// Sends a change with a JSON body.
+    async fn send(
+        &self,
+        method: Method,
+        path: &str,
+        cookie: &str,
+        body: Value,
+    ) -> (StatusCode, Value) {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header("cookie", cookie)
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        let response = self.router.clone().oneshot(request).await.unwrap();
+        let status = response.status();
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        (status, serde_json::from_slice(&body).unwrap_or(Value::Null))
     }
 
     async fn rows(&self, sql: &'static str) -> Vec<(String, String, Option<String>)> {
@@ -659,7 +684,7 @@ async fn sends_a_change_again_to_a_renamed_repo_when_github_says_to_repeat_it() 
     assert_eq!(dispatch(&app, &cookie).await, StatusCode::OK);
     let received = app.received();
     assert_eq!(received.len(), 2);
-    assert!(received.iter().all(|request| request.method == "POST"
+    assert!(received.iter().all(|request| request.method == Method::POST
         && request.authorization.as_deref() == Some("Bearer token-ada")));
 }
 
@@ -701,7 +726,7 @@ async fn sends_a_change_without_a_body_with_a_length_of_zero() {
     assert_eq!(star(&app, &cookie).await, StatusCode::OK);
     let received = app.received();
     assert_eq!(received.len(), 1);
-    assert_eq!(received[0].method, "PUT");
+    assert_eq!(received[0].method, Method::PUT);
     assert_eq!(received[0].content_length.as_deref(), Some("0"));
 }
 
@@ -728,7 +753,7 @@ async fn sends_a_change_again_only_where_github_says_it_may() {
     assert_eq!(star(&app, &cookie).await, StatusCode::OK);
     let received = app.received();
     assert_eq!(received.len(), 2);
-    assert_eq!(received[1].method, "PUT");
+    assert_eq!(received[1].method, Method::PUT);
     assert_eq!(
         received[1].path,
         "/api.github.com/user/starred/acme/renamed"
@@ -737,4 +762,112 @@ async fn sends_a_change_again_only_where_github_says_it_may() {
         received[1].authorization.as_deref(),
         Some("Bearer token-ada")
     );
+}
+
+const MERGE: &str = "/repos/acme/gadget/pulls/12/merge";
+const MERGE_ROUTE: &str = "/api/github/pulls/12/merge?owner=acme&repo=gadget";
+
+fn merged() -> Reply {
+    reply(
+        200,
+        json!({ "sha": "d00d", "merged": true, "message": "Pull Request successfully merged" }),
+    )
+}
+
+#[tokio::test]
+async fn sends_a_change_with_the_users_token_and_its_body() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    app.github(MERGE, vec![merged()]);
+
+    let (status, body) = app
+        .send(
+            Method::PUT,
+            MERGE_ROUTE,
+            &cookie,
+            json!({ "merge_method": "squash", "sha": "c0ffee" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["merged"], true);
+    let received = app.received();
+    assert_eq!(received.len(), 1);
+    assert_eq!(received[0].method, Method::PUT);
+    assert_eq!(
+        received[0].authorization.as_deref(),
+        Some("Bearer token-ada")
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(&received[0].body).unwrap(),
+        json!({ "merge_method": "squash", "sha": "c0ffee" })
+    );
+}
+
+#[tokio::test]
+async fn forgets_the_token_when_github_refuses_it_for_a_change() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    app.github(
+        MERGE,
+        vec![reply(401, json!({ "message": "Bad credentials" }))],
+    );
+
+    let (status, body) = app.send(Method::PUT, MERGE_ROUTE, &cookie, json!({})).await;
+    assert_eq!(
+        (status, body),
+        (
+            StatusCode::UNAUTHORIZED,
+            json!({ "error": "github_reauth_required" })
+        )
+    );
+    let tokens = app
+        .rows("SELECT userId, provider, access_token FROM Account")
+        .await;
+    assert!(tokens.iter().all(|(_, _, token)| token.is_none()));
+}
+
+#[tokio::test]
+async fn sends_a_merge_again_with_its_body_only_where_github_says_it_may() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+    let moved = format!(
+        "{}/api.github.com/repositories/7/pulls/12/merge",
+        app.upstream
+    );
+    app.github("/repositories/7/pulls/12/merge", vec![merged()]);
+
+    // A 307 says the same change may be sent to the new address.
+    app.github(
+        MERGE,
+        vec![reply(307, json!({})).header("location", &moved)],
+    );
+    let (status, _) = app
+        .send(
+            Method::PUT,
+            MERGE_ROUTE,
+            &cookie,
+            json!({ "sha": "c0ffee" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let received = app.received();
+    assert_eq!(received.len(), 2);
+    assert_eq!(received[1].method, Method::PUT);
+    assert_eq!(received[1].body, r#"{"sha":"c0ffee"}"#);
+
+    // A 301 doesn't, so the change isn't sent twice.
+    app.github(
+        MERGE,
+        vec![reply(301, json!({})).header("location", &moved)],
+    );
+    let (status, _) = app
+        .send(
+            Method::PUT,
+            MERGE_ROUTE,
+            &cookie,
+            json!({ "sha": "c0ffee" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(app.received().len(), 1);
 }

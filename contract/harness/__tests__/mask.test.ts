@@ -50,8 +50,14 @@ describe("mask", () => {
     const stored = "2026-01-01T00:00:00.000+00:00";
     expect(mask()({ createdAt: stored }, "response")).toEqual({ createdAt: stored });
     expect(mask()({ createdAt: stored }, "database")).toEqual({ createdAt: "<time:earlier>" });
-    const sqlite = "2026-01-01 00:00:00";
-    expect(mask()({ createdAt: sqlite }, "database")).toEqual({ createdAt: sqlite });
+  });
+
+  it("names the form of a timestamp that SQLite's defaults write, so that a port writing another form fails", () => {
+    expect(mask()({ firstSeenAt: "2026-01-01 00:00:00", seenAt: "2026-06-01 12:00:00" }, "database")).toEqual({
+      firstSeenAt: "<sqlite-time:earlier>",
+      seenAt: "<sqlite-time:now>",
+    });
+    expect(mask()({ firstSeenAt: "2026-06-01 12:00:00" }, "response")).toEqual({ firstSeenAt: "2026-06-01 12:00:00" });
   });
 
   it("masks IDs and timestamps inside a column that holds JSON, and keeps the column as text", () => {
@@ -132,5 +138,12 @@ describe("scrub", () => {
 
   it("removes email addresses other than the reserved example ones", () => {
     expect(scrub(["Jo <jo.b+x@mail.test.org>", "ada@example.com"])).toEqual(["Jo <<email>>", "ada@example.com"]);
+  });
+
+  it("keeps only that a stack trace was sent, because its text names the server's folders", () => {
+    expect(scrub({ stack: "Error: boom\n    at /home/someone/app/route.js:1:1", error: "boom" })).toEqual({
+      stack: "<stack trace>",
+      error: "boom",
+    });
   });
 });

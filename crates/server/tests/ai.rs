@@ -135,6 +135,7 @@ async fn app(mode: DeploymentMode, default_keys: &[(&str, &str)], time_limit: Du
             Ui::open(&ui).unwrap(),
             Build::Web,
             None,
+            None,
             repovault_core::github::GitHub::new(None),
             repovault_core::security::Scans::start(
                 database,

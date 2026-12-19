@@ -14,16 +14,22 @@ mod github_handler;
 mod graph;
 mod health;
 mod insights;
+mod instance;
 mod issues;
 mod manage;
 mod notifications;
 mod people;
 mod projects;
+mod pulls;
+mod recommendations;
 mod reports;
+mod saved_repos;
 mod security;
 mod sign_in;
+mod sync;
 mod tags;
 mod ui;
+mod user_settings;
 mod vault;
 
 use std::sync::Arc;
@@ -34,10 +40,14 @@ use axum::{
     middleware::{from_fn, from_fn_with_state, map_response},
     routing::{any, get, patch, post, put},
 };
-use repovault_core::{Ai, Database, github::GitHub, security::Scans};
+use repovault_core::{Ai, Database, Editors, github::GitHub, security::Scans};
 
 pub use desktop_sign_in::{DesktopSignIn, DesktopWindow, TIME_LIMIT};
 pub use github::GitHubCredentials;
+pub use instance::{
+    ALLOWLIST_VARIABLE, Environment, Instance, check as check_instance_setting,
+    variable as instance_variable,
+};
 pub use security::{Build, DESKTOP_HOST, DESKTOP_ORIGIN};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};
@@ -61,17 +71,24 @@ impl From<DesktopSignIn> for SignInFlow {
     }
 }
 
-/// Serves the API and the UI. Without `sign_in`, nobody can sign in. `github` asks GitHub
-/// for the signed-in user, and `scans` runs their security scans.
+/// Serves the API and the UI. Without `sign_in`, nobody can sign in. `instance` serves the
+/// Settings → Instance page, which only the web server has so far. `github` asks GitHub for
+/// the signed-in user, and `scans` runs their security scans.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "each part is a different type, so the compiler catches a swapped argument"
+)]
 pub fn router(
     database: Database,
     ai: Ai,
     ui: Ui,
     build: Build,
     sign_in: Option<SignInFlow>,
+    instance: Option<Instance>,
     github: GitHub,
     scans: Scans,
 ) -> Router {
+    let github = Arc::new(github);
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
@@ -104,6 +121,10 @@ pub fn router(
         .route("/api/pages/viewer/graph", get(graph::page))
         .route("/api/sync/repo/{owner}/{name}/graph", get(graph::of_repo))
         .route(
+            "/api/settings/sync",
+            get(user_settings::get).put(user_settings::change),
+        )
+        .route(
             "/api/tags",
             get(tags::list).post(tags::create).delete(tags::delete),
         )
@@ -135,6 +156,19 @@ pub fn router(
             get(comparisons::detail).delete(comparisons::delete),
         )
         .route("/api/pages/compare", get(comparisons::page))
+        .route("/api/repos", get(saved_repos::list))
+        .route("/api/repos/{id}/notes", patch(saved_repos::set_notes))
+        .route("/api/pages/repos", get(saved_repos::list_page))
+        .route("/api/pages/repos/{id}", get(saved_repos::detail_page))
+        .route("/api/pages/dashboard", get(saved_repos::dashboard_page))
+        .route(
+            "/api/feedback",
+            post(recommendations::give_feedback).delete(recommendations::remove_feedback),
+        )
+        .route(
+            "/api/dismissed",
+            post(recommendations::dismiss).delete(recommendations::undismiss),
+        )
         .with_state(database.clone())
         .merge(
             Router::new()
@@ -292,9 +326,40 @@ pub fn router(
                     "/api/projects/{id}/repos",
                     post(projects::add_repos).delete(projects::remove_repo),
                 )
+                .route("/api/repos/{id}/readme", get(saved_repos::readme))
+                .route("/api/repos/{id}/contents", get(saved_repos::contents))
+                .route("/api/repos/{id}/github-info", get(saved_repos::github_info))
+                .route("/api/repos/{id}/thumbnail", get(saved_repos::thumbnail))
+                .route("/api/chat/save-repo", post(saved_repos::save_suggestion))
+                .route("/api/github/pulls", get(pulls::list))
+                .route("/api/github/pulls/create", post(pulls::create))
+                .route("/api/github/pulls/{number}", get(pulls::detail))
+                .route("/api/github/pulls/{number}/files", get(pulls::files))
+                .route("/api/github/pulls/{number}/comments", get(pulls::comments))
+                .route(
+                    "/api/github/pulls/{number}/comments/reply",
+                    post(pulls::reply),
+                )
+                .route("/api/github/pulls/{number}/reviews", get(pulls::reviews))
+                .route(
+                    "/api/github/pulls/{number}/reviews/comments",
+                    post(pulls::create_review_comment),
+                )
+                .route(
+                    "/api/github/pulls/{number}/reviews/submit",
+                    post(pulls::submit_review),
+                )
+                .route("/api/github/pulls/{number}/merge", put(pulls::merge))
+                .route("/api/github/pulls/{number}/state", patch(pulls::set_state))
+                .route(
+                    "/api/pages/viewer/new-pull-request",
+                    get(pulls::new_pull_request_page),
+                )
+                .route("/api/sync/repo/{owner}/{name}", post(sync::start))
+                .route("/api/sync/repo/{owner}/{name}/status", get(sync::status))
                 .with_state(github_handler::CodeState {
                     database: database.clone(),
-                    github: Arc::new(github),
+                    github,
                 }),
         )
         .merge(
@@ -309,6 +374,24 @@ pub fn router(
                     ai,
                 }),
         );
+    if let Some(instance) = instance {
+        let state = instance::InstanceState {
+            database: database.clone(),
+            instance: Arc::new(instance),
+            editors: match build {
+                Build::Web => Editors::OnlyAllowedPerson,
+                Build::Desktop => Editors::Owner,
+            },
+        };
+        router = router.merge(
+            Router::new()
+                .route(
+                    "/api/settings/instance",
+                    get(instance::read).patch(instance::change),
+                )
+                .with_state(state),
+        );
+    }
     let mut origin = match build {
         Build::Web => None,
         Build::Desktop => Some(Arc::<str>::from(DESKTOP_ORIGIN)),

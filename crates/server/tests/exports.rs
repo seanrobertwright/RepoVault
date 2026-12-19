@@ -60,6 +60,7 @@ async fn app() -> App {
         Ui::open(&folder.path().join("ui")).unwrap(),
         Build::Web,
         None,
+        None,
         GitHub::new(None),
         scans,
     );

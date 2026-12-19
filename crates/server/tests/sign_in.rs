@@ -130,6 +130,7 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
             Ui::open(&ui).unwrap(),
             Build::Web,
             Some(sign_in.into()),
+            None,
             github::GitHub::new(None),
             repovault_core::security::Scans::start(database.clone(), github::GitHub::new(None))
                 .await

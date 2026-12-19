@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/errors";
 import { Maths } from "@/components/markdown/maths";
 import { MermaidDiagram } from "@/components/markdown/mermaid-diagram";
 import { remarkMaths } from "@/components/markdown/remark-maths";
+import type { ErrorBody, Readme } from "@/generated/api-types";
 
 // Custom sanitization schema based on GitHub's — allows safe HTML while blocking XSS vectors
 const sanitizeSchema = {
@@ -55,11 +56,11 @@ export const ReadmeViewer = memo(function ReadmeViewer({ repoId, owner, name }: 
       try {
         const res = await fetch(`/api/repos/${encodeURIComponent(repoId)}/readme`);
         if (!res.ok) {
-          const data = await res.json();
+          const data: ErrorBody = await res.json();
           throw new Error(data.error || `Error ${res.status}`);
         }
-        const data = await res.json();
-        if (!cancelled) setContent(data.content);
+        const data: Readme = await res.json();
+        if (!cancelled) setContent(data.content ?? null);
       } catch (err) {
         if (!cancelled) setError(errorMessage(err, "Failed to load README"));
       } finally {

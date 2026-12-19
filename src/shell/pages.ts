@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-query";
 import { notFound, redirect, type ParsedLocation, type RegisteredRouter } from "@tanstack/react-router";
 import type { DashboardPageData } from "@/components/dashboard/dashboard-home";
-import type { NewPullRequestPageData } from "@/components/pulls/new-pull-request-page";
 import type { AllReposPageData } from "@/components/repos/all-repos-client";
 import type { RepoDetailPageData } from "@/components/repos/repo-detail-page";
 import type {
@@ -14,6 +13,7 @@ import type {
   CollectionsPage,
   ComparePage,
   GraphData,
+  NewPullRequestPage,
   ProjectDetailPage,
   ProjectsPage,
   RepoBranchesPage,
@@ -81,7 +81,7 @@ export const projectDetailPage = (id: string) => itemQuery<ProjectDetailPage>("p
 export const comparePage = pageQuery<ComparePage>("compare");
 
 export const newPullRequestPage = ({ owner, repo }: RepoAddress) =>
-  pageQuery<NewPullRequestPageData>("viewer/new-pull-request", { owner, repo });
+  pageQuery<NewPullRequestPage>("viewer/new-pull-request", { owner, repo });
 
 export const repoOverviewPage = ({ owner, repo }: RepoAddress) =>
   pageQuery<RepoOverviewPage>("viewer/overview", { owner, repo });

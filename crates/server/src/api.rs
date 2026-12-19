@@ -33,6 +33,12 @@ pub use repovault_core::people::{
     ContributionDay, ContributionWeek, Contributions, FollowedUser, FollowedUsers, Follower,
     Followers, Language, NewFollowedUser, PinnedRepo, UserList, UserProfile, UserSummary,
 };
+pub use repovault_core::pulls::{
+    CreatedPullRequest, CreatedReply, CreatedReviewComment, Merge, Merged, NewPullRequest,
+    NewPullRequestPage, NewReply, NewReviewComment, PullDetail, PullFile, PullList, Review,
+    ReviewComment, ReviewSubmission, StateChange, StateChanged, SubmittedReview,
+};
+pub use repovault_core::repo_github::{Contents, GitHubInfo, Readme, Thumbnail};
 pub use repovault_core::security::{
     ExportFormat, Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
 };
@@ -50,13 +56,16 @@ pub use repovault_core::{
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
     CollectionSummary, CollectionWithCount, CollectionsPage, GraphBranch, GraphCommitMeta,
     GraphData, GraphTag, NewCollection, NewCollectionRepo, NewRepoCollection, NewRepoTag, NewTag,
-    PublicRepo, RepoCollectionCount, RepoInCollection, RepoTag, RepoTagCount, SavedRepo, Tag,
-    TagSummary, TagWithCount,
+    PublicRepo, RepoCollectionCount, RepoInCollection, RepoTag, RepoTagCount, SavedRepo,
+    SettingsChange, SyncAlreadyRunning, SyncJobStatus, SyncStarted, SyncStatus, Tag, TagSummary,
+    TagWithCount, UserSettings,
 };
 pub use repovault_core::{
     AiSearch, AiSearchResult, AiSearchResults, AiSettingsChange, AiSettingsView, Answer,
-    AnswerUsage, AuthType, Message, ProviderDescriptor, Question, QuestionOptions, Role, Spend,
-    UsageRecord, UsageStats, UsageTotals,
+    AnswerUsage, AuthType, DashboardPage, Dismissal, Feedback, Message, NewFeedback, NotesChange,
+    ProviderDescriptor, Question, QuestionOptions, RecommendedRepo, RepoDetailPage, RepoList,
+    ReposPage, Role, SavedNotes, SavedSuggestion, Spend, SuggestedRepo, UsageRecord, UsageStats,
+    UsageTotals,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -128,6 +137,144 @@ pub struct SessionUser {
     pub name: Option<String>,
     pub email: Option<String>,
     pub image: Option<String>,
+}
+
+/// The instance settings, from `GET /api/settings/instance`. The answer to a change is the
+/// same, after the change.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct InstanceSettings {
+    /// Whether the signed-in user may change them.
+    pub editable: bool,
+    /// Why not, when they may not.
+    pub read_only: Option<InstanceReadOnly>,
+    pub searxng_url: TextSetting,
+    pub claude_path: TextSetting,
+    pub codex_path: TextSetting,
+    pub gh_path: TextSetting,
+    pub langfuse_base_url: TextSetting,
+    pub langfuse_public_key: TextSetting,
+    /// Never sent, once saved.
+    pub langfuse_secret_key: SecretSetting,
+    pub allowlist: AllowlistSetting,
+}
+
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct InstanceReadOnly {
+    pub reason: ReadOnlyReason,
+    /// What to tell the user.
+    pub message: String,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadOnlyReason {
+    /// The allowlist is empty, so it names nobody who may change them.
+    EveryoneAllowed,
+    /// The allowlist names more than one person.
+    SeveralPeople,
+    /// The allowlist names someone else.
+    NotOnAllowlist,
+    /// Only the desktop app's owner may change them.
+    NotOwner,
+}
+
+/// A setting that is text.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TextSetting {
+    /// `null` when it isn't set.
+    pub value: Option<String>,
+    /// An environment variable sets it, which wins over a saved value, so it can't be
+    /// changed here.
+    pub set_by_environment: bool,
+}
+
+/// A setting whose value is never sent back.
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SecretSetting {
+    pub is_set: bool,
+    pub set_by_environment: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AllowlistSetting {
+    /// Numeric GitHub IDs, then logins in lower case. Empty lets everyone in.
+    pub entries: Vec<String>,
+    pub set_by_environment: bool,
+}
+
+/// The body of `PATCH /api/settings/instance`. A setting left out stays as it is, and
+/// empty text removes its value.
+#[derive(Debug, Default, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InstanceSettingsChange {
+    #[serde(default)]
+    pub searxng_url: Option<String>,
+    #[serde(default)]
+    pub claude_path: Option<String>,
+    #[serde(default)]
+    pub codex_path: Option<String>,
+    #[serde(default)]
+    pub gh_path: Option<String>,
+    #[serde(default)]
+    pub langfuse_base_url: Option<String>,
+    #[serde(default)]
+    pub langfuse_public_key: Option<String>,
+    #[serde(default)]
+    pub langfuse_secret_key: Option<String>,
+    /// GitHub logins and numeric IDs.
+    #[serde(default)]
+    pub allowlist: Option<Vec<String>>,
+    /// The user saw the warning of a refusal with `signs_you_out` or
+    /// `makes_settings_read_only`, and saves anyway.
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+/// The body of a refused change to the instance settings.
+#[derive(Debug, Deserialize, Serialize, Type)]
+pub struct InstanceSettingsRefusal {
+    /// What to tell the user.
+    pub error: String,
+    pub code: RefusalCode,
+    /// The setting it is about, if it is about one.
+    pub field: Option<InstanceField>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum RefusalCode {
+    /// The body isn't a change. `400`.
+    InvalidRequest,
+    /// A value isn't what the setting needs. `400`.
+    InvalidValue,
+    /// An environment variable sets the setting. `409`.
+    SetByEnvironment,
+    /// The user may not change the settings. `403`.
+    ReadOnly,
+    /// The new allowlist would sign the user out. Send it again with `confirmed`. `409`.
+    SignsYouOut,
+    /// The new allowlist would leave the user unable to change the settings. Send it
+    /// again with `confirmed`. `409`.
+    MakesSettingsReadOnly,
+    /// An empty allowlist isn't allowed on a server that other computers can reach. `400`.
+    OpensToEveryone,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum InstanceField {
+    SearxngUrl,
+    ClaudePath,
+    CodexPath,
+    GhPath,
+    LangfuseBaseUrl,
+    LangfusePublicKey,
+    LangfuseSecretKey,
+    Allowlist,
 }
 
 /// From `POST /api/auth/desktop/start`: the sign-in to ask about.

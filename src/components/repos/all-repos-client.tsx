@@ -6,8 +6,10 @@ import { SearchBar } from "@/components/dashboard/search-bar";
 import { SortDropdown } from "@/components/dashboard/sort-dropdown";
 import { GitHubViewerPane } from "@/components/github-viewer/GitHubViewerPane";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
+import type { ReposPage } from "@/generated/api-types";
 import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import type { UserSettings } from "@/generated/api-types";
 
 function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
   const byFullName = new Map<string, RepoCardData>();
@@ -30,9 +32,7 @@ function deduplicateRepos(repos: RepoCardData[]): RepoCardData[] {
 }
 
 /** The props of the All Repos page, which `GET /api/pages/repos` returns. */
-export interface AllReposPageData {
-  repos: RepoCardData[];
-}
+export type AllReposPageData = ReposPage;
 
 export function AllReposClient({ repos }: AllReposPageData) {
   const sortPreference = useDashboardStore((s) => s.sortPreference);
@@ -48,7 +48,7 @@ export function AllReposClient({ repos }: AllReposPageData) {
   useEffect(() => {
     fetch("/api/settings/sync").then(async (res) => {
       if (res.ok) {
-        const data = await res.json();
+        const data: UserSettings = await res.json();
         setForkThreshold(data.forkStalenessThreshold ?? 10);
       }
     }).catch(() => {});

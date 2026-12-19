@@ -1,7 +1,7 @@
 /**
  * Makes recorded responses and database changes the same on every run, and safe
- * to commit. `createMask` hides IDs and timestamps. `scrub` removes tokens and
- * personal data.
+ * to commit. `createMask` hides IDs and timestamps. `scrub` removes tokens,
+ * personal data and the text of stack traces.
  */
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -17,6 +17,13 @@ const TIMESTAMP = {
  * another call than Node does, which can be a few milliseconds ahead on Windows.
  */
 const CLOCK_SKEW_MS = 1000;
+
+/**
+ * What a column's SQLite default `CURRENT_TIMESTAMP` writes, in UTC to the second. It is
+ * masked under its own name, so a port that writes the other form still fails.
+ */
+const SQLITE_TIMESTAMP = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/;
+
 const ID_FIELD = /^id$|Id$|_id$/;
 /**
  * Fields that end in "Id" but hold a fixed name, so a case must see their value: a security
@@ -66,6 +73,8 @@ function parseJsonText(text: string): Json | undefined {
 export function scrub(value: Json): Json {
   return mapStrings(value, (text, field) => {
     if (text !== "" && SECRET_FIELD.test(field)) return "<token>";
+    // A stack trace names folders on the machine that ran the server, so only its presence is kept.
+    if (text !== "" && field === "stack") return "<stack trace>";
     if (/^set-cookie$/i.test(field)) return text.replace(COOKIE_VALUE, "$1$2=<token>");
     if (/^location$/i.test(field)) text = text.replace(RANDOM_PARAMETER, "$1<random>");
     const withoutTokens = TOKENS.reduce((result, token) => result.replace(token, "<token>"), text);
@@ -94,12 +103,17 @@ export function createMask(options: {
         if (!newIds.has(text)) newIds.set(text, `<id:new-${newIds.size + 1}>`);
         return newIds.get(text)!;
       }
-      if (TIMESTAMP[place].test(text)) {
-        const time = Date.parse(text);
-        if (time < options.startedAt) return "<time:earlier>";
-        return time <= options.finishedAt + CLOCK_SKEW_MS ? "<time:now>" : "<time:later>";
+      if (TIMESTAMP[place].test(text)) return `<time:${when(Date.parse(text), options.startedAt)}>`;
+      if (place === "database" && SQLITE_TIMESTAMP.test(text)) {
+        // It has no milliseconds, so the second the case started in counts as now.
+        const time = Date.parse(`${text.replace(" ", "T")}Z`);
+        return `<sqlite-time:${when(time, Math.floor(options.startedAt / 1000) * 1000)}>`;
       }
       return text;
     });
+  const when = (time: number, startedAt: number) => {
+    if (time < startedAt) return "earlier";
+    return time <= options.finishedAt + CLOCK_SKEW_MS ? "now" : "later";
+  };
   return mask;
 }

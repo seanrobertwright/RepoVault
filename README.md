@@ -398,11 +398,23 @@ Each setting is an environment variable. Most have a flag too, and the flag wins
 | `REPOVAULT_PORT` | `--port` | `6809` | Port to listen on, from 1 to 65535 |
 | `REPOVAULT_PUBLIC_URL` | `--public-url` | `http://localhost:<port>` | Address people open in their browser, without a path. `NEXTAUTH_URL` works too. |
 | `LOG_LEVEL` | `--log-level` | `info` | `error`, `warn`, `info` or `debug` |
-| `AUTH_ALLOWED_GITHUB_LOGINS` | none | empty | GitHub logins and numeric IDs that may sign in, separated by commas. The server stops when it's empty and the bind address isn't loopback. |
+| `AUTH_ALLOWED_GITHUB_LOGINS` | none | the saved allowlist | GitHub logins and numeric IDs that may sign in, separated by commas. When it names anyone, each start saves it as the allowlist and the Settings → Instance page can't change it. Empty counts as not set, and the list saved on that page applies. The server stops when the allowlist that applies is empty and the bind address isn't loopback. |
 | `REPOVAULT_MASTER_KEY` | none | the `master-key` file | Key that protects stored credentials, as 64 hexadecimal digits. Make one with `openssl rand -hex 32`. |
 | `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. The first start with it stores the saved AI keys again under the master key, and you can then remove it. The Next.js app can no longer read those keys. A database with one user gives that user the saved key; with several, nobody gets it, and each person enters their own. |
 | `DEPLOYMENT_MODE` | none | `local` | `remote` when people reach the server over the internet. It then offers no AI provider that uses the host's own sign-ins, and refuses AI addresses on private networks. |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` | none | none | AI keys for everyone without one of their own. Each is sent only to its provider's own address, and each call counts toward the daily limit of the person who made it. `GOOGLE_GENERATIVE_AI_API_KEY` works for Gemini too. |
+
+The **Settings → Instance** page saves the instance settings in the database: the SearXNG address, where the AI command-line tools are, Langfuse, and the allowlist. Each has an environment variable too, which wins over the saved value and makes its field read-only, with the label "Set by environment". An empty variable counts as not set, and a malformed one stops the server.
+
+| Variable | Setting |
+|----------|---------|
+| `SEARXNG_URL` | SearXNG address, http or https |
+| `REPOVAULT_CLAUDE_PATH`, `REPOVAULT_CODEX_PATH`, `REPOVAULT_GH_PATH` | Full path of `claude`, `codex` or `gh`, when it isn't found by itself |
+| `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY` | Langfuse address and public key |
+| `LANGFUSE_SECRET_KEY` | Langfuse secret key. The page saves it encrypted with the master key and never shows it again. |
+| `AUTH_ALLOWED_GITHUB_LOGINS` | The allowlist, as above |
+
+On the web, the page can be changed only while exactly one person is on the allowlist, because a CLI path is a program the server runs and Langfuse receives prompts. With an empty allowlist, or more than one person on it, the page is read-only, says why, and the settings come from environment variables. The server refuses a change from anyone else too. On desktop, the owner can always change them. Saving an allowlist ends the sessions of people it no longer lets in, and the page warns before a change that would sign you out or leave the page read-only.
 
 Without `REPOVAULT_MASTER_KEY`, the first start makes a random key and keeps it in the file `master-key` in the data folder. On Linux and macOS, only the server's user can read that file. On Windows, the folder's permissions apply. Back the key up with the database: without it, stored credentials count as not set and have to be entered again.
 

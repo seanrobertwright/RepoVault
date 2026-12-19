@@ -1,0 +1,29 @@
+{
+  "handler": "GET /api/settings/sync",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "GET /api/settings/sync",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "syncInterval": 86400000,
+    "glowLevel": "medium",
+    "trendingRepoCount": 10,
+    "recommendedRepoCount": 10,
+    "scoutMinRepos": 5,
+    "securityStalenessDays": 30,
+    "securityDefaultPreset": "full",
+    "forkStalenessThreshold": 10,
+    "enableAiExplanations": false,
+    "aiDailyCapCents": 500,
+    "graphStalenessMs": 300000,
+    "lastSyncedAt": null
+  },
+  "database": {}
+}

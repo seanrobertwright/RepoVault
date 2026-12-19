@@ -52,6 +52,12 @@ impl Address {
         self
     }
 
+    /// Ends the path with `/`, as in `/repos/{owner}/{repo}/contents/` for the top folder.
+    pub fn ending_in_slash(mut self) -> Self {
+        self.path.push('/');
+        self
+    }
+
     /// Adds a query parameter.
     pub fn with(mut self, name: &str, value: impl ToString) -> Self {
         self.query.push((name.to_owned(), value.to_string()));

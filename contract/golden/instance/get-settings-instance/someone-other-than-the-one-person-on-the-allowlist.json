@@ -1,0 +1,57 @@
+{
+  "handler": "GET /api/settings/instance",
+  "kind": "other-user",
+  "as": "user-bob",
+  "request": "GET /api/settings/instance",
+  "status": 200,
+  "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "editable": false,
+    "readOnly": {
+      "reason": "not_on_allowlist",
+      "message": "Only the person on the allowlist can change these settings."
+    },
+    "searxngUrl": {
+      "value": "http://searxng.contract.test:8080",
+      "setByEnvironment": true
+    },
+    "claudePath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "codexPath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "ghPath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfuseBaseUrl": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfusePublicKey": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfuseSecretKey": {
+      "isSet": false,
+      "setByEnvironment": false
+    },
+    "allowlist": {
+      "entries": [
+        "101"
+      ],
+      "setByEnvironment": false
+    }
+  },
+  "database": {}
+}

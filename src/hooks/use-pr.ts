@@ -1,6 +1,28 @@
 "use client";
 import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { BranchList, Checks } from "@/generated/api-types";
+import type {
+  BranchList,
+  Checks,
+  CreatedPullRequest,
+  CreatedReply,
+  CreatedReviewComment,
+  DraftComment,
+  Merge,
+  Merged,
+  NewPullRequest,
+  NewReply,
+  NewReviewComment,
+  PullDetail,
+  PullFile,
+  PullList,
+  Review,
+  ReviewComment,
+  ReviewEvent,
+  ReviewSubmission,
+  StateChange,
+  StateChanged,
+  SubmittedReview,
+} from "@/generated/api-types";
 import { fromGitHub } from "@/lib/github-json";
 import { RequestError } from "@/lib/request-error";
 
@@ -16,6 +38,46 @@ export function branchesOf(list: BranchList): GitHubBranch[] {
   return fromGitHub<GitHubBranch[]>(list.items);
 }
 
+/** A person on GitHub, as GitHub sends them inside a pull request. */
+export interface GitHubPerson {
+  login: string;
+  avatar_url: string;
+}
+
+/** A label, as GitHub sends it inside a pull request. */
+export interface GitHubLabel {
+  id: number;
+  name: string;
+  color: string;
+}
+
+/** A pull request as GitHub lists it, with the fields the UI reads. */
+export interface GitHubPull {
+  number: number;
+  title: string;
+  state: string;
+  draft: boolean;
+  merged_at: string | null;
+  /** `merged` once it is merged, and otherwise its `state`. Added by the API. */
+  mergedState: string;
+  html_url: string;
+  created_at: string;
+  user: GitHubPerson | null;
+  labels: GitHubLabel[];
+  comments?: number;
+  head: { ref: string };
+}
+
+/** The pull requests of a page, with GitHub's own fields. */
+export function pullsOf(list: PullList): GitHubPull[] {
+  return fromGitHub<GitHubPull[]>(list.items);
+}
+
+/** Who opened a pull request, or null for a deleted account. */
+export function authorOf(pull: PullDetail): GitHubPerson | null {
+  return fromGitHub<GitHubPerson | null>(pull.user);
+}
+
 function prUrl(owner: string, repo: string, number: number, path: string = "") {
   const base = `/api/github/pulls/${number}${path}?owner=${owner}&repo=${repo}`;
   return base;
@@ -27,7 +89,8 @@ export function usePRList(owner: string, repo: string, state: string = "open", p
     queryFn: async () => {
       const res = await fetch(`/api/github/pulls?owner=${owner}&repo=${repo}&state=${state}&page=${page}&per_page=25`);
       if (!res.ok) throw new Error("Failed to fetch PRs");
-      return res.json();
+      const list: PullList = await res.json();
+      return { ...list, items: pullsOf(list) };
     },
     staleTime: 2 * 60 * 1000,
   });
@@ -39,7 +102,8 @@ export function pullRequestQuery(owner: string, repo: string, number: number) {
     queryFn: async () => {
       const res = await fetch(prUrl(owner, repo, number));
       if (!res.ok) throw new RequestError("Failed to fetch PR", res.status);
-      return res.json();
+      const pull: PullDetail = await res.json();
+      return pull;
     },
     staleTime: 60 * 1000,
   });
@@ -55,7 +119,8 @@ export function usePRFiles(owner: string, repo: string, number: number) {
     queryFn: async () => {
       const res = await fetch(prUrl(owner, repo, number, "/files"));
       if (!res.ok) throw new Error("Failed to fetch PR files");
-      return res.json();
+      const files: PullFile[] = await res.json();
+      return files;
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -67,7 +132,8 @@ export function usePRReviews(owner: string, repo: string, number: number) {
     queryFn: async () => {
       const res = await fetch(prUrl(owner, repo, number, "/reviews"));
       if (!res.ok) throw new Error("Failed to fetch reviews");
-      return res.json();
+      const reviews: Review[] = await res.json();
+      return reviews;
     },
     staleTime: 60 * 1000,
   });
@@ -79,7 +145,8 @@ export function usePRComments(owner: string, repo: string, number: number) {
     queryFn: async () => {
       const res = await fetch(prUrl(owner, repo, number, "/comments"));
       if (!res.ok) throw new Error("Failed to fetch comments");
-      return res.json();
+      const comments: ReviewComment[] = await res.json();
+      return comments;
     },
     staleTime: 60 * 1000,
   });
@@ -102,14 +169,15 @@ export function usePRChecks(owner: string, repo: string, sha: string) {
 export function useMergePR(owner: string, repo: string, number: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { merge_method: string; sha: string }) => {
+    mutationFn: async (body: Merge) => {
       const res = await fetch(prUrl(owner, repo, number, "/merge"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error("Merge failed");
-      return res.json();
+      const merged: Merged = await res.json();
+      return merged;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pr", owner, repo, number] });
@@ -134,13 +202,14 @@ export function useCreatePR() {
       const res = await fetch("/api/github/pulls/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data satisfies NewPullRequest),
       });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || "Failed to create PR");
       }
-      return res.json();
+      const created: CreatedPullRequest = await res.json();
+      return created;
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
@@ -160,14 +229,15 @@ export function useUpdatePRState(owner: string, repo: string, number: number) {
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ state }),
+          body: JSON.stringify({ state } satisfies StateChange),
         }
       );
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || "Failed to update PR state");
       }
-      return res.json();
+      const changed: StateChanged = await res.json();
+      return changed;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -185,28 +255,24 @@ export function useSubmitReview(owner: string, repo: string, number: number) {
 
   return useMutation({
     mutationFn: async (data: {
-      event: "APPROVE" | "REQUEST_CHANGES" | "COMMENT";
+      event: ReviewEvent;
       body?: string;
-      comments?: Array<{
-        path: string;
-        line: number;
-        body: string;
-        side?: string;
-      }>;
+      comments?: DraftComment[];
     }) => {
       const res = await fetch(
         `/api/github/pulls/${number}/reviews/submit?owner=${owner}&repo=${repo}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
+          body: JSON.stringify(data satisfies ReviewSubmission),
         }
       );
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || "Failed to submit review");
       }
-      return res.json();
+      const review: SubmittedReview = await res.json();
+      return review;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -239,14 +305,15 @@ export function useCreateReviewComment(
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
+          body: JSON.stringify(data satisfies NewReviewComment),
         }
       );
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || "Failed to create comment");
       }
-      return res.json();
+      const created: CreatedReviewComment = await res.json();
+      return created;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -270,14 +337,15 @@ export function useReplyToComment(
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
+          body: JSON.stringify(data satisfies NewReply),
         }
       );
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || "Failed to reply");
       }
-      return res.json();
+      const reply: CreatedReply = await res.json();
+      return reply;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

@@ -1,11 +1,11 @@
-//! What the handlers of the user's own data share: who is signed in, the body of a
-//! request, and the answers for a missing item or bad input.
+//! What the handlers share: who is signed in, the body of a request, and the answers for
+//! a missing item, bad input, nobody signed in or a failure.
 
 use axum::{
     Json,
     body::Bytes,
     extract::{FromRef, FromRequest, FromRequestParts, Request},
-    http::{StatusCode, request::Parts},
+    http::{HeaderValue, StatusCode, header, request::Parts},
     response::{IntoResponse, Response},
 };
 use repovault_core::Database;
@@ -24,7 +24,6 @@ where
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
-        let unauthorized = || error(StatusCode::UNAUTHORIZED, "Unauthorized");
         let Some(token) = cookies::read(&parts.headers, SESSION_COOKIE) else {
             return Err(unauthorized());
         };
@@ -73,9 +72,24 @@ pub(crate) fn error(status: StatusCode, message: &str) -> Response {
     (status, Json(body)).into_response()
 }
 
+/// `401`, when nobody is signed in.
+pub(crate) fn unauthorized() -> Response {
+    error(StatusCode::UNAUTHORIZED, "Unauthorized")
+}
+
+/// `500`, after logging the failure.
 pub(crate) fn server_error(failure: &repovault_core::Error) -> Response {
     tracing::error!(%failure, "A request failed");
     error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
+}
+
+/// Marks a response as one that is never kept in a cache.
+pub(crate) fn no_store(response: impl IntoResponse) -> Response {
+    let mut response = response.into_response();
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
 }
 
 /// What a handler answers with `?` on a database call.

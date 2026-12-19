@@ -224,6 +224,11 @@ impl Answer {
         })
     }
 
+    /// This answer as a refusal, to read what it says about rate limits.
+    pub fn as_refusal(&self) -> Refusal {
+        Refusal::from_answer(self.status, &self.headers, &self.body)
+    }
+
     /// Where the next page is, from the `Link` header.
     fn next_page(&self) -> Option<String> {
         next_link(self.header("link")?)
@@ -317,6 +322,13 @@ impl Refusal {
     /// GitHub's `x-ratelimit-reset`: when the primary rate limit ends, in seconds since 1970.
     pub fn reset(&self) -> Option<i64> {
         self.reset
+    }
+
+    /// When a rate limit ends: what `retry-after` says, or else `x-ratelimit-reset`.
+    pub fn ends_at(&self) -> Option<Timestamp> {
+        self.retry_after()
+            .or(self.reset)
+            .and_then(Timestamp::from_unix_seconds)
     }
 
     fn retry_after(&self) -> Option<i64> {
@@ -549,6 +561,14 @@ impl AsUser<'_> {
         })
     }
 
+    /// Sends `method` to `address` without a body, and returns GitHub's answer whatever its
+    /// status, after waiting out rate limits. Only a `401` is an error, and forgets the
+    /// token. A redirect is followed only for a `GET` or `HEAD`, or a `307` or `308`.
+    pub async fn ask(&self, method: Method, address: &Address) -> Result<Answer, GitHubError> {
+        let url = self.checked(address)?;
+        self.send_request(&method, &url, None, None, false).await
+    }
+
     /// Asks for `address`, or uses the user's answer from the last five minutes. An older
     /// answer is sent with its `ETag`, so that GitHub can answer that it hasn't changed.
     pub async fn get_cached(&self, address: &Address) -> Result<Cached, GitHubError> {
@@ -599,6 +619,36 @@ impl AsUser<'_> {
         })
     }
 
+    /// Asks GitHub's GraphQL API, and returns the answer's `data`. Unlike
+    /// [`Self::graphql`], an answer with errors fails, as it does with Octokit.
+    pub async fn graphql_data(&self, query: &str, variables: Value) -> Result<Value, GitHubError> {
+        let body = serde_json::json!({ "query": query, "variables": variables });
+        let answer = self
+            .change(Method::POST, &Address::new(&["graphql"]), Some(&body))
+            .await?;
+        let mut answer: Value = answer.json()?;
+        let errors: Vec<String> = match answer.get("errors") {
+            Some(Value::Array(errors)) => errors
+                .iter()
+                .map(|error| match error.get("message") {
+                    Some(Value::String(message)) => message.clone(),
+                    _ => error.to_string(),
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        if !errors.is_empty() {
+            return Err(GitHubError::Failed(format!(
+                "Request failed due to following response errors:\n - {}",
+                errors.join("\n - ")
+            )));
+        }
+        Ok(answer
+            .get_mut("data")
+            .map(Value::take)
+            .unwrap_or(Value::Null))
+    }
+
     fn checked(&self, address: &Address) -> Result<String, GitHubError> {
         if address.leaves_path() {
             // As GitHub answers for an address it doesn't have.
@@ -618,7 +668,7 @@ impl AsUser<'_> {
         refused_unless_ok(self.send(url, None).await?)
     }
 
-    /// Sends a `GET` for the real address `url`, waiting out rate limits. Any status but
+    /// Sends `method` to the real address `url`, waiting out rate limits. Any status but
     /// `401` is returned.
     async fn send(&self, url: &str, etag: Option<&str>) -> Result<Answer, GitHubError> {
         self.send_request(&Method::GET, url, etag, None, false)
@@ -725,6 +775,10 @@ impl AsUser<'_> {
             .bearer_auth(self.token.expose_secret())
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
+        if *method != Method::GET {
+            // GitHub wants a length on a PUT without a body, such as starring a repo.
+            request = request.body(Vec::new());
+        }
         if let Some(etag) = etag.and_then(|etag| HeaderValue::from_str(etag).ok()) {
             request = request.header(header::IF_NONE_MATCH, etag);
         }
@@ -837,6 +891,15 @@ mod tests {
         assert_eq!(
             error_message(br#"{"message":"Validation Failed","errors":[{"code":"missing"}]}"#),
             r#"Validation Failed: {"code":"missing"}"#
+        );
+        // In GitHub's order, as JSON.stringify writes it.
+        assert_eq!(
+            error_message(br#"{"message":"Bad","errors":[ { "z": "a b", "a": "\" }" } ]}"#),
+            r#"Bad: {"z":"a b","a":"\" }"}"#
+        );
+        assert_eq!(
+            error_message(br#"{"message":"Validation Failed","errors":[{"resource":"PullRequest","code":"custom"}]}"#),
+            r#"Validation Failed: {"resource":"PullRequest","code":"custom"}"#
         );
         assert_eq!(error_message(b"plain"), "plain");
     }

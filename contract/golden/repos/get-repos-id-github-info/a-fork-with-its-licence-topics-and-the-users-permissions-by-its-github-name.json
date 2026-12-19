@@ -1,0 +1,59 @@
+{
+  "handler": "GET /api/repos/[id]/github-info",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/repos/github%3Aada%2Fgadget/github-info",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "fullName": "ada/gadget",
+    "description": "About alpha",
+    "homepage": "https://gadget.example",
+    "language": "Rust",
+    "stargazersCount": 12,
+    "forksCount": 3,
+    "watchersCount": 12,
+    "openIssuesCount": 2,
+    "defaultBranch": "main",
+    "license": {
+      "name": "MIT License",
+      "spdxId": "<id:new-1>"
+    },
+    "topics": [
+      "cli",
+      "terminal"
+    ],
+    "createdAt": "2025-01-01T09:00:00Z",
+    "updatedAt": "2026-01-02T09:00:00Z",
+    "pushedAt": "2026-01-02T08:00:00Z",
+    "size": 120,
+    "isArchived": false,
+    "isFork": true,
+    "parentFullName": "acme/gadget",
+    "isTemplate": false,
+    "hasWiki": true,
+    "hasPages": false,
+    "htmlUrl": "https://github.com/ada/gadget",
+    "cloneUrl": "https://github.com/ada/gadget.git",
+    "sshUrl": "<email>:ada/gadget.git",
+    "networkCount": 3,
+    "subscribersCount": 4,
+    "owner": {
+      "login": "ada",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/101",
+      "htmlUrl": "https://github.com/ada"
+    },
+    "permissions": {
+      "admin": true,
+      "push": true,
+      "pull": true
+    }
+  },
+  "database": {}
+}

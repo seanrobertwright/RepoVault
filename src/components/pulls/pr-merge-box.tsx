@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { PullDetail } from "@/generated/api-types";
 import { useMergePR } from "@/hooks/use-pr";
 import { useAISummary } from "@/hooks/use-ai";
 import { GitMerge, ChevronDown, CheckCircle, AlertTriangle, Sparkles, Loader2 } from "lucide-react";
@@ -9,13 +10,7 @@ interface PRMergeBoxProps {
   owner: string;
   repo: string;
   number: number;
-  pr: {
-    mergeable: boolean | null;
-    mergeable_state: string;
-    head: { sha: string };
-    merged: boolean;
-    state: string;
-  };
+  pr: Pick<PullDetail, "mergeable" | "mergeable_state" | "head" | "merged" | "state">;
 }
 
 const MERGE_METHODS = [

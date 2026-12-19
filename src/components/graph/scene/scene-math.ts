@@ -8,7 +8,7 @@
  * the default-branch display swap, and bezier control points.
  */
 
-import { LAYOUT_SPACING } from "@/lib/graph/layout/spacing";
+import { LAYOUT_SPACING } from "./spacing";
 
 /** Inclusive range of grid rows to render, `firstRow..lastRow`. */
 export interface RowWindow {

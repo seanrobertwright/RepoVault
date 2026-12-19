@@ -9,9 +9,11 @@ use std::{
 
 use clap::Args;
 use repovault_core::{
-    Allowlist, DefaultKeys, DeploymentMode, InvalidEntry, MasterKey, OldFieldKey,
+    Allowlist, DefaultKeys, DeploymentMode, InstanceSetting, InvalidEntry, MasterKey, OldFieldKey,
 };
-use repovault_server::CALLBACK_PATH;
+use repovault_server::{
+    ALLOWLIST_VARIABLE, CALLBACK_PATH, Environment, check_instance_setting, instance_variable,
+};
 use secrecy::SecretString;
 use tracing::level_filters::LevelFilter;
 use url::Url;
@@ -70,9 +72,10 @@ const OLD_FIELD_KEY: &str = "AI_ENCRYPTION_KEY";
 /// The GitHub OAuth App, under its names and the ones the Next.js version read.
 const GITHUB_CLIENT_ID: [&str; 2] = ["GITHUB_CLIENT_ID", "GITHUB_ID"];
 const GITHUB_CLIENT_SECRET: [&str; 2] = ["GITHUB_CLIENT_SECRET", "GITHUB_SECRET"];
-/// GitHub logins and numeric IDs, separated by commas. Empty lets everyone in, which is
-/// allowed only on loopback.
-const ALLOWLIST: &str = "AUTH_ALLOWED_GITHUB_LOGINS";
+/// GitHub logins and numeric IDs, separated by commas. When it is set, it replaces the
+/// allowlist saved on the Settings → Instance page each time the server starts. Empty
+/// counts as not set, because `.env.example` sets it empty.
+const ALLOWLIST: &str = ALLOWLIST_VARIABLE;
 /// For tests only: a server on this computer that stands in for GitHub and the AI
 /// providers.
 const TEST_UPSTREAM: &str = "REPOVAULT_TEST_UPSTREAM_URL";
@@ -122,7 +125,10 @@ pub struct Settings {
     pub old_field_key: Option<OldFieldKey>,
     pub github_client_id: String,
     pub github_client_secret: SecretString,
-    pub allowlist: Allowlist,
+    /// From [`ALLOWLIST`], when it names anyone. Otherwise the saved allowlist applies.
+    pub allowlist: Option<Allowlist>,
+    /// The instance settings that environment variables set.
+    pub instance: Environment,
     pub test_upstream: Option<Url>,
     pub deployment_mode: DeploymentMode,
     /// AI keys that everyone may use. No flag, like the other keys.
@@ -159,10 +165,17 @@ pub enum InvalidSetting {
     MissingGitHubApp { callback: String },
     #[error("{ALLOWLIST}: {0}. Separate GitHub logins and numeric IDs with commas.")]
     Allowlist(InvalidEntry),
+    /// Must not show the value.
+    #[error("{name} is set, but it must be {expected}.")]
+    MalformedSecret {
+        name: &'static str,
+        expected: &'static str,
+    },
     #[error(
-        "{ALLOWLIST} is empty, which lets anyone with a GitHub account sign in, and {setting} is \
-         {address}, which other computers can reach. Set {ALLOWLIST} to the GitHub logins or \
-         numeric IDs of the people who may sign in, or listen on 127.0.0.1."
+        "{ALLOWLIST} is empty and no allowlist is saved, which lets anyone with a GitHub account \
+         sign in, and {setting} is {address}, which other computers can reach. Set {ALLOWLIST} \
+         to the GitHub logins or numeric IDs of the people who may sign in, or listen on \
+         127.0.0.1."
     )]
     OpenToEveryone { setting: String, address: IpAddr },
     #[error("{TEST_UPSTREAM} is {0:?}, but it must be an http address on 127.0.0.1 or localhost.")]
@@ -202,12 +215,7 @@ impl Settings {
             BIND_ADDRESS.read(flags.bind_address, |value| value.parse().ok())?;
         let allowlist = Allowlist::parse(&variable(ALLOWLIST)?.unwrap_or_default())
             .map_err(InvalidSetting::Allowlist)?;
-        if allowlist.is_empty() && !bind_address.value.is_loopback() {
-            return Err(InvalidSetting::OpenToEveryone {
-                setting: bind_address.source,
-                address: bind_address.value,
-            });
-        }
+        let allowlist = (!allowlist.is_empty()).then_some(allowlist);
         Ok(Self {
             data_dir: DATA_DIR.read(flags.data_dir, |value| Some(value.into()))?,
             ui_dir: UI_DIR.read(flags.ui_dir, |value| Some(value.into()))?,
@@ -222,11 +230,25 @@ impl Settings {
                 .map(|text| OldFieldKey::new(&text)),
             github_client_id,
             github_client_secret: github_client_secret.into(),
+            instance: read_instance_settings(allowlist.is_some())?,
             allowlist,
             test_upstream: read_test_upstream()?,
             deployment_mode: read_deployment_mode()?,
             default_ai_keys: read_default_ai_keys()?,
         })
+    }
+
+    /// Refuses an empty allowlist, which lets everyone in, unless only this computer can
+    /// reach the server. `saved_is_empty` says whether the saved allowlist that applies
+    /// is empty.
+    pub fn refuse_open_to_everyone(&self, saved_is_empty: bool) -> Result<(), InvalidSetting> {
+        if saved_is_empty && !self.bind_address.value.is_loopback() {
+            return Err(InvalidSetting::OpenToEveryone {
+                setting: self.bind_address.source.clone(),
+                address: self.bind_address.value,
+            });
+        }
+        Ok(())
     }
 
     pub fn address(&self) -> SocketAddr {
@@ -294,6 +316,34 @@ fn read_master_key() -> Result<Option<MasterKey>, InvalidSetting> {
             .map(Some)
             .map_err(InvalidSetting::MasterKey),
     }
+}
+
+/// The instance settings that environment variables set. An empty one counts as not set,
+/// because `.env.example` leaves several empty.
+fn read_instance_settings(allowlist: bool) -> Result<Environment, InvalidSetting> {
+    let mut environment = Environment {
+        allowlist,
+        ..Environment::default()
+    };
+    for setting in InstanceSetting::ALL {
+        let name = instance_variable(setting);
+        let Some(value) = variable(name)?.filter(|value| !value.trim().is_empty()) else {
+            continue;
+        };
+        let value = check_instance_setting(setting, &value).map_err(|expected| {
+            if setting.is_secret() {
+                InvalidSetting::MalformedSecret { name, expected }
+            } else {
+                InvalidSetting::Malformed {
+                    name: name.to_owned(),
+                    value,
+                    expected,
+                }
+            }
+        })?;
+        environment.values.insert(setting, value.into());
+    }
+    Ok(environment)
 }
 
 /// Empty or unset is `local`, as in the Next.js version.

@@ -84,6 +84,12 @@ export type AiSettingsView = {
 	availableProviders: ProviderDescriptor[],
 };
 
+export type AllowlistSetting = {
+	/**  Numeric GitHub IDs, then logins in lower case. Empty lets everyone in. */
+	entries: string[],
+	setByEnvironment: boolean,
+};
+
 /**  From `GET /api/github/analytics`. */
 export type Analytics = {
 	period: Period,
@@ -121,6 +127,11 @@ export type ArtifactList = {
 };
 
 export type AuthType = "apiKey" | "cli" | "none";
+
+/**  The branch a pull request merges into. */
+export type BaseBranch = {
+	ref: string,
+};
 
 /**  A file or folder of a repo, from `GET /api/github/blob`. */
 export type Blob = BlobFile | ({ type: DirKind; 
@@ -490,6 +501,12 @@ export type ComparisonSummary = {
 	createdAt: Timestamp,
 };
 
+/**
+ *  What `GET /api/repos/{id}/contents` answers: a folder's entries, folders first and
+ *  then by name, or GitHub's own description of a file.
+ */
+export type Contents = Folder | GitHubJson;
+
 export type ContributionDay = {
 	/**  `YYYY-MM-DD`, as GitHub sends it. */
 	date: string,
@@ -522,6 +539,45 @@ export type CreatedBranch = {
 	/**  The full name of the branch, such as `refs/heads/fix`. */
 	ref: string,
 	sha: string,
+};
+
+/**  A pull request just created, from `POST /api/github/pulls/create`. */
+export type CreatedPullRequest = {
+	number: number,
+	title: string,
+	state: string,
+	html_url: string,
+	head: HeadBranch,
+	base: BaseBranch,
+	draft: boolean,
+	created_at: string,
+};
+
+/**  A reply just made, from `POST /api/github/pulls/{number}/comments/reply`. */
+export type CreatedReply = {
+	id: number,
+	body: string,
+	user?: Person | null,
+	created_at: string,
+	in_reply_to_id?: number,
+};
+
+/**  A comment just made on a line, from `POST /api/github/pulls/{number}/reviews/comments`. */
+export type CreatedReviewComment = {
+	id: number,
+	body: string,
+	path: string,
+	line?: number | null,
+	side?: string | null,
+	user?: Person | null,
+	created_at: string,
+	diff_hunk: string,
+};
+
+/**  The props of the dashboard, from `GET /api/pages/dashboard`. */
+export type DashboardPage = {
+	/**  The most recently active first. */
+	initialRepos: RepoCard[],
 };
 
 /**  From `DELETE /api/github/repos/contents`. */
@@ -598,6 +654,22 @@ export type DirKind = "dir";
 
 export type DirectoryKind = "directory";
 
+/**  `POST /api/dismissed`: the user's dismissal of a repo. */
+export type Dismissal = {
+	id: string,
+};
+
+/**  A comment on a line, sent with a review. */
+export type DraftComment = {
+	path: string,
+	line: number,
+	body: string,
+	side?: string | null,
+};
+
+/**  A submodule or a link counts as a file. */
+export type EntryKind = "dir" | "file";
+
 /**  A repo's deployment environments, from `GET /api/github/actions/environments`. */
 export type EnvironmentList = {
 	total_count: number,
@@ -629,6 +701,13 @@ export type ExportedRepo = {
 
 /**  Whether GitHub gave a security feature's data, from `GET /api/github/security`. */
 export type FeatureStatus = "ok" | "not_enabled" | "no_access" | "error";
+
+/**  `POST /api/feedback`: the user's feedback on a repo, now. */
+export type Feedback = {
+	id: string,
+	/**  `up` or `down`. */
+	feedback: string,
+};
 
 /**
  *  What `PUT /api/github/repos/contents` takes. `content` is the file's text in base64.
@@ -689,6 +768,20 @@ export type Finding = {
 /**  What the user made of a finding. */
 export type FindingStatus = "open" | "acknowledged" | "dismissed";
 
+export type Folder = {
+	type: FolderKind,
+	items: FolderEntry[],
+};
+
+export type FolderEntry = {
+	name: string,
+	path: string,
+	type: EntryKind,
+	size: number,
+};
+
+export type FolderKind = "directory";
+
 /**  Someone on the user's saved list. */
 export type FollowedUser = {
 	id: string,
@@ -742,10 +835,52 @@ export type ForkSynced = {
 };
 
 /**
+ *  What GitHub says about a repo, from `GET /api/repos/{id}/github-info`. A field that
+ *  GitHub left out is `null`.
+ */
+export type GitHubInfo = {
+	fullName: string,
+	description: string | null,
+	homepage: string | null,
+	language: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	watchersCount: number,
+	openIssuesCount: number,
+	defaultBranch: string,
+	license?: License | null,
+	topics: string[],
+	createdAt: string,
+	updatedAt: string,
+	pushedAt: string | null,
+	size: number,
+	isArchived: boolean,
+	isFork: boolean,
+	parentFullName: string | null,
+	isTemplate: boolean,
+	hasWiki: boolean,
+	hasPages: boolean,
+	htmlUrl: string,
+	cloneUrl: string,
+	sshUrl: string,
+	networkCount: number,
+	subscribersCount: number,
+	owner: GitHubOwner,
+	/**  What the user may do in the repo. Left out when GitHub didn't say. */
+	permissions?: Permissions | null,
+};
+
+/**
  *  GitHub's own JSON, passed on as GitHub sent it. Only its TypeScript form uses this
  *  type: the fields that hold it are `serde_json::Value`.
  */
 export type GitHubJson = null | boolean | number | string | GitHubJson[] | { [key in string]: GitHubJson };
+
+export type GitHubOwner = {
+	login: string,
+	avatarUrl: string,
+	htmlUrl: string,
+};
 
 export type GitHubProject = {
 	id: string,
@@ -858,6 +993,12 @@ export type GraphTag = {
 	targetSha: string,
 };
 
+/**  A branch of a pull request, with its last commit. */
+export type HeadBranch = {
+	sha: string,
+	ref: string,
+};
+
 export type Health = {
 	status: HealthStatus,
 };
@@ -867,6 +1008,64 @@ export type HealthStatus = "ok" | "unavailable";
 /**  An imported database's user, whose GitHub account must sign in next. */
 export type ImportedVault = {
 	name?: string | null,
+};
+
+export type InstanceField = "searxngUrl" | "claudePath" | "codexPath" | "ghPath" | "langfuseBaseUrl" | "langfusePublicKey" | "langfuseSecretKey" | "allowlist";
+
+export type InstanceReadOnly = {
+	reason: ReadOnlyReason,
+	/**  What to tell the user. */
+	message: string,
+};
+
+/**
+ *  The instance settings, from `GET /api/settings/instance`. The answer to a change is the
+ *  same, after the change.
+ */
+export type InstanceSettings = {
+	/**  Whether the signed-in user may change them. */
+	editable: boolean,
+	/**  Why not, when they may not. */
+	readOnly?: InstanceReadOnly | null,
+	searxngUrl: TextSetting,
+	claudePath: TextSetting,
+	codexPath: TextSetting,
+	ghPath: TextSetting,
+	langfuseBaseUrl: TextSetting,
+	langfusePublicKey: TextSetting,
+	/**  Never sent, once saved. */
+	langfuseSecretKey: SecretSetting,
+	allowlist: AllowlistSetting,
+};
+
+/**
+ *  The body of `PATCH /api/settings/instance`. A setting left out stays as it is, and
+ *  empty text removes its value.
+ */
+export type InstanceSettingsChange = {
+	searxngUrl?: string | null,
+	claudePath?: string | null,
+	codexPath?: string | null,
+	ghPath?: string | null,
+	langfuseBaseUrl?: string | null,
+	langfusePublicKey?: string | null,
+	langfuseSecretKey?: string | null,
+	/**  GitHub logins and numeric IDs. */
+	allowlist?: string[] | null,
+	/**
+	 *  The user saw the warning of a refusal with `signs_you_out` or
+	 *  `makes_settings_read_only`, and saves anyway.
+	 */
+	confirmed?: boolean,
+};
+
+/**  The body of a refused change to the instance settings. */
+export type InstanceSettingsRefusal = {
+	/**  What to tell the user. */
+	error: string,
+	code: RefusalCode,
+	/**  The setting it is about, if it is about one. */
+	field?: InstanceField | null,
 };
 
 /**  One page of a repo's issues, from `GET /api/github/issues`. */
@@ -927,6 +1126,40 @@ export type LeadTime = {
 	samples: number,
 };
 
+export type License = {
+	name: string,
+	spdxId: string | null,
+};
+
+/**  A repo in the list, with the user's tags and collections on it. */
+export type ListedRepo = {
+	repoTags: RepoTag[],
+	repoCollections: RepoCollectionLink[],
+} & SavedRepo;
+
+/**
+ *  A merge, for `PUT /api/github/pulls/{number}/merge`. What is left out is GitHub's
+ *  choice.
+ */
+export type Merge = {
+	merge_method?: MergeMethod | null,
+	/**  The head commit the user saw. GitHub refuses the merge if the head has moved. */
+	sha?: string | null,
+	commit_title?: string | null,
+	commit_message?: string | null,
+};
+
+/**  How a pull request is merged. */
+export type MergeMethod = "merge" | "squash" | "rebase";
+
+/**  GitHub's answer to a merge, from `PUT /api/github/pulls/{number}/merge`. */
+export type Merged = {
+	/**  The commit the merge made. */
+	sha: string,
+	merged: boolean,
+	message: string,
+};
+
 export type Message = {
 	role: Role,
 	content: string,
@@ -969,6 +1202,14 @@ export type NewComparison = {
 	repoIds?: string[],
 	/**  `Untitled Comparison` when it's left out or empty. */
 	title?: string | null,
+};
+
+/**  What `POST /api/feedback` takes. The handler checks each field. */
+export type NewFeedback = {
+	/**  `owner/name`. */
+	repoFullName?: string,
+	/**  `up` or `down`. */
+	feedback?: string,
 };
 
 /**  The body of `POST /api/user-vault`. */
@@ -1015,6 +1256,38 @@ export type NewProjectRepos = {
 	repos?: NewProjectRepo[] | null,
 } & NewProjectRepo;
 
+/**
+ *  A new pull request, for `POST /api/github/pulls/create`. Every field but `body` and
+ *  `draft` is required, and the handler says so when one is missing or empty.
+ */
+export type NewPullRequest = {
+	owner?: string | null,
+	repo?: string | null,
+	title?: string | null,
+	body?: string | null,
+	/**  The branch with the changes. */
+	head?: string | null,
+	/**  The branch to merge them into. */
+	base?: string | null,
+	draft?: boolean | null,
+};
+
+/**  What the new-pull-request page shows, from `GET /api/pages/viewer/new-pull-request`. */
+export type NewPullRequestPage = {
+	/**  The branch a new pull request merges into, unless the user picks another. */
+	defaultBranch: string,
+};
+
+/**
+ *  A reply to a comment on a line, for `POST /api/github/pulls/{number}/comments/reply`.
+ *  Both are required.
+ */
+export type NewReply = {
+	body?: string | null,
+	/**  The comment that starts the thread. */
+	in_reply_to?: number | null,
+};
+
 /**  What `POST /api/repos/{id}/collections` takes. */
 export type NewRepoCollection = {
 	collectionId?: string | null,
@@ -1023,6 +1296,21 @@ export type NewRepoCollection = {
 /**  What `POST /api/repos/{id}/tags` takes. */
 export type NewRepoTag = {
 	tagId?: string | null,
+};
+
+/**
+ *  A comment on a line of a pull request's diff, for
+ *  `POST /api/github/pulls/{number}/reviews/comments`. `body`, `path` and `commit_id`
+ *  are required.
+ */
+export type NewReviewComment = {
+	body?: string | null,
+	path?: string | null,
+	line?: number | null,
+	/**  `LEFT` for a removed line. Defaults to `RIGHT`. */
+	side?: string | null,
+	/**  The commit the diff shows. */
+	commit_id?: string | null,
 };
 
 /**  What `POST /api/security/reports` takes. */
@@ -1043,6 +1331,11 @@ export type NewTag = {
 	name?: string | null,
 	/**  `#ff00ff` when it's left out or empty. */
 	color?: string | null,
+};
+
+/**  What `PATCH /api/repos/{id}/notes` takes. The handler checks that `notes` is text. */
+export type NotesChange = {
+	notes?: string,
 };
 
 /**  One notification, from `GET /api/github/notifications`. */
@@ -1094,6 +1387,18 @@ export type Period = {
 export type PermissionNeeded = {
 	error: string,
 	reauth: boolean,
+};
+
+export type Permissions = {
+	admin: boolean,
+	push: boolean,
+	pull: boolean,
+};
+
+/**  A person on GitHub, as the pull request pages show them. */
+export type Person = {
+	login: string,
+	avatar_url: string,
 };
 
 export type PinnedRepo = {
@@ -1341,6 +1646,63 @@ export type PublicRepo = {
 	topics?: string | null,
 };
 
+/**  One pull request, from `GET /api/github/pulls/{number}`. The names are GitHub's. */
+export type PullDetail = {
+	title: string,
+	body?: string | null,
+	/**  `open` or `closed`. A merged one is closed, with `merged` set. */
+	state: string,
+	draft: boolean,
+	merged: boolean,
+	/**  Null while GitHub is still working it out. */
+	mergeable?: boolean | null,
+	/**  GitHub's word for why it can or can't be merged, such as `clean` or `dirty`. */
+	mergeable_state: string,
+	head: HeadBranch,
+	base: BaseBranch,
+	/**  GitHub's user who opened it, or null for a deleted account. */
+	user: GitHubJson,
+	labels: GitHubJson[],
+	assignees: GitHubJson[],
+	requested_reviewers: GitHubJson[],
+	created_at: string,
+	updated_at: string,
+	merged_at?: string | null,
+	additions: number,
+	deletions: number,
+	changed_files: number,
+	html_url: string,
+};
+
+/**  A file that a pull request changes, from `GET /api/github/pulls/{number}/files`. */
+export type PullFile = {
+	filename: string,
+	/**  GitHub's word for the change, such as `added`, `modified` or `renamed`. */
+	status: string,
+	additions: number,
+	deletions: number,
+	changes: number,
+	/**  The diff. GitHub leaves it out for a binary file or a large diff. */
+	patch?: string | null,
+	/**  For a renamed file, its name before. */
+	previous_filename?: string | null,
+};
+
+/**  One page of a repo's pull requests, from `GET /api/github/pulls`. */
+export type PullList = {
+	/**
+	 *  GitHub's pull requests, the last updated first. Each one also has `mergedState`:
+	 *  `merged` once it is merged, and otherwise its `state`.
+	 */
+	items: GitHubJson[],
+	/**  Whether there is another page after this one. */
+	hasMore: boolean,
+	/**  How many requests GitHub allows before its rate limit, or -1 if it didn't say. */
+	rateLimitRemaining: number,
+	/**  When the rate limit starts again, in seconds since 1970, or 0. */
+	rateLimitReset: number,
+};
+
 /**  What `POST /api/ai/chat` takes. */
 export type Question = {
 	/**  The feature asking, which the user can turn off. */
@@ -1369,6 +1731,52 @@ export type ReadAll = {
 	repo?: string | null,
 };
 
+export type ReadOnlyReason = 
+/**  The allowlist is empty, so it names nobody who may change them. */
+"everyone_allowed" | 
+/**  The allowlist names more than one person. */
+"several_people" | 
+/**  The allowlist names someone else. */
+"not_on_allowlist" | 
+/**  Only the desktop app's owner may change them. */
+"not_owner";
+
+/**  A repo's README, from `GET /api/repos/{id}/readme`. */
+export type Readme = {
+	/**  The text, or `null` when the repo has no README. */
+	content?: string | null,
+	name?: string | null,
+	path?: string | null,
+	htmlUrl?: string | null,
+	/**  Why there is no text. */
+	message?: string | null,
+};
+
+/**  What `DELETE /api/feedback`, `POST /api/dismissed` and `DELETE /api/dismissed` take. */
+export type RecommendedRepo = {
+	/**  `owner/name`. */
+	repoFullName?: string,
+};
+
+export type RefusalCode = 
+/**  The body isn't a change. `400`. */
+"invalid_request" | 
+/**  A value isn't what the setting needs. `400`. */
+"invalid_value" | 
+/**  An environment variable sets the setting. `409`. */
+"set_by_environment" | 
+/**  The user may not change the settings. `403`. */
+"read_only" | 
+/**  The new allowlist would sign the user out. Send it again with `confirmed`. `409`. */
+"signs_you_out" | 
+/**
+ *  The new allowlist would leave the user unable to change the settings. Send it
+ *  again with `confirmed`. `409`.
+ */
+"makes_settings_read_only" | 
+/**  An empty allowlist isn't allowed on a server that other computers can reach. `400`. */
+"opens_to_everyone";
+
 export type RepoBranch = {
 	name: string,
 	isDefault: boolean,
@@ -1380,9 +1788,39 @@ export type RepoBranchesPage = {
 	branches: RepoBranch[],
 };
 
+/**  A saved repo's card on the dashboard and the All Repos page. */
+export type RepoCard = {
+	id: string,
+	name: string,
+	owner: string,
+	fullName: string,
+	description?: string | null,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	source: string,
+	isFork: boolean,
+	parentFullName?: string | null,
+	behindBy?: number | null,
+	aheadBy?: number | null,
+	forkCheckedAt?: Timestamp | null,
+	lastActivityAt?: Timestamp | null,
+	latestRelease?: string | null,
+	url: string,
+	tags: TagSummary[],
+};
+
 /**  How many repos a collection holds, in the form the Next.js version sent it. */
 export type RepoCollectionCount = {
 	repoCollections: number,
+};
+
+/**  A collection that holds a repo, from `GET /api/repos`. */
+export type RepoCollectionLink = {
+	id: string,
+	repoId: string,
+	collectionId: string,
+	collection: Collection,
 };
 
 export type RepoCommit = {
@@ -1398,6 +1836,40 @@ export type RepoCommit = {
 /**  The props of a repo's commit list, from `GET /api/pages/viewer/commits`. */
 export type RepoCommitsPage = {
 	commits: RepoCommit[],
+};
+
+export type RepoDetail = {
+	id: string,
+	name: string,
+	owner: string,
+	fullName: string,
+	description?: string | null,
+	url: string,
+	homepage?: string | null,
+	language?: string | null,
+	stargazersCount: number,
+	forksCount: number,
+	openIssuesCount: number,
+	isArchived: boolean,
+	isFork: boolean,
+	parentFullName?: string | null,
+	behindBy?: number | null,
+	source: string,
+	lastActivityAt?: Timestamp | null,
+	latestRelease?: string | null,
+	latestReleaseAt?: Timestamp | null,
+	notes?: string | null,
+	tags: TagSummary[],
+	collections: CollectionSummary[],
+};
+
+/**  The props of a saved repo's page, from `GET /api/pages/repos/{id}`. */
+export type RepoDetailPage = {
+	repo: RepoDetail,
+	/**  The user's tags by name, to put on the repo. */
+	availableTags: TagSummary[],
+	/**  The user's collections by name, to put the repo in. */
+	availableCollections: CollectionSummary[],
 };
 
 /**  A GitHub repo, from `GET /api/github/repo`, in the shape of a saved repo's card. */
@@ -1442,6 +1914,16 @@ content?: string | null; downloadUrl?: string | null; htmlUrl?: string | null };
  *  what GitHub shows.
  */
 export type RepoInCollection = SavedRepo | PublicRepo;
+
+/**  One page of the user's repos, most stars first, from `GET /api/repos`. */
+export type RepoList = {
+	repos: ListedRepo[],
+	/**  How many repos match, on every page. */
+	total: number,
+	page: number,
+	limit: number,
+	totalPages: number,
+};
 
 export type RepoOverview = {
 	description?: string | null,
@@ -1570,6 +2052,62 @@ export type ReportSummary = {
 	createdAt: Timestamp,
 };
 
+/**  The props of the All Repos page, from `GET /api/pages/repos`. */
+export type ReposPage = {
+	/**  The most recently active first. */
+	repos: RepoCard[],
+};
+
+/**  A review of a pull request, from `GET /api/github/pulls/{number}/reviews`. */
+export type Review = {
+	id: number,
+	user?: Person | null,
+	/**  GitHub's word, such as `APPROVED`, `CHANGES_REQUESTED`, `COMMENTED` or `PENDING`. */
+	state: string,
+	body: string,
+	/**  Missing until the review is submitted. */
+	submitted_at?: string | null,
+	html_url: string,
+};
+
+/**
+ *  A comment on a line of a pull request's diff, from
+ *  `GET /api/github/pulls/{number}/comments`.
+ */
+export type ReviewComment = {
+	/**
+	 *  GitHub's IDs are past 32 bits and below 2^53, so they are sent whole, as a
+	 *  JavaScript number holds them. Only the TypeScript type says `number`.
+	 */
+	id: number,
+	path: string,
+	/**  Null when the line is no longer in the diff. */
+	line?: number | null,
+	/**  `LEFT` for a removed line, `RIGHT` for any other. */
+	side?: string | null,
+	body: string,
+	/**  Null for a deleted account. */
+	user?: Person | null,
+	created_at: string,
+	updated_at: string,
+	diff_hunk: string,
+	/**  The comment that starts the thread, for a reply. */
+	in_reply_to_id?: number,
+};
+
+/**  What a review says of a pull request. */
+export type ReviewEvent = "APPROVE" | "REQUEST_CHANGES" | "COMMENT";
+
+/**
+ *  A review, for `POST /api/github/pulls/{number}/reviews/submit`. `event` is required;
+ *  the handler checks it, so that it can say which ones there are.
+ */
+export type ReviewSubmission = {
+	event?: ReviewEvent | null,
+	body?: string | null,
+	comments?: DraftComment[] | null,
+};
+
 /**  Who wrote a message. */
 export type Role = "system" | "user" | "assistant";
 
@@ -1615,6 +2153,15 @@ export type SavedFileContent = {
 	sha?: string | null,
 };
 
+/**  `PATCH /api/repos/{id}/notes`: the repo with its new notes. */
+export type SavedNotes = {
+	success: boolean,
+	repo: SavedRepo,
+};
+
+/**  What saving a suggested repo found. */
+export type SavedOrPublicRepo = SavedRepo | PublicRepo;
+
 /**  A repo the user saved, with what only they may see. */
 export type SavedRepo = {
 	/**  How it was saved: `star`, `fork` or `manual`. */
@@ -1628,6 +2175,15 @@ export type SavedRepo = {
 	createdAt: Timestamp,
 	updatedAt: Timestamp,
 } & PublicRepo;
+
+/**
+ *  What `POST /api/chat/save-repo` answers. Another user's repo shows only its public
+ *  details.
+ */
+export type SavedSuggestion = {
+	success: boolean,
+	repo: SavedOrPublicRepo,
+};
 
 /**  The repo's software bill of materials. */
 export type Sbom = {
@@ -1669,6 +2225,12 @@ export type SecretList = {
 	restricted?: boolean | null,
 };
 
+/**  A setting whose value is never sent back. */
+export type SecretSetting = {
+	isSet: boolean,
+	setByEnvironment: boolean,
+};
+
 /**  From `GET /api/github/security`. */
 export type SecurityOverview = {
 	dependabot: Dependabot,
@@ -1693,6 +2255,32 @@ export type SessionUser = {
 	name?: string | null,
 	email?: string | null,
 	image?: string | null,
+};
+
+/**
+ *  What `PUT /api/settings/sync` takes. Each setting that is left out stays as it is,
+ *  and so does one whose value isn't among its choices, except the two that are refused.
+ */
+export type SettingsChange = {
+	syncInterval?: number | null,
+	lastSyncedAt?: Timestamp | null,
+	/**  `off`, `light`, `medium` or `heavy`. */
+	glowLevel?: string | null,
+	/**  5, 10, 15, 20 or 100. */
+	trendingRepoCount?: number | null,
+	/**  5, 10, 15, 20 or 30. */
+	recommendedRepoCount?: number | null,
+	/**  3, 5, 10, 15 or 20. */
+	scoutMinRepos?: number | null,
+	securityStalenessDays?: number | null,
+	securityDefaultPreset?: string | null,
+	/**  5, 10, 20 or 50. */
+	forkStalenessThreshold?: number | null,
+	enableAiExplanations?: boolean | null,
+	/**  A whole number from 0 to 100,000. Anything else is refused. */
+	aiDailyCapCents?: number | null,
+	/**  0, 60000, 300000, 900000 or 3600000. Anything else is refused. */
+	graphStalenessMs?: number | null,
 };
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
@@ -1730,6 +2318,23 @@ export type StarsAndForks = {
 	rateLimitReset?: number | null,
 };
 
+/**
+ *  Closes or reopens a pull request, for `PATCH /api/github/pulls/{number}/state`. The
+ *  handler checks the state, so that it can say which ones there are.
+ */
+export type StateChange = {
+	/**  `open` or `closed`. */
+	state?: string | null,
+};
+
+/**  A pull request just closed or reopened, from `PATCH /api/github/pulls/{number}/state`. */
+export type StateChanged = {
+	number: number,
+	state: string,
+	merged: boolean,
+	updated_at: string,
+};
+
 /**  Why an issue was closed or reopened, as GitHub names it. */
 export type StateReason = "completed" | "not_planned" | "duplicate" | "reopened";
 
@@ -1755,9 +2360,66 @@ export type Subject = {
 	url?: string | null,
 };
 
+/**  A review just submitted, from `POST /api/github/pulls/{number}/reviews/submit`. */
+export type SubmittedReview = {
+	id: number,
+	state: string,
+	body: string,
+	submitted_at?: string | null,
+	user?: Person | null,
+};
+
 /**  The answer to a change that has nothing else to say. */
 export type Success = {
 	success: boolean,
+};
+
+/**
+ *  What `POST /api/chat/save-repo` takes: a repo that Scout suggested. The handler checks
+ *  each field, as the Next.js handler did.
+ */
+export type SuggestedRepo = {
+	/**  GitHub's ID of the repo, as a number or as text that holds one. */
+	githubId?: number,
+	fullName?: string,
+	name?: string,
+	owner?: string,
+	url?: string,
+	/**  Left out, an entry the user saved before keeps its description. */
+	description?: string | null,
+	/**  Left out, an entry the user saved before keeps its language. */
+	language?: string | null,
+	stargazersCount?: number | null,
+	forksCount?: number | null,
+	/**  One of the user's collections to put the repo in. Another user's is left alone. */
+	collectionId?: string | null,
+};
+
+/**  The answer to `POST /api/sync/repo/{owner}/{name}` when the repo is already syncing. */
+export type SyncAlreadyRunning = {
+	error: string,
+	/**  The sync that is queued or running. */
+	existingJobId: string,
+};
+
+/**  Where a sync is. A `SyncJob`'s `status` holds every value but `idle`. */
+export type SyncJobStatus = 
+/**  The repo has never been synced. */
+"idle" | "queued" | "running" | "completed" | "failed";
+
+/**  The answer to `POST /api/sync/repo/{owner}/{name}` when the sync started. */
+export type SyncStarted = {
+	jobId: string,
+};
+
+/**  What `GET /api/sync/repo/{owner}/{name}/status` sends: the repo's latest sync. */
+export type SyncStatus = {
+	status: SyncJobStatus,
+	/**  How many commits it has stored. */
+	progress: number,
+	total?: number | null,
+	/**  Why it failed, or `Rate limited, resuming at HH:MM` while it waits for GitHub. */
+	lastError?: string | null,
 };
 
 export type Tag = {
@@ -1781,11 +2443,28 @@ export type TagWithCount = {
 	repoCount: number,
 } & Tag;
 
+/**  A setting that is text. */
+export type TextSetting = {
+	/**  `null` when it isn't set. */
+	value?: string | null,
+	/**
+	 *  An environment variable sets it, which wins over a saved value, so it can't be
+	 *  changed here.
+	 */
+	setByEnvironment: boolean,
+};
+
 /**  From `PATCH /api/github/notifications/{threadId}/read`. */
 export type ThreadRead = {
 	success: boolean,
 	/**  GitHub's thread IDs pass 32 bits. TypeScript's `number` holds them. */
 	threadId: number,
+};
+
+/**  A saved repo's image, from `GET /api/repos/{id}/thumbnail`. */
+export type Thumbnail = {
+	/**  `null` when its README has no image. */
+	url?: string | null,
 };
 
 /**
@@ -1857,6 +2536,28 @@ export type UserProfile = {
 	blog?: string | null,
 	/**  Up to six, empty when GitHub doesn't give them. */
 	pinnedRepos: PinnedRepo[],
+};
+
+/**  What `GET` and `PUT /api/settings/sync` send. */
+export type UserSettings = {
+	/**  How often the vault syncs, in milliseconds. */
+	syncInterval: number,
+	glowLevel: string,
+	trendingRepoCount: number,
+	recommendedRepoCount: number,
+	scoutMinRepos: number,
+	securityStalenessDays: number,
+	securityDefaultPreset: string,
+	forkStalenessThreshold: number,
+	enableAiExplanations: boolean,
+	aiDailyCapCents: number,
+	/**
+	 *  How old a commit graph may be before opening it syncs it again, in milliseconds.
+	 *  `0` never syncs it on opening.
+	 */
+	graphStalenessMs: number,
+	/**  When the vault was last synced, or `null` if never. */
+	lastSyncedAt?: Timestamp | null,
 };
 
 /**  Someone GitHub found, or suggests, from `GET /api/github/users?search` and `?suggest`. */

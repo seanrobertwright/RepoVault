@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { Thumbnail } from "@/generated/api-types";
 
 interface RepoThumbnailProps {
   repoId: string;
@@ -22,7 +23,7 @@ export function RepoThumbnail({ repoId, isHovered }: RepoThumbnailProps) {
     fetch(`/api/repos/${repoId}/thumbnail`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch thumbnail");
-        return res.json();
+        return res.json() as Promise<Thumbnail>;
       })
       .then((data) => {
         if (data.url) setImageUrl(data.url);

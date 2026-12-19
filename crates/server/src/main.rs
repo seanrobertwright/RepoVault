@@ -13,7 +13,7 @@ use clap::{Parser, Subcommand};
 use repovault_core::{
     Ai, AiConfig, DataDir, Database, FieldKey, MasterKey, github::GitHub, security::Scans,
 };
-use repovault_server::{Build, GitHubCredentials, GitHubSignIn, SignIn, Ui};
+use repovault_server::{Build, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
 
@@ -50,44 +50,54 @@ async fn main() -> ExitCode {
 }
 
 async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
-    let settings = Settings::read(flags)?;
+    let mut settings = Settings::read(flags)?;
     tracing_subscriber::fmt()
         .with_max_level(settings.log_level)
         .with_ansi(io::stdout().is_terminal())
         .init();
 
     let address = settings.address();
-    let Settings {
-        data_dir,
-        ui_dir,
-        bind_address,
-        port,
-        master_key,
-        old_field_key,
-        public_url,
-        github_client_id,
-        github_client_secret,
-        allowlist,
-        test_upstream,
-        deployment_mode,
-        default_ai_keys,
-        ..
-    } = settings;
-    let ui = Ui::open(&ui_dir.value).map_err(|error| format!("{}: {error}.", ui_dir.source))?;
-    let in_data_dir = |error| format!("{}: {error}.", data_dir.source);
-    let folder = DataDir::open(&data_dir.value).map_err(in_data_dir)?;
-    let master_key = match master_key {
+    let ui = Ui::open(&settings.ui_dir.value)
+        .map_err(|error| format!("{}: {error}.", settings.ui_dir.source))?;
+    let in_data_dir = |error| format!("{}: {error}.", settings.data_dir.source);
+    let folder = DataDir::open(&settings.data_dir.value).map_err(in_data_dir)?;
+    let master_key = match settings.master_key.take() {
         Some(key) => key,
         None => MasterKey::from_data_dir(&folder).map_err(in_data_dir)?,
     };
     let field_key = FieldKey::new(&master_key);
     let database = Database::open(folder).await?;
-    if let Some(old_key) = old_field_key {
-        database.re_encrypt_fields(&old_key, &field_key).await?;
+    if let Some(old_key) = &settings.old_field_key {
+        database.re_encrypt_fields(old_key, &field_key).await?;
     }
+    // The variable wins over the list saved on the Settings → Instance page.
+    if let Some(allowlist) = &settings.allowlist {
+        let ended = database.replace_allowlist(allowlist).await?;
+        if ended > 0 {
+            tracing::info!(
+                ended,
+                "Ended the sessions of people no longer on the allowlist"
+            );
+        }
+    }
+    settings.refuse_open_to_everyone(database.allowlist_entries().await?.is_empty())?;
+
+    let Settings {
+        data_dir,
+        bind_address,
+        port,
+        public_url,
+        github_client_id,
+        github_client_secret,
+        instance,
+        test_upstream,
+        deployment_mode,
+        default_ai_keys,
+        ..
+    } = settings;
     let ai = Ai::new(
         database.clone(),
-        field_key,
+        FieldKey::new(&master_key),
         AiConfig {
             mode: deployment_mode,
             default_keys: default_ai_keys,
@@ -95,13 +105,11 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             time_limit: None,
         },
     );
-    let ended = database.replace_allowlist(&allowlist).await?;
-    if ended > 0 {
-        tracing::info!(
-            ended,
-            "Ended the sessions of people no longer on the allowlist"
-        );
-    }
+    let instance = Instance {
+        field_key,
+        environment: instance,
+        empty_allowlist_allowed: bind_address.value.is_loopback(),
+    };
     let github = GitHub::new(test_upstream.clone());
     // Fails the scans that a stopped server left, before anyone can start one.
     let scans = Scans::start(database.clone(), GitHub::new(test_upstream.clone())).await?;
@@ -134,6 +142,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         ui,
         Build::Web,
         Some(sign_in.into()),
+        Some(instance),
         github,
         scans,
     );

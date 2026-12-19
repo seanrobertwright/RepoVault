@@ -193,6 +193,7 @@ impl App {
             Ui::open(&ui).unwrap(),
             Build::Desktop,
             Some(change(sign_in).into()),
+            None,
             repovault_core::github::GitHub::new(None),
             repovault_core::security::Scans::start(
                 database.clone(),

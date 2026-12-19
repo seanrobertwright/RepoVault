@@ -65,47 +65,9 @@ import { useToast } from "@/components/ui/toast";
 import { signInAddress } from "@/shell/session";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { errorMessage } from "@/lib/errors";
-import type { ErrorBody, GitHubRepoName, PermissionNeeded, Starred } from "@/generated/api-types";
+import type { ErrorBody, GitHubInfo, GitHubRepoName, PermissionNeeded, Starred } from "@/generated/api-types";
 
 type Tab = "readme" | "code" | "issues" | "prs" | "commits" | "graph" | "wiki" | "actions" | "projects" | "security" | "insights" | "agents" | "management" | "about";
-
-interface GitHubInfo {
-  fullName: string;
-  description: string | null;
-  homepage: string | null;
-  language: string | null;
-  stargazersCount: number;
-  forksCount: number;
-  watchersCount: number;
-  openIssuesCount: number;
-  defaultBranch: string;
-  license: { name: string; spdxId: string } | null;
-  topics: string[];
-  createdAt: string;
-  updatedAt: string;
-  pushedAt: string;
-  size: number;
-  isArchived: boolean;
-  isFork: boolean;
-  parentFullName: string | null;
-  isTemplate: boolean;
-  hasWiki: boolean;
-  hasPages: boolean;
-  htmlUrl: string;
-  cloneUrl: string;
-  sshUrl: string;
-  subscribersCount: number;
-  owner: {
-    login: string;
-    avatarUrl: string;
-    htmlUrl: string;
-  };
-  permissions?: {
-    admin: boolean;
-    push: boolean;
-    pull: boolean;
-  };
-}
 
 interface GitHubViewerPaneProps {
   repo: RepoCardData;
@@ -168,10 +130,10 @@ export function GitHubViewerPane({ repo, onClose }: GitHubViewerPaneProps) {
             throw new Error(`Error ${res.status}`);
           }
         }
-        const data = await res.json();
+        const data: GitHubInfo = await res.json();
         if (cancelled) return;
         setGithubInfo(data);
-        setStarCount(data.stargazersCount);
+        setStarCount(data.stargazersCount ?? 0);
       } catch (err) {
         if (cancelled) return;
         const message = errorMessage(err, "");
@@ -913,7 +875,7 @@ function AboutTab({
         <MetaCard
           icon={<Calendar className="w-4 h-4" />}
           label="Last Push"
-          value={new Date(info.pushedAt).toLocaleDateString()}
+          value={info.pushedAt ? new Date(info.pushedAt).toLocaleDateString() : "Never"}
           className="text-muted-foreground"
         />
       </div>

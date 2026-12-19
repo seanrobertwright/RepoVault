@@ -1,0 +1,74 @@
+{
+  "handler": "PATCH /api/settings/instance",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "PATCH /api/settings/instance",
+  "requestBody": {
+    "allowlist": [
+      "101",
+      "bob"
+    ],
+    "confirmed": true
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "editable": false,
+    "readOnly": {
+      "reason": "several_people",
+      "message": "More than one person may sign in. A CLI path is a program the server runs, and Langfuse receives prompts, so these settings can be changed here only when exactly one person is on the allowlist. Set them with environment variables instead."
+    },
+    "searxngUrl": {
+      "value": "http://searxng.contract.test:8080",
+      "setByEnvironment": true
+    },
+    "claudePath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "codexPath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "ghPath": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfuseBaseUrl": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfusePublicKey": {
+      "value": null,
+      "setByEnvironment": false
+    },
+    "langfuseSecretKey": {
+      "isSet": false,
+      "setByEnvironment": false
+    },
+    "allowlist": {
+      "entries": [
+        "101",
+        "bob"
+      ],
+      "setByEnvironment": false
+    }
+  },
+  "database": {
+    "allowlist_entry": {
+      "added": [
+        {
+          "entry": "bob",
+          "github_id": null
+        }
+      ]
+    }
+  }
+}

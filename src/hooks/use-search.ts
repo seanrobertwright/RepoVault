@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import type { SearchResults } from "@/generated/api-types";
+import type { RepoList, SearchResults } from "@/generated/api-types";
 
 interface SearchOptions { query: string; page?: number; perPage?: number; }
 
@@ -38,7 +38,8 @@ export function useSearchVault({ query, page = 1, perPage = 20 }: SearchOptions)
       });
       const res = await fetch(`/api/repos?${params}`);
       if (!res.ok) throw new Error(`Vault search failed: ${res.status}`);
-      return res.json();
+      const list: RepoList = await res.json();
+      return list;
     },
     enabled: query.length > 0,
     staleTime: 30 * 1000,

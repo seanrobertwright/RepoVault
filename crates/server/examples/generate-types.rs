@@ -4,27 +4,35 @@
 
 use std::{fs, path::PathBuf};
 
+use repovault_server::api::Contents;
+use repovault_server::api::CreatedPullRequest;
 use repovault_server::api::{
     ActionsValue, AddedProjectRepos, AddedRepo, AiSearch, AiSearchResults, AiSettingsChange,
     AiSettingsView, Analytics, Answer, ArtifactDownload, ArtifactList, Blob, BranchList,
     BranchProtection, Checks, CollaboratorAdded, CollaboratorChange, Collaborators, Collection,
     CollectionChanges, CollectionDetail, CollectionDetailPage, CollectionSummary,
     CollectionWithCount, CollectionsPage, CommitDetail, CommitList, ComparePage, ComparisonDetail,
-    ComparisonList, Contributions, CreatedBranch, DeletedFile, DesktopImportStatus,
-    DesktopSignInCompletion, DesktopSignInStarted, DesktopSignInStatus, EnvironmentList, ErrorBody,
-    ExportFormat, FileChange, FileDeletion, Finding, FollowedUser, FollowedUsers, Followers, Fork,
-    ForkSync, ForkSynced, GitHubProjects, GitHubRepoName, GraphData, Health, IssueList,
-    IssueUpdate, JobList, JobLog, NewBranch, NewCollection, NewCollectionRepo, NewComment,
-    NewComparison, NewFollowedUser, NewIssue, NewProject, NewProjectRepos, NewRepoCollection,
-    NewRepoTag, NewScan, NewTag, NotificationList, PermissionNeeded, Project, ProjectChanges,
-    ProjectDetail, ProjectDetailPage, ProjectExport, ProjectRepo, ProjectRepoChanges,
-    ProjectRepoOrder, ProjectRepoRemoval, ProjectWithRepos, ProjectsPage, Question, RateLimited,
-    ReadAll, RepoBranchesPage, RepoCommitsPage, RepoDetails, RepoFilePage, RepoOverviewPage,
-    RepoSettingsChange, RepoTag, Report, ReportProgress, ReportSummary, RunChange, RunnerList,
-    SavedComparison, SavedFile, ScanStarted, SearchResults, SecretList, SecurityOverview, Session,
-    Spend, Starred, StarsAndForks, Stats, Success, TagWithCount, ThreadRead, Tree, UnreadCount,
-    UsageStats, UserList, UserProfile, VariableList, Wiki, WorkflowDispatch, WorkflowList,
-    WorkflowRunList,
+    ComparisonList, Contributions, CreatedBranch, CreatedReply, CreatedReviewComment,
+    DashboardPage, DeletedFile, DesktopImportStatus, DesktopSignInCompletion, DesktopSignInStarted,
+    DesktopSignInStatus, Dismissal, EnvironmentList, ErrorBody, ExportFormat, Feedback, FileChange,
+    FileDeletion, Finding, FollowedUser, FollowedUsers, Followers, Fork, ForkSync, ForkSynced,
+    GitHubInfo, GitHubProjects, GitHubRepoName, GraphData, Health, InstanceSettings,
+    InstanceSettingsChange, InstanceSettingsRefusal, IssueList, IssueUpdate, JobList, JobLog,
+    Merge, Merged, NewBranch, NewCollection, NewCollectionRepo, NewComment, NewComparison,
+    NewFeedback, NewFollowedUser, NewIssue, NewProject, NewProjectRepos, NewPullRequest,
+    NewPullRequestPage, NewReply, NewRepoCollection, NewRepoTag, NewReviewComment, NewScan, NewTag,
+    NotesChange, NotificationList, PermissionNeeded, Project, ProjectChanges, ProjectDetail,
+    ProjectDetailPage, ProjectExport, ProjectRepo, ProjectRepoChanges, ProjectRepoOrder,
+    ProjectRepoRemoval, ProjectWithRepos, ProjectsPage, PullDetail, PullFile, PullList, Question,
+    RateLimited, ReadAll, Readme, RecommendedRepo, RepoBranchesPage, RepoCommitsPage,
+    RepoDetailPage, RepoDetails, RepoFilePage, RepoList, RepoOverviewPage, RepoSettingsChange,
+    RepoTag, Report, ReportProgress, ReportSummary, ReposPage, Review, ReviewComment,
+    ReviewSubmission, RunChange, RunnerList, SavedComparison, SavedFile, SavedNotes,
+    SavedSuggestion, ScanStarted, SearchResults, SecretList, SecurityOverview, Session,
+    SettingsChange, Spend, Starred, StarsAndForks, StateChange, StateChanged, Stats,
+    SubmittedReview, Success, SuggestedRepo, SyncAlreadyRunning, SyncStarted, SyncStatus,
+    TagWithCount, ThreadRead, Thumbnail, Tree, UnreadCount, UsageStats, UserList, UserProfile,
+    UserSettings, VariableList, Wiki, WorkflowDispatch, WorkflowList, WorkflowRunList,
 };
 use specta::Types;
 use specta_typescript::Typescript;
@@ -40,12 +48,15 @@ fn file() -> PathBuf {
 /// Types that these use are included too.
 fn generate() -> String {
     let types = Types::default()
-        .register::<DesktopImportStatus>()
         .register::<DesktopSignInCompletion>()
         .register::<DesktopSignInStarted>()
         .register::<DesktopSignInStatus>()
+        .register::<DesktopImportStatus>()
         .register::<ErrorBody>()
         .register::<Health>()
+        .register::<InstanceSettings>()
+        .register::<InstanceSettingsChange>()
+        .register::<InstanceSettingsRefusal>()
         .register::<Session>()
         .register::<Success>()
         .register::<NewTag>()
@@ -161,7 +172,46 @@ fn generate() -> String {
         .register::<NewComparison>()
         .register::<SavedComparison>()
         .register::<ComparisonDetail>()
-        .register::<ComparePage>();
+        .register::<ComparePage>()
+        .register::<RepoList>()
+        .register::<ReposPage>()
+        .register::<DashboardPage>()
+        .register::<RepoDetailPage>()
+        .register::<NotesChange>()
+        .register::<SavedNotes>()
+        .register::<Readme>()
+        .register::<Contents>()
+        .register::<GitHubInfo>()
+        .register::<Thumbnail>()
+        .register::<NewFeedback>()
+        .register::<Feedback>()
+        .register::<RecommendedRepo>()
+        .register::<Dismissal>()
+        .register::<SuggestedRepo>()
+        .register::<SavedSuggestion>()
+        .register::<PullList>()
+        .register::<PullDetail>()
+        .register::<PullFile>()
+        .register::<ReviewComment>()
+        .register::<Review>()
+        .register::<NewPullRequest>()
+        .register::<CreatedPullRequest>()
+        .register::<NewReviewComment>()
+        .register::<CreatedReviewComment>()
+        .register::<NewReply>()
+        .register::<CreatedReply>()
+        .register::<ReviewSubmission>()
+        .register::<SubmittedReview>()
+        .register::<Merge>()
+        .register::<Merged>()
+        .register::<StateChange>()
+        .register::<StateChanged>()
+        .register::<NewPullRequestPage>()
+        .register::<SyncStarted>()
+        .register::<SyncAlreadyRunning>()
+        .register::<SyncStatus>()
+        .register::<UserSettings>()
+        .register::<SettingsChange>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

@@ -15,6 +15,7 @@
       "projects/patch-projects-id-repos-repoid/another-users-project",
       "projects/patch-projects-id/another-users",
       "projects/post-projects-id-repos/another-users-project",
+      "repos/patch-repos-id-notes/another-users-repo",
       "tags/delete-repos-id-tags/another-users-repo",
       "tags/delete-tags/another-users",
       "tags/post-repos-id-tags/another-users-repo",
@@ -56,6 +57,15 @@
       "projects/post-projects-id-repos/malformed-json",
       "projects/post-projects/malformed-json",
       "projects/post-projects/name-that-is-not-text",
+      "pulls/get-github-pulls/a-state-that-pull-requests-dont-have",
+      "pulls/post-github-pulls-create/malformed-json",
+      "repos/delete-dismissed/malformed-json",
+      "repos/delete-feedback/malformed-json",
+      "repos/get-repos/a-page-that-is-not-a-number",
+      "repos/patch-repos-id-notes/malformed-json",
+      "repos/post-chat-save-repo/malformed-json",
+      "repos/post-dismissed/malformed-json",
+      "repos/post-feedback/malformed-json",
       "scans/post-security-reports/malformed-json",
       "tags/post-repos-id-tags/malformed-json",
       "tags/post-tags/malformed-json",
@@ -124,7 +134,9 @@
   {
     "title": "The thumbnail route no longer returns a stack trace",
     "reason": "A stack trace shows the server's internals to the caller. Spec #34, \"Testing Decisions\".",
-    "cases": []
+    "cases": [
+      "repos/get-repos-id-thumbnail/github-fails"
+    ]
   },
   {
     "title": "Stuck-scan clean-up leaves GET /api/security/reports",
@@ -172,7 +184,7 @@
   },
   {
     "title": "The allowlist matches GitHub IDs, so a renamed account neither gains nor loses access",
-    "reason": "Next.js 1.x compared each sign-in's login with the list, so renaming an account lost its access and whoever took the old login gained it. A login now stands for the account that first signs in with it. Spec #34, \"Sign-in and sessions\". Since #51 a change to the list also ends the sessions of people it no longer lets in; the list changes only when the server starts, which no HTTP case can do, so the Rust tests in crates/server/tests cover that.",
+    "reason": "Next.js 1.x compared each sign-in's login with the list, so renaming an account lost its access and whoever took the old login gained it. A login now stands for the account that first signs in with it. Spec #34, \"Sign-in and sessions\". Since #51 a change to the list also ends the sessions of people it no longer lets in. The server start applies AUTH_ALLOWED_GITHUB_LOGINS, which the Rust tests in crates/server/tests cover, and since #67 the Settings → Instance page saves the list, which the instance cases cover.",
     "cases": [
       "auth/get-auth-callback-github/a-login-on-the-allowlist-becomes-the-github-id-of-its-first-sign-in",
       "auth/get-auth-callback-github/a-renamed-account-keeps-the-access-its-old-login-gave-it",
@@ -189,7 +201,8 @@
       "code/get-github-commits/a-page-that-is-not-a-number",
       "code/get-search/a-page-that-is-not-a-number",
       "issues/get-github-issues/a-page-that-is-not-a-number",
-      "notifications/get-github-notifications/a-per-page-above-100"
+      "notifications/get-github-notifications/a-per-page-above-100",
+      "pulls/get-github-pulls/a-page-that-is-not-a-number"
     ]
   },
   {
@@ -266,6 +279,54 @@
   {
     "title": "The sign-in endpoints change",
     "reason": "Auth.js is replaced by our own sessions. Spec #34, \"Sign-in and sessions\".",
+    "cases": []
+  },
+  {
+    "title": "The saved repo list shows at most 10,000 repos a page, and refuses a limit below 1",
+    "reason": "Next.js took any limit, so one request could ask for every saved repo, and a limit of 0 answered an empty page with totalPages null. Rust shows at most 10,000 repos a page, as many as #55 asks the list to stay fast with, and answers 400 for a limit that isn't a whole number from 1. The All Repos page and the dashboard show at most the 10,000 most recently active repos for the same reason, which no case shows because the seed has three.",
+    "cases": [
+      "repos/get-repos/a-limit-above-the-most-there-can-be-on-a-page",
+      "repos/get-repos/a-limit-of-zero"
+    ]
+  },
+  {
+    "title": "GET /api/dismissed is gone",
+    "reason": "Nothing in the UI read the list of dismissed repos: the trending page only sends POST and DELETE, and reads its dismissals from the database itself. A handler that nothing calls is deleted, not ported (docs/moving-a-route-area-to-rust.md, step 1).",
+    "cases": []
+  },
+  {
+    "title": "A pull request's number and merge method are checked before they reach GitHub",
+    "reason": "Next.js read the number in the address with parseInt, so text such as \"twelve\" asked GitHub for pull request NaN, and it passed any merge method on, for GitHub to refuse. Rust answers 400 unless the number is a whole number from 1 and the merge method is merge, squash or rebase. Values from a request are parsed where they arrive.",
+    "cases": [
+      "pulls/get-github-pulls-number/a-number-that-is-not-a-number",
+      "pulls/put-github-pulls-number-merge/a-merge-method-that-github-doesnt-have"
+    ]
+  },
+  {
+    "title": "A sync writes the dates of commits in the one form",
+    "reason": "Next.js wrote a commit's author and committer dates as ISO text ending in Z, and left the time it was first seen to SQLite's default, which has no zone. Rust writes every date as ISO text ending in +00:00, through its one date helper, which reads all three. Spec #34, \"Data, keys and configuration\".",
+    "cases": [
+      "sync/post-sync-repo-owner-name/a-first-sync-stores-the-commits-branches-tags-pull-requests-and-layout",
+      "sync/post-sync-repo-owner-name/a-rate-limit-pauses-the-sync-which-then-goes-on-from-the-same-page",
+      "sync/post-sync-repo-owner-name/a-sync-after-a-force-push-adds-the-new-commits-and-marks-those-left-behind"
+    ]
+  },
+  {
+    "title": "A sync links a commit to a parent that GitHub lists on a later page",
+    "reason": "Next.js stored each page of commits with only the links to parents it already had, so a commit whose parent came on the next page was left unlinked, and the graph drew it in a lane of its own. Rust links the parents once every page is in, and still leaves out a parent older than the history it asked for.",
+    "cases": [
+      "sync/post-sync-repo-owner-name/a-first-sync-stores-the-commits-branches-tags-pull-requests-and-layout",
+      "sync/post-sync-repo-owner-name/a-rate-limit-pauses-the-sync-which-then-goes-on-from-the-same-page"
+    ]
+  },
+  {
+    "title": "A sync waits out a rate limit however long it lasts, and pauses only its own job",
+    "reason": "Next.js waited once, then failed the sync at the second rate limit in a row, and wrote the pause into every running sync, other users' too. Rust waits each time, up to ten in a row and an hour each, so a limit doesn't cut the history short, and says so in its own job only. The contract fake's reset is in the past, so no golden case can show a long wait; the unit test waits_as_long_as_the_rate_limit_lasts_up_to_an_hour in crates/core/src/sync/run.rs covers it.",
+    "cases": []
+  },
+  {
+    "title": "A sync that GitHub refuses with 401 forgets the token instead of refreshing it",
+    "reason": "Next.js refreshed the token and tried again when the account had a refresh token, which GitHub OAuth apps don't issue by default; without one the sync failed with GitHub request returned 401 and kept the token. Spec #34, \"Sign-in and sessions\": a 401 from GitHub clears the stored token, and no token refresh is built. Rust fails the sync with the same words and forgets the token, so the next sync fails with No GitHub account linked until the user signs in again. A golden case can't show it, because the fake GitHub would refuse every other case's token too; the Rust test a_sync_that_github_refuses_with_401_fails_and_forgets_the_token_without_refreshing_it in crates/server/tests/sync.rs covers it.",
     "cases": []
   }
 ]

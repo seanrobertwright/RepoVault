@@ -1,0 +1,32 @@
+{
+  "handler": "DELETE /api/dismissed",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "DELETE /api/dismissed",
+  "requestBody": {
+    "repoFullName": "acme/gadget"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true
+  },
+  "database": {
+    "DismissedRepo": {
+      "deleted": [
+        {
+          "id": "<id:new-1>",
+          "userId": "<id:user-ada>",
+          "repoFullName": "acme/gadget",
+          "createdAt": "<time:earlier>"
+        }
+      ]
+    }
+  }
+}

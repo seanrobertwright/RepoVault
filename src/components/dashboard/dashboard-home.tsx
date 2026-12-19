@@ -1,12 +1,10 @@
 import { Suspense } from "react";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
 import { ImportButton } from "@/components/dashboard/import-button";
-import type { RepoCardData } from "@/components/dashboard/repo-card";
+import type { DashboardPage } from "@/generated/api-types";
 
 /** The props of the dashboard page, which `GET /api/pages/dashboard` returns. */
-export interface DashboardPageData {
-  initialRepos: RepoCardData[];
-}
+export type DashboardPageData = DashboardPage;
 
 export function DashboardHome({ initialRepos }: DashboardPageData) {
   // Signed in, but nothing has been imported yet
