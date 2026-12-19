@@ -158,6 +158,11 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
     response.end(answer);
   });
 
+  // Node closes a connection after 5 s idle by default. The Rust server's HTTP client keeps
+  // idle connections for longer and can send a request on one that Node has just closed,
+  // which fails the case with "error sending request". The suite closes the server itself.
+  server.keepAliveTimeout = 0;
+
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, "127.0.0.1", resolve);
