@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::{
     Ai,
-    cli::{self, CliProgram, Priority},
+    cli::{self, Answerer, Priority},
     client::{Api, Http, ProviderError},
 };
 
@@ -82,7 +82,7 @@ pub(crate) enum Conversation {
     /// A program, which keeps nothing between runs: each round sends the whole
     /// conversation as text, with RepoVault's tools in the text format of #25.
     Cli {
-        program: CliProgram,
+        program: Answerer,
         /// The instructions and the conversation so far.
         transcript: String,
     },
@@ -173,8 +173,7 @@ impl Conversation {
                     Some(start) => &round.text[..start],
                     None => &round.text,
                 };
-                transcript.push_str("\n\nAssistant:\n");
-                transcript.push_str(text.trim());
+                cli::push_turn(transcript, "Assistant", text.trim());
                 for call in &round.tool_calls {
                     transcript.push('\n');
                     transcript.push_str(&cli::request(call));

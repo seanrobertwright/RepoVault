@@ -14,7 +14,7 @@ use tokio::sync::mpsc;
 use url::Url;
 
 use super::{
-    Ai, AnswerUsage, CliError,
+    Ai, AnswerUsage, CliError, cli,
     providers::{Api, GITHUB_MODELS_ENDPOINT},
     stream::{Conversation, Round, Settings, Tool, Usage},
     usage::Call,
@@ -296,7 +296,7 @@ fn transcript(system: &str, history: &[ChatMessage]) -> String {
             ChatRole::User => "User",
             ChatRole::Assistant => "Assistant",
         };
-        transcript.push_str(&format!("\n\n{who}:\n{}", message.content));
+        cli::push_turn(&mut transcript, who, &message.content);
     }
     transcript
 }

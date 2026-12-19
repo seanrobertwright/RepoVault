@@ -241,10 +241,8 @@ impl Ai {
     pub async fn cli_statuses(&self, refresh: bool) -> CliStatuses {
         let mut providers = Vec::new();
         for provider in available_providers(self.0.mode) {
-            let program = match provider.api {
-                Api::Cli(program) => program,
-                Api::GitHubModels => CliProgram::Gh,
-                _ => continue,
+            let Some(program) = provider.api.program() else {
+                continue;
             };
             let status = self.0.clis.status(program, refresh).await;
             providers.push(cli::provider_status(provider.id, program, status));
@@ -296,12 +294,7 @@ impl Ai {
                 return Err(SaveError::UnavailableProvider);
             };
             // A provider that runs a program can be chosen only while it can answer.
-            let program = match chosen.api {
-                Api::Cli(program) => Some(program),
-                Api::GitHubModels => Some(CliProgram::Gh),
-                _ => None,
-            };
-            if let Some(program) = program {
+            if let Some(program) = chosen.api.program() {
                 let saved = self.0.database.ai_settings(user_id, &self.0.key).await?;
                 if saved.provider != *id {
                     self.0
@@ -475,7 +468,10 @@ fn cli_prompt(messages: &[Message]) -> String {
             Role::User => "User",
             Role::Assistant => "Assistant",
         };
-        prompt.push_str(&format!("{who}:\n{}\n\n", message.content));
+        cli::push_turn(&mut prompt, who, &message.content);
+    }
+    if !prompt.is_empty() {
+        prompt.push_str("\n\n");
     }
     prompt.push_str("Write the assistant's next reply, and nothing else.");
     prompt

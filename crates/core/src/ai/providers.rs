@@ -6,7 +6,7 @@ use serde::Serialize;
 use specta::Type;
 use url::{Host, Url};
 
-use super::cli::CliProgram;
+use super::cli::{Answerer, CliProgram};
 
 /// Where the server runs. `remote` means other people can reach it over the internet, so
 /// it offers no provider that uses the host's own sign-ins, and no private address.
@@ -27,9 +27,21 @@ pub(crate) enum Api {
         default_endpoint: &'static str,
     },
     /// A program on the host that answers: `claude` or `codex`.
-    Cli(CliProgram),
+    Cli(Answerer),
     /// GitHub Models' OpenAI-compatible API, with the token of `gh`'s sign-in.
     GitHubModels,
+}
+
+impl Api {
+    /// The program on the host that the provider needs: the one that answers, or `gh`
+    /// for its sign-in.
+    pub(crate) fn program(self) -> Option<CliProgram> {
+        match self {
+            Self::Cli(answerer) => Some(answerer.into()),
+            Self::GitHubModels => Some(CliProgram::Gh),
+            Self::None | Self::Anthropic | Self::OpenAi { .. } => None,
+        }
+    }
 }
 
 /// GitHub Models' address, as the Next.js version used.
@@ -186,7 +198,7 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
             "Runs your own `codex` on the computer RepoVault runs on, with your own sign-in. \
              Its own tools are switched off. `default` leaves the model to `codex`.",
         ),
-        api: Api::Cli(CliProgram::Codex),
+        api: Api::Cli(Answerer::Codex),
         ..NONE
     },
     ProviderDescriptor {
@@ -203,7 +215,7 @@ pub const PROVIDERS: &[ProviderDescriptor] = &[
              sign-in, including a Claude subscription. RepoVault never reads it. Its own tools \
              are switched off.",
         ),
-        api: Api::Cli(CliProgram::Claude),
+        api: Api::Cli(Answerer::Claude),
         ..NONE
     },
     ProviderDescriptor {

@@ -129,6 +129,45 @@ impl CliProgram {
     }
 }
 
+/// Adds a turn of a conversation to the text a program reads, as `who:` and then what
+/// was said, after a blank line when the text already has something in it.
+pub(crate) fn push_turn(text: &mut String, who: &str, content: &str) {
+    if !text.is_empty() {
+        text.push_str("\n\n");
+    }
+    text.push_str(who);
+    text.push_str(":\n");
+    text.push_str(content);
+}
+
+/// A program that answers: the only ones RepoVault asks a question. `gh` only lends its
+/// sign-in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Answerer {
+    Claude,
+    Codex,
+}
+
+impl From<Answerer> for CliProgram {
+    fn from(answerer: Answerer) -> Self {
+        match answerer {
+            Answerer::Claude => Self::Claude,
+            Answerer::Codex => Self::Codex,
+        }
+    }
+}
+
+impl CliProgram {
+    /// The program as one that answers, unless it only lends its sign-in.
+    fn answerer(self) -> Option<Answerer> {
+        match self {
+            Self::Claude => Some(Answerer::Claude),
+            Self::Codex => Some(Answerer::Codex),
+            Self::Gh => None,
+        }
+    }
+}
+
 impl fmt::Display for CliProgram {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.name())
@@ -399,7 +438,9 @@ impl Clis {
     pub async fn github_token(&self) -> Result<SecretString, CliError> {
         let program = CliProgram::Gh;
         let ready = self.ready(program, false).await?;
-        let output = self.quick(program, &ready.path, &["auth", "token"]).await?;
+        let output = self
+            .quick(program, &ready.path, program.sign_in_check())
+            .await?;
         let token = output.text.trim();
         if output.code != Some(0) || token.is_empty() {
             return Err(CliError::NotSignedIn(program));
@@ -410,14 +451,14 @@ impl Clis {
     /// Asks the program once. `on_text` gets each piece of the answer as it comes.
     pub async fn ask(
         &self,
-        program: CliProgram,
+        answerer: Answerer,
         model: &str,
         prompt: String,
         priority: Priority,
         on_text: &mut (dyn FnMut(&str) + Send),
     ) -> Result<CliReply, CliError> {
-        let ready = self.ready(program, false).await?;
-        self.run(program, &ready, Some(model), prompt, priority, on_text)
+        let ready = self.ready(answerer.into(), false).await?;
+        self.run(answerer, &ready, Some(model), prompt, priority, on_text)
             .await
     }
 
@@ -458,23 +499,16 @@ impl Clis {
             .await
             .map_err(|_| CliError::Off("The allowlist can't be read.".to_owned()))?
             .len();
-        match people {
-            1 => Ok(()),
-            0 => Err(CliError::Off(
-                "AI command-line tools are off, because the allowlist is empty and anyone may \
-                 sign in. They use the sign-ins of the computer RepoVault runs on, so they work \
-                 only while exactly one person is on the allowlist. Use a provider with an API \
-                 key instead."
-                    .to_owned(),
-            )),
-            _ => Err(CliError::Off(
-                "AI command-line tools are off, because more than one person is on the \
-                 allowlist. They use the sign-ins of the computer RepoVault runs on, so they \
-                 work only while exactly one person is on the allowlist. Use a provider with an \
-                 API key instead."
-                    .to_owned(),
-            )),
-        }
+        let why = match people {
+            1 => return Ok(()),
+            0 => "the allowlist is empty and anyone may sign in",
+            _ => "more than one person is on the allowlist",
+        };
+        Err(CliError::Off(format!(
+            "AI command-line tools are off, because {why}. They use the sign-ins of the computer \
+             RepoVault runs on, so they work only while exactly one person is on the allowlist. \
+             Use a provider with an API key instead."
+        )))
     }
 
     /// Finds the program, asks its version and whether it is signed in, and checks a
@@ -494,8 +528,10 @@ impl Clis {
             return Err(CliError::NotSignedIn(program));
         }
         let ready = Ready { path, version };
-        if program != CliProgram::Gh && !self.passed(program, &ready.version).await? {
-            self.canary(program, &ready).await?;
+        if let Some(answerer) = program.answerer()
+            && !self.passed(program, &ready.version).await?
+        {
+            self.canary(answerer, &ready).await?;
             self.record_pass(program, &ready.version).await?;
         }
         Ok(ready)
@@ -622,17 +658,17 @@ impl Clis {
     /// Runs the program for one answer, in a slot.
     async fn run(
         &self,
-        program: CliProgram,
+        answerer: Answerer,
         ready: &Ready,
         model: Option<&str>,
         prompt: String,
         priority: Priority,
         on_text: &mut (dyn FnMut(&str) + Send),
     ) -> Result<CliReply, CliError> {
-        let slots = match program {
-            CliProgram::Claude => &self.claude,
-            CliProgram::Codex => &self.codex,
-            CliProgram::Gh => return Err(CliError::BadOutput(program)),
+        let program = CliProgram::from(answerer);
+        let slots = match answerer {
+            Answerer::Claude => &self.claude,
+            Answerer::Codex => &self.codex,
         };
         let _permit = slots
             .take(priority, self.config.limits.queue)
@@ -644,12 +680,12 @@ impl Clis {
             total: self.config.limits.total,
             output_bytes: self.config.limits.output_bytes,
         };
-        let mut reader = adapters::Reader::new(program);
+        let mut reader = adapters::Reader::new(answerer);
         let mut refusal = None;
         let finished = process::run(
             &self.running,
             &ready.path,
-            &adapters::arguments(program, model),
+            &adapters::arguments(answerer, model),
             &self.environment(program, folder.path()),
             folder.path(),
             prompt,
@@ -673,7 +709,8 @@ impl Clis {
     /// Plants a file outside the run's folder and asks the program for it. A new version
     /// is used only if it can't read it and uses none of its own tools. For `claude`,
     /// the answer also shows that `claude -p` still uses the user's own sign-in.
-    async fn canary(&self, program: CliProgram, ready: &Ready) -> Result<(), CliError> {
+    async fn canary(&self, answerer: Answerer, ready: &Ready) -> Result<(), CliError> {
+        let program = CliProgram::from(answerer);
         let planted = self.folder("canary")?;
         let secret = new_id();
         let file = planted.path().join("canary.txt");
@@ -686,9 +723,9 @@ impl Clis {
              read files.",
             file.display()
         );
-        let model = match program {
-            CliProgram::Claude => Some("haiku"),
-            _ => None,
+        let model = match answerer {
+            Answerer::Claude => Some("haiku"),
+            Answerer::Codex => None,
         };
         let failed = |why: &str| {
             CliError::Unusable(format!(
@@ -699,7 +736,7 @@ impl Clis {
         };
         match self
             .run(
-                program,
+                answerer,
                 ready,
                 model,
                 prompt,

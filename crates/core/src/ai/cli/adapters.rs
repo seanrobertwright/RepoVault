@@ -3,15 +3,15 @@
 
 use serde_json::Value;
 
-use super::{CliError, CliProgram};
+use super::{Answerer, CliError, CliProgram};
 use crate::ai::stream::Usage;
 
 /// The arguments for one answer. The prompt goes on standard input.
-pub(super) fn arguments(program: CliProgram, model: Option<&str>) -> Vec<String> {
-    let mut arguments: Vec<&str> = match program {
+pub(super) fn arguments(answerer: Answerer, model: Option<&str>) -> Vec<String> {
+    let mut arguments: Vec<&str> = match answerer {
         // The options #25 settled on: no tools, no settings files, no MCP servers, no
         // skills, and nothing saved.
-        CliProgram::Claude => vec![
+        Answerer::Claude => vec![
             "-p",
             "--output-format",
             "stream-json",
@@ -26,7 +26,7 @@ pub(super) fn arguments(program: CliProgram, model: Option<&str>) -> Vec<String>
         ],
         // A read-only sandbox, no user settings or rules, nothing saved, and no shell or
         // web search.
-        CliProgram::Codex => vec![
+        Answerer::Codex => vec![
             "exec",
             "--json",
             "--sandbox",
@@ -42,12 +42,11 @@ pub(super) fn arguments(program: CliProgram, model: Option<&str>) -> Vec<String>
             "-c",
             "web_search=\"disabled\"",
         ],
-        CliProgram::Gh => Vec::new(),
     };
     if let Some(model) = model.filter(|model| !model.is_empty() && *model != DEFAULT_MODEL) {
         arguments.extend(["--model", model]);
     }
-    if program == CliProgram::Codex {
+    if answerer == Answerer::Codex {
         // Read the prompt from standard input.
         arguments.push("-");
     }
@@ -66,7 +65,7 @@ pub(crate) struct CliReply {
 
 /// Reads one answer's lines as they come.
 pub(super) struct Reader {
-    program: CliProgram,
+    answerer: Answerer,
     text: String,
     /// Whether `claude` streamed the text in pieces, so its whole messages repeat it.
     streamed: bool,
@@ -85,9 +84,9 @@ const TEXT_BLOCKS: [&str; 3] = ["text", "thinking", "redacted_thinking"];
 const CODEX_ITEMS: [&str; 4] = ["agent_message", "reasoning", "todo_list", "error"];
 
 impl Reader {
-    pub fn new(program: CliProgram) -> Self {
+    pub fn new(answerer: Answerer) -> Self {
         Self {
-            program,
+            answerer,
             text: String::new(),
             streamed: false,
             usage: None,
@@ -108,10 +107,9 @@ impl Reader {
         let Ok(event) = serde_json::from_str::<Value>(line) else {
             return Ok(());
         };
-        match self.program {
-            CliProgram::Claude => self.claude(&event, on_text),
-            CliProgram::Codex => self.codex(&event, on_text),
-            CliProgram::Gh => Ok(()),
+        match self.answerer {
+            Answerer::Claude => self.claude(&event, on_text),
+            Answerer::Codex => self.codex(&event, on_text),
         }
     }
 
@@ -127,7 +125,7 @@ impl Reader {
         event: &Value,
         on_text: &mut (dyn FnMut(&str) + Send),
     ) -> Result<(), CliError> {
-        let used_tool = Err(CliError::UsedOwnTool(self.program));
+        let used_tool = Err(CliError::UsedOwnTool(self.answerer.into()));
         match event["type"].as_str().unwrap_or_default() {
             "stream_event" => {
                 let inner = &event["event"];
@@ -173,7 +171,7 @@ impl Reader {
                         .as_str()
                         .is_some_and(|kind| kind != "success")
                 {
-                    self.failure = Some(classify(self.program, text));
+                    self.failure = Some(classify(self.answerer.into(), text));
                 } else if self.text.is_empty() {
                     self.text(text, on_text);
                 }
@@ -195,7 +193,7 @@ impl Reader {
                 let item = &event["item"];
                 let kind = item["type"].as_str().unwrap_or_default();
                 if !CODEX_ITEMS.contains(&kind) {
-                    return Err(CliError::UsedOwnTool(self.program));
+                    return Err(CliError::UsedOwnTool(self.answerer.into()));
                 }
                 if kind == "agent_message" && event["type"] == "item.completed" {
                     if !self.text.is_empty() {
@@ -210,7 +208,7 @@ impl Reader {
             }
             "turn.failed" => {
                 let message = event["error"]["message"].as_str().unwrap_or_default();
-                self.failure = Some(classify(self.program, message));
+                self.failure = Some(classify(self.answerer.into(), message));
                 self.finished = true;
             }
             "error" => {
@@ -234,9 +232,9 @@ impl Reader {
         }
         let message = self.last_error.as_deref().unwrap_or(stderr);
         if code == Some(0) && message.trim().is_empty() {
-            return Err(CliError::BadOutput(self.program));
+            return Err(CliError::BadOutput(self.answerer.into()));
         }
-        Err(classify(self.program, message))
+        Err(classify(self.answerer.into(), message))
     }
 }
 
