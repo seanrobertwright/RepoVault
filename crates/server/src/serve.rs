@@ -10,9 +10,9 @@ use tokio::{net::TcpListener, sync::oneshot};
 pub const GRACE_PERIOD: Duration = Duration::from_secs(20);
 
 /// Serves `router` on `listener` until `stop` resolves. Then it takes no more
-/// connections, gives the running requests `grace` to finish, and quits with `shutdown`:
-/// the running work is cancelled and the database is closed. Requests still running after
-/// `grace` are dropped.
+/// connections and starts no new work, gives the running requests `grace` to finish, and
+/// quits with `shutdown`: the running work is cancelled and the database is closed.
+/// Requests still running after `grace` are dropped.
 pub async fn serve(
     listener: TcpListener,
     router: Router,
@@ -21,9 +21,11 @@ pub async fn serve(
     grace: Duration,
 ) -> io::Result<()> {
     let (stopping, stopped) = oneshot::channel();
+    let closing = shutdown.clone();
     let served = axum::serve(listener, router).with_graceful_shutdown(async move {
         stop.await;
         tracing::info!("RepoVault is stopping");
+        closing.stop_new_work();
         let _ = stopping.send(());
     });
     let served = tokio::select! {

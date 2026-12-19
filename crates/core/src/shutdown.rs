@@ -39,13 +39,18 @@ impl Shutdown {
         running
     }
 
+    /// Stops new work from starting. Work that runs goes on until [`Shutdown::run`].
+    pub fn stop_new_work(&self) {
+        self.database.work().close();
+    }
+
     /// Stops new work from starting, cancels the work that runs and records that it was
     /// cancelled, and closes the database. Cancelling a task drops it, and with it any
     /// program it started. Gives up after `limit`, so that work that won't stop can't keep
     /// the program running. Returns whether everything stopped in time.
     pub async fn run(&self, limit: Duration) -> bool {
         let stopped = tokio::time::timeout(limit, async {
-            self.database.work().close();
+            self.stop_new_work();
             if let Err(error) = self.database.cancel_all_work().await {
                 tracing::error!(%error, "Couldn't cancel the running work");
             }

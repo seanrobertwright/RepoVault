@@ -307,3 +307,50 @@ async fn a_request_that_never_finishes_keeps_the_server_only_for_the_grace_perio
         "the database is closed"
     );
 }
+
+#[tokio::test]
+async fn no_new_work_starts_once_the_server_is_told_to_stop() {
+    let mut server = serve(&silent_github().await, Duration::from_secs(20)).await;
+    // Keeps the server in its grace period while the scan is asked for.
+    let mut held = unfinished_request(&server).await;
+    let body = json!({
+        "repoName": "acme/alpha",
+        "repoUrl": "https://github.com/acme/alpha",
+        "selectedTests": ["secrets"],
+    })
+    .to_string();
+    let mut connection = TcpStream::connect(&server.address).await.unwrap();
+    let head = format!(
+        "POST /api/security/reports HTTP/1.1\r\nhost: 127.0.0.1\r\ncookie: {}\r\n\
+         content-type: application/json\r\ncontent-length: {}\r\n\r\n",
+        server.cookie,
+        body.len()
+    );
+    connection.write_all(head.as_bytes()).await.unwrap();
+    connection
+        .write_all(&body.as_bytes()[..body.len() - 1])
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    server.stop.take().unwrap().send(()).unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    connection.write_all(b"}").await.unwrap();
+    let mut answer = String::new();
+    connection.read_to_string(&mut answer).await.unwrap();
+
+    assert!(
+        answer.starts_with("HTTP/1.1 201"),
+        "the scan was asked for: {answer}"
+    );
+    assert!(
+        server.shutdown.running().is_empty(),
+        "the scan asked for during the grace period didn't start"
+    );
+    held.write_all(b"}").await.unwrap();
+    tokio::time::timeout(Duration::from_secs(10), &mut server.served)
+        .await
+        .expect("the server stopped once the request was answered")
+        .unwrap()
+        .unwrap();
+}
