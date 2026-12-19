@@ -40,9 +40,12 @@ async fn app_for(build: Build) -> App {
     fs::write(ui.join("logo.svg"), "<svg/>").unwrap();
     fs::write(folder.path().join("secret.txt"), "secret").unwrap();
 
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     let master_key = MasterKey::generate();
     let instance = (build == Build::Web).then(|| Instance {
         field_key: FieldKey::new(&master_key),

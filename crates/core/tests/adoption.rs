@@ -25,7 +25,10 @@ const SEVERAL_USERS: &str = concat!(
 
 /// Starts RepoVault's database in this folder, and stops it again.
 async fn open(folder: &Path) -> Result<(), Error> {
-    Database::open(DataDir::open(folder)?).await?.close().await;
+    Database::open(DataDir::open(folder)?, common::field_key())
+        .await?
+        .close()
+        .await;
     Ok(())
 }
 
@@ -71,7 +74,8 @@ async fn texts(file: &Path, query: &str) -> Vec<String> {
 
 /// Every value in every table RepoVault had before this program, one per line, sorted,
 /// because SQLite reads a column through whichever index covers it. Leaves out
-/// the GitHub ID of users, which adopting a database fills in, and the tables that later
+/// the GitHub ID of users, which adopting a database fills in, the tokens of linked
+/// accounts, which it encrypts (`upgrade.rs` checks those), and the tables that later
 /// migrations add, such as the AI tables that adopting fills from the old ones
 /// (`ai_settings.rs` and `ai_search.rs` check those).
 async fn rows(file: &Path) -> Vec<String> {
@@ -84,7 +88,8 @@ async fn rows(file: &Path) -> Vec<String> {
          WHERE t.type = 'table' AND t.name NOT IN ('_prisma_migrations', '_sqlx_migrations')
            AND t.name NOT IN ('auth_session', 'allowlist_entry', 'ai_settings', 'ai_usage',
                                 'ai_embedding')
-           AND t.name || '.' || c.name <> 'User.githubId'
+           AND t.name || '.' || c.name NOT IN ('User.githubId', 'Account.access_token',
+                                                 'Account.refresh_token', 'Account.id_token')
          ORDER BY t.name, c.name",
     )
     .await;

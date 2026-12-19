@@ -231,9 +231,12 @@ async fn app(search_address: Option<&str>) -> App {
     let ui = folder.path().join("ui");
     fs::create_dir_all(&ui).unwrap();
     fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     let user = GitHubUser {
         id: 101,
         login: "ada".to_owned(),

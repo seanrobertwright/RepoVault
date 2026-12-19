@@ -36,7 +36,7 @@ const REPLACED: [&str; 1] = ["Repo_githubId_key"];
 #[tokio::test]
 async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
     let ours = folder();
-    let database = Database::open(DataDir::open(ours.path()).unwrap())
+    let database = Database::open(DataDir::open(ours.path()).unwrap(), common::field_key())
         .await
         .unwrap();
     database.close().await;
@@ -77,7 +77,8 @@ async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
 async fn opening_it_again_keeps_what_is_in_it() {
     let folder = folder();
     let file = folder.path().join("dev.db");
-    let open = async || Database::open(DataDir::open(folder.path()).unwrap()).await;
+    let open =
+        async || Database::open(DataDir::open(folder.path()).unwrap(), common::field_key()).await;
 
     open().await.unwrap().close().await;
     let mut db = connect(&file).await;
@@ -98,7 +99,7 @@ async fn opening_it_again_keeps_what_is_in_it() {
 #[tokio::test]
 async fn a_folder_in_use_is_refused_until_it_is_released() {
     let folder = folder();
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
+    let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
         .await
         .unwrap();
 

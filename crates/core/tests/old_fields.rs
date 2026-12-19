@@ -44,9 +44,12 @@ struct Saved {
 impl Saved {
     async fn new(api_key: &str) -> Self {
         let folder = tempfile::tempdir().unwrap();
-        let database = Database::open(DataDir::open(folder.path()).unwrap())
-            .await
-            .unwrap();
+        let database = Database::open(
+            DataDir::open(folder.path()).unwrap(),
+            repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+        )
+        .await
+        .unwrap();
         sqlx::query("INSERT INTO AISettings (id, apiKey, updatedAt) VALUES (1, ?, '2026-03-01')")
             .bind(api_key)
             .execute(&mut connect(folder.path()).await)

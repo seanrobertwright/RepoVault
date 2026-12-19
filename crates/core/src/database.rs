@@ -15,6 +15,8 @@ pub struct Database {
     _data_dir: Arc<DataDir>,
     /// The work this process runs in the background, such as syncs.
     work: Work,
+    /// Encrypts and decrypts the GitHub tokens.
+    key: Arc<FieldKey>,
 }
 
 impl Database {
@@ -24,10 +26,13 @@ impl Database {
     /// refused, and so is one that a newer version has used. The only change made to a
     /// refused database is to undo a write that a crash or a power cut ended.
     ///
+    /// GitHub tokens that an older version stored as plain text are encrypted with `key`,
+    /// which must be the same at every start.
+    ///
     /// Work that a stopped process left running, such as a sync, is marked as failed, so
     /// that it can be retried. A classification it left is cleaned up, so that it can run
     /// again.
-    pub async fn open(data_dir: DataDir) -> Result<Self, Error> {
+    pub async fn open(data_dir: DataDir, key: FieldKey) -> Result<Self, Error> {
         migrations::bring_up_to_date(&data_dir).await?;
         let options = SqliteConnectOptions::new()
             .filename(data_dir.database())
@@ -40,7 +45,15 @@ impl Database {
             pool,
             _data_dir: Arc::new(data_dir),
             work: Work::default(),
+            key: Arc::new(key),
         };
+        let encrypted = database.encrypt_github_tokens().await?;
+        if encrypted > 0 {
+            tracing::info!(
+                encrypted,
+                "Encrypted the GitHub tokens stored as plain text"
+            );
+        }
         let ended = database.fail_unfinished_syncs().await?;
         if ended > 0 {
             tracing::info!(ended, "Marked syncs that a stopped process left as failed");
@@ -115,6 +128,11 @@ impl Database {
     /// Where scans unpack the repos they download.
     pub(crate) fn scans_folder(&self) -> std::path::PathBuf {
         self._data_dir.scans()
+    }
+
+    /// The key of the GitHub tokens.
+    pub(crate) fn key(&self) -> &FieldKey {
+        &self.key
     }
 
     pub(crate) fn work(&self) -> &Work {

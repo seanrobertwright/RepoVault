@@ -56,9 +56,12 @@ async fn refusing_github() -> String {
 }
 
 async fn open(folder: &TempDir) -> Database {
-    Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap()
+    Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap()
 }
 
 async fn router(folder: &TempDir, database: &Database, github: &str) -> Router {

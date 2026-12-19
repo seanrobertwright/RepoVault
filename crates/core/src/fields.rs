@@ -44,6 +44,30 @@ impl FieldKey {
     pub fn decrypt(&self, stored: &str) -> Option<SecretString> {
         decrypt(&self.0, stored)
     }
+
+    /// Reads a credential that older versions stored as plain text, such as a GitHub
+    /// token: an encrypted value is decrypted, and any other value is the credential
+    /// itself, stored before it was encrypted. An empty value, or an encrypted one that
+    /// this key can't decrypt, is `None`, which means "not set".
+    pub(crate) fn read_credential(&self, stored: &str) -> Option<SecretString> {
+        if is_encrypted(stored) {
+            self.decrypt(stored)
+        } else {
+            (!stored.is_empty()).then(|| stored.to_owned().into())
+        }
+    }
+}
+
+/// Whether a stored value has the form that [`FieldKey::encrypt`] writes: an IV and a tag
+/// of 16 bytes each, and the encrypted value, in Base64 with colons between them. No
+/// GitHub token has a colon.
+pub(crate) fn is_encrypted(stored: &str) -> bool {
+    let parts: Vec<_> = stored.split(':').collect();
+    let [iv, tag, value] = parts[..] else {
+        return false;
+    };
+    let length = |part: &str| BASE64_STANDARD.decode(part).map(|bytes| bytes.len()).ok();
+    length(iv) == Some(16) && length(tag) == Some(16) && length(value).is_some()
 }
 
 /// The key the TypeScript code used, made from the text in `AI_ENCRYPTION_KEY`. It only

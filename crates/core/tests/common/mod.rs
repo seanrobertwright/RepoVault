@@ -41,7 +41,7 @@ pub async fn adopt(rows: &str) -> (Database, TempDir) {
     let file = folder.path().join("dev.db");
     run_sql(&file, DB_PUSH).await;
     run_sql(&file, rows).await;
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
+    let database = Database::open(DataDir::open(folder.path()).unwrap(), field_key())
         .await
         .unwrap();
     (database, folder)
@@ -104,4 +104,9 @@ pub async fn schema(file: &Path) -> Vec<String> {
     lines.retain(|line| !line.contains("_sqlx_migrations"));
     lines.sort();
     lines
+}
+
+/// The installation's key, the same at every start.
+pub fn field_key() -> repovault_core::FieldKey {
+    repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap())
 }

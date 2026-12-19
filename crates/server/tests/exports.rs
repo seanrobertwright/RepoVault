@@ -44,9 +44,12 @@ async fn app() -> App {
         "<title>RepoVault</title>",
     )
     .unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     let scans = Scans::start(database.clone(), GitHub::new(None))
         .await
         .unwrap();

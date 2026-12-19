@@ -116,7 +116,7 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     let data_dir = DataDir::open(&folder)?;
     // Stored AI keys are encrypted with it.
     let master_key = master_key(&app.config().identifier)?;
-    let database = block_on(Database::open(data_dir))?;
+    let database = block_on(Database::open(data_dir, FieldKey::new(&master_key)))?;
     // Fails the scans that the last run left. Quitting keeps them, so that it can list
     // and cancel the running ones.
     let scans = block_on(Scans::start(database.clone(), GitHub::new(None)))?;

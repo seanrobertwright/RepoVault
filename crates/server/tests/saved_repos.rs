@@ -43,9 +43,12 @@ async fn app() -> App {
         "<title>RepoVault</title>",
     )
     .unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     let ada = GitHubUser {
         id: 101,
         login: "ada".to_owned(),

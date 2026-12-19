@@ -1,5 +1,6 @@
 //! Signing in with GitHub on the web, against a small server that stands in for GitHub.
 
+use secrecy::ExposeSecret;
 use std::{
     collections::HashMap,
     fs,
@@ -101,9 +102,12 @@ async fn app_with(public_url: &str, allowlist: &str) -> App {
     let ui = folder.path().join("ui");
     fs::create_dir_all(&ui).unwrap();
     fs::write(ui.join("index.html"), "<title>RepoVault</title>").unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     database
         .replace_allowlist(&Allowlist::parse(allowlist).unwrap())
         .await
@@ -389,19 +393,22 @@ async fn signs_in_returns_to_the_page_asked_for_and_keeps_only_a_hash_of_the_tok
         [[Some(hex::encode(Sha256::digest(token.as_bytes())))]]
     );
     let users = app
-        .rows("SELECT u.name, u.githubId, a.providerAccountId, a.access_token, a.scope FROM User u JOIN Account a ON a.userId = u.id")
+        .rows("SELECT u.name, u.githubId, a.providerAccountId, iif(a.access_token = 'gho_new_token', 'plain', 'encrypted'), a.scope, u.id FROM User u JOIN Account a ON a.userId = u.id")
         .await;
     assert_eq!(
-        users,
-        [[
+        users[0][..5],
+        [
             Some("Ada"),
             Some("101"),
             Some("101"),
-            Some("gho_new_token"),
+            Some("encrypted"),
             Some("repo,workflow")
         ]
-        .map(|value| value.map(str::to_owned))]
+        .map(|value| value.map(str::to_owned))
     );
+    let user_id = users[0][5].as_deref().unwrap();
+    let github_token = app.database.github_token(user_id).await.unwrap().unwrap();
+    assert_eq!(github_token.expose_secret(), "gho_new_token");
 
     let session = app
         .get(
@@ -437,9 +444,16 @@ async fn an_existing_user_keeps_their_account_matched_by_github_id() {
         [[Some("old-user"), Some("Old name"), Some("101")].map(|value| value.map(str::to_owned))]
     );
     assert_eq!(
-        app.rows("SELECT id, access_token FROM Account").await,
-        [[Some("old-account"), Some("gho_new_token")].map(|value| value.map(str::to_owned))]
+        app.rows("SELECT id FROM Account").await,
+        [[Some("old-account".to_owned())]]
     );
+    let github_token = app
+        .database
+        .github_token("old-user")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(github_token.expose_secret(), "gho_new_token");
     assert_eq!(
         app.rows("SELECT user_id FROM auth_session").await,
         [[Some("old-user".to_owned())]]

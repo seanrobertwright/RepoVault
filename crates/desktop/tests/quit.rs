@@ -47,9 +47,12 @@ struct App {
 fn app(answers: Vec<QuitChoice>) -> App {
     let folder = tempfile::tempdir().unwrap();
     let (database, scans) = block_on(async {
-        let database = Database::open(DataDir::open(folder.path()).unwrap())
-            .await
-            .unwrap();
+        let database = Database::open(
+            DataDir::open(folder.path()).unwrap(),
+            repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+        )
+        .await
+        .unwrap();
         let scans = Scans::start(database.clone(), GitHub::new(Some(silent_github().await)))
             .await
             .unwrap();

@@ -73,7 +73,7 @@ struct Desktop {
 
 async fn desktop() -> Desktop {
     let folder = folder();
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
+    let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
         .await
         .unwrap();
     Desktop {
@@ -438,7 +438,7 @@ async fn an_import_still_waits_for_its_account_after_a_restart() {
     database.close().await;
     drop(database);
 
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
+    let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
         .await
         .unwrap();
     assert_eq!(database.pending_import().await.unwrap(), Some(imported));

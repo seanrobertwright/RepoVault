@@ -89,7 +89,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         None => MasterKey::from_data_dir(&folder).map_err(in_data_dir)?,
     };
     let field_key = FieldKey::new(&master_key);
-    let database = Database::open(folder).await?;
+    let database = Database::open(folder, FieldKey::new(&master_key)).await?;
     if let Some(old_key) = &settings.old_field_key {
         database.re_encrypt_fields(old_key, &field_key).await?;
     }

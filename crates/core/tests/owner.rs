@@ -28,9 +28,12 @@ fn account(id: i64, login: &str) -> GitHubUser {
 }
 
 async fn open(folder: &TempDir) -> Database {
-    Database::open(DataDir::open(folder.path()).unwrap())
-        .await
-        .unwrap()
+    Database::open(
+        DataDir::open(folder.path()).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap()
 }
 
 #[tokio::test]

@@ -111,9 +111,12 @@ async fn app_in(folder: TempDir) -> App {
         "<title>RepoVault</title>",
     )
     .unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     let github = || GitHub::new(Some(upstream.parse().unwrap()));
     let home = folder.path().join("home");
     fs::create_dir_all(&home).unwrap();

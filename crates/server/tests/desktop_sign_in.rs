@@ -174,9 +174,12 @@ impl App {
         let ui = self.folder.path().join("ui");
         fs::create_dir_all(&ui).unwrap();
         fs::write(ui.join("index.html"), "<title>RepoVault</title>").unwrap();
-        let database = Database::open(DataDir::open(&self.folder.path().join("data")).unwrap())
-            .await
-            .unwrap();
+        let database = Database::open(
+            DataDir::open(&self.folder.path().join("data")).unwrap(),
+            repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+        )
+        .await
+        .unwrap();
         let github = GitHubCredentials {
             client_id: "desktop-client-id".to_owned(),
             client_secret: "desktop-client-secret".to_owned().into(),

@@ -148,9 +148,12 @@ async fn starts_with_a_new_database_and_serves_the_ui() {
 
 /// Saves AI settings with this `apiKey` in a new database.
 async fn save_api_key(folder: &Path, stored: &str) {
-    let database = Database::open(DataDir::open(&folder.join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     database.close().await;
     sqlx::query("INSERT INTO AISettings (id, apiKey, updatedAt) VALUES (1, ?, '2026-03-01')")
         .bind(stored)
@@ -286,9 +289,12 @@ async fn reads_the_github_credentials_under_their_old_names() {
 #[tokio::test]
 async fn a_changed_allowlist_ends_the_sessions_of_people_no_longer_on_it_when_it_starts() {
     let folder = folder();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     database.close().await;
     drop(database);
     sqlx::raw_sql(
@@ -486,9 +492,12 @@ fn a_port_in_use_stops_it() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     let folder = folder();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     let scans = repovault_core::security::Scans::start(database.clone(), GitHub::new(None))
         .await
         .unwrap();
@@ -517,9 +526,12 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
 /// A database with Ada (GitHub ID 101) on the allowlist and signed in with the session
 /// token `ada`.
 async fn ada_signed_in(folder: &Path) {
-    let database = Database::open(DataDir::open(&folder.join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.join("data")).unwrap(),
+        repovault_core::FieldKey::new(&repovault_core::MasterKey::generate()),
+    )
+    .await
+    .unwrap();
     sqlx::raw_sql(
         r#"INSERT INTO "User" (id, githubId) VALUES ('ada', '101');
            INSERT INTO allowlist_entry (entry, github_id) VALUES ('101', '101');"#,

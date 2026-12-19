@@ -10,6 +10,7 @@ use crate::{
     Database, Error,
     allowlist::{admit, allows_user},
     date::Timestamp,
+    fields::is_encrypted,
     new_id,
 };
 
@@ -230,7 +231,8 @@ impl Database {
             transaction.rollback().await?;
             return Ok(None);
         }
-        let user_id = link_github_account(&mut transaction, github, access_token, scope).await?;
+        let access_token = self.key().encrypt(access_token.expose_secret());
+        let user_id = link_github_account(&mut transaction, github, &access_token, scope).await?;
         transaction.commit().await?;
         Ok(Some(user_id))
     }
@@ -270,52 +272,98 @@ impl Database {
         sqlx::query("DELETE FROM desktop_import")
             .execute(&mut *transaction)
             .await?;
-        let user_id = link_github_account(&mut transaction, github, access_token, scope).await?;
+        let access_token = self.key().encrypt(access_token.expose_secret());
+        let user_id = link_github_account(&mut transaction, github, &access_token, scope).await?;
         transaction.commit().await?;
         Ok(Some(user_id))
     }
 
     /// The user's GitHub token, or `None` when they must sign in with GitHub again.
     pub async fn github_token(&self, user_id: &str) -> Result<Option<SecretString>, Error> {
-        let token: Option<Option<String>> = sqlx::query_scalar(
+        let stored = self.stored_github_token(self.pool(), user_id).await?;
+        Ok(stored.and_then(|stored| self.key().read_credential(&stored)))
+    }
+
+    /// The text that stores the user's GitHub token, if there is any.
+    async fn stored_github_token<'c>(
+        &self,
+        connection: impl sqlx::SqliteExecutor<'c>,
+        user_id: &str,
+    ) -> Result<Option<String>, Error> {
+        let stored: Option<Option<String>> = sqlx::query_scalar(
             "SELECT access_token FROM Account WHERE userId = ? AND provider = 'github'
              ORDER BY rowid LIMIT 1",
         )
         .bind(user_id)
-        .fetch_optional(self.pool())
+        .fetch_optional(connection)
         .await?;
-        Ok(token
-            .flatten()
-            .filter(|token| !token.is_empty())
-            .map(SecretString::from))
+        Ok(stored.flatten())
     }
 
     /// Forgets a GitHub token that GitHub refused with a `401`. The user keeps their data
     /// and their session, and signs in with GitHub again to get a new token. A token that
     /// has been replaced since `token` was read is kept.
     pub async fn forget_github_token(&self, user_id: &str, token: &str) -> Result<(), Error> {
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        let stored = self.stored_github_token(&mut *transaction, user_id).await?;
+        let Some(stored) = stored.filter(|stored| {
+            self.key()
+                .read_credential(stored)
+                .is_some_and(|read| read.expose_secret() == token)
+        }) else {
+            return Ok(());
+        };
         sqlx::query(
             "UPDATE Account SET access_token = NULL
              WHERE userId = ? AND provider = 'github' AND access_token = ?",
         )
         .bind(user_id)
-        .bind(token)
-        .execute(self.pool())
+        .bind(stored)
+        .execute(&mut *transaction)
         .await?;
+        transaction.commit().await?;
         Ok(())
+    }
+
+    /// Encrypts every token of a linked account that an older version stored as plain
+    /// text, and leaves those already encrypted as they are, so a start that stops part
+    /// of the way through is finished by the next. Returns how many it encrypted.
+    pub(crate) async fn encrypt_github_tokens(&self) -> Result<u64, Error> {
+        let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
+        let mut encrypted = 0;
+        for column in ["access_token", "refresh_token", "id_token"] {
+            let rows: Vec<(String, String)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+                "SELECT id, {column} FROM Account WHERE {column} <> ''"
+            )))
+            .fetch_all(&mut *transaction)
+            .await?;
+            for (id, stored) in rows.into_iter().filter(|(_, stored)| !is_encrypted(stored)) {
+                encrypted += sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "UPDATE Account SET {column} = ? WHERE id = ? AND {column} = ?"
+                )))
+                .bind(self.key().encrypt(&stored))
+                .bind(id)
+                .bind(&stored)
+                .execute(&mut *transaction)
+                .await?
+                .rows_affected();
+            }
+        }
+        transaction.commit().await?;
+        Ok(encrypted)
     }
 }
 
-/// Finds the user with this GitHub account, or creates one, and stores the token and
-/// scopes that GitHub just gave, inside a transaction that signs the account in. Returns
-/// the user's ID.
+/// Finds the user with this GitHub account, or creates one, and stores the token, which
+/// must be encrypted, and the scopes that GitHub just gave, inside a transaction that
+/// signs the account in. Returns the user's ID.
 ///
 /// An existing user is found by their numeric GitHub ID, in `User.githubId` or in their
 /// linked account, so that a renamed GitHub account keeps its data.
 async fn link_github_account(
     connection: &mut sqlx::SqliteConnection,
     github: &GitHubUser,
-    access_token: &SecretString,
+    access_token: &str,
     scope: &str,
 ) -> Result<String, Error> {
     let github_id = github.id.to_string();
@@ -375,7 +423,7 @@ async fn link_github_account(
     .bind(new_id())
     .bind(&user_id)
     .bind(&github_id)
-    .bind(access_token.expose_secret())
+    .bind(access_token)
     .bind(scope)
     .execute(&mut *connection)
     .await?;
