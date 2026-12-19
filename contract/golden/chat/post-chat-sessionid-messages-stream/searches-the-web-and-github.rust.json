@@ -1,0 +1,104 @@
+{
+  "handler": "POST /api/chat/[sessionId]/messages/stream",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/chat/chat-ada-empty/messages/stream",
+  "requestBody": {
+    "content": "Is there a Rust parser?"
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "text/event-stream",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": [
+    {
+      "event": "tool_call",
+      "data": {
+        "query": "rust parser",
+        "tool": "web_search"
+      }
+    },
+    {
+      "event": "tool_call",
+      "data": {
+        "query": "parser",
+        "tool": "github_search"
+      }
+    },
+    {
+      "event": "text",
+      "data": {
+        "content": "Nothing better than what you have."
+      }
+    },
+    {
+      "event": "done",
+      "data": {
+        "messageId": "<id:new-1>",
+        "usage": {
+          "inputTokens": 120,
+          "outputTokens": 30
+        }
+      }
+    }
+  ],
+  "database": {
+    "ChatMessage": {
+      "added": [
+        {
+          "id": "<id:new-2>",
+          "sessionId": "<id:chat-ada-empty>",
+          "role": "user",
+          "content": "Is there a Rust parser?",
+          "repoResults": null,
+          "createdAt": "<time:now>"
+        },
+        {
+          "id": "<id:new-1>",
+          "sessionId": "<id:chat-ada-empty>",
+          "role": "assistant",
+          "content": "Nothing better than what you have.",
+          "repoResults": null,
+          "createdAt": "<time:now>"
+        }
+      ]
+    },
+    "ChatSession": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:chat-ada-empty>"
+          },
+          "from": {
+            "title": "New Chat",
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "title": "Is there a Rust parser?",
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    },
+    "ai_usage": {
+      "added": [
+        {
+          "id": 5,
+          "user_id": "<id:user-ada>",
+          "feature": "scout-stream",
+          "provider": "anthropic",
+          "model": "claude-sonnet-4-20250514",
+          "input_tokens": 120,
+          "output_tokens": 30,
+          "cost_estimate": 0.00081,
+          "created_at": "<time:now>"
+        }
+      ]
+    }
+  }
+}

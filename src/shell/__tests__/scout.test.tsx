@@ -193,4 +193,38 @@ describe("Scout", () => {
     expect(screen.getByText("Find me a parser")).toBeVisible();
     expect(screen.queryByText("Find me a linter")).toBeNull();
   });
+
+  it("keeps what had arrived when a reply stops with an error", async () => {
+    const scout = scoutApi();
+    openShell("/scout");
+    await ask("Find me a parser");
+    await scout.send(event("text", { content: "Try octo/" }));
+    expect(await screen.findByText("Try octo/")).toBeVisible();
+
+    await scout.send(event("error", { message: "The AI provider stopped: Overloaded" }));
+    await scout.end();
+
+    expect(await screen.findByText("The AI provider stopped: Overloaded")).toBeVisible();
+    expect(screen.getByText("Try octo/")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Stop reply" })).toBeNull();
+  });
+
+  it("says how to turn web search on when it is off", async () => {
+    const scout = scoutApi();
+    scout.api.answers["/api/pages/scout"] = () => Response.json({ webSearch: false });
+    openShell("/scout");
+
+    expect(await screen.findByText(/Web search is off, so Scout searches GitHub only/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Instance settings" })).toHaveAttribute("href", "/settings/instance");
+  });
+
+  it("says nothing about web search when it is on", async () => {
+    const scout = scoutApi();
+    scout.api.answers["/api/pages/scout"] = () => Response.json({ webSearch: true });
+    openShell("/scout");
+    await ask("Find me a parser");
+
+    await waitFor(() => expect(scout.api.count("GET /api/pages/scout")).toBe(1));
+    expect(screen.queryByText(/Web search is off/)).toBeNull();
+  });
 });

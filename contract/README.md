@@ -35,6 +35,8 @@ A case is an entry in `cases/`. For each one, the suite:
 4. Fails if the server sent another service a request that the case doesn't expect.
 5. After a `GET`, fails if a table outside `get-may-change.json` changed. GitHub's sign-in callback is the one `GET` that may change more, because it signs the user in.
 
+An answer streamed as server-sent events, such as Scout's, is recorded as a list of `{ event, data }`, with each `data` read as JSON, so the IDs and times in it are masked too.
+
 A case can add `headers` that replace the suite's own, such as another `cookie` or `origin`, or that leave one out with `null`, and `sql` to run after the seed.
 
 The suite gives both backends a home folder of their own, through `HOME` and `USERPROFILE`. A case can name files to put in it with `home`, as the local skills scan's cases do. The folder is emptied before every case, and recordings name it `<home>`.
@@ -54,6 +56,8 @@ A commit graph of 10,000 commits is in `large-graph.test.ts`. It has no golden f
 That a secret's value is sealed so that GitHub can open it is in `secrets.test.ts`, which opens what the backend sent with libsodium and the private half of the repo's key.
 
 What the handlers that ask GitHub do across requests is in `github.test.ts`: an answer cached for one user is never given to another, and a token that GitHub refuses with a `401` is forgotten.
+
+A reader who closes Scout's streamed answer part-way is in `chat-stream.test.ts`: the backend stops its request to the provider and keeps the question. What arrived by then depends on timing, so it has no golden file.
 
 Finding a saved repo's thumbnail is in `thumbnail.test.ts`. It is a `GET` that keeps the image's address in `Repo.thumbnailUrl`, so that GitHub is asked once, and `get-may-change.json` can't allow that without allowing the whole table.
 
@@ -83,7 +87,7 @@ Golden files change only with `-u`. Read the diff before you commit it, because 
 
 ## Fake upstream server
 
-`harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers. A stub can also name headers the request must have, which the AI cases use to show whose API key a call used. A query parameter given as `<any>` matches any value, for a value the backend works out from the clock, such as the `since` of a repo's analytics. The fake keeps what each request sent, which a test can read with `takeRequests`. A request that changes something at GitHub names the JSON it must send in `body`, which must match exactly, in any key order; any other body makes the request unexpected. A stub with `times` answers that many requests and is then used up, so the next stub for the same request answers, as GitHub does once a rate limit ends.
+`harness/upstream.ts` stands in for every service the backend calls: GitHub REST and GraphQL, raw and tarball downloads, Anthropic, and OpenAI-compatible APIs. A case lists the requests it expects in `upstream`, with their real URLs and their answers. A stub can also name headers the request must have, which the AI cases use to show whose API key a call used. A query parameter given as `<any>` matches any value, for a value the backend works out from the clock, such as the `since` of a repo's analytics. The fake keeps what each request sent, which a test can read with `takeRequests`. A request that changes something at GitHub names the JSON it must send in `body`, which must match exactly, in any key order; any other body makes the request unexpected. A stub with `times` answers that many requests and is then used up, so the next stub for the same request answers, as GitHub does once a rate limit ends. A stub with `stall` sends its answer and keeps it open, as a provider does while it writes, until the backend closes the request; `openAnswers` counts the ones still open.
 
 The server for `https://api.github.com/user` is at `http://127.0.0.1:<port>/api.github.com/user`. Next.js is sent there by `harness/preload.mjs`, which covers `fetch` and Node's `http` and `https`. It doesn't cover programs that the server starts, such as `git`. The Rust server is sent there by `REPOVAULT_TEST_UPSTREAM_URL`, which only accepts an address on this computer.
 

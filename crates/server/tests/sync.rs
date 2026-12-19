@@ -229,17 +229,20 @@ async fn the_program_lists_running_work_and_cancels_it() {
     let (_, widget) = send(&router, "POST", "/api/sync/repo/acme/widget", &cookie).await;
     let gadget = gadget["jobId"].as_str().unwrap().to_owned();
     let widget = widget["jobId"].as_str().unwrap().to_owned();
-    let mut running: Vec<(String, WorkKind, String)> = database
+    let mut running: Vec<(String, WorkKind)> = database
         .running_work()
         .into_iter()
-        .map(|work| (work.id, work.kind, work.repo))
+        .map(|work| (work.id, work.kind))
         .collect();
-    running.sort_by(|a, b| a.2.cmp(&b.2));
+    running.sort_by_key(|(id, _)| id != &gadget);
+    let sync = |repo: &str| WorkKind::Sync {
+        repo: repo.to_owned(),
+    };
     assert_eq!(
         running,
         vec![
-            (gadget.clone(), WorkKind::Sync, "acme/gadget".to_owned()),
-            (widget.clone(), WorkKind::Sync, "acme/widget".to_owned()),
+            (gadget.clone(), sync("acme/gadget")),
+            (widget.clone(), sync("acme/widget")),
         ]
     );
     status_until(&router, "gadget", &cookie, waits_for_github).await;

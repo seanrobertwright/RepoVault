@@ -1,15 +1,9 @@
 [
-  "DELETE /api/chat/[sessionId]",
   "GET /api/ai/cli-status",
-  "GET /api/chat",
-  "GET /api/chat/[sessionId]",
   "GET /api/settings/claude-login",
   "GET /api/trending",
-  "PATCH /api/chat/[sessionId]",
   "PATCH /api/settings/claude-login",
   "POST /api/ai/cli-status",
-  "POST /api/chat",
-  "POST /api/chat/[sessionId]/messages/stream",
   "POST /api/classify/repo/[owner]/[name]",
   "POST /api/settings/claude-login"
 ]

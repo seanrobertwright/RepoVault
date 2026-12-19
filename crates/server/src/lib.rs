@@ -3,6 +3,7 @@
 mod actions;
 mod ai;
 pub mod api;
+mod chat;
 mod code;
 mod collections;
 mod comparisons;
@@ -366,6 +367,21 @@ pub fn router(
                 .route("/api/sync/repo/{owner}/{name}/status", get(sync::status))
                 .with_state(github_handler::CodeState {
                     database: database.clone(),
+                    github: github.clone(),
+                }),
+        )
+        .merge(
+            Router::new()
+                .route("/api/chat", get(chat::list).post(chat::create))
+                .route(
+                    "/api/chat/{id}",
+                    get(chat::detail).patch(chat::rename).delete(chat::delete),
+                )
+                .route("/api/chat/{id}/messages/stream", post(chat::stream))
+                .route("/api/pages/scout", get(chat::page))
+                .with_state(chat::ChatState {
+                    database: database.clone(),
+                    ai: ai.clone(),
                     github,
                 }),
         )

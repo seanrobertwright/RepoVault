@@ -141,8 +141,7 @@ impl Database {
         };
         let work = RunningWork {
             id: job_id.clone(),
-            kind: WorkKind::Sync,
-            repo: full_name,
+            kind: WorkKind::Sync { repo: full_name },
             started_at,
         };
         self.work()
@@ -204,12 +203,14 @@ impl Database {
             return Ok(false);
         };
         match work.kind {
-            WorkKind::Sync => {
+            WorkKind::Sync { .. } => {
                 self.end_unfinished_sync(&user_id, &work.id, CANCELLED)
                     .await?;
             }
+            // Nothing records a reply until it is done, so it leaves nothing behind.
+            WorkKind::Reply { .. } => {}
         }
-        tracing::info!(id, repo = work.repo, "Cancelled background work");
+        tracing::info!(id, kind = ?work.kind, "Cancelled background work");
         Ok(true)
     }
 

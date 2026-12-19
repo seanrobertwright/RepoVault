@@ -11,11 +11,14 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use repovault_core::{
-    Ai, AiConfig, DataDir, Database, FieldKey, MasterKey, github::GitHub, security::Scans,
+    Ai, AiConfig, DataDir, Database, FieldKey, InstanceSetting, MasterKey, github::GitHub,
+    security::Scans,
 };
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
+use secrecy::ExposeSecret;
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
+use url::Url;
 
 /// Serves RepoVault: the API and the UI, on one port.
 #[derive(Parser)]
@@ -95,6 +98,11 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         default_ai_keys,
         ..
     } = settings;
+    // Checked when the settings were read, as an http or https address.
+    let search_address = instance
+        .values
+        .get(&InstanceSetting::SearxngUrl)
+        .and_then(|address| Url::parse(address.expose_secret()).ok());
     let ai = Ai::new(
         database.clone(),
         FieldKey::new(&master_key),
@@ -103,6 +111,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             default_keys: default_ai_keys,
             upstream: test_upstream.clone(),
             time_limit: None,
+            search_address,
         },
     );
     let instance = Instance {

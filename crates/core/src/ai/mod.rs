@@ -1,5 +1,5 @@
 //! Each user's AI settings, keys, usage and spend, single answers from the API-key
-//! providers, and AI search of their own embeddings.
+//! providers, AI search of their own embeddings, and Scout's streamed answers in a chat.
 //!
 //! Every query names the user, so nobody reads or spends another user's key or usage. A
 //! key from the environment serves everyone who has none of their own, and its calls are
@@ -7,8 +7,10 @@
 
 mod client;
 mod providers;
+mod scout;
 mod search;
 mod settings;
+mod stream;
 mod usage;
 
 use std::{collections::BTreeMap, sync::Arc, time::Duration};
@@ -22,6 +24,9 @@ pub use client::{Message, ProviderError, Role};
 pub use providers::{
     AuthType, DeploymentMode, PROVIDERS, ProviderDescriptor, available_providers,
     is_allowed_endpoint,
+};
+pub use scout::{
+    ChatEvent, ChatEvents, ReplyError, ScoutPage, ScoutQuestion, ScoutSuggestion, SuggestionRepo,
 };
 pub use search::{AiSearch, AiSearchError, AiSearchResult, AiSearchResults, EmbeddingSearch};
 pub use settings::{AiSettings, AiSettingsChange};
@@ -85,6 +90,9 @@ pub struct AiConfig {
     pub upstream: Option<Url>,
     /// How long a provider has to answer. [`ANSWER_TIME_LIMIT`] when it's `None`.
     pub time_limit: Option<Duration>,
+    /// The SearXNG server that Scout searches the web with, from the environment. It
+    /// wins over the one saved on the Settings → Instance page.
+    pub search_address: Option<Url>,
 }
 
 /// What `GET /api/settings/ai` answers. It never holds a key.
@@ -187,6 +195,8 @@ struct Inner {
     mode: DeploymentMode,
     default_keys: DefaultKeys,
     http: Http,
+    /// See [`AiConfig::search_address`].
+    search_address: Option<Url>,
 }
 
 /// The provider a user's settings name, and the key to send it, if they can answer.
@@ -208,6 +218,7 @@ impl Ai {
                 config.time_limit.unwrap_or(ANSWER_TIME_LIMIT),
                 config.upstream,
             ),
+            search_address: config.search_address,
         }))
     }
 

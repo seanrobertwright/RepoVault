@@ -14,11 +14,18 @@ use tokio::task::AbortHandle;
 
 use crate::date::Timestamp;
 
-/// What kind of work runs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
+/// What kind of work runs, and what it works on.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum WorkKind {
-    Sync,
+    /// A sync of the repo, as `owner/name`.
+    Sync { repo: String },
+    /// Scout answering in the chat with this ID.
+    Reply { chat_id: String },
 }
 
 /// A piece of work that is running.
@@ -27,9 +34,8 @@ pub enum WorkKind {
 pub struct RunningWork {
     /// The ID of the row that records it, such as the sync's job.
     pub id: String,
+    #[serde(flatten)]
     pub kind: WorkKind,
-    /// The repo it is for, as `owner/name`.
-    pub repo: String,
     pub started_at: Timestamp,
 }
 
