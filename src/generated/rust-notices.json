@@ -2833,6 +2833,12 @@
    "text": 28
   },
   {
+   "name": "tauri-winrt-notification",
+   "version": "0.8.1",
+   "licence": "Apache-2.0",
+   "text": 28
+  },
+  {
    "name": "tempfile",
    "version": "3.27.0",
    "licence": "Apache-2.0",

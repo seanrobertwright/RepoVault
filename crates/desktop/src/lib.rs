@@ -7,6 +7,7 @@ mod github_app;
 mod import;
 mod key;
 mod links;
+mod notifications;
 mod quit;
 mod scout;
 mod transport;
@@ -41,6 +42,9 @@ pub use github_app::{BuiltIn, github_app};
 pub use import::{FilePicker, Import, SystemDialog};
 pub use key::{KeyError, master_key};
 pub use links::Destination;
+pub use notifications::{
+    LONG_WORK, Notice, Notifier, SystemNotifier, WindowState, notice, notify_when_work_ends,
+};
 pub use quit::{QuitChoice, QuitPrompt, Quitting, SystemQuitPrompt, on_run_event};
 pub use scout::{Scout, SessionCookie, WebviewCookies};
 pub use transport::answer;
@@ -117,6 +121,16 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     // Stored AI keys are encrypted with it.
     let master_key = master_key(&app.config().identifier)?;
     let database = block_on(Database::open(data_dir))?;
+    // Before any work can start. Windows knows the app by its identifier, which the
+    // installer gives the app's shortcut.
+    notify_when_work_ends(
+        app,
+        &database,
+        Arc::new(SystemNotifier {
+            app_id: app.config().identifier.clone(),
+        }),
+        LONG_WORK,
+    );
     // Fails the scans that the last run left. Quitting keeps them, so that it can list
     // and cancel the running ones.
     let scans = block_on(Scans::start(database.clone(), GitHub::new(None)))?;

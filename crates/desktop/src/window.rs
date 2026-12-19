@@ -71,6 +71,16 @@ pub fn open<R: Runtime>(app: &AppHandle<R>, data_dir: &Path) -> tauri::Result<()
     window.set_focus()
 }
 
+/// Whether the window is in focus and whether it is minimised, or `None` if it isn't
+/// open. A window that can't say counts as not in focus.
+pub fn state<R: Runtime>(app: &AppHandle<R>) -> Option<crate::WindowState> {
+    let window = app.get_webview_window(LABEL)?;
+    Some(crate::WindowState {
+        focused: window.is_focused().unwrap_or(false),
+        minimised: window.is_minimized().unwrap_or(false),
+    })
+}
+
 /// Shows the window to a user who started the app again.
 pub fn bring_to_front<R: Runtime>(app: &AppHandle<R>) {
     // There is none yet if the app is still starting.
