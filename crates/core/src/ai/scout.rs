@@ -7,7 +7,7 @@
 
 use std::{sync::Arc, time::Duration};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use specta::Type;
 use tokio::sync::mpsc;
@@ -436,24 +436,21 @@ impl Reply {
         if !response.status().is_success() {
             return Err(format!("SearXNG returned {}", response.status().as_u16()));
         }
-        let body: Value = response
+        let body: SearchResults = response
             .json()
             .await
             .map_err(|error| format!("Web search failed: {error}"))?;
-        let results: Vec<Value> = body["results"]
-            .as_array()
+        let results: Vec<WebResult> = body
+            .results
             .into_iter()
-            .flatten()
             .take(10)
-            .map(|result| {
-                json!({
-                    "title": text_or_empty(&result["title"]),
-                    "url": text_or_empty(&result["url"]),
-                    "snippet": text_or_empty(&result["content"]),
-                })
+            .map(|result| WebResult {
+                title: result.title.unwrap_or_default(),
+                url: result.url.unwrap_or_default(),
+                snippet: result.content.unwrap_or_default(),
             })
             .collect();
-        Ok(Value::Array(results))
+        Ok(json!(results))
     }
 
     async fn github_search(&self, input: &Value) -> Result<Value, String> {
@@ -469,18 +466,17 @@ impl Reply {
             .with("sort", "stars")
             .with("order", "desc")
             .with("per_page", 15);
-        let found: Value = self
+        let found: FoundRepos = self
             .github_get(&address)
             .await
             .map_err(|status| format!("GitHub search returned {status}"))?;
-        let results: Vec<Value> = found["items"]
-            .as_array()
+        let results: Vec<RepoSummary> = found
+            .items
             .into_iter()
-            .flatten()
             .take(15)
-            .map(|repo| repo_summary(repo).to_json())
+            .map(|repo| RepoDetail::from(repo).summary)
             .collect();
-        Ok(Value::Array(results))
+        Ok(json!(results))
     }
 
     async fn github_repo_info(
@@ -493,26 +489,19 @@ impl Reply {
             text_of(&input["owner"]),
             text_of(&input["repo"]),
         ]);
-        let repo: Value = self
+        let repo: GitHubRepo = self
             .github_get(&address)
             .await
             .map_err(|status| format!("GitHub repo info returned {status}"))?;
-        let detail = RepoDetail {
-            summary: repo_summary(&repo),
-            license: repo["license"]["spdx_id"].as_str().map(str::to_owned),
-            open_issues_count: repo["open_issues_count"].clone(),
-            last_commit_date: repo["pushed_at"].as_str().map(str::to_owned),
-            created_at: repo["created_at"].clone(),
-            archived: repo["archived"].clone(),
-        };
-        let value = detail.to_json();
+        let detail = RepoDetail::from(repo);
+        let value = json!(detail);
         looked_up.push(detail);
         Ok(value)
     }
 
     /// Asks GitHub as the user. `Err` is the status GitHub answered with, or a word for
     /// why there was no answer.
-    async fn github_get(&self, address: &Address) -> Result<Value, String> {
+    async fn github_get<T: DeserializeOwned>(&self, address: &Address) -> Result<T, String> {
         let database = &self.ai.0.database;
         let Ok(Some(github)) = self.github.as_user(database, &self.user_id).await else {
             return Err("401".to_owned());
@@ -551,10 +540,6 @@ fn text_of(value: &Value) -> String {
     }
 }
 
-fn text_or_empty(value: &Value) -> String {
-    value.as_str().unwrap_or_default().to_owned()
-}
-
 /// Whether JavaScript counts the value as true.
 fn is_truthy(value: &Value) -> bool {
     match value {
@@ -566,7 +551,69 @@ fn is_truthy(value: &Value) -> bool {
     }
 }
 
-/// A repo as GitHub's search lists it.
+/// SearXNG's answer to a search.
+#[derive(Deserialize)]
+struct SearchResults {
+    #[serde(default)]
+    results: Vec<SearchResult>,
+}
+
+#[derive(Deserialize)]
+struct SearchResult {
+    title: Option<String>,
+    url: Option<String>,
+    content: Option<String>,
+}
+
+/// A result of the web search tool, as the model reads it.
+#[derive(Serialize)]
+struct WebResult {
+    title: String,
+    url: String,
+    snippet: String,
+}
+
+/// GitHub's answer to a search for repos.
+#[derive(Deserialize)]
+struct FoundRepos {
+    #[serde(default)]
+    items: Vec<GitHubRepo>,
+}
+
+/// A repo as GitHub's API describes it, with the fields Scout reads.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct GitHubRepo {
+    full_name: Option<String>,
+    name: Option<String>,
+    owner: Option<GitHubOwner>,
+    description: Option<String>,
+    html_url: Option<String>,
+    language: Option<String>,
+    stargazers_count: Option<i64>,
+    forks_count: Option<i64>,
+    topics: Option<Vec<String>>,
+    license: Option<GitHubLicense>,
+    open_issues_count: Option<i64>,
+    pushed_at: Option<String>,
+    created_at: Option<String>,
+    archived: Option<bool>,
+}
+
+#[derive(Default, Deserialize)]
+struct GitHubOwner {
+    #[serde(default)]
+    login: String,
+}
+
+#[derive(Default, Deserialize)]
+struct GitHubLicense {
+    spdx_id: Option<String>,
+}
+
+/// A repo as the GitHub search tool gives it to the model.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct RepoSummary {
     full_name: String,
     name: String,
@@ -579,67 +626,40 @@ struct RepoSummary {
     topics: Vec<String>,
 }
 
-fn non_empty_text(value: &Value) -> Option<String> {
-    value
-        .as_str()
-        .filter(|text| !text.is_empty())
-        .map(str::to_owned)
-}
-
-fn repo_summary(repo: &Value) -> RepoSummary {
-    RepoSummary {
-        full_name: text_or_empty(&repo["full_name"]),
-        name: text_or_empty(&repo["name"]),
-        owner: text_or_empty(&repo["owner"]["login"]),
-        description: non_empty_text(&repo["description"]),
-        url: text_or_empty(&repo["html_url"]),
-        language: non_empty_text(&repo["language"]),
-        stargazers_count: repo["stargazers_count"].as_i64().unwrap_or_default(),
-        forks_count: repo["forks_count"].as_i64().unwrap_or_default(),
-        topics: repo["topics"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|topic| topic.as_str().map(str::to_owned))
-            .collect(),
-    }
-}
-
-impl RepoSummary {
-    fn to_json(&self) -> Value {
-        json!({
-            "fullName": self.full_name,
-            "name": self.name,
-            "owner": self.owner,
-            "description": self.description,
-            "url": self.url,
-            "language": self.language,
-            "stargazersCount": self.stargazers_count,
-            "forksCount": self.forks_count,
-            "topics": self.topics,
-        })
-    }
-}
-
 /// A repo that Scout looked up, which it suggests at the end of its answer.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct RepoDetail {
+    #[serde(flatten)]
     summary: RepoSummary,
     license: Option<String>,
-    open_issues_count: Value,
+    open_issues_count: Option<i64>,
     last_commit_date: Option<String>,
-    created_at: Value,
-    archived: Value,
+    created_at: Option<String>,
+    archived: Option<bool>,
 }
 
-impl RepoDetail {
-    fn to_json(&self) -> Value {
-        let mut value = self.summary.to_json();
-        value["license"] = json!(self.license);
-        value["openIssuesCount"] = self.open_issues_count.clone();
-        value["lastCommitDate"] = json!(self.last_commit_date);
-        value["createdAt"] = self.created_at.clone();
-        value["archived"] = self.archived.clone();
-        value
+impl From<GitHubRepo> for RepoDetail {
+    fn from(repo: GitHubRepo) -> Self {
+        let non_empty = |text: Option<String>| text.filter(|text| !text.is_empty());
+        Self {
+            summary: RepoSummary {
+                full_name: repo.full_name.unwrap_or_default(),
+                name: repo.name.unwrap_or_default(),
+                owner: repo.owner.map(|owner| owner.login).unwrap_or_default(),
+                description: non_empty(repo.description),
+                url: repo.html_url.unwrap_or_default(),
+                language: non_empty(repo.language),
+                stargazers_count: repo.stargazers_count.unwrap_or_default(),
+                forks_count: repo.forks_count.unwrap_or_default(),
+                topics: repo.topics.unwrap_or_default(),
+            },
+            license: repo.license.and_then(|license| license.spdx_id),
+            open_issues_count: repo.open_issues_count,
+            last_commit_date: repo.pushed_at,
+            created_at: repo.created_at,
+            archived: repo.archived,
+        }
     }
 }
 
