@@ -200,6 +200,12 @@ jobs:
           # PowerShell's own Expand-Archive unpacks it.
           powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$RUNNER_TEMP\\tauri-cli.zip' -DestinationPath '$RUNNER_TEMP\\tauri-cli'"
           echo "$RUNNER_TEMP\\tauri-cli" >> "$GITHUB_PATH"
+      # A self-hosted runner keeps its account between jobs, so a check that was cancelled
+      # part way leaves RepoVault behind, and the next check refuses to start.
+      - name: Remove what a stopped installer check left
+        if: runner.environment == 'self-hosted'
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/installer/check.ps1 -RemoveLeftovers
       - run: npm run test:installer
 
   hygiene:
