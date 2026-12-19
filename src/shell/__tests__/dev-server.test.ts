@@ -66,7 +66,8 @@ afterAll(async () => {
   // The streamed reply's connection may still be open, which `close` would wait for.
   rust.closeAllConnections();
   await new Promise((done) => rust.close(done));
-});
+  // Closing Vite can take longer than the default 10 s on a busy machine, as starting it can.
+}, 60_000);
 
 /** Runs the page's inline scripts in a browser window, without the app itself. */
 async function openPage(stored: Record<string, string>): Promise<Document> {
