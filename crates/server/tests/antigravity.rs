@@ -17,7 +17,7 @@ use axum::{
     http::{Method, Request, StatusCode},
 };
 use repovault_core::{
-    Ai, AiConfig, CliConfig, CliLimits, CliPolicy, DataDir, Database, FieldKey, GitHubUser,
+    Ai, AiConfig, CliConfig, CliLimits, CliPolicy, DataDir, Database, Error, FieldKey, GitHubUser,
     LangfuseSettings, MasterKey, github::GitHub, security::Scans,
 };
 use repovault_server::{Build, SESSION_COOKIE, ScoutReplies, Ui};
@@ -365,9 +365,21 @@ impl App {
         } = self;
         ai.stop_programs();
         drop((ai, replies, router));
-        let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-            .await
-            .unwrap();
+        // A quitting process lets go of the data folder's lock when it ends. Here the old
+        // app's background tasks still hold the database for a moment, and let go of it
+        // as they end.
+        let data = folder.path().join("data");
+        let mut waited = Duration::ZERO;
+        let data_dir = loop {
+            match DataDir::open(&data) {
+                Err(Error::DataDirInUse(_)) if waited < Duration::from_secs(5) => {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                    waited += Duration::from_millis(20);
+                }
+                opened => break opened.unwrap(),
+            }
+        };
+        let database = Database::open(data_dir).await.unwrap();
         let (ai, replies, router) =
             assemble(database, folder.path(), &key, &setup, &upstream).await;
         Self {
