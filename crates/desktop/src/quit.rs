@@ -7,7 +7,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use repovault_core::{QUIT_TIME_LIMIT, RunningWork, Shutdown, WorkKind};
+use repovault_core::{QUIT_TIME_LIMIT, Running, Shutdown, WorkKind};
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use tauri::{AppHandle, Manager, RunEvent, Runtime, WindowEvent, async_runtime::block_on};
 
@@ -21,7 +21,7 @@ pub enum QuitChoice {
 /// Asks the user whether to quit while work runs.
 pub trait QuitPrompt: Send + Sync + 'static {
     /// The user's choice. Blocks until they make it.
-    fn ask(&self, running: &[RunningWork]) -> QuitChoice;
+    fn ask(&self, running: &[Running]) -> QuitChoice;
 }
 
 const KEEP_WORKING: &str = "Keep working";
@@ -32,7 +32,7 @@ const QUIT_ANYWAY: &str = "Quit anyway";
 pub struct SystemQuitPrompt;
 
 impl QuitPrompt for SystemQuitPrompt {
-    fn ask(&self, running: &[RunningWork]) -> QuitChoice {
+    fn ask(&self, running: &[Running]) -> QuitChoice {
         let chosen = MessageDialog::new()
             .set_level(MessageLevel::Warning)
             .set_title("Quit RepoVault?")
@@ -50,13 +50,15 @@ impl QuitPrompt for SystemQuitPrompt {
 }
 
 /// What the prompt says about the work that runs.
-fn describe(running: &[RunningWork]) -> String {
+fn describe(running: &[Running]) -> String {
     let mut text = String::from("This is still running:\n");
     for work in running {
-        let line = match &work.kind {
-            WorkKind::Sync { repo } => format!("• A sync of {repo}"),
-            WorkKind::Scan { repo } => format!("• A security scan of {repo}"),
-            WorkKind::Reply { .. } => "• An answer from Scout".to_owned(),
+        let line = match work {
+            Running::Work(work) => match &work.kind {
+                WorkKind::Sync { repo } => format!("• A sync of {repo}"),
+                WorkKind::Reply { .. } => "• An answer from Scout".to_owned(),
+            },
+            Running::Scan(scan) => format!("• A security scan of {}", scan.repo_name),
         };
         text.push_str(&line);
         text.push('\n');

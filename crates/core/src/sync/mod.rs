@@ -209,8 +209,6 @@ impl Database {
             }
             // Nothing records a reply until it is done, so it leaves nothing behind.
             WorkKind::Reply { .. } => {}
-            // Scans run on their own list, not this one.
-            WorkKind::Scan { .. } => {}
         }
         tracing::info!(id, kind = ?work.kind, "Cancelled background work");
         Ok(true)

@@ -3,10 +3,32 @@
 
 use std::time::Duration;
 
-use crate::{Database, RunningWork, WorkKind, security::Scans};
+use crate::{
+    Database, RunningWork,
+    date::Timestamp,
+    security::{RunningScan, Scans},
+};
 
 /// How long quitting waits for the work to stop and the database to close.
 pub const QUIT_TIME_LIMIT: Duration = Duration::from_secs(5);
+
+/// Something that runs in this process and stops when it quits.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Running {
+    /// A sync or a Scout reply.
+    Work(RunningWork),
+    /// A security scan.
+    Scan(RunningScan),
+}
+
+impl Running {
+    fn order(&self) -> (Timestamp, &str) {
+        match self {
+            Self::Work(work) => (work.started_at, &work.id),
+            Self::Scan(scan) => (scan.started_at, &scan.report_id),
+        }
+    }
+}
 
 /// The work of this process, and the database it writes to. Clones share them.
 #[derive(Clone)]
@@ -21,21 +43,15 @@ impl Shutdown {
     }
 
     /// The syncs, scans and Scout replies that are running, oldest first.
-    pub fn running(&self) -> Vec<RunningWork> {
-        let scans = self.scans.running().into_iter().map(|scan| RunningWork {
-            id: scan.report_id,
-            kind: WorkKind::Scan {
-                repo: scan.repo_name,
-            },
-            started_at: scan.started_at,
-        });
-        let mut running: Vec<RunningWork> = self
+    pub fn running(&self) -> Vec<Running> {
+        let mut running: Vec<Running> = self
             .database
             .running_work()
             .into_iter()
-            .chain(scans)
+            .map(Running::Work)
+            .chain(self.scans.running().into_iter().map(Running::Scan))
             .collect();
-        running.sort_by(|a, b| (a.started_at, &a.id).cmp(&(b.started_at, &b.id)));
+        running.sort_by(|a, b| a.order().cmp(&b.order()));
         running
     }
 

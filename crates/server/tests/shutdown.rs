@@ -13,7 +13,7 @@ use axum::{
     http::{Request, StatusCode},
 };
 use repovault_core::{
-    Ai, AiConfig, DataDir, Database, FieldKey, GitHubUser, MasterKey, Shutdown, WorkKind,
+    Ai, AiConfig, DataDir, Database, FieldKey, GitHubUser, MasterKey, Running, Shutdown, WorkKind,
     github::GitHub, security::Scans,
 };
 use repovault_server::{Build, SESSION_COOKIE, Ui};
@@ -194,24 +194,20 @@ async fn stopping_cancels_running_syncs_and_scans_records_it_and_closes_the_data
         .send("POST", "/api/security/reports", Some(scan))
         .await;
     assert_eq!(status, StatusCode::CREATED);
-    let mut running: Vec<WorkKind> = server
+    let mut running: Vec<String> = server
         .shutdown
         .running()
         .into_iter()
-        .map(|work| work.kind)
+        .map(|running| match running {
+            Running::Work(work) => match work.kind {
+                WorkKind::Sync { repo } => format!("sync {repo}"),
+                WorkKind::Reply { .. } => "reply".to_owned(),
+            },
+            Running::Scan(scan) => format!("scan {}", scan.repo_name),
+        })
         .collect();
-    running.sort_by_key(|kind| format!("{kind:?}"));
-    assert_eq!(
-        running,
-        vec![
-            WorkKind::Scan {
-                repo: "acme/alpha".to_owned()
-            },
-            WorkKind::Sync {
-                repo: "acme/gadget".to_owned()
-            },
-        ]
-    );
+    running.sort();
+    assert_eq!(running, vec!["scan acme/alpha", "sync acme/gadget"]);
 
     server.stop(Duration::from_secs(10)).await;
 

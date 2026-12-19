@@ -7,7 +7,7 @@ use std::{
 };
 
 use repovault_core::{
-    DataDir, Database, GitHubUser, RunningWork, Shutdown, WorkKind,
+    DataDir, Database, GitHubUser, Running, Shutdown,
     github::GitHub,
     security::{NewScan, Scans, Started},
 };
@@ -25,11 +25,11 @@ const ASKED_WITHIN: Duration = Duration::from_secs(10);
 /// Gives the test's answers in turn, and tells the test what it was asked.
 struct Prompt {
     answers: Mutex<Vec<QuitChoice>>,
-    asked: Mutex<mpsc::Sender<Vec<RunningWork>>>,
+    asked: Mutex<mpsc::Sender<Vec<Running>>>,
 }
 
 impl QuitPrompt for Prompt {
-    fn ask(&self, running: &[RunningWork]) -> QuitChoice {
+    fn ask(&self, running: &[Running]) -> QuitChoice {
         self.asked.lock().unwrap().send(running.to_vec()).unwrap();
         self.answers.lock().unwrap().remove(0)
     }
@@ -39,7 +39,7 @@ struct App {
     app: tauri::App<tauri::test::MockRuntime>,
     database: Database,
     scans: Scans,
-    asked: mpsc::Receiver<Vec<RunningWork>>,
+    asked: mpsc::Receiver<Vec<Running>>,
     _folder: TempDir,
 }
 
@@ -125,7 +125,7 @@ impl App {
     }
 
     /// Runs the app, closes its window once it runs, and returns when the app has ended.
-    fn close_and_run(self) -> (Database, Scans, mpsc::Receiver<Vec<RunningWork>>) {
+    fn close_and_run(self) -> (Database, Scans, mpsc::Receiver<Vec<Running>>) {
         let Self {
             app,
             database,
@@ -178,13 +178,14 @@ fn while_work_runs_closing_asks_and_keep_working_keeps_the_window_and_the_work()
     let (database, scans, _) = app.close_and_run();
     let (first, after_keep, second) = watched.join().unwrap();
 
-    let kinds: Vec<WorkKind> = first.into_iter().map(|work| work.kind).collect();
-    assert_eq!(
-        kinds,
-        vec![WorkKind::Scan {
-            repo: "acme/alpha".to_owned()
-        }]
-    );
+    let repos: Vec<String> = first
+        .into_iter()
+        .map(|running| match running {
+            Running::Scan(scan) => scan.repo_name,
+            Running::Work(work) => panic!("only the scan runs, not {work:?}"),
+        })
+        .collect();
+    assert_eq!(repos, vec!["acme/alpha".to_owned()]);
     assert_eq!(
         after_keep
             .into_iter()

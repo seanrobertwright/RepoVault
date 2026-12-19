@@ -93,7 +93,7 @@ pub use saved_repos::{
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
 };
-pub use shutdown::{QUIT_TIME_LIMIT, Shutdown};
+pub use shutdown::{QUIT_TIME_LIMIT, Running, Shutdown};
 pub use sync::{SyncAlreadyRunning, SyncJobStatus, SyncStart, SyncStarted, SyncStatus};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
 pub use user_settings::{InvalidSetting, SettingsChange, UserSettings};

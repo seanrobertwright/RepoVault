@@ -29,8 +29,6 @@ pub enum WorkKind {
     Sync { repo: String },
     /// Scout answering in the chat with this ID.
     Reply { chat_id: String },
-    /// A security scan of the repo, as `owner/name`.
-    Scan { repo: String },
 }
 
 /// A piece of work that is running.
