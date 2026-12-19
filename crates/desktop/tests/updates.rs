@@ -6,7 +6,7 @@ use std::{
     io::Cursor,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -30,9 +30,14 @@ use tauri::{
 use tempfile::TempDir;
 use tokio::net::TcpListener;
 
-use repovault_core::{DataDir, Database, Running, Shutdown, github::GitHub, security::Scans};
+use repovault_core::{
+    DataDir, Database, GitHubUser, Running, Shutdown,
+    github::GitHub,
+    security::{NewScan, Scans, Started},
+};
 use repovault_desktop::{
-    Installer, QuitChoice, QuitPrompt, Quitting, Update, UpdatePrompt, UpdateSource, Updates,
+    Installer, QuitChoice, QuitPrompt, Quitting, Schedule, Update, UpdatePrompt, UpdateSource,
+    Updates,
 };
 
 const PAGE: &str = "http://app.localhost/about";
@@ -119,11 +124,15 @@ fn release(address: &str, version: &str, signature: &str) -> Value {
 struct Dialogs {
     update_anyway: Mutex<Vec<bool>>,
     asked_about: Mutex<Vec<Vec<Running>>>,
+    accept_offers: AtomicBool,
+    offered: Mutex<Vec<(String, String)>>,
 }
 
 impl UpdatePrompt for Dialogs {
-    fn offer(&self, _version: &str, _notes: &str) -> bool {
-        false
+    fn offer(&self, version: &str, notes: &str) -> bool {
+        let offer = (version.to_owned(), notes.to_owned());
+        self.offered.lock().unwrap().push(offer);
+        self.accept_offers.load(Ordering::SeqCst)
     }
 
     fn update_anyway(&self, running: &[Running]) -> bool {
@@ -158,9 +167,24 @@ struct App {
     address: String,
     key: Key,
     database: Database,
+    scans: Scans,
     dialogs: Arc<Dialogs>,
     installer: Arc<Kept>,
     _folder: TempDir,
+}
+
+/// A GitHub that takes every request and never answers, so that a scan waiting for it
+/// keeps running.
+async fn silent_github() -> tauri::Url {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    tauri::async_runtime::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((socket, _)) = listener.accept().await {
+            held.push(socket);
+        }
+    });
+    address.parse().unwrap()
 }
 
 fn app() -> App {
@@ -182,7 +206,7 @@ fn app_at(server: Server, address: String) -> App {
         let database = Database::open(DataDir::open(folder.path()).unwrap())
             .await
             .unwrap();
-        let scans = Scans::start(database.clone(), GitHub::new(None))
+        let scans = Scans::start(database.clone(), GitHub::new(Some(silent_github().await)))
             .await
             .unwrap();
         (database, scans)
@@ -196,7 +220,7 @@ fn app_at(server: Server, address: String) -> App {
         .build(repovault_desktop::context())
         .unwrap();
     app.manage(Quitting::new(
-        Shutdown::new(database.clone(), scans),
+        Shutdown::new(database.clone(), scans.clone()),
         dialogs.clone(),
     ));
     let source = UpdateSource {
@@ -215,6 +239,7 @@ fn app_at(server: Server, address: String) -> App {
         address,
         key,
         database,
+        scans,
         dialogs,
         installer,
         _folder: folder,
@@ -233,22 +258,116 @@ impl App {
     }
 
     fn call(&self, command: &str, arguments: Value) -> Result<Value, Value> {
-        let request = InvokeRequest {
-            cmd: command.into(),
-            callback: tauri::ipc::CallbackFn(0),
-            error: tauri::ipc::CallbackFn(1),
-            url: PAGE.parse().unwrap(),
-            body: arguments.into(),
-            headers: Default::default(),
-            invoke_key: INVOKE_KEY.to_owned(),
+        call(&self.window(), command, arguments)
+    }
+
+    /// The settings that the app finds when it starts again.
+    fn settings_after_a_restart(&self) -> Result<Value, Value> {
+        let app = repovault_desktop::configure(mock_builder())
+            .build(repovault_desktop::context())
+            .unwrap();
+        app.manage(Updates::new(
+            None,
+            self._folder.path().join("updates.json"),
+            self.dialogs.clone(),
+            self.installer.clone(),
+        ));
+        let address = WebviewUrl::CustomProtocol("http://app.localhost/".parse().unwrap());
+        let window = WebviewWindowBuilder::new(&app, "main", address)
+            .build()
+            .unwrap();
+        call(&window, "update_settings", json!({}))
+    }
+
+    /// Lets the app check by itself, at once and then every `every`.
+    fn check_by_itself(&self, every: Duration) {
+        let schedule = Schedule {
+            after_launch: Duration::from_millis(20),
+            every,
         };
-        get_ipc_response(&self.window(), request).map(|body| body.deserialize().unwrap())
+        repovault_desktop::check_for_updates_on_schedule(self.app.handle(), schedule);
+    }
+
+    /// Starts a scan of `acme/alpha`, which runs until it is cancelled.
+    fn start_scan(&self) {
+        block_on(async {
+            let user = GitHubUser {
+                id: 101,
+                login: "ada".to_owned(),
+                name: None,
+                email: None,
+                avatar_url: None,
+            };
+            let user_id = self
+                .database
+                .sign_in_with_github(&user, &"token-ada".to_owned().into(), "repo")
+                .await
+                .unwrap()
+                .unwrap();
+            let new = NewScan {
+                repo_name: Some("acme/alpha".to_owned()),
+                repo_url: Some("https://github.com/acme/alpha".to_owned()),
+                is_external: None,
+                preset: None,
+                selected_tests: Some(vec!["secrets".to_owned()]),
+            };
+            assert!(matches!(
+                self.scans.begin(&user_id, new).await.unwrap(),
+                Started::Scan(_)
+            ));
+        });
+    }
+
+    /// The repos of the work that the user was told about, each time they were asked.
+    fn asked_about(&self) -> Vec<Vec<String>> {
+        let asked = self.dialogs.asked_about.lock().unwrap();
+        asked
+            .iter()
+            .map(|running| {
+                running
+                    .iter()
+                    .map(|work| match work {
+                        Running::Scan(scan) => scan.repo_name.clone(),
+                        Running::Work(work) => panic!("only the scan runs, not {work:?}"),
+                    })
+                    .collect()
+            })
+            .collect()
     }
 
     fn offer(&self, version: &str) {
         let signature = self.key.sign(PACKAGE);
         *self.server.manifest.lock().unwrap() = Some(release(&self.address, version, &signature));
     }
+}
+
+fn call(
+    window: &WebviewWindow<MockRuntime>,
+    command: &str,
+    arguments: Value,
+) -> Result<Value, Value> {
+    let request = InvokeRequest {
+        cmd: command.into(),
+        callback: tauri::ipc::CallbackFn(0),
+        error: tauri::ipc::CallbackFn(1),
+        url: PAGE.parse().unwrap(),
+        body: arguments.into(),
+        headers: Default::default(),
+        invoke_key: INVOKE_KEY.to_owned(),
+    };
+    get_ipc_response(window, request).map(|body| body.deserialize().unwrap())
+}
+
+/// Whether `condition` holds within a few seconds.
+fn eventually(condition: impl Fn() -> bool) -> bool {
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(10) {
+        if condition() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    false
 }
 
 /// The version that the app was built as.
@@ -378,4 +497,199 @@ fn an_update_with_an_empty_signature_is_refused() {
         )
     );
     assert!(app.installer.installed.lock().unwrap().is_empty());
+}
+
+#[test]
+fn while_work_runs_update_and_restart_says_so_and_keep_working_downloads_nothing() {
+    let app = app();
+    app.start_scan();
+    app.offer("9.9.9");
+    app.call("check_for_update", json!({})).unwrap();
+    *app.dialogs.update_anyway.lock().unwrap() = vec![false];
+
+    let installed = app.call("install_update", json!({}));
+
+    assert_eq!(installed, Ok(json!({ "outcome": "keptWorking" })));
+    assert_eq!(app.asked_about(), vec![vec!["acme/alpha".to_owned()]]);
+    assert_eq!(app.server.downloaded.load(Ordering::SeqCst), 0);
+    assert_eq!(app.scans.running().len(), 1, "the scan still runs");
+    assert!(
+        block_on(app.database.check()).is_ok(),
+        "the database is still open"
+    );
+}
+
+#[test]
+fn while_work_runs_updating_anyway_stops_the_work_then_installs() {
+    let app = app();
+    app.start_scan();
+    app.offer("9.9.9");
+    app.call("check_for_update", json!({})).unwrap();
+    *app.dialogs.update_anyway.lock().unwrap() = vec![true];
+
+    let installed = app.call("install_update", json!({}));
+
+    assert_eq!(installed, Ok(json!({ "outcome": "installing" })));
+    assert_eq!(app.asked_about().len(), 1);
+    assert!(app.scans.running().is_empty(), "the scan was cancelled");
+    assert_eq!(
+        *app.installer.installed.lock().unwrap(),
+        vec![(PACKAGE.to_vec(), true)]
+    );
+}
+
+#[test]
+fn checking_by_itself_is_on_until_the_user_turns_it_off_and_stays_off() {
+    let app = app();
+
+    let before = app.call("update_settings", json!({}));
+    let turned_off = app.call("set_automatic_updates", json!({ "automatic": false }));
+
+    assert_eq!(before, Ok(json!({ "automatic": true, "canUpdate": true })));
+    assert_eq!(
+        turned_off,
+        Ok(json!({ "automatic": false, "canUpdate": true }))
+    );
+    assert_eq!(
+        app.settings_after_a_restart(),
+        Ok(json!({ "automatic": false, "canUpdate": false })),
+        "the choice is kept, and a build without an update server can't update"
+    );
+}
+
+#[test]
+fn the_app_checks_shortly_after_it_starts_and_again_on_schedule() {
+    let app = app();
+    app.offer(&this_version());
+
+    app.check_by_itself(Duration::from_millis(100));
+
+    assert!(eventually(|| app.server.asked.load(Ordering::SeqCst) >= 3));
+    assert!(
+        app.dialogs.offered.lock().unwrap().is_empty(),
+        "there was nothing to offer"
+    );
+}
+
+#[test]
+fn turned_off_the_app_never_checks_by_itself_but_check_now_still_works() {
+    let app = app();
+    app.offer(&this_version());
+    app.call("set_automatic_updates", json!({ "automatic": false }))
+        .unwrap();
+
+    app.check_by_itself(Duration::from_millis(20));
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(app.server.asked.load(Ordering::SeqCst), 0);
+
+    let checked = app.call("check_for_update", json!({}));
+    assert_eq!(checked, Ok(json!({ "state": "upToDate" })));
+    assert_eq!(app.server.asked.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn an_update_found_by_itself_is_offered_and_nothing_downloads_until_the_user_agrees() {
+    let app = app();
+    app.offer("9.9.9");
+
+    app.check_by_itself(Duration::from_secs(3600));
+
+    assert!(eventually(|| !app
+        .dialogs
+        .offered
+        .lock()
+        .unwrap()
+        .is_empty()));
+    assert_eq!(
+        *app.dialogs.offered.lock().unwrap(),
+        vec![("9.9.9".to_owned(), "Faster syncs.".to_owned())]
+    );
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(
+        app.server.downloaded.load(Ordering::SeqCst),
+        0,
+        "Not now downloads nothing"
+    );
+    assert!(block_on(app.database.check()).is_ok());
+}
+
+#[test]
+fn choosing_update_and_restart_on_an_offer_installs_the_update() {
+    let app = app();
+    app.offer("9.9.9");
+    app.dialogs.accept_offers.store(true, Ordering::SeqCst);
+
+    app.check_by_itself(Duration::from_secs(3600));
+
+    assert!(eventually(|| !app
+        .installer
+        .installed
+        .lock()
+        .unwrap()
+        .is_empty()));
+    assert_eq!(
+        *app.installer.installed.lock().unwrap(),
+        vec![(PACKAGE.to_vec(), true)]
+    );
+}
+
+#[test]
+fn without_a_connection_checking_by_itself_bothers_nobody_and_the_app_works_on() {
+    let app = app_at(Server::default(), nowhere());
+
+    app.check_by_itself(Duration::from_millis(50));
+    std::thread::sleep(Duration::from_secs(3));
+
+    assert!(app.dialogs.offered.lock().unwrap().is_empty());
+    assert!(block_on(app.database.check()).is_ok());
+    assert!(app.call("update_settings", json!({})).is_ok());
+}
+
+#[test]
+fn the_ui_can_use_only_the_apps_own_update_commands_not_the_plugins() {
+    let app = app();
+    app.offer("9.9.9");
+
+    for command in [
+        "plugin:updater|check",
+        "plugin:updater|download",
+        "plugin:updater|install",
+        "plugin:updater|download_and_install",
+    ] {
+        let refused = app.call(command, json!({})).unwrap_err();
+        let refused = refused.as_str().unwrap_or_default();
+        assert!(refused.contains("not allowed"), "{command}: {refused}");
+    }
+    assert_eq!(app.server.asked.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn release_notes_come_back_as_plain_text_without_control_characters() {
+    let app = app();
+    let signature = app.key.sign(PACKAGE);
+    let mut manifest = release(&app.address, "9.9.9", &signature);
+    manifest["notes"] = json!("<img src=x onerror=alert(1)>\n\u{1b}[31mFixed\u{7} **sync**");
+    *app.server.manifest.lock().unwrap() = Some(manifest);
+
+    let checked = app.call("check_for_update", json!({})).unwrap();
+
+    assert_eq!(
+        checked["notes"],
+        json!("<img src=x onerror=alert(1)>\n[31mFixed **sync**")
+    );
+}
+
+#[test]
+fn an_update_server_without_a_manifest_is_like_being_offline() {
+    let (server, address) = update_server();
+    let app = app_at(server, format!("{address}/gone"));
+
+    let checked = app.call("check_for_update", json!({}));
+
+    assert_eq!(
+        checked,
+        Err(
+            json!({ "error": "RepoVault couldn't reach the update server. Check your connection, then try again." })
+        )
+    );
 }

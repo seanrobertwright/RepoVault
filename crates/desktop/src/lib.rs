@@ -45,7 +45,10 @@ pub use links::Destination;
 pub use quit::{QuitChoice, QuitPrompt, Quitting, SystemQuitPrompt, on_run_event};
 pub use scout::{Scout, SessionCookie, WebviewCookies};
 pub use transport::answer;
-pub use updates::{Installer, Update, UpdateInstaller, UpdatePrompt, UpdateSource, Updates};
+pub use updates::{
+    Installer, Schedule, Update, UpdateInstaller, UpdatePrompt, UpdateSettings, UpdateSource,
+    Updates, check_for_updates_on_schedule,
+};
 pub use window_memory::{Bounds, WindowMemory};
 
 /// The scheme that the window loads the UI and the API through.
@@ -113,7 +116,9 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             scout::stream_scout_reply,
             scout::cancel_scout_reply,
             updates::check_for_update,
-            updates::install_update
+            updates::install_update,
+            updates::update_settings,
+            updates::set_automatic_updates
         ])
 }
 

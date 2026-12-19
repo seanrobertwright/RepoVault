@@ -5,14 +5,16 @@
 //! works as before.
 
 use std::{
-    path::PathBuf,
+    fs,
+    io::{self, Write},
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
 };
 
 use repovault_core::{Ai, QUIT_TIME_LIMIT, Running};
 use repovault_server::api::ErrorBody;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime, State, Url, async_runtime::spawn_blocking};
 pub use tauri_plugin_updater::Update;
 use tauri_plugin_updater::UpdaterExt;
@@ -58,11 +60,68 @@ impl Installer for UpdateInstaller {
     }
 }
 
+/// When the app checks by itself.
+#[derive(Clone, Copy, Debug)]
+pub struct Schedule {
+    /// How long after the app starts it checks first.
+    pub after_launch: Duration,
+    /// How long it waits between checks after that.
+    pub every: Duration,
+}
+
+impl Schedule {
+    /// Shortly after the app starts, and then once a day.
+    pub const DAILY: Self = Self {
+        after_launch: Duration::from_secs(10),
+        every: Duration::from_secs(24 * 60 * 60),
+    };
+}
+
+/// The user's update settings, and whether this build can update at all.
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateSettings {
+    /// Whether the app checks by itself.
+    pub automatic: bool,
+    /// Whether this build knows where updates come from. A development build doesn't.
+    pub can_update: bool,
+}
+
+/// What the settings file holds.
+#[derive(Deserialize, Serialize)]
+struct Choices {
+    automatic: bool,
+}
+
+impl Choices {
+    /// The choices in `file`. Checking by itself is on until the user turns it off.
+    fn read(file: &Path) -> Self {
+        let read = fs::read(file).and_then(|text| Ok(serde_json::from_slice(&text)?));
+        read.unwrap_or_else(|error: io::Error| {
+            if error.kind() != io::ErrorKind::NotFound {
+                tracing::warn!(%error, "The update settings couldn't be read");
+            }
+            Self { automatic: true }
+        })
+    }
+
+    fn write(&self, file: &Path) -> io::Result<()> {
+        let folder = file.parent().unwrap_or(Path::new("."));
+        fs::create_dir_all(folder)?;
+        let mut written = tempfile::NamedTempFile::new_in(folder)?;
+        written.write_all(&serde_json::to_vec(self)?)?;
+        written.persist(file)?;
+        Ok(())
+    }
+}
+
 /// The app's updates.
 pub struct Updates {
     source: Option<UpdateSource>,
-    #[allow(dead_code)]
+    /// The file that keeps the user's choices.
     settings: PathBuf,
+    /// Whether the app checks by itself.
+    automatic: Mutex<bool>,
     prompt: Arc<dyn UpdatePrompt>,
     installer: Arc<dyn Installer>,
     /// The update that the last check found, which **Update and restart** installs.
@@ -78,13 +137,28 @@ impl Updates {
         prompt: Arc<dyn UpdatePrompt>,
         installer: Arc<dyn Installer>,
     ) -> Self {
+        let automatic = Choices::read(&settings).automatic;
         Self {
             source,
             settings,
+            automatic: Mutex::new(automatic),
             prompt,
             installer,
             found: Mutex::default(),
         }
+    }
+
+    fn settings(&self) -> UpdateSettings {
+        UpdateSettings {
+            automatic: *self.automatic(),
+            can_update: self.source.is_some(),
+        }
+    }
+
+    fn automatic(&self) -> MutexGuard<'_, bool> {
+        self.automatic
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn found(&self) -> MutexGuard<'_, Option<Update>> {
@@ -245,6 +319,68 @@ pub async fn install_update<R: Runtime>(
     updates: State<'_, Updates>,
 ) -> Result<Installing, ErrorBody> {
     Ok(install(&app, &updates).await?)
+}
+
+/// The update settings.
+#[tauri::command]
+pub fn update_settings(updates: State<'_, Updates>) -> UpdateSettings {
+    updates.settings()
+}
+
+/// Turns checking by itself on or off. The choice is kept for the next start.
+#[tauri::command]
+pub fn set_automatic_updates(
+    updates: State<'_, Updates>,
+    automatic: bool,
+) -> Result<UpdateSettings, ErrorBody> {
+    let mut current = updates.automatic();
+    Choices { automatic }
+        .write(&updates.settings)
+        .map_err(|error| ErrorBody {
+            error: format!("The setting couldn't be saved: {error}."),
+        })?;
+    *current = automatic;
+    drop(current);
+    Ok(updates.settings())
+}
+
+/// Checks by itself on `schedule` while the app runs, when the user hasn't turned that off,
+/// and offers what it finds. A check that fails is only logged, so that being offline
+/// bothers nobody.
+pub fn check_for_updates_on_schedule<R: Runtime>(app: &AppHandle<R>, schedule: Schedule) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(schedule.after_launch).await;
+        loop {
+            check_by_itself(&app).await;
+            tokio::time::sleep(schedule.every).await;
+        }
+    });
+}
+
+async fn check_by_itself<R: Runtime>(app: &AppHandle<R>) {
+    let Some(updates) = app.try_state::<Updates>() else {
+        return;
+    };
+    let settings = updates.settings();
+    if !settings.automatic || !settings.can_update {
+        return;
+    }
+    let (version, notes) = match check(app, &updates).await {
+        Ok(UpdateCheck::Available { version, notes }) => (version, notes),
+        Ok(UpdateCheck::UpToDate) => return,
+        Err(error) => {
+            tracing::warn!(%error, "The app couldn't check for updates");
+            return;
+        }
+    };
+    let prompt = updates.prompt.clone();
+    let chosen = spawn_blocking(move || prompt.offer(&version, &notes))
+        .await
+        .unwrap_or(false);
+    if chosen && let Err(error) = install(app, &updates).await {
+        crate::show_error(error.to_string());
+    }
 }
 
 /// The release notes as plain text, without control characters.
