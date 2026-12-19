@@ -1,0 +1,47 @@
+{
+  "handler": "POST /api/import/releases",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/import/releases",
+  "requestBody": {
+    "limit": 2
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true,
+    "message": "Release sync complete. 1 updated, 1 errors.",
+    "stats": {
+      "processed": 2,
+      "updated": 1,
+      "errors": 1
+    }
+  },
+  "database": {
+    "Repo": {
+      "changed": [
+        {
+          "key": {
+            "id": "<id:new-1>"
+          },
+          "from": {
+            "latestRelease": null,
+            "latestReleaseAt": null,
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "latestRelease": "v0.1.0",
+            "latestReleaseAt": "<time:now>",
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    }
+  }
+}

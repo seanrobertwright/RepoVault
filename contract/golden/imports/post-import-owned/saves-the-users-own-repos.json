@@ -1,0 +1,95 @@
+{
+  "handler": "POST /api/import/owned",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/import/owned",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true,
+    "message": "Sync complete. 1 created, 1 updated, 0 new tags.",
+    "stats": {
+      "created": 1,
+      "updated": 1,
+      "tagsCreated": 0
+    }
+  },
+  "database": {
+    "Repo": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "githubId": 3002,
+          "fullName": "ada/notes",
+          "name": "notes",
+          "owner": "ada",
+          "description": "From GitHub: notes",
+          "url": "https://github.com/ada/notes",
+          "homepage": null,
+          "language": "Go",
+          "stargazersCount": 50,
+          "forksCount": 5,
+          "openIssuesCount": 1,
+          "isArchived": 0,
+          "isFork": 0,
+          "source": "own",
+          "lastActivityAt": "<time:earlier>",
+          "latestRelease": null,
+          "latestReleaseAt": null,
+          "notes": null,
+          "userId": "<id:user-ada>",
+          "createdAt": "<time:now>",
+          "updatedAt": "<time:now>",
+          "thumbnailUrl": null,
+          "topics": null,
+          "aheadBy": null,
+          "behindBy": null,
+          "forkCheckedAt": null,
+          "parentFullName": null
+        }
+      ],
+      "changed": [
+        {
+          "key": {
+            "id": "<id:repo-beta>"
+          },
+          "from": {
+            "description": "About beta",
+            "language": "Rust",
+            "stargazersCount": 34,
+            "forksCount": 0,
+            "openIssuesCount": 0,
+            "source": "star",
+            "lastActivityAt": "<time:earlier>",
+            "updatedAt": "<time:earlier>"
+          },
+          "to": {
+            "description": "From GitHub: beta",
+            "language": "Go",
+            "stargazersCount": 50,
+            "forksCount": 5,
+            "openIssuesCount": 1,
+            "source": "own",
+            "lastActivityAt": "<time:earlier>",
+            "updatedAt": "<time:now>"
+          }
+        }
+      ]
+    },
+    "RepoTag": {
+      "added": [
+        {
+          "id": "<id:new-2>",
+          "repoId": "<id:new-1>",
+          "tagId": "<id:tag-rust>"
+        }
+      ]
+    }
+  }
+}
