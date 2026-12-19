@@ -43,6 +43,10 @@ const TEMPERATURE: f32 = 0.7;
 /// How long each of Scout's searches may take.
 const TOOL_TIME_LIMIT: Duration = Duration::from_secs(10);
 
+/// What the chat says when Antigravity couldn't reopen its session and started a new one.
+const FORGOTTEN: &str = "Antigravity couldn't reopen this chat's session, so it started a new \
+                         one and has forgotten the earlier messages. They are still saved here.";
+
 /// What the usage list calls Scout's answers.
 const FEATURE: &str = "scout-stream";
 
@@ -207,6 +211,7 @@ impl Ai {
         if let Some(chosen) = chat_provider {
             let way = Way::Agy(AgyChat {
                 session: format!("{user_id}/{chat_id}"),
+                saved_session: database.agy_session(user_id, chat_id).await?,
                 instructions: system,
                 message: content.to_owned(),
                 with_history: with_history(&history, content),
@@ -392,6 +397,8 @@ struct AgyAnswer {
 struct AgyChat {
     /// Names the chat's session.
     session: String,
+    /// `agy`'s ID of the chat's session, saved when an earlier answer started it.
+    saved_session: Option<String>,
     instructions: String,
     message: String,
     with_history: String,
@@ -481,6 +488,18 @@ impl Reply {
         let mut answer = AgyAnswer::default();
         let done = self.agy_turn(chat, events, tools, &mut answer).await;
         self.trace_agy(chat, started, &answer, &done);
+        if matches!(done, Err(CliError::UsedOwnTool(_))) {
+            // `agy` broke the rules in that session, so it is never reopened.
+            let forgotten = self
+                .ai
+                .0
+                .database
+                .forget_agy_session(&self.user_id, &self.chat_id)
+                .await;
+            if let Err(failure) = forgotten {
+                tracing::error!(%failure, "A broken Antigravity session couldn't be forgotten");
+            }
+        }
         let usage = done.map_err(|failure| failure.to_string())?;
         self.finish(events, &answer.text, &answer.looked_up, usage)
             .await
@@ -505,9 +524,27 @@ impl Reply {
                 message: chat.message.clone(),
                 message_with_history: chat.with_history.clone(),
                 tools,
+                saved_session: chat.saved_session.clone(),
             })
             .await?;
         answer.prompt = Some(turn.prompt().to_owned());
+        if chat.saved_session.as_deref() != Some(turn.session_id()) {
+            // Saved before the answer, so that a crash part way can still reopen it.
+            let saved = self
+                .ai
+                .0
+                .database
+                .save_agy_session(&self.user_id, &self.chat_id, turn.session_id())
+                .await;
+            if let Err(failure) = saved {
+                tracing::error!(%failure, "The chat's Antigravity session couldn't be saved");
+            }
+        }
+        if turn.forgot_history() {
+            let _ = events.send(ChatEvent::Notice {
+                message: FORGOTTEN.to_owned(),
+            });
+        }
         loop {
             match turn.next().await? {
                 cli::TurnEvent::Text(piece) => {

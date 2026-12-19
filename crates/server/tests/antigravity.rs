@@ -212,38 +212,24 @@ struct App {
     seen: Seen,
     session: String,
     cookie: String,
+    /// The master key's text.
+    key: String,
+    setup: Setup,
+    upstream: Url,
     folder: TempDir,
 }
 
-impl App {
-    async fn start(setup: Setup) -> Self {
-        let (upstream, seen) = fake_upstream().await;
-        let folder = tempfile::tempdir().unwrap();
-        let ui = folder.path().join("ui");
-        fs::create_dir_all(&ui).unwrap();
-        fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
-        let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-            .await
-            .unwrap();
-        let user = GitHubUser {
-            id: 101,
-            login: "ada".to_owned(),
-            name: None,
-            email: None,
-            avatar_url: None,
-        };
-        let user_id = database
-            .sign_in_with_github(&user, &"token-ada".to_owned().into(), "repo")
-            .await
-            .unwrap()
-            .unwrap();
-        let (session, _) = database.start_session(&user_id).await.unwrap().unwrap();
-
-        let bin = folder.path().join("bin").join("agy");
-        if let Some(agy) = &setup.agy {
-            Stub::install(&bin, agy);
-        }
-        let home = folder.path().join("home");
+/// The app's AI, Scout's answers and routes, on `database`, with the files in `folder`.
+async fn assemble(
+    database: Database,
+    folder: &Path,
+    key: &str,
+    setup: &Setup,
+    upstream: &Url,
+) -> (Ai, ScoutReplies, Router) {
+    let bin = folder.join("bin").join("agy");
+    let ui = folder.join("ui");
+        let home = folder.join("home");
         fs::create_dir_all(&home).unwrap();
         let mut environment: Vec<(OsString, OsString)> = SECRETS
             .iter()
@@ -261,7 +247,8 @@ impl App {
 
         let ai = Ai::new(
             database.clone(),
-            FieldKey::new(&MasterKey::generate()),
+            // The same after a restart, so that the app reads its keys.
+            FieldKey::new(&MasterKey::parse(key).unwrap()),
             AiConfig {
                 upstream: Some(upstream.clone()),
                 cli: CliConfig {
@@ -269,7 +256,7 @@ impl App {
                     environment,
                     known_folders: Some(Vec::new()),
                     limits: setup.limits,
-                    temp_root: Some(folder.path().join("tmp")),
+                    temp_root: Some(folder.join("tmp")),
                     helper: Some(PathBuf::from(env!("CARGO_BIN_EXE_agy-helper"))),
                     ..CliConfig::default()
                 },
@@ -298,10 +285,46 @@ impl App {
             None,
             None,
             GitHub::new(Some(upstream.clone())),
-            Scans::start(database.clone(), GitHub::new(Some(upstream)))
+            Scans::start(database.clone(), GitHub::new(Some(upstream.clone())))
                 .await
                 .unwrap(),
         );
+        (ai, replies, router)
+}
+
+impl App {
+    async fn start(setup: Setup) -> Self {
+        let (upstream, seen) = fake_upstream().await;
+        let folder = tempfile::tempdir().unwrap();
+        let ui = folder.path().join("ui");
+        fs::create_dir_all(&ui).unwrap();
+        fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
+        let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
+            .await
+            .unwrap();
+        let user = GitHubUser {
+            id: 101,
+            login: "ada".to_owned(),
+            name: None,
+            email: None,
+            avatar_url: None,
+        };
+        let user_id = database
+            .sign_in_with_github(&user, &"token-ada".to_owned().into(), "repo")
+            .await
+            .unwrap()
+            .unwrap();
+        let (session, _) = database.start_session(&user_id).await.unwrap().unwrap();
+        let key = {
+            use secrecy::ExposeSecret;
+            MasterKey::generate().to_text().expose_secret().to_owned()
+        };
+
+        let bin = folder.path().join("bin").join("agy");
+        if let Some(agy) = &setup.agy {
+            Stub::install(&bin, agy);
+        }
+        let (ai, replies, router) = assemble(database, folder.path(), &key, &setup, &upstream).await;
         let app = Self {
             router,
             ai,
@@ -309,6 +332,9 @@ impl App {
             seen,
             session: session.expose().to_string(),
             cookie: format!("{SESSION_COOKIE}={}", session.expose()),
+            key,
+            setup,
+            upstream,
             folder,
         };
         for chat in ["chat", "other"] {
@@ -320,6 +346,40 @@ impl App {
             .await;
         }
         app
+    }
+
+    /// Quits the app, which stops `agy`, and starts it again on the same data.
+    async fn restart(self) -> Self {
+        let Self {
+            ai,
+            replies,
+            router,
+            seen,
+            session,
+            cookie,
+            key,
+            setup,
+            upstream,
+            folder,
+        } = self;
+        ai.stop_programs();
+        drop((ai, replies, router));
+        let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
+            .await
+            .unwrap();
+        let (ai, replies, router) = assemble(database, folder.path(), &key, &setup, &upstream).await;
+        Self {
+            router,
+            ai,
+            replies,
+            seen,
+            session,
+            cookie,
+            key,
+            setup,
+            upstream,
+            folder,
+        }
     }
 
     fn stub(&self) -> Stub {
@@ -805,7 +865,7 @@ async fn repovault_tools_reach_agy_through_the_bridge_and_nothing_else_can_conne
     // The tools were loaded when the session started, through the bridge.
     assert_eq!(
         session["tools"],
-        json!(["github_search", "github_repo_info"])
+        json!(["github_search", "github_repo_info", "save_repo"])
     );
     assert_eq!(
         session["params"]["_meta"]["antigravity"]["eagerMcpServers"],
@@ -1095,6 +1155,13 @@ async fn agy_stops_once_it_has_been_idle_long_enough() {
     let events = app.ask("chat", "Two").await;
     assert_eq!(events.last().unwrap().0, "done", "{events:?}");
     assert_eq!(starts(), before + 1);
+    // It reopened the chat's session, which gets only the new message.
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 1, "{sessions:?}");
+    let id = sessions[0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&stub), [(id, true)]);
+    assert_eq!(prompts_in(&stub, &sessions[0]).last().unwrap(), "Two");
 }
 
 #[tokio::test]
@@ -1230,4 +1297,144 @@ async fn waiting_for_approval_doesnt_count_towards_the_time_limit() {
     let events = live.rest().await;
     assert_eq!(events.last().unwrap().0, "done", "{events:?}");
     assert_eq!(app.saved_repos().await, ["acme/alpha"]);
+}
+
+// ---------------------------------------------------------------------------------------
+// Recovery
+
+/// The sessions RepoVault asked `agy` to reopen, and whether each was.
+fn loads(stub: &Stub) -> Vec<(String, bool)> {
+    stub.events("session/load")
+        .iter()
+        .map(|load| {
+            (
+                load["session"].as_str().unwrap().to_owned(),
+                load["loaded"].as_bool().unwrap(),
+            )
+        })
+        .collect()
+}
+
+fn contents(messages: &[Value]) -> Vec<String> {
+    messages
+        .iter()
+        .map(|message| message["content"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Turns that answer, except for a message with "Crash", where `agy` crashes part way.
+fn crashing(load_fails: bool) -> Value {
+    let mut script = script(vec![
+        json!({ "when": "Crash", "steps": [{ "say": "Partly " }, { "exit": 3 }] }),
+        json!({ "steps": [{ "say": "Here." }] }),
+    ]);
+    script["load_fails"] = json!(load_fails);
+    script
+}
+
+#[tokio::test]
+async fn after_a_crash_the_next_message_reopens_the_session() {
+    let app = App::start(Setup {
+        agy: Some(crashing(false)),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let first = app.ask("chat", "First").await;
+    assert_eq!(first.last().unwrap().0, "done", "{first:?}");
+    let crashed = app.ask("chat", "Crash now").await;
+    assert_eq!(crashed.last().unwrap().0, "error", "{crashed:?}");
+
+    let next = app.ask("chat", "Third").await;
+    assert_eq!(next.last().unwrap().0, "done", "{next:?}");
+    // What `agy` replayed while it reopened the session isn't part of the answer.
+    assert_eq!(text_of(&next), "Here.");
+    assert!(!next.iter().any(|(name, _)| name == "notice"), "{next:?}");
+
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 1, "{sessions:?}");
+    let id = sessions[0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&stub), [(id, true)]);
+    // The reopened session has the chat already, so it gets only the new message.
+    assert_eq!(prompts_in(&stub, &sessions[0]).last().unwrap(), "Third");
+    // Every saved message is still there.
+    assert_eq!(
+        contents(&app.messages("chat").await),
+        ["First", "Here.", "Crash now", "Third", "Here."]
+    );
+}
+
+#[tokio::test]
+async fn a_session_that_cant_be_reopened_starts_again_and_the_chat_says_so() {
+    let app = App::start(Setup {
+        agy: Some(crashing(true)),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    app.ask("chat", "First").await;
+    app.ask("chat", "Crash now").await;
+
+    let next = app.ask("chat", "Third").await;
+    assert_eq!(next.last().unwrap().0, "done", "{next:?}");
+    let notices: Vec<&Value> = next
+        .iter()
+        .filter(|(name, _)| name == "notice")
+        .map(|(_, data)| data)
+        .collect();
+    assert_eq!(notices.len(), 1, "{next:?}");
+    assert!(
+        notices[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("forgotten the earlier messages"),
+        "{notices:?}"
+    );
+    assert_eq!(next[0].0, "notice", "{next:?}");
+
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 2, "{sessions:?}");
+    let first = sessions[0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&stub), [(first, false)]);
+    // The new session knows nothing of the chat, and is told only the new message.
+    assert_eq!(prompts_in(&stub, &sessions[1]), ["Third"]);
+    assert_eq!(
+        contents(&app.messages("chat").await),
+        ["First", "Here.", "Crash now", "Third", "Here."]
+    );
+
+    // The new session is the one reopened from now on.
+    app.ask("chat", "Crash again").await;
+    let after = app.ask("chat", "Fifth").await;
+    assert_eq!(after.last().unwrap().0, "done", "{after:?}");
+    let second = sessions[1]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&app.stub()).last().unwrap(), &(second, false));
+}
+
+#[tokio::test]
+async fn after_the_app_restarts_the_next_message_reopens_the_session() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "steps": [{ "say": "Here." }] })])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    app.ask("chat", "First").await;
+    let app = app.restart().await;
+
+    let next = app.ask("chat", "Second").await;
+    assert_eq!(next.last().unwrap().0, "done", "{next:?}");
+    assert!(!next.iter().any(|(name, _)| name == "notice"), "{next:?}");
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 1, "{sessions:?}");
+    let id = sessions[0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&stub), [(id, true)]);
+    assert_eq!(prompts_in(&stub, &sessions[0]).last().unwrap(), "Second");
+    assert_eq!(
+        contents(&app.messages("chat").await),
+        ["First", "Here.", "Second", "Here."]
+    );
 }

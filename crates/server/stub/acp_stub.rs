@@ -14,6 +14,9 @@
 //! - `signed_in`: whether `usage --json` succeeds.
 //! - `hook_fails_open`: the stub ignores a hook that denies a tool, as `agy` does when a
 //!   hook can't run.
+//! - `load_fails`: `session/load` fails for every session. Otherwise it reopens any session
+//!   that a run of the stub started, as `agy` keeps them on disk, and first replays its
+//!   history as updates. The sessions are kept in `sessions.jsonl`.
 //! - `turns`: for each `session/prompt`, the first whose `when` is in the prompt (or that
 //!   has no `when`) gives its `steps`, done in order:
 //!   - `{"say": text}`: a piece of the answer.
@@ -230,6 +233,14 @@ impl Acp {
                     "agentInfo": { "name": "Antigravity ACP stub",
                         "version": self.script["version"].as_str().unwrap_or("1.6.1") } }),
                 "session/new" => self.new_session(&message["params"]),
+                "session/load" => match self.load_session(&message["params"]) {
+                    Ok(result) => result,
+                    Err(why) => {
+                        Self::send(&json!({ "jsonrpc": "2.0", "id": id,
+                            "error": { "code": -32002, "message": why } }));
+                        continue;
+                    }
+                },
                 "session/prompt" => self.prompt(&message["params"]),
                 _ if id.is_null() => continue,
                 _ => {
@@ -245,6 +256,44 @@ impl Acp {
     fn new_session(&mut self, params: &Value) -> Value {
         // Unique across runs, as `agy`'s are.
         let id = format!("session-{}-{}", std::process::id(), self.sessions.len() + 1);
+        append(&self.folder.join("sessions.jsonl"), &json!(id));
+        let tools = self.open_session(&id, params);
+        self.log(
+            json!({ "event": "session/new", "session": id, "params": params,
+            "tools": tools }),
+        );
+        json!({ "sessionId": id })
+    }
+
+    /// Reopens a session that a run of the stub started, and replays its history.
+    fn load_session(&mut self, params: &Value) -> Result<Value, String> {
+        let id = params["sessionId"].as_str().unwrap_or_default().to_owned();
+        let known = fs::read_to_string(self.folder.join("sessions.jsonl"))
+            .unwrap_or_default()
+            .lines()
+            .any(|line| serde_json::from_str::<Value>(line).ok() == Some(json!(id)));
+        let fails = self.script["load_fails"].as_bool() == Some(true);
+        self.log(json!({ "event": "session/load", "session": id, "params": params,
+            "loaded": known && !fails }));
+        if !known || fails {
+            return Err(format!("Session not found: {id}"));
+        }
+        self.open_session(&id, params);
+        Self::update(
+            &id,
+            json!({ "sessionUpdate": "user_message_chunk",
+                "content": { "type": "text", "text": "An earlier message" } }),
+        );
+        Self::update(
+            &id,
+            json!({ "sessionUpdate": "agent_message_chunk",
+                "content": { "type": "text", "text": "An earlier answer" } }),
+        );
+        Ok(json!({}))
+    }
+
+    /// Starts the session's MCP servers, and returns the names of their tools.
+    fn open_session(&mut self, id: &str, params: &Value) -> Vec<Value> {
         let cwd = PathBuf::from(params["cwd"].as_str().unwrap_or_default());
         let mut mcp = None;
         let mut environment = Vec::new();
@@ -301,19 +350,15 @@ impl Acp {
             }
             mcp = Some(server);
         }
-        self.log(
-            json!({ "event": "session/new", "session": id, "params": params,
-            "tools": tools }),
-        );
         self.sessions.insert(
-            id.clone(),
+            id.to_owned(),
             Session {
                 cwd,
                 mcp,
                 environment,
             },
         );
-        json!({ "sessionId": id })
+        tools
     }
 
     fn prompt(&mut self, params: &Value) -> Value {

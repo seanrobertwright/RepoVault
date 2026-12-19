@@ -198,6 +198,54 @@ impl Database {
         .await?)
     }
 
+    /// The ID of the Antigravity session of the user's chat, if it has one.
+    pub(crate) async fn agy_session(
+        &self,
+        user_id: &str,
+        chat_id: &str,
+    ) -> Result<Option<String>, Error> {
+        Ok(sqlx::query_scalar(
+            "SELECT session_id FROM agy_session WHERE user_id = ? AND chat_id = ?",
+        )
+        .bind(user_id)
+        .bind(chat_id)
+        .fetch_optional(self.pool())
+        .await?)
+    }
+
+    /// Keeps `session_id` as the Antigravity session of the user's chat, in place of any
+    /// other. Does nothing when the user has no such chat.
+    pub(crate) async fn save_agy_session(
+        &self,
+        user_id: &str,
+        chat_id: &str,
+        session_id: &str,
+    ) -> Result<(), Error> {
+        sqlx::query(
+            "INSERT INTO agy_session (user_id, chat_id, session_id, updated_at)
+             SELECT userId, id, ?, ? FROM ChatSession WHERE id = ? AND userId = ?
+             ON CONFLICT (user_id, chat_id)
+             DO UPDATE SET session_id = excluded.session_id, updated_at = excluded.updated_at",
+        )
+        .bind(session_id)
+        .bind(Timestamp::now())
+        .bind(chat_id)
+        .bind(user_id)
+        .execute(self.pool())
+        .await?;
+        Ok(())
+    }
+
+    /// Forgets the Antigravity session of the user's chat, so that it is never reopened.
+    pub(crate) async fn forget_agy_session(&self, user_id: &str, chat_id: &str) -> Result<(), Error> {
+        sqlx::query("DELETE FROM agy_session WHERE user_id = ? AND chat_id = ?")
+            .bind(user_id)
+            .bind(chat_id)
+            .execute(self.pool())
+            .await?;
+        Ok(())
+    }
+
     /// Gives the user's chat a new title, or only marks it changed when there is none.
     /// `None` when they have no such chat.
     pub async fn rename_chat(
