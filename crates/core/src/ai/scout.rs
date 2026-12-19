@@ -192,15 +192,16 @@ impl Ai {
                 message: content.to_owned(),
                 with_history: with_history(&history, content),
             });
-            return Ok(self.start(
+            let reply = Reply {
+                ai: self.clone(),
                 github,
-                user_id,
-                chat_id,
-                chosen.id,
-                chosen.default_model.to_owned(),
+                user_id: user_id.to_owned(),
+                chat_id: chat_id.to_owned(),
+                provider: chosen.id,
+                model: chosen.default_model.to_owned(),
                 search,
-                way,
-            ));
+            };
+            return Ok(self.start(reply, way));
         }
 
         if settings.provider == "none" {
@@ -249,52 +250,34 @@ impl Ai {
             }
             _ => return Err(ReplyError::CantStart(choice.provider.id.to_owned())),
         };
-        Ok(self.start(
-            github,
-            user_id,
-            chat_id,
-            choice.provider.id,
-            model,
-            search,
-            Way::Rounds(conversation),
-        ))
-    }
-
-    /// Starts the answer as running work, and returns its events.
-    #[allow(clippy::too_many_arguments)]
-    fn start(
-        &self,
-        github: Arc<GitHub>,
-        user_id: &str,
-        chat_id: &str,
-        provider: &'static str,
-        model: String,
-        search: Option<Url>,
-        way: Way,
-    ) -> ChatEvents {
-        let database = &self.0.database;
-        let (sender, receiver) = mpsc::unbounded_channel();
         let reply = Reply {
             ai: self.clone(),
             github,
             user_id: user_id.to_owned(),
             chat_id: chat_id.to_owned(),
-            provider,
+            provider: choice.provider.id,
             model,
             search,
-            way,
         };
+        Ok(self.start(reply, Way::Rounds(conversation)))
+    }
+
+    /// Starts the answer as running work, written the `way` given, and returns its events.
+    fn start(&self, reply: Reply, way: Way) -> ChatEvents {
+        let database = &self.0.database;
+        let (sender, receiver) = mpsc::unbounded_channel();
         let id = new_id();
         let work = RunningWork {
             id: id.clone(),
             kind: WorkKind::Reply {
-                chat_id: chat_id.to_owned(),
+                chat_id: reply.chat_id.clone(),
             },
             started_at: Timestamp::now(),
         };
-        database.work().start(work, user_id, async move {
+        let user_id = reply.user_id.clone();
+        database.work().start(work, &user_id, async move {
             tokio::select! {
-                () = reply.run(&sender) => {}
+                () = reply.run(way, &sender) => {}
                 // Nobody reads the answer any more.
                 () = sender.closed() => {}
             }
@@ -332,16 +315,22 @@ fn message(message: &ChatMessage) -> Value {
     json!({ "role": message.role, "content": message.content })
 }
 
-/// Scout's instructions and the chat so far, as text for a program.
-fn transcript(system: &str, history: &[ChatMessage]) -> String {
-    let mut transcript = format!("{system}\n\n## The conversation so far");
-    for message in history {
+/// Adds a heading and then `messages`, one turn each, to the text a program reads.
+fn push_history(text: &mut String, messages: &[ChatMessage]) {
+    text.push_str("## The conversation so far");
+    for message in messages {
         let who = match message.role {
             ChatRole::User => "User",
             ChatRole::Assistant => "Assistant",
         };
-        cli::push_turn(&mut transcript, who, &message.content);
+        cli::push_turn(text, who, &message.content);
     }
+}
+
+/// Scout's instructions and the chat so far, as text for a program.
+fn transcript(system: &str, history: &[ChatMessage]) -> String {
+    let mut transcript = format!("{system}\n\n");
+    push_history(&mut transcript, history);
     transcript
 }
 
@@ -353,14 +342,8 @@ fn with_history(history: &[ChatMessage], content: &str) -> String {
     if earlier.is_empty() {
         return content.to_owned();
     }
-    let mut text = "## The conversation so far".to_owned();
-    for message in earlier {
-        let who = match message.role {
-            ChatRole::User => "User",
-            ChatRole::Assistant => "Assistant",
-        };
-        cli::push_turn(&mut text, who, &message.content);
-    }
+    let mut text = String::new();
+    push_history(&mut text, earlier);
     text.push_str("\n\n## The user's new message\n\n");
     text.push_str(content);
     text
@@ -393,34 +376,38 @@ struct Reply {
     provider: &'static str,
     model: String,
     search: Option<Url>,
-    way: Way,
 }
 
 impl Reply {
-    async fn run(mut self, events: &mpsc::UnboundedSender<ChatEvent>) {
-        if let Err(message) = self.answer(events).await {
+    async fn run(self, way: Way, events: &mpsc::UnboundedSender<ChatEvent>) {
+        let tools = tools(self.search.is_some());
+        let answered = match way {
+            Way::Rounds(conversation) => self.answer_in_rounds(conversation, events, &tools).await,
+            Way::Agy(chat) => self.answer_in_agy(&chat, events, &tools).await,
+        };
+        if let Err(message) = answered {
             // Nobody may be listening any more, which is fine.
             let _ = events.send(ChatEvent::Error { message });
         }
     }
 
-    async fn answer(&mut self, events: &mpsc::UnboundedSender<ChatEvent>) -> Result<(), String> {
-        let tools = tools(self.search.is_some());
-        if let Way::Agy(_) = self.way {
-            return self.answer_in_agy(events, &tools).await;
-        }
+    /// Writes the answer in rounds, asking the provider again with the results of the
+    /// tools it asked for.
+    async fn answer_in_rounds(
+        &self,
+        mut conversation: Conversation,
+        events: &mpsc::UnboundedSender<ChatEvent>,
+        tools: &[Tool],
+    ) -> Result<(), String> {
         let settings = Settings {
             model: &self.model,
             max_tokens: 4096,
             temperature: 0.7,
-            tools: &tools,
+            tools,
         };
         let mut text = String::new();
         let mut looked_up: Vec<RepoDetail> = Vec::new();
         for _ in 0..MAX_ROUNDS {
-            let Way::Rounds(conversation) = &self.way else {
-                unreachable!("an answer in rounds stays in rounds");
-            };
             let round = conversation
                 .round(&self.ai, &settings, &mut |piece| {
                     text.push_str(piece);
@@ -442,9 +429,6 @@ impl Reply {
                 });
                 results.push(self.use_tool(&call.name, &call.input, &mut looked_up).await);
             }
-            let Way::Rounds(conversation) = &mut self.way else {
-                unreachable!("an answer in rounds stays in rounds");
-            };
             conversation.add_round(&round, &results);
         }
         Err("Max tool call rounds exceeded".to_owned())
@@ -454,12 +438,10 @@ impl Reply {
     /// it asks for as it asks.
     async fn answer_in_agy(
         &self,
+        chat: &AgyChat,
         events: &mpsc::UnboundedSender<ChatEvent>,
         tools: &[Tool],
     ) -> Result<(), String> {
-        let Way::Agy(chat) = &self.way else {
-            unreachable!("only called for `agy`");
-        };
         let mut turn = self
             .ai
             .0
