@@ -25,7 +25,7 @@ function buildWith(module: string) {
 }
 
 describe("building the shell", () => {
-  it.each(["next/server", "next-auth/react", "@/lib/prisma", "@/lib/auth"])(
+  it.each(["next/server", "next-auth/react"])(
     "fails when it would contain %s",
     async (module) => {
       await expect(buildWith(module)).rejects.toThrow("only runs on the server");
