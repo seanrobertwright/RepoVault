@@ -160,7 +160,7 @@ describe("the Get set up checklist", () => {
 
     expect(await screen.findByText("A busy repo")).toBeVisible();
     expect(screen.queryByRole("region", { name: "Get set up" })).toBeNull();
-    expect(api.count("GET /api/ai/cli-status")).toBe(0);
+    expect(api.count("GET /api/ai/cli-status?refresh=true")).toBe(0);
   });
 
   it("never holds up the dashboard while the settings it reads don't answer", async () => {
@@ -286,4 +286,63 @@ describe("the Get set up checklist", () => {
     );
     expect(await search.findByText("Done")).toBeVisible();
   });
+});
+
+/** The AI status in the top bar, which every page shows. */
+const aiStatus = () =>
+  waitFor(() => {
+    const link = screen
+      .getAllByRole("link")
+      .find((l) => l.getAttribute("href") === "/settings/ai" && l.textContent !== "Open AI settings");
+    if (!link) throw new Error("No AI status in the top bar");
+    return link;
+  });
+
+describe("the AI status in the top bar", () => {
+  it("still shows AI features and commit classification as off once the checklist is dismissed", async () => {
+    fakeApi(firstRun);
+    openShell("/");
+    fireEvent.click(
+      within(await checklist()).getByRole("button", { name: "Dismiss the Get set up checklist" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Get set up" })).toBeNull());
+
+    const status = await aiStatus();
+    expect(status).toHaveTextContent("AI Off");
+    expect(status).toHaveTextContent("Classification off");
+    expect(status).toHaveAttribute("href", "/settings/ai");
+  });
+
+  it("shows AI as off while the chosen command-line tool isn't ready", async () => {
+    fakeApi({
+      ...firstRun,
+      "/api/settings/ai": () => Response.json({ ...NOTHING_CHOSEN, provider: "codex-cli", isConfigured: true }),
+    });
+    openShell("/");
+
+    await waitFor(async () => expect(await aiStatus()).toHaveTextContent("AI Off"));
+    expect(await aiStatus()).toHaveTextContent("Classification off");
+  });
+
+  it("shows AI and classification as on once an Anthropic key is saved", async () => {
+    fakeApi({
+      ...firstRun,
+      "/api/settings/ai": () =>
+        Response.json({ ...NOTHING_CHOSEN, provider: "anthropic", isConfigured: true, hasApiKey: true }),
+    });
+    openShell("/");
+
+    await waitFor(async () => expect(await aiStatus()).not.toHaveTextContent("AI Off"));
+    expect(await aiStatus()).not.toHaveTextContent("Classification off");
+  });
+
+  it("shows AI as off when the AI settings can't be read", async () => {
+    const broken = () => Response.json({ error: "Internal" }, { status: 500 });
+    fakeApi({ ...firstRun, "/api/settings/ai": broken });
+    openShell("/");
+
+    // After the query's own retries give up.
+    await waitFor(async () => expect(await aiStatus()).toHaveTextContent("AI Off"), { timeout: 12_000 });
+    expect(await aiStatus()).toHaveTextContent("Classification off");
+  }, 20_000);
 });
