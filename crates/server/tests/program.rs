@@ -641,6 +641,102 @@ fn no_ai(database: &Database) -> Ai {
     )
 }
 
+/// Serves `router` on a port of its own, and returns its address.
+async fn serve(router: axum::Router) -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    address
+}
+
+#[tokio::test]
+async fn traces_go_to_the_langfuse_that_environment_variables_set() {
+    use axum::{
+        Json,
+        http::HeaderMap,
+        routing::{any, post},
+    };
+    use std::sync::{Arc, Mutex};
+
+    let provider = serve(axum::Router::new().route(
+        "/{*address}",
+        post(|| async {
+            Json(serde_json::json!({
+                "model": "claude-sonnet-4-20250514",
+                "content": [{ "type": "text", "text": "From Claude" }],
+                "usage": { "input_tokens": 3, "output_tokens": 4 },
+            }))
+        }),
+    ))
+    .await;
+    let received: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
+    let langfuse = serve(axum::Router::new().route(
+        "/{*path}",
+        any({
+            let received = received.clone();
+            move |uri: axum::http::Uri, headers: HeaderMap| async move {
+                let authorization = headers["authorization"].to_str().unwrap().to_owned();
+                received
+                    .lock()
+                    .unwrap()
+                    .push((uri.path().to_owned(), authorization));
+            }
+        }),
+    ))
+    .await;
+
+    let folder = folder();
+    ada_signed_in(folder.path()).await;
+    sqlx::raw_sql(
+        "INSERT INTO ai_settings (user_id, provider, endpoint_url, updated_at)
+         VALUES ('ada', 'anthropic', '', '2026-01-01T00:00:00.000+00:00');
+         INSERT INTO instance_setting (name, value)
+         VALUES ('langfuse_base_url', 'http://127.0.0.1:9'), ('langfuse_public_key', 'pk-saved');",
+    )
+    .execute(&mut connect(folder.path()).await)
+    .await
+    .unwrap();
+    let port = free_port();
+    let public_url = format!("http://127.0.0.1:{port}");
+    let mut command = repovault(folder.path(), &port);
+    command.envs([
+        ("REPOVAULT_PUBLIC_URL", public_url.as_str()),
+        ("REPOVAULT_TEST_UPSTREAM_URL", provider.as_str()),
+        ("ANTHROPIC_API_KEY", "sk-ant-from-the-environment"),
+        ("LANGFUSE_BASE_URL", langfuse.as_str()),
+        ("LANGFUSE_PUBLIC_KEY", "pk-lf-env"),
+        ("LANGFUSE_SECRET_KEY", "sk-lf-env"),
+    ]);
+    let _server = Server::start(&mut command, folder.path(), &port);
+
+    let response = reqwest::Client::new()
+        .post(format!("{public_url}/api/ai/chat"))
+        .header("cookie", "repovault_session=ada")
+        .header("origin", &public_url)
+        .json(&serde_json::json!({
+            "feature": "prSummary",
+            "messages": [{ "role": "user", "content": "Hello" }],
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200, "{}", response.text().await.unwrap());
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while received.lock().unwrap().is_empty() {
+        assert!(Instant::now() < deadline, "Langfuse received nothing");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    // `Basic` and the base64 of `pk-lf-env:sk-lf-env`.
+    assert_eq!(
+        received.lock().unwrap().clone(),
+        [(
+            "/api/public/otel/v1/traces".to_owned(),
+            "Basic cGstbGYtZW52OnNrLWxmLWVudg==".to_owned()
+        )]
+    );
+}
+
 /// How many times the stub's child has written to its heartbeat file in `folder`.
 #[cfg(unix)]
 fn heartbeats(folder: &Path) -> usize {
