@@ -409,10 +409,5 @@
       "trending/get-trending/a-limit-that-isnt-a-number",
       "trending/get-trending/a-sort-that-isnt-personalized-or-trending"
     ]
-  },
-  {
-    "title": "The AI is shown at most the 200 repos the user saved last",
-    "reason": "Next.js put every saved repo into the prompt that asks for trending recommendations, so a prompt, and what it cost, grew without limit with the vault. Rust shows the AI the 200 repos the user saved last; the ranking without AI still reads them all. The prompt isn't part of a golden file, so contract/trending.test.ts shows it.",
-    "cases": []
   }
 ]

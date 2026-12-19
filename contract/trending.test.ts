@@ -11,8 +11,7 @@ import { ADAS_PROVIDER, anthropic, BOBS_SERVER, search } from "./cases/trending"
 // The trending page keeps each user's answer for five minutes, as the Next.js version did.
 // What a request gets depends on what earlier ones left in the server's memory, so these
 // steps have no golden files. The five minutes themselves can't pass in a test over HTTP;
-// crates/core/src/trending.rs tests when a kept answer ends. How many of the user's repos
-// the AI is shown is here too, because a golden file would hold hundreds of rows.
+// crates/core/src/trending.rs tests when a kept answer ends.
 
 const { servers, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
@@ -68,26 +67,6 @@ describe("the trending page's answer", () => {
     const refreshed = await get(`${PATH}&sort=personalized&refresh=true`, ada);
     expect(refreshed.body.meta.cachedAt).toBeUndefined();
     expect(await asked()).toEqual(["search", "ai"]);
-  });
-
-  it("shows the AI at most the 200 repos the user saved last", async () => {
-    // Ada saved acme/alpha and acme/beta first (see harness/seed.ts), then 201 more.
-    await client.execute(`
-      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 201)
-      INSERT INTO Repo (id, githubId, fullName, name, owner, url, userId, createdAt, updatedAt)
-      SELECT 'bulk-' || i, 900000 + i, 'bulk/repo-' || i, 'repo-' || i, 'bulk',
-             'https://github.com/bulk/repo-' || i, 'user-ada',
-             '2026-01-01T09:00:00.000+00:00', '2026-01-01T09:00:00.000+00:00'
-      FROM n`);
-    const ada = (await signIn(client, "user-ada")).cookie;
-    await upstream.stub([search({}), ...ADAS_PROVIDER]);
-
-    expect((await get("/api/trending?window=week&refresh=true&limit=5&recommendedLimit=5", ada)).status).toBe(200);
-    const prompt = (await upstream.takeRequests()).find(({ url }) => url.includes("anthropic"))?.body ?? "";
-    expect(prompt).toContain(String.raw`\"bulk/repo-201\"`);
-    expect(prompt).toContain(String.raw`\"bulk/repo-2\"`);
-    expect(prompt).not.toContain(String.raw`\"bulk/repo-1\"`);
-    expect(prompt).not.toContain("acme/alpha");
   });
 
   it("isn't kept while GitHub's search rate limit stops it", async () => {

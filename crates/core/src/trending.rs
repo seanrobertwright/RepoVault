@@ -29,11 +29,6 @@ pub const TRENDING_KEPT_FOR: TimeDelta = TimeDelta::minutes(5);
 /// The repos GitHub is asked for at least, so that there are enough to recommend from.
 const LEAST_FETCHED: u32 = 50;
 
-/// The most of the user's saved repos that the AI is shown: the ones saved last. The
-/// ranking without AI reads them all, but a prompt grows with each one, and so does what
-/// it costs.
-pub const MOST_REPOS_IN_PROMPT: usize = 200;
-
 /// How far back a repo may have been created to count as trending.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "lowercase")]
@@ -691,8 +686,7 @@ async fn ai_recommendations<'a>(
     }))
 }
 
-/// The messages that ask for `limit` recommendations, as the Next.js version wrote them,
-/// with at most [`MOST_REPOS_IN_PROMPT`] of the user's repos.
+/// The messages that ask for `limit` recommendations, as the Next.js version wrote them.
 fn prompt(interests: &Interests, candidates: &[Candidate], limit: u32) -> Vec<Message> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -709,7 +703,6 @@ fn prompt(interests: &Interests, candidates: &[Candidate], limit: u32) -> Vec<Me
             language: &candidate.found.language,
         })
         .collect();
-    let latest = &interests.repos[interests.repos.len().saturating_sub(MOST_REPOS_IN_PROMPT)..];
     vec![
         Message {
             role: Role::System,
@@ -730,7 +723,7 @@ RULES:
             role: Role::User,
             content: format!(
                 "MY REPOSITORIES:\n{}\n\nTRENDING REPOSITORIES TO CHOOSE FROM:\n{}",
-                pretty(&latest),
+                pretty(&interests.repos),
                 pretty(&offered),
             ),
         },
