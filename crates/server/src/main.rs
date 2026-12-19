@@ -12,7 +12,7 @@ use std::{
 use clap::{Parser, Subcommand};
 use repovault_core::{
     Ai, AiConfig, CliConfig, CliPolicy, CliProgram, DataDir, Database, FieldKey, InstanceSetting,
-    MasterKey, github::GitHub, security::Scans,
+    LangfuseSettings, MasterKey, github::GitHub, security::Scans,
 };
 use repovault_server::{Build, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
 use secrecy::ExposeSecret;
@@ -103,6 +103,15 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .values
         .get(&InstanceSetting::SearxngUrl)
         .and_then(|address| Url::parse(address.expose_secret()).ok());
+    let value = |setting| instance.values.get(&setting).cloned();
+    // Each was checked when the settings were read.
+    let langfuse = LangfuseSettings {
+        base_url: value(InstanceSetting::LangfuseBaseUrl)
+            .and_then(|address| Url::parse(address.expose_secret()).ok()),
+        public_key: value(InstanceSetting::LangfusePublicKey)
+            .map(|key| key.expose_secret().to_owned()),
+        secret_key: value(InstanceSetting::LangfuseSecretKey),
+    };
     // Paths from the environment win over those saved on the Settings → Instance page.
     let cli_paths = CliProgram::ALL
         .into_iter()
@@ -120,6 +129,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             upstream: test_upstream.clone(),
             time_limit: None,
             search_address,
+            langfuse,
             cli: CliConfig {
                 policy: CliPolicy::Web,
                 paths: cli_paths,

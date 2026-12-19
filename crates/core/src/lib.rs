@@ -46,10 +46,10 @@ pub use ai::{
     AiSettings, AiSettingsChange, AiSettingsView, Answer, AnswerError, AnswerUsage, AuthType,
     ChatEvent, ChatEvents, CliConfig, CliError, CliLimits, CliPolicy, CliProgram,
     CliProviderStatus, CliState, CliStatuses, DefaultKeys, DeploymentMode, EmbeddingSearch,
-    INVALID_ENDPOINT, Message, PROVIDERS, ProviderDescriptor, ProviderError, Question,
-    QuestionOptions, ReplyError, Role, SaveError, ScoutPage, ScoutQuestion, ScoutSuggestion, Spend,
-    SuggestionRepo, UsageRange, UsageRecord, UsageStats, UsageTotals, available_providers,
-    is_allowed_endpoint, run_agy_helper,
+    INVALID_ENDPOINT, LangfuseSettings, Message, PROVIDERS, ProviderDescriptor, ProviderError,
+    Question, QuestionOptions, ReplyError, Role, SaveError, ScoutPage, ScoutQuestion,
+    ScoutSuggestion, Spend, SuggestionRepo, UsageRange, UsageRecord, UsageStats, UsageTotals,
+    available_providers, is_allowed_endpoint, run_agy_helper,
 };
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use chat::{
