@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { address, closeShell, fakeApi, installBrowser, openShell } from "./open-shell";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { address, closeShell, fakeApi, installBrowser, openShell, SESSION } from "./open-shell";
 
 beforeEach(installBrowser);
 afterEach(closeShell);
@@ -129,6 +129,41 @@ describe("the Get set up checklist", () => {
     const list = within(await checklist());
     expect(await list.findByText("AI features are off until a provider is ready.")).toBeVisible();
     expect(list.getByText("Commit classification is on.")).toBeVisible();
+  });
+
+  it("stays dismissed once dismissed, after the app opens again", async () => {
+    fakeApi(firstRun);
+    openShell("/");
+    fireEvent.click(
+      within(await checklist()).getByRole("button", { name: "Dismiss the Get set up checklist" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Get set up" })).toBeNull());
+
+    cleanup();
+    const api = fakeApi(firstRun);
+    openShell("/");
+
+    expect(await screen.findByText("A busy repo")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Get set up" })).toBeNull();
+    expect(api.count("GET /api/ai/cli-status")).toBe(0);
+  });
+
+  it("is still there for another person who signs in on the same computer", async () => {
+    fakeApi(firstRun);
+    openShell("/");
+    fireEvent.click(
+      within(await checklist()).getByRole("button", { name: "Dismiss the Get set up checklist" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Get set up" })).toBeNull());
+
+    cleanup();
+    fakeApi({
+      ...firstRun,
+      "/api/auth/session": () => Response.json({ ...SESSION, user: { ...SESSION.user, id: "u2" } }),
+    });
+    openShell("/");
+
+    expect(await checklist()).toBeVisible();
   });
 
   it("marks a command-line tool done when its status is checked again after the fix", async () => {

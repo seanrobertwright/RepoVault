@@ -1,16 +1,53 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
+import { useSession } from "@/shell/session";
 import { useAISettings, useCliStatuses } from "@/hooks/use-ai";
 import { instanceSettingsQuery } from "@/components/settings/instance-settings-page";
 import { Link } from "@/shell/link";
 import type { AiSettingsView, CliProviderStatus, CliStatuses } from "@/generated/api-types";
 
+/** Where this browser remembers that a user dismissed the checklist. */
+const dismissedKey = (userId: string) => `repovault.getSetUp.dismissed.${userId}`;
+
+function readDismissed(userId: string): boolean {
+  try {
+    return localStorage.getItem(dismissedKey(userId)) === "true";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The "Get set up" checklist on the dashboard: which optional features are off, and how
- * to turn them on. It reads only what the settings pages read, so a step done there shows
- * as done here.
+ * to turn them on. Each signed-in user can dismiss it, and it stays dismissed for them in
+ * this browser or app.
  */
 export function GetSetUp() {
+  const { data: session } = useSession();
+  const userId = session?.user?.id;
+  // The user the dismissal was read for, so another user signing in reads their own.
+  const [dismissed, setDismissed] = useState<{ userId: string; value: boolean } | null>(null);
+  if (!userId) return null;
+  const isDismissed = dismissed?.userId === userId ? dismissed.value : readDismissed(userId);
+  if (isDismissed) return null;
+
+  const dismiss = () => {
+    try {
+      localStorage.setItem(dismissedKey(userId), "true");
+    } catch {
+      // localStorage unavailable: it stays dismissed until the page closes.
+    }
+    setDismissed({ userId, value: true });
+  };
+  return <Checklist onDismiss={dismiss} />;
+}
+
+/**
+ * The checklist itself. It reads only what the settings pages read, so a step done there
+ * shows as done here.
+ */
+function Checklist({ onDismiss }: { onDismiss: () => void }) {
   const headingId = useId();
   const { data: settings } = useAISettings();
   const cli = useCliStatuses();
@@ -21,9 +58,19 @@ export function GetSetUp() {
 
   return (
     <section aria-labelledby={headingId} className="mb-6 rounded-xl border border-border bg-card p-4">
-      <h2 id={headingId} className="text-lg font-semibold text-foreground">
-        Get set up
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id={headingId} className="text-lg font-semibold text-foreground">
+          Get set up
+        </h2>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss the Get set up checklist"
+          className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      </div>
       {settings && (
         <div className="mt-2 flex flex-col gap-1 text-sm">
           <p>
