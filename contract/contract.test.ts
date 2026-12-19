@@ -6,6 +6,7 @@ import { actionsCases } from "./cases/actions";
 import { aiCases } from "./cases/ai";
 import { authCases } from "./cases/auth";
 import { chatCases } from "./cases/chat";
+import { classifyCases } from "./cases/classify";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
 import { instanceCases } from "./cases/instance";
@@ -45,6 +46,7 @@ const AREAS: Record<string, ContractCase[]> = {
   ai: aiCases,
   auth: authCases,
   chat: chatCases,
+  classify: classifyCases,
   code: codeCases,
   collections: collectionCases,
   instance: instanceCases,

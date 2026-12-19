@@ -18,14 +18,14 @@ HEADERS = {"X-Agent-Token": "testtoken"}
 
 
 def test_missing_header_returns_401():
-    r = client.post("/api/classify-commits", json={"commits": [], "includeExplanation": False})
+    r = client.post("/api/recommendations", json={})
     assert r.status_code == 401
 
 
 def test_wrong_header_returns_401():
     r = client.post(
-        "/api/classify-commits",
-        json={"commits": [], "includeExplanation": False},
+        "/api/recommendations",
+        json={},
         headers={"X-Agent-Token": "wrong"},
     )
     assert r.status_code == 401
@@ -33,7 +33,7 @@ def test_wrong_header_returns_401():
 
 def test_valid_header_allows_request():
     # An empty body fails validation, after the token was accepted. No CLI is spawned.
-    r = client.post("/api/classify-commits", json={}, headers=HEADERS)
+    r = client.post("/api/recommendations", json={}, headers=HEADERS)
     assert r.status_code != 401
     assert r.status_code != 503
 
@@ -43,8 +43,3 @@ def test_sign_in_endpoints_are_gone():
     for path in ["/api/auth/login", "/api/auth/credentials", "/api/auth/callback"]:
         r = client.post(path, json={}, headers=HEADERS)
         assert r.status_code == 404
-
-
-def test_classify_commits_gated_without_header():
-    r = client.post("/api/classify-commits", json={"commits": [], "includeExplanation": False})
-    assert r.status_code == 401

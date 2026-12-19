@@ -27,6 +27,7 @@ mod recommendations;
 mod reports;
 mod saved_repos;
 mod security;
+mod serve;
 mod sign_in;
 mod sync;
 mod tags;
@@ -53,6 +54,7 @@ pub use instance::{
     variable as instance_variable,
 };
 pub use security::{Build, DESKTOP_HOST, DESKTOP_ORIGIN};
+pub use serve::{GRACE_PERIOD, serve};
 pub use sign_in::{CALLBACK_PATH, GitHubSignIn, SESSION_COOKIE, STATE_COOKIE, SignIn};
 pub use ui::{MissingPage, Ui};
 
@@ -373,11 +375,22 @@ pub fn router(
                     "/api/pages/viewer/new-pull-request",
                     get(pulls::new_pull_request_page),
                 )
-                .route("/api/sync/repo/{owner}/{name}", post(sync::start))
-                .route("/api/sync/repo/{owner}/{name}/status", get(sync::status))
                 .with_state(github_handler::CodeState {
                     database: database.clone(),
                     github: github.clone(),
+                }),
+        )
+        .merge(
+            Router::new()
+                .route("/api/sync/repo/{owner}/{name}", post(sync::start))
+                .route("/api/sync/repo/{owner}/{name}/status", get(sync::status))
+                .route("/api/classify/repo/{owner}/{name}", post(sync::classify))
+                .with_state(sync::RepoWorkState {
+                    code: github_handler::CodeState {
+                        database: database.clone(),
+                        github: github.clone(),
+                    },
+                    ai: ai.clone(),
                 }),
         )
         .merge(

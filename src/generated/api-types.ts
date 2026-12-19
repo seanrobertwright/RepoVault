@@ -269,6 +269,15 @@ export type Checks = {
 	combinedStatus: CombinedStatus,
 };
 
+/**
+ *  What `POST /api/classify/repo/{owner}/{name}` answers when the repo is the user's: the
+ *  classification starts in the background, or is already running.
+ */
+export type ClassifyAccepted = {
+	accepted: boolean,
+	repoId: string,
+};
+
 /**  One provider that runs a program, and whether it can answer. */
 export type CliProviderStatus = {
 	/**  The provider's ID, such as `claude-cli`. */
@@ -523,6 +532,12 @@ export type CommitStats = {
 	deletions: number,
 	total: number,
 };
+
+/**
+ *  The kinds of commit, as the Python agent listed them. The UI's list of them, for the
+ *  graph's badges, is checked against the generated `CommitType`.
+ */
+export type CommitType = "feat" | "fix" | "refactor" | "perf" | "docs" | "test" | "build" | "ci" | "chore" | "security" | "revert";
 
 /**  One of the user's saved repos, on the compare page. */
 export type ComparableRepo = {

@@ -1,4 +1,4 @@
-import { COMMIT_TYPES, type CommitType } from "@/lib/graph/classifier/types";
+import { COMMIT_TYPES, type CommitType } from "@/lib/graph/commit-types";
 
 /**
  * Fixed 11-type commit-classification badge palette (GRAPH-10 / D-13).

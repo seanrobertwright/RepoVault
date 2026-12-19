@@ -132,6 +132,7 @@
   "POST /api/chat",
   "POST /api/chat/save-repo",
   "POST /api/chat/{id}/messages/stream",
+  "POST /api/classify/repo/{owner}/{name}",
   "POST /api/collections",
   "POST /api/collections/{id}/repos",
   "POST /api/compare",

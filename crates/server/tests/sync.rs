@@ -309,3 +309,49 @@ async fn a_sync_that_github_refuses_with_401_fails_and_forgets_the_token_without
     .await;
     assert_eq!(ended["lastError"], "No GitHub account linked");
 }
+
+#[tokio::test]
+async fn a_classification_that_a_stopped_process_left_is_cleaned_up_when_the_database_opens() {
+    let folder = tempfile::tempdir().unwrap();
+    let database = open(&folder).await;
+    let (user_id, cookie) = sign_in(&database).await;
+    save_repo(&folder, &user_id, "gadget").await;
+    sqlx::raw_sql(
+        "INSERT INTO \"Commit\" (sha, repoId, authorName, authorEmail, authoredAt, committerName,
+                                committerEmail, committedAt, message)
+         VALUES ('sha-left', 'repo-gadget', 'Ada', 'ada@example.com', '2026-01-01T09:00:00.000+00:00',
+                 'Ada', 'ada@example.com', '2026-01-01T09:00:00.000+00:00', 'Left classifying'),
+                ('sha-done', 'repo-gadget', 'Ada', 'ada@example.com', '2026-01-01T09:00:00.000+00:00',
+                 'Ada', 'ada@example.com', '2026-01-01T09:00:00.000+00:00', 'Classified');
+         INSERT INTO CommitClassification (repoId, commitSha, types, domains, modelUsed, status, classifiedAt)
+         VALUES ('repo-gadget', 'sha-left', '[]', '[]', 'claude-haiku-4-5-20251001', 'classifying',
+                 '2026-12-31T09:00:00.000+00:00'),
+                ('repo-gadget', 'sha-done', '[\"fix\"]', '[]', 'claude-haiku-4-5-20251001', 'classified',
+                 '2026-12-31T09:00:00.000+00:00');
+         INSERT INTO ClassifierLock (repoId, startedAt) VALUES ('repo-gadget', '2026-12-31T09:00:00.000+00:00')",
+    )
+    .execute(&mut connect(&folder).await)
+    .await
+    .unwrap();
+    database.close().await;
+    drop(database);
+
+    let database = open(&folder).await;
+    let left: Vec<(String, String)> =
+        sqlx::query_as("SELECT commitSha, status FROM CommitClassification ORDER BY commitSha")
+            .fetch_all(&mut connect(&folder).await)
+            .await
+            .unwrap();
+    assert_eq!(left, [("sha-done".to_owned(), "classified".to_owned())]);
+    let locks: i64 = sqlx::query_scalar("SELECT count(*) FROM ClassifierLock")
+        .fetch_one(&mut connect(&folder).await)
+        .await
+        .unwrap();
+    assert_eq!(locks, 0);
+
+    // It can be started again.
+    let router = router(&folder, &database, &limited_github().await).await;
+    let (status, body) = send(&router, "POST", "/api/classify/repo/acme/gadget", &cookie).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{body}");
+    assert_eq!(body, json!({ "accepted": true, "repoId": "repo-gadget" }));
+}

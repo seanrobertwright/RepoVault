@@ -1513,3 +1513,162 @@ async fn on_the_web_a_program_gets_no_api_key_but_on_desktop_it_gets_its_own() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------
+// Commit classification
+
+/// Saves `acme/alpha` for the user with one commit that isn't classified yet.
+async fn save_alpha_with_a_commit(app: &App) {
+    app.sql(&format!(
+        "INSERT INTO Repo (id, githubId, fullName, name, owner, url, userId, createdAt, updatedAt)
+         VALUES ('repo-alpha', 1001, 'acme/alpha', 'alpha', 'acme', 'https://github.com/acme/alpha',
+                 '{}', '2026-01-01T09:00:00.000+00:00', '2026-01-01T09:00:00.000+00:00');
+         INSERT INTO \"Commit\" (sha, repoId, authorName, authorEmail, authoredAt, committerName,
+                                committerEmail, committedAt, message)
+         VALUES ('sha-fix', 'repo-alpha', 'Ada', 'ada@example.com', '2026-01-02T09:00:00.000+00:00',
+                 'Ada', 'ada@example.com', '2026-01-02T09:00:00.000+00:00', 'Fix the parser')",
+        app.user_id
+    ))
+    .await;
+}
+
+/// The commit's classification, once there is one that isn't still running.
+async fn classified(app: &App) -> Option<(String, String)> {
+    let file = app.folder.path().join("data").join("dev.db");
+    let mut db = SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(file))
+        .await
+        .unwrap();
+    let row: Option<(String, String)> = sqlx::query_as(
+        "SELECT types, modelUsed FROM CommitClassification
+         WHERE commitSha = 'sha-fix' AND status = 'classified'",
+    )
+    .fetch_optional(&mut db)
+    .await
+    .unwrap();
+    db.close().await.unwrap();
+    row
+}
+
+#[tokio::test]
+async fn classification_is_traced_as_the_program_that_answered() {
+    let reply =
+        r#"{"results": [{"sha": "sha-fix", "type": "fix", "domains": [], "explanation": null}]}"#;
+    let app = App::start(Setup {
+        claude: Some(claude_script(vec![
+            json!({ "when": "sha-fix", "lines": claude_answer(&[reply]) }),
+        ])),
+        traced: true,
+        ..Setup::default()
+    })
+    .await;
+    save_alpha_with_a_commit(&app).await;
+    let traces = || -> Vec<Value> {
+        app.fake
+            .seen()
+            .iter()
+            .filter(|seen| seen.address == "api/public/otel/v1/traces")
+            .map(|seen| {
+                let export: Value = serde_json::from_str(&seen.body).unwrap();
+                export["resourceSpans"][0]["scopeSpans"][0]["spans"][0].clone()
+            })
+            .collect()
+    };
+    let attribute = |span: &Value, key: &str| -> String {
+        span["attributes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|attribute| attribute["key"] == key)
+            .and_then(|attribute| attribute["value"]["stringValue"].as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+
+    let (status, answer) = app
+        .send(Method::POST, "/api/classify/repo/acme/alpha", None)
+        .await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
+
+    until(|| traces().len() == 1).await;
+    let span = &traces()[0];
+    assert_eq!(span["name"], "claude");
+    assert_eq!(
+        attribute(span, "langfuse.observation.metadata.feature"),
+        "classifier"
+    );
+    assert_eq!(
+        attribute(span, "langfuse.observation.metadata.provider"),
+        "claude-cli"
+    );
+    assert_eq!(
+        attribute(span, "langfuse.observation.model.name"),
+        "claude-haiku-4-5-20251001"
+    );
+    assert_eq!(attribute(span, "langfuse.observation.output"), reply);
+}
+
+#[tokio::test]
+async fn classification_asks_claude_haiku_through_the_cli_before_an_anthropic_key() {
+    let reply =
+        r#"{"results": [{"sha": "sha-fix", "type": "fix", "domains": [], "explanation": null}]}"#;
+    let app = App::start(Setup {
+        claude: Some(claude_script(vec![
+            json!({ "when": "sha-fix", "lines": claude_answer(&[reply]) }),
+        ])),
+        ..Setup::default()
+    })
+    .await;
+    // Her chosen provider is Anthropic with a key of her own, which classification doesn't need.
+    let (status, answer) = app
+        .send(
+            Method::PUT,
+            "/api/settings/ai",
+            Some(json!({ "provider": "anthropic", "model": "claude-sonnet-4-20250514", "apiKey": "ada-key" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    save_alpha_with_a_commit(&app).await;
+
+    let (status, answer) = app
+        .send(Method::POST, "/api/classify/repo/acme/alpha", None)
+        .await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
+    assert_eq!(answer, json!({ "accepted": true, "repoId": "repo-alpha" }));
+
+    let mut found = None;
+    for _ in 0..200 {
+        found = classified(&app).await;
+        if found.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(
+        found,
+        Some((
+            r#"["fix"]"#.to_owned(),
+            "claude-haiku-4-5-20251001".to_owned()
+        ))
+    );
+    let asked: Vec<Value> = app
+        .stub("claude")
+        .prompts()
+        .into_iter()
+        .filter(|call| call["input"].as_str().unwrap().contains("sha-fix"))
+        .collect();
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    let arguments = asked[0]["arguments"].as_array().unwrap();
+    assert!(
+        arguments
+            .windows(2)
+            .any(|pair| pair[0] == "--model" && pair[1] == "claude-haiku-4-5-20251001"),
+        "{arguments:?}"
+    );
+    assert!(
+        app.fake
+            .seen()
+            .iter()
+            .all(|seen| !seen.address.contains("v1/messages")),
+        "Anthropic's API was asked too"
+    );
+}

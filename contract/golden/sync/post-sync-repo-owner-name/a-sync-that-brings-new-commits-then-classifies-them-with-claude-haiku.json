@@ -1,0 +1,171 @@
+{
+  "handler": "POST /api/sync/repo/[owner]/[name]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/sync/repo/acme/classified",
+  "status": 202,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "jobId": "<id:new-1>"
+  },
+  "database": {
+    "Branch": {
+      "added": [
+        {
+          "id": "<id:new-2>",
+          "repoId": "<id:new-3>",
+          "name": "main",
+          "headSha": "sha-c-fix",
+          "isDefault": 1,
+          "isProtected": 0,
+          "updatedAt": "<time:now>"
+        }
+      ]
+    },
+    "Commit": {
+      "added": [
+        {
+          "sha": "sha-c-fix",
+          "repoId": "<id:new-3>",
+          "authorName": "Grace",
+          "authorEmail": "grace@example.com",
+          "authorLogin": "grace",
+          "authoredAt": "<time:earlier>",
+          "committerName": "GitHub",
+          "committerEmail": "noreply@example.com",
+          "committedAt": "<time:earlier>",
+          "message": "Fix the parser",
+          "messageFull": "Fix the parser",
+          "additions": null,
+          "deletions": null,
+          "changedFiles": null,
+          "unreachable": 0,
+          "firstSeenAt": "<time:now>"
+        },
+        {
+          "sha": "sha-c-start",
+          "repoId": "<id:new-3>",
+          "authorName": "Grace",
+          "authorEmail": "grace@example.com",
+          "authorLogin": "grace",
+          "authoredAt": "<time:earlier>",
+          "committerName": "GitHub",
+          "committerEmail": "noreply@example.com",
+          "committedAt": "<time:earlier>",
+          "message": "Start",
+          "messageFull": "Start",
+          "additions": null,
+          "deletions": null,
+          "changedFiles": null,
+          "unreachable": 0,
+          "firstSeenAt": "<time:now>"
+        }
+      ]
+    },
+    "CommitClassification": {
+      "added": [
+        {
+          "repoId": "<id:new-3>",
+          "commitSha": "sha-c-fix",
+          "types": "[\"fix\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:new-3>",
+          "commitSha": "sha-c-start",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        }
+      ]
+    },
+    "CommitLayout": {
+      "added": [
+        {
+          "repoId": "<id:new-3>",
+          "commitSha": "sha-c-start",
+          "x": 0,
+          "y": 0,
+          "laneIdx": 0,
+          "layoutVersion": 1
+        },
+        {
+          "repoId": "<id:new-3>",
+          "commitSha": "sha-c-fix",
+          "x": 0,
+          "y": 1,
+          "laneIdx": 0,
+          "layoutVersion": 1
+        }
+      ]
+    },
+    "CommitParent": {
+      "added": [
+        {
+          "repoId": "<id:new-3>",
+          "childSha": "sha-c-fix",
+          "parentSha": "sha-c-start",
+          "parentIndex": 0
+        }
+      ]
+    },
+    "SyncJob": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "repoId": "<id:new-3>",
+          "kind": "full",
+          "status": "completed",
+          "progress": 2,
+          "total": null,
+          "lastCursor": null,
+          "lastError": null,
+          "startedAt": "<time:now>",
+          "completedAt": "<time:now>"
+        }
+      ]
+    },
+    "SyncState": {
+      "added": [
+        {
+          "repoId": "<id:new-3>",
+          "lastSyncedTipSha": "sha-c-fix",
+          "lastIncrementalAt": "<time:now>",
+          "lastFullSyncAt": "<time:now>",
+          "commitCountHint": 2,
+          "totalBranches": 1
+        }
+      ]
+    },
+    "ai_usage": {
+      "added": [
+        {
+          "id": 5,
+          "user_id": "<id:user-ada>",
+          "feature": "classifier",
+          "provider": "anthropic",
+          "model": "claude-haiku-4-5-20251001",
+          "input_tokens": 700,
+          "output_tokens": 60,
+          "cost_estimate": 0.001,
+          "created_at": "<time:now>"
+        }
+      ]
+    }
+  }
+}
