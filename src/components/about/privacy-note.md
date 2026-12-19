@@ -46,7 +46,7 @@ Scout can search the web through SearXNG, a separate search program. Docker star
 
 ### Langfuse
 
-Langfuse records AI requests so that you can inspect them. RepoVault uses it only if you set both of its keys. It then receives what is sent to the AI and the replies, which can include private code. It also receives your RepoVault user ID. The records go to the address you set, or to Langfuse's own cloud service if you set none.
+Langfuse records AI requests so that you can inspect them. RepoVault uses it only if you set its address and both of its keys, and sends the records only to that address. Langfuse then receives what is sent to the AI and the replies, which can include private code, with the model, the token counts and the estimated cost. It doesn't receive your AI keys, your GitHub token or your session cookie.
 
 ### Updates
 
