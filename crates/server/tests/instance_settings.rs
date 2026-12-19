@@ -11,7 +11,9 @@ use repovault_core::{
     Ai, AiConfig, Allowlist, DataDir, Database, FieldKey, InstanceSetting, MasterKey,
     github::GitHub, security::Scans,
 };
-use repovault_server::{Build, Environment, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
+use repovault_server::{
+    Build, DESKTOP_ORIGIN, Environment, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui,
+};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
@@ -532,40 +534,85 @@ async fn someone_else_than_the_one_person_on_the_allowlist_may_not_change_them()
     assert!(app.stored().await.is_empty());
 }
 
-#[tokio::test]
-async fn on_desktop_only_the_owner_may_edit_whatever_the_allowlist_says() {
-    // The instance settings don't read `desktop_owner` yet, so nobody counts as the owner
-    // and a session made by hand is someone else's.
-    let app = app_for(Build::Desktop, "101", Environment::default(), true).await;
-    let address = format!("app://localhost{PATH}");
-    let request = |method: Method, body: Body| {
-        Request::builder()
-            .method(method)
-            .uri(&address)
-            .header("cookie", "repovault_session=ada")
-            .header("content-type", "application/json")
-            .body(body)
-            .unwrap()
-    };
-    let response = app
-        .router
-        .clone()
-        .oneshot(request(Method::GET, Body::empty()))
+/// A desktop app whose owner is Ada (GitHub ID 101), and whose allowlist names only Bob
+/// (102), so that only `desktop_owner` can make Ada the one who may edit.
+async fn desktop_owned_by_ada() -> App {
+    let app = app_for(Build::Desktop, "102", Environment::default(), true).await;
+    sqlx::query("INSERT INTO desktop_owner (github_id) VALUES ('101')")
+        .execute(&mut connect(app.folder.path()).await)
         .await
         .unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let body: Value =
-        serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap()).unwrap();
-    assert_eq!(body["editable"], json!(false));
-    assert_eq!(body["readOnly"]["reason"], json!("not_owner"));
+    app
+}
 
-    let change = Body::from(r#"{"searxngUrl":"http://localhost:8888"}"#);
-    let response = app
-        .router
-        .clone()
-        .oneshot(request(Method::PATCH, change))
-        .await
-        .unwrap();
-    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+impl App {
+    /// Sends a request as the desktop window does: through its scheme, from its origin.
+    async fn send_on_desktop(
+        &self,
+        method: Method,
+        who: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("app://localhost{PATH}"))
+            .header("origin", DESKTOP_ORIGIN)
+            .header("cookie", format!("repovault_session={who}"))
+            .header("content-type", "application/json")
+            .body(body.map_or_else(Body::empty, |body| Body::from(body.to_string())))
+            .unwrap();
+        let response = self.router.clone().oneshot(request).await.unwrap();
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let body = serde_json::from_slice(&bytes)
+            .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into_owned()));
+        (status, body)
+    }
+}
+
+#[tokio::test]
+async fn on_desktop_the_owner_may_read_and_change_them_whatever_the_allowlist_says() {
+    let app = desktop_owned_by_ada().await;
+    let (status, settings) = app.send_on_desktop(Method::GET, "ada", None).await;
+    assert_eq!(status, StatusCode::OK, "{settings}");
+    assert_eq!(settings["editable"], json!(true));
+    assert_eq!(settings["readOnly"], json!(null));
+
+    let (status, saved) = app
+        .send_on_desktop(
+            Method::PATCH,
+            "ada",
+            Some(json!({ "searxngUrl": "http://localhost:8888" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["searxngUrl"]["value"], json!("http://localhost:8888"));
+    assert_eq!(
+        app.stored().await,
+        [("searxng_url".to_owned(), "http://localhost:8888".to_owned())]
+    );
+}
+
+#[tokio::test]
+async fn on_desktop_anyone_but_the_owner_reads_them_only_and_is_told_why() {
+    let app = desktop_owned_by_ada().await;
+    let (status, settings) = app.send_on_desktop(Method::GET, "bob", None).await;
+    assert_eq!(status, StatusCode::OK, "{settings}");
+    assert_eq!(settings["editable"], json!(false));
+    assert_eq!(settings["readOnly"]["reason"], json!("not_owner"));
+    assert_eq!(
+        settings["readOnly"]["message"],
+        json!("Only the owner of this app can change these settings.")
+    );
+
+    let (status, refusal) = app
+        .send_on_desktop(
+            Method::PATCH,
+            "bob",
+            Some(json!({ "searxngUrl": "http://localhost:8888" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refusal}");
+    assert_eq!(refusal["code"], json!("read_only"));
     assert!(app.stored().await.is_empty());
 }

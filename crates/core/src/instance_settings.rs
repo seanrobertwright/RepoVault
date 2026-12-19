@@ -256,18 +256,25 @@ async fn standing(
     connection: &mut sqlx::SqliteConnection,
     user_id: &str,
 ) -> Result<Standing, Error> {
-    let (people, on_allowlist): (i64, bool) = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT (SELECT count(*) FROM allowlist_entry), {}",
-        allows_user("?1")
-    )))
-    .bind(user_id)
-    .fetch_one(&mut *connection)
-    .await?;
+    // The owner is the GitHub account in `desktop_owner`, found as the allowlist finds
+    // the user's: in `User.githubId` or in their linked GitHub account. The web server
+    // never writes `desktop_owner`, so nobody owns it there.
+    let (people, on_allowlist, owner): (i64, bool, bool) =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            r#"SELECT (SELECT count(*) FROM allowlist_entry), {},
+                      EXISTS (SELECT 1 FROM desktop_owner WHERE github_id IN (
+                          SELECT githubId FROM "User" WHERE id = ?1
+                          UNION ALL
+                          SELECT providerAccountId FROM Account
+                          WHERE userId = ?1 AND provider = 'github'))"#,
+            allows_user("?1")
+        )))
+        .bind(user_id)
+        .fetch_one(&mut *connection)
+        .await?;
     Ok(Standing {
         people_on_allowlist: people.unsigned_abs(),
         on_allowlist,
-        // `desktop_owner` records who owns the desktop app, but the desktop app doesn't
-        // serve these settings yet, so nobody counts as its owner here.
-        owner: false,
+        owner,
     })
 }
