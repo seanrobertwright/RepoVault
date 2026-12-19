@@ -59,7 +59,7 @@ describe("starting the image on an older database", () => {
     installation.copyIn(database);
 
     await installation.serve((app) => {
-      const response = app.get("/api/chat");
+      const response = app.get("/api/ai/cli-status");
       expect(response?.status).toBe(401);
     });
 
