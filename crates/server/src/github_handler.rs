@@ -31,8 +31,13 @@ impl FromRef<CodeState> for Database {
 
 /// What the UI gets when the user must sign in with GitHub again. They stay signed in.
 pub(crate) fn reauth_required() -> Response {
-    error(StatusCode::UNAUTHORIZED, "github_reauth_required")
+    let (status, message) = REAUTH_REQUIRED;
+    error(status, message)
 }
+
+/// The status and message of [`reauth_required`].
+pub(crate) const REAUTH_REQUIRED: (StatusCode, &str) =
+    (StatusCode::UNAUTHORIZED, "github_reauth_required");
 
 /// GitHub as the user sees it, or the answer for a user without a GitHub token.
 pub(crate) async fn as_user<'a>(

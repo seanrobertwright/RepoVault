@@ -18,38 +18,31 @@ use serde_json::Value;
 
 use crate::{
     api::ErrorBody,
-    vault::{Answer, OrServerError, User, error, parse_body, success},
+    github_handler,
+    vault::{self, Answer, OrServerError, User, error, parse_body, success},
 };
 
 const NO_CHAT: &str = "Chat session not found";
 
-/// What the chat handlers need.
-#[derive(Clone)]
-pub(crate) struct ChatState {
-    pub database: Database,
-    pub ai: Ai,
-    pub replies: ScoutReplies,
-}
+/// What the chat handlers need: the database and AI that Scout's answers start from.
+pub(crate) type ChatState = ScoutReplies;
 
 /// Starts Scout's answers. The web's stream handler and the desktop app's command both
 /// start them here, so that both check and refuse in the same way.
 #[derive(Clone)]
 pub struct ScoutReplies {
-    database: Database,
-    ai: Ai,
+    pub(crate) database: Database,
+    pub(crate) ai: Ai,
     github: Arc<GitHub>,
 }
 
 impl ScoutReplies {
-    pub fn new(database: Database, ai: Ai, github: GitHub) -> Self {
-        Self::sharing(database, ai, Arc::new(github))
-    }
-
-    pub(crate) fn sharing(database: Database, ai: Ai, github: Arc<GitHub>) -> Self {
+    /// `github` may be shared with other routes, or be the answers' own.
+    pub fn new(database: Database, ai: Ai, github: impl Into<Arc<GitHub>>) -> Self {
         Self {
             database,
             ai,
-            github,
+            github: github.into(),
         }
     }
 
@@ -94,7 +87,7 @@ pub struct Refusal {
 }
 
 impl Refusal {
-    fn new(status: StatusCode, message: &str) -> Self {
+    fn new((status, message): (StatusCode, &str)) -> Self {
         Self {
             status,
             body: ErrorBody {
@@ -104,28 +97,25 @@ impl Refusal {
     }
 
     fn unauthorized() -> Self {
-        Self::new(StatusCode::UNAUTHORIZED, "Unauthorized")
+        Self::new(vault::UNAUTHORIZED)
     }
 
     fn server_error(failure: &repovault_core::Error) -> Self {
-        tracing::error!(%failure, "A request failed");
-        Self::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
+        Self::new(vault::failed(failure))
     }
 }
 
 impl From<ReplyError> for Refusal {
     fn from(refusal: ReplyError) -> Self {
         let status = match &refusal {
-            ReplyError::NoGitHubToken => {
-                return Self::new(StatusCode::UNAUTHORIZED, "github_reauth_required");
-            }
+            ReplyError::NoGitHubToken => return Self::new(github_handler::REAUTH_REQUIRED),
             ReplyError::Database(failure) => return Self::server_error(failure),
             ReplyError::NoChat => StatusCode::NOT_FOUND,
             ReplyError::NoContent | ReplyError::InvalidEndpoint => StatusCode::BAD_REQUEST,
             ReplyError::NoProvider | ReplyError::NotAvailableYet(_) => StatusCode::NOT_IMPLEMENTED,
             ReplyError::CantStart(_) => StatusCode::BAD_GATEWAY,
         };
-        Self::new(status, &refusal.to_string())
+        Self::new((status, &refusal.to_string()))
     }
 }
 
@@ -231,7 +221,6 @@ pub(crate) async fn stream(
 ) -> Answer {
     let question: ScoutQuestion = parse_body(&body)?;
     let events = state
-        .replies
         .start_for(&user, &id, &question)
         .await
         .map_err(IntoResponse::into_response)?;
