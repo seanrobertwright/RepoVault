@@ -7,7 +7,8 @@ use std::{
 };
 
 use repovault_core::{
-    DataDir, Database, GitHubUser, Running, Shutdown,
+    Ai, AiConfig, ClassifyStart, DataDir, Database, DefaultKeys, FieldKey, GitHubUser, MasterKey,
+    Running, Shutdown, WorkKind,
     github::GitHub,
     security::{NewScan, Scans, Started},
 };
@@ -37,6 +38,7 @@ impl QuitPrompt for Prompt {
 
 struct App {
     app: tauri::App<tauri::test::MockRuntime>,
+    folder_path: std::path::PathBuf,
     database: Database,
     scans: Scans,
     asked: mpsc::Receiver<Vec<Running>>,
@@ -72,6 +74,7 @@ fn app(answers: Vec<QuitChoice>) -> App {
         .unwrap();
     App {
         app,
+        folder_path: folder.path().to_owned(),
         database,
         scans,
         asked,
@@ -94,22 +97,76 @@ async fn silent_github() -> tauri::Url {
 }
 
 impl App {
+    async fn sign_in(&self) -> String {
+        let user = GitHubUser {
+            id: 101,
+            login: "ada".to_owned(),
+            name: None,
+            email: None,
+            avatar_url: None,
+        };
+        self.database
+            .sign_in_with_github(&user, &"token-ada".to_owned().into(), "repo")
+            .await
+            .unwrap()
+            .unwrap()
+    }
+
+    /// Starts classifying the one commit of `acme/alpha`, which runs until it is
+    /// cancelled, because neither GitHub nor Anthropic answers.
+    fn start_classification(&self) {
+        block_on(async {
+            let user_id = self.sign_in().await;
+            let file = self.folder_path.join("dev.db");
+            let mut connection = <sqlx::SqliteConnection as sqlx::Connection>::connect_with(
+                &sqlx::sqlite::SqliteConnectOptions::new().filename(file),
+            )
+            .await
+            .unwrap();
+            sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+                "INSERT INTO Repo (id, githubId, fullName, name, owner, url, userId, createdAt, \
+                 updatedAt) VALUES ('repo-alpha', 1, 'acme/alpha', 'alpha', 'acme', \
+                 'https://github.com/acme/alpha', '{user_id}', '2026-01-01T09:00:00.000+00:00', \
+                 '2026-01-01T09:00:00.000+00:00'); \
+                 INSERT INTO \"Commit\" (sha, repoId, authorName, authorEmail, authoredAt, \
+                 committerName, committerEmail, committedAt, message) VALUES ('sha-fix', \
+                 'repo-alpha', 'Ada', 'ada@example.com', '2026-01-02T09:00:00.000+00:00', 'Ada', \
+                 'ada@example.com', '2026-01-02T09:00:00.000+00:00', 'Fix the parser')"
+            )))
+            .execute(&mut connection)
+            .await
+            .unwrap();
+            let silent = silent_github().await;
+            let ai = Ai::new(
+                self.database.clone(),
+                FieldKey::new(&MasterKey::generate()),
+                AiConfig {
+                    default_keys: DefaultKeys::read(|name| {
+                        (name == "ANTHROPIC_API_KEY").then(|| "key".to_owned())
+                    }),
+                    upstream: Some(silent.clone()),
+                    ..AiConfig::default()
+                },
+            );
+            let started = self
+                .database
+                .start_classification(
+                    ai,
+                    Arc::new(GitHub::new(Some(silent))),
+                    &user_id,
+                    "acme",
+                    "alpha",
+                )
+                .await
+                .unwrap();
+            assert!(matches!(started, ClassifyStart::Started(_)));
+        });
+    }
+
     /// Starts a scan of `acme/alpha`, which runs until it is cancelled. Returns its ID.
     fn start_scan(&self) -> String {
         block_on(async {
-            let user = GitHubUser {
-                id: 101,
-                login: "ada".to_owned(),
-                name: None,
-                email: None,
-                avatar_url: None,
-            };
-            let user_id = self
-                .database
-                .sign_in_with_github(&user, &"token-ada".to_owned().into(), "repo")
-                .await
-                .unwrap()
-                .unwrap();
+            let user_id = self.sign_in().await;
             let new = NewScan {
                 repo_name: Some("acme/alpha".to_owned()),
                 repo_url: Some("https://github.com/acme/alpha".to_owned()),
@@ -199,5 +256,32 @@ fn while_work_runs_closing_asks_and_keep_working_keeps_the_window_and_the_work()
     assert!(
         block_on(database.check()).is_err(),
         "the database is closed"
+    );
+}
+
+#[test]
+fn while_commits_are_being_classified_closing_asks_and_names_the_repo() {
+    let app = app(vec![QuitChoice::QuitAnyway]);
+    app.start_classification();
+
+    let (database, _, asked) = app.close_and_run();
+
+    let asked = asked.recv_timeout(ASKED_WITHIN).expect("closing asked");
+    let kinds: Vec<WorkKind> = asked
+        .into_iter()
+        .map(|running| match running {
+            Running::Work(work) => work.kind,
+            Running::Scan(scan) => panic!("only the classification runs, not {scan:?}"),
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        vec![WorkKind::Classify {
+            repo: "acme/alpha".to_owned()
+        }]
+    );
+    assert!(
+        database.running_work().is_empty(),
+        "Quit anyway cancelled it"
     );
 }

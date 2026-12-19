@@ -49,5 +49,6 @@ tauri-winrt-notification = "0.8.1"
 
 [dev-dependencies]
 futures-util = { version = "0.3", default-features = false }
+sqlx.workspace = true
 tauri = { version = "2.13.0", default-features = false, features = ["test"] }
 tokio.workspace = true
