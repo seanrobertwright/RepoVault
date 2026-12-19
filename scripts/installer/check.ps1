@@ -241,8 +241,12 @@ function Test-Is64Bit([string]$File) {
 }
 
 function Assert-NotInstalled {
-    Assert (-not (Get-InstalledVersion)) 'RepoVault is still in the list of installed apps.'
-    Assert (-not (Test-Path -LiteralPath $Program)) "$Program is still there."
+    # As in Assert-Deleted, Windows can finish removing these a moment after the
+    # uninstaller exits, above all when it first has to close a running app.
+    try { $null = Wait-For 'RepoVault to leave the installed apps' { -not (Get-InstalledVersion) } 15 }
+    catch { throw 'RepoVault is still in the list of installed apps.' }
+    try { $null = Wait-For "$Program to go" { -not (Test-Path -LiteralPath $Program) } 15 }
+    catch { throw "$Program is still there." }
     foreach ($shortcut in $Shortcuts) {
         Assert (-not (Test-Path -LiteralPath $shortcut)) "$shortcut is still there."
     }
