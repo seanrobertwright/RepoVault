@@ -18,6 +18,21 @@ path = "stub/cli_stub.rs"
 test = false
 doc = false
 
+# A stand-in for `agy`, which speaks ACP. The tests copy it under that name.
+[[bin]]
+name = "acp-stub"
+path = "stub/acp_stub.rs"
+test = false
+doc = false
+
+# RepoVault's side of `agy` in the tests: the MCP bridge and the hook, which the desktop
+# app runs from its own program.
+[[bin]]
+name = "agy-helper"
+path = "stub/agy_helper.rs"
+test = false
+doc = false
+
 # Writes the TypeScript types. `cargo test` runs the test in it, which fails when the
 # committed file is out of date.
 [[example]]

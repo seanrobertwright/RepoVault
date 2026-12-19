@@ -107,7 +107,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
     let cli_paths = CliProgram::ALL
         .into_iter()
         .filter_map(|program| {
-            let path = instance.values.get(&program.setting())?;
+            let path = instance.values.get(&program.setting()?)?;
             Some((program, path.expose_secret().trim().into()))
         })
         .collect();

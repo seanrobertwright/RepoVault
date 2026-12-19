@@ -49,7 +49,7 @@ pub use ai::{
     INVALID_ENDPOINT, Message, PROVIDERS, ProviderDescriptor, ProviderError, Question,
     QuestionOptions, ReplyError, Role, SaveError, ScoutPage, ScoutQuestion, ScoutSuggestion, Spend,
     SuggestionRepo, UsageRange, UsageRecord, UsageStats, UsageTotals, available_providers,
-    is_allowed_endpoint,
+    is_allowed_endpoint, run_agy_helper,
 };
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use chat::{

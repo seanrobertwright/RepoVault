@@ -24,6 +24,7 @@ use url::Url;
 
 pub use cli::{
     CliConfig, CliError, CliLimits, CliPolicy, CliProgram, CliProviderStatus, CliState, CliStatuses,
+    run_agy_helper,
 };
 pub use client::{Message, ProviderError, Role};
 pub use providers::{
@@ -40,7 +41,7 @@ pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 use crate::{Database, Error, FieldKey};
 use cli::{Clis, Priority};
 use client::{Http, Prompt};
-use providers::{Api, GITHUB_MODELS_ENDPOINT, provider};
+use providers::{Api, GITHUB_MODELS_ENDPOINT, offered_providers, provider};
 use usage::Call;
 
 /// The message for an address that prompts may not go to. Unchanged from the Next.js
@@ -119,6 +120,8 @@ pub struct AiSettingsView {
     pub has_default_key: bool,
     /// The user was moved from the Gemini CLI provider, and must enter a Gemini key.
     pub moved_from_gemini_cli: bool,
+    /// The provider that answers in Scout chat, such as Antigravity. Empty for `provider`.
+    pub chat_provider: String,
     /// Always true: keys are encrypted with the installation's own key.
     pub encryption_configured: bool,
     pub available_providers: Vec<ProviderDescriptor>,
@@ -162,6 +165,12 @@ pub struct AnswerUsage {
 pub enum SaveError {
     #[error("Provider is not available in this deployment mode")]
     UnavailableProvider,
+    /// A provider that answers only in Scout chat, chosen for everything.
+    #[error("{0} answers only in Scout chat. Choose it as the Scout chat provider.")]
+    ChatOnly(&'static str),
+    /// A provider that answers everything, chosen as the Scout chat provider.
+    #[error("Only a provider that answers just in Scout chat can be chosen for it.")]
+    NotChatOnly,
     #[error(
         "The Gemini CLI provider is no longer available. Choose Gemini (API Key) and enter your key."
     )]
@@ -204,6 +213,8 @@ struct Inner {
     database: Database,
     key: Arc<FieldKey>,
     mode: DeploymentMode,
+    /// Whether this is the desktop app, which offers providers the web doesn't.
+    policy: CliPolicy,
     default_keys: DefaultKeys,
     http: Http,
     /// See [`AiConfig::search_address`].
@@ -224,6 +235,7 @@ impl Ai {
         let key = Arc::new(key);
         Self(Arc::new(Inner {
             mode: config.mode,
+            policy: config.cli.policy,
             default_keys: config.default_keys,
             http: Http::new(
                 config.time_limit.unwrap_or(ANSWER_TIME_LIMIT),
@@ -240,7 +252,7 @@ impl Ai {
     /// can't. Checked again when `refresh`, or when the status is a minute old.
     pub async fn cli_statuses(&self, refresh: bool) -> CliStatuses {
         let mut providers = Vec::new();
-        for provider in available_providers(self.0.mode) {
+        for provider in offered_providers(self.0.mode, self.0.policy) {
             let Some(program) = provider.api.program() else {
                 continue;
             };
@@ -264,7 +276,7 @@ impl Ai {
     /// The user's settings, as the settings page shows them.
     pub async fn settings(&self, user_id: &str) -> Result<AiSettingsView, Error> {
         let settings = self.0.database.ai_settings(user_id, &self.0.key).await?;
-        let has_default_key = provider(&settings.provider, self.0.mode)
+        let has_default_key = provider(&settings.provider, self.0.mode, self.0.policy)
             .is_some_and(|provider| self.default_key(provider, &settings).is_some());
         Ok(AiSettingsView {
             is_configured: self.choice(&settings).is_some(),
@@ -272,7 +284,10 @@ impl Ai {
             has_default_key,
             moved_from_gemini_cli: settings.moved_from_gemini_cli,
             encryption_configured: true,
-            available_providers: available_providers(self.0.mode).cloned().collect(),
+            available_providers: offered_providers(self.0.mode, self.0.policy)
+                .cloned()
+                .collect(),
+            chat_provider: settings.chat_provider,
             provider: settings.provider,
             model: settings.model,
             endpoint_url: settings.endpoint_url,
@@ -290,20 +305,24 @@ impl Ai {
             if id == "gemini-cli" {
                 return Err(SaveError::GeminiCliGone);
             }
-            let Some(chosen) = provider(id, self.0.mode) else {
+            let Some(chosen) = provider(id, self.0.mode, self.0.policy) else {
                 return Err(SaveError::UnavailableProvider);
             };
-            // A provider that runs a program can be chosen only while it can answer.
-            if let Some(program) = chosen.api.program() {
-                let saved = self.0.database.ai_settings(user_id, &self.0.key).await?;
-                if saved.provider != *id {
-                    self.0
-                        .clis
-                        .status(program, false)
-                        .await
-                        .map_err(SaveError::NotReady)?;
-                }
+            if chosen.chat_only {
+                return Err(SaveError::ChatOnly(chosen.short_label));
             }
+            let saved = self.0.database.ai_settings(user_id, &self.0.key).await?;
+            self.ready_if_new(chosen, &saved.provider).await?;
+        }
+        if let Some(id) = change.chat_provider.as_deref().filter(|id| !id.is_empty()) {
+            let Some(chosen) = provider(id, self.0.mode, self.0.policy) else {
+                return Err(SaveError::UnavailableProvider);
+            };
+            if !chosen.chat_only {
+                return Err(SaveError::NotChatOnly);
+            }
+            let saved = self.0.database.ai_settings(user_id, &self.0.key).await?;
+            self.ready_if_new(chosen, &saved.chat_provider).await?;
         }
         if let Some(endpoint) = change.endpoint_url.as_deref().filter(|url| !url.is_empty())
             && !is_allowed_endpoint(endpoint, self.0.mode)
@@ -314,6 +333,25 @@ impl Ai {
             .database
             .save_ai_settings(user_id, change, &self.0.key)
             .await?;
+        Ok(())
+    }
+
+    /// Checks that a newly chosen provider that runs a program can answer now. One that
+    /// was already chosen is kept as it is.
+    async fn ready_if_new(
+        &self,
+        chosen: &ProviderDescriptor,
+        saved: &str,
+    ) -> Result<(), SaveError> {
+        if let Some(program) = chosen.api.program()
+            && saved != chosen.id
+        {
+            self.0
+                .clis
+                .status(program, false)
+                .await
+                .map_err(SaveError::NotReady)?;
+        }
         Ok(())
     }
 
@@ -408,10 +446,10 @@ impl Ai {
 
     /// The provider and key that answer for these settings, if any can.
     fn choice(&self, settings: &AiSettings) -> Option<Choice> {
-        let provider = provider(&settings.provider, self.0.mode)?;
+        let provider = provider(&settings.provider, self.0.mode, self.0.policy)?;
         let endpoint = match provider.api {
             Api::None => return None,
-            Api::Cli(_) | Api::GitHubModels => {
+            Api::Cli(_) | Api::GitHubModels | Api::Agy => {
                 return Some(Choice {
                     provider,
                     key: None,
