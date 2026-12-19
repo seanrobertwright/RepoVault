@@ -16,6 +16,8 @@ const keyProvider = (id: string, label: string, rest: Partial<ProviderDescriptor
   availableInRemote: true,
   requiresApiKey: true,
   endpointEditable: false,
+  experimental: false,
+  chatOnly: false,
   ...rest,
 });
 const PROVIDERS = [
@@ -33,6 +35,7 @@ const AI = {
   hasDefaultKey: false,
   isConfigured: true,
   movedFromGeminiCli: false,
+  chatProvider: "",
   encryptionConfigured: true,
   availableProviders: PROVIDERS,
 } satisfies AiSettingsView;
