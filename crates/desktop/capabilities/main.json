@@ -7,6 +7,7 @@
     "allow-save-response",
     "allow-import-database",
     "allow-stream-scout-reply",
-    "allow-cancel-scout-reply"
+    "allow-cancel-scout-reply",
+    "allow-answer-scout-approval"
   ]
 }

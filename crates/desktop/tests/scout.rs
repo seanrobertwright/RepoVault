@@ -555,6 +555,10 @@ fn only_the_main_window_can_ask_scout_or_cancel() {
             json!({ "chatId": chat, "question": question(), "events": "__CHANNEL__:7" }),
         ),
         ("cancel_scout_reply", json!({ "reply": 7 })),
+        (
+            "answer_scout_approval",
+            json!({ "chatId": chat, "approval": "a", "allow": true }),
+        ),
     ] {
         let refused = call(&other, command, arguments).unwrap_err();
         assert!(
@@ -565,4 +569,21 @@ fn only_the_main_window_can_ask_scout_or_cancel() {
         );
     }
     assert!(app.messages(&chat).is_empty());
+}
+
+#[test]
+fn an_approval_is_answered_from_the_main_window_only_while_scout_waits_for_it() {
+    let app = app("llm.example");
+    let chat = app.chat();
+    let window = app.window();
+    let arguments = json!({ "chatId": chat, "approval": "nothing-waits", "allow": true });
+
+    // Signed out, it is refused as the web refuses a request without a session.
+    let refused = call(&window, "answer_scout_approval", arguments.clone()).unwrap_err();
+    assert_eq!(refused, json!({ "error": "Unauthorized" }));
+
+    // Signed in, an approval that nothing waits for changes nothing.
+    app.sign_in();
+    let refused = call(&window, "answer_scout_approval", arguments).unwrap_err();
+    assert_eq!(refused, json!({ "error": "Nothing waits for this approval" }));
 }

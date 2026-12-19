@@ -107,7 +107,8 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             commands::save_response,
             import::import_database,
             scout::stream_scout_reply,
-            scout::cancel_scout_reply
+            scout::cancel_scout_reply,
+            scout::answer_scout_approval
         ])
 }
 
