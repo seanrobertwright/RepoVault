@@ -6,7 +6,11 @@
 use secrecy::SecretString;
 use serde_json::{Value, json};
 
-use super::client::{Api, Http, ProviderError};
+use super::{
+    Ai,
+    cli::{self, CliProgram, Priority},
+    client::{Api, Http, ProviderError},
+};
 
 /// A tool the model may ask for.
 pub(crate) struct Tool {
@@ -31,6 +35,18 @@ pub(crate) struct ToolCall {
     pub input: Value,
     /// The input as the model wrote it, which the OpenAI API wants back.
     arguments: String,
+}
+
+impl ToolCall {
+    pub fn new(id: String, name: String, input: Value) -> Self {
+        let arguments = input.to_string();
+        Self {
+            id,
+            name,
+            input,
+            arguments,
+        }
+    }
 }
 
 /// What one round of an answer brought.
@@ -63,28 +79,70 @@ pub(crate) enum Conversation {
         endpoint: String,
         messages: Vec<Value>,
     },
+    /// A program, which keeps nothing between runs: each round sends the whole
+    /// conversation as text, with RepoVault's tools in the text format of #25.
+    Cli {
+        program: CliProgram,
+        /// The instructions and the conversation so far.
+        transcript: String,
+    },
 }
 
 impl Conversation {
     /// Asks for the next round. `on_text` gets each piece of text as it arrives.
     pub async fn round(
         &self,
-        http: &Http,
+        ai: &Ai,
         settings: &Settings<'_>,
         on_text: &mut (dyn FnMut(&str) + Send),
-    ) -> Result<Round, ProviderError> {
-        match self {
+    ) -> Result<Round, RoundError> {
+        let http = &ai.0.http;
+        Ok(match self {
             Self::Anthropic {
                 key,
                 system,
                 messages,
-            } => anthropic_round(http, key, system, messages, settings, on_text).await,
+            } => anthropic_round(http, key, system, messages, settings, on_text).await?,
             Self::OpenAi {
                 key,
                 endpoint,
                 messages,
-            } => openai_round(http, key, endpoint, messages, settings, on_text).await,
-        }
+            } => openai_round(http, key, endpoint, messages, settings, on_text).await?,
+            Self::Cli {
+                program,
+                transcript,
+            } => {
+                let prompt = format!(
+                    "{transcript}\n\n{}\n\nWrite the assistant's next reply.",
+                    cli::instructions(settings.tools)
+                );
+                let mut holdback = cli::Holdback::default();
+                let reply =
+                    ai.0.clis
+                        .ask(
+                            *program,
+                            settings.model,
+                            prompt,
+                            Priority::Chat,
+                            &mut |piece| {
+                                let shown = holdback.push(piece);
+                                if !shown.is_empty() {
+                                    on_text(&shown);
+                                }
+                            },
+                        )
+                        .await?;
+                let (rest, tool_calls) = holdback.finish();
+                if !rest.is_empty() {
+                    on_text(&rest);
+                }
+                Round {
+                    tool_calls,
+                    usage: reply.usage,
+                    text: reply.text,
+                }
+            }
+        })
     }
 
     /// Adds what the model said in `round`, and the results of the tools it asked for,
@@ -109,6 +167,23 @@ impl Conversation {
                     })
                     .collect();
                 messages.push(json!({ "role": "user", "content": results }));
+            }
+            Self::Cli { transcript, .. } => {
+                let text = match round.text.find("<tool_call>") {
+                    Some(start) => &round.text[..start],
+                    None => &round.text,
+                };
+                transcript.push_str("\n\nAssistant:\n");
+                transcript.push_str(text.trim());
+                for call in &round.tool_calls {
+                    transcript.push('\n');
+                    transcript.push_str(&cli::request(call));
+                }
+                transcript.push_str("\n\nTool results:");
+                for (call, result) in round.tool_calls.iter().zip(results) {
+                    transcript.push('\n');
+                    transcript.push_str(&cli::result(call, result));
+                }
             }
             Self::OpenAi { messages, .. } => {
                 let calls: Vec<Value> = round
@@ -135,6 +210,15 @@ impl Conversation {
             }
         }
     }
+}
+
+/// Why a round gave no answer: an API's, or a program's.
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum RoundError {
+    #[error(transparent)]
+    Provider(#[from] ProviderError),
+    #[error(transparent)]
+    Cli(#[from] cli::CliError),
 }
 
 async fn anthropic_round(

@@ -155,7 +155,8 @@ fn refused(refusal: ReplyError) -> Response {
         ReplyError::Database(failure) => return server_error(failure),
         ReplyError::NoChat => StatusCode::NOT_FOUND,
         ReplyError::NoContent | ReplyError::InvalidEndpoint => StatusCode::BAD_REQUEST,
-        ReplyError::NoProvider | ReplyError::NotAvailableYet(_) => StatusCode::NOT_IMPLEMENTED,
+        ReplyError::NoProvider => StatusCode::NOT_IMPLEMENTED,
+        ReplyError::Cli(failure) => return crate::ai::cli_failure(failure),
         ReplyError::CantStart(_) => StatusCode::BAD_GATEWAY,
     };
     error(status, &refusal.to_string())

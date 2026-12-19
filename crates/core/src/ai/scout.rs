@@ -14,8 +14,8 @@ use tokio::sync::mpsc;
 use url::Url;
 
 use super::{
-    Ai, AnswerUsage, ProviderError,
-    providers::Api,
+    Ai, AnswerUsage, CliError,
+    providers::{Api, GITHUB_MODELS_ENDPOINT},
     stream::{Conversation, Round, Settings, Tool, Usage},
     usage::Call,
 };
@@ -119,9 +119,9 @@ pub enum ReplyError {
     /// The provider needs a key, and there is none, or the provider is unknown.
     #[error("Failed to initialize AI provider \"{0}\". Check Settings → AI configuration.")]
     CantStart(String),
-    /// A provider that runs a program, which #72 brings.
-    #[error("{0} can't answer here yet. Choose a provider with an API key in Settings > AI.")]
-    NotAvailableYet(&'static str),
+    /// GitHub Models, whose token `gh` can't give now.
+    #[error(transparent)]
+    Cli(#[from] CliError),
     #[error("{}", super::INVALID_ENDPOINT)]
     InvalidEndpoint,
     #[error(transparent)]
@@ -184,9 +184,6 @@ impl Ai {
         let Some(choice) = self.choice(&settings) else {
             return Err(ReplyError::CantStart(settings.provider));
         };
-        let Some(key) = choice.key else {
-            return Err(ReplyError::NotAvailableYet(choice.provider.label));
-        };
         let model = if settings.model.is_empty() {
             choice.provider.default_model.to_owned()
         } else {
@@ -196,13 +193,27 @@ impl Ai {
         let search = self.search_address().await?;
         let system = system_prompt(&context(database, user_id).await?, search.is_some());
         let history = database.chat_messages(user_id, chat_id).await?;
-        let conversation = match (choice.provider.api, choice.endpoint) {
-            (Api::Anthropic, _) => Conversation::Anthropic {
+        let conversation = match (choice.provider.api, choice.key, choice.endpoint) {
+            (Api::Cli(program), _, _) => Conversation::Cli {
+                program,
+                transcript: transcript(&system, &history),
+            },
+            (Api::GitHubModels, _, _) => {
+                let key = self.0.clis.github_token().await?;
+                let mut messages = vec![json!({ "role": "system", "content": system })];
+                messages.extend(history.iter().map(message));
+                Conversation::OpenAi {
+                    key,
+                    endpoint: GITHUB_MODELS_ENDPOINT.to_owned(),
+                    messages,
+                }
+            }
+            (Api::Anthropic, Some(key), _) => Conversation::Anthropic {
                 key,
                 system,
                 messages: history.iter().map(message).collect(),
             },
-            (Api::OpenAi { .. }, Some(endpoint)) => {
+            (Api::OpenAi { .. }, Some(key), Some(endpoint)) => {
                 // Checked again, in case the mode changed since the address was saved.
                 if !super::is_allowed_endpoint(&endpoint, self.0.mode) {
                     return Err(ReplyError::InvalidEndpoint);
@@ -277,6 +288,19 @@ fn message(message: &ChatMessage) -> Value {
     json!({ "role": message.role, "content": message.content })
 }
 
+/// Scout's instructions and the chat so far, as text for a program.
+fn transcript(system: &str, history: &[ChatMessage]) -> String {
+    let mut transcript = format!("{system}\n\n## The conversation so far");
+    for message in history {
+        let who = match message.role {
+            ChatRole::User => "User",
+            ChatRole::Assistant => "Assistant",
+        };
+        transcript.push_str(&format!("\n\n{who}:\n{}", message.content));
+    }
+    transcript
+}
+
 /// One answer being written.
 struct Reply {
     ai: Ai,
@@ -310,14 +334,14 @@ impl Reply {
         for _ in 0..MAX_ROUNDS {
             let round = self
                 .conversation
-                .round(&self.ai.0.http, &settings, &mut |piece| {
+                .round(&self.ai, &settings, &mut |piece| {
                     text.push_str(piece);
                     let _ = events.send(ChatEvent::Text {
                         content: piece.to_owned(),
                     });
                 })
                 .await
-                .map_err(|failure: ProviderError| failure.to_string())?;
+                .map_err(|failure| failure.to_string())?;
             if round.tool_calls.is_empty() {
                 return self.finish(events, &text, &looked_up, &round).await;
             }

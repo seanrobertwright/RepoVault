@@ -5,6 +5,7 @@
 //! key from the environment serves everyone who has none of their own, and its calls are
 //! recorded to the person who made them.
 
+mod cli;
 mod client;
 mod providers;
 mod scout;
@@ -20,6 +21,9 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use url::Url;
 
+pub use cli::{
+    CliConfig, CliError, CliLimits, CliPolicy, CliProgram, CliProviderStatus, CliState, CliStatuses,
+};
 pub use client::{Message, ProviderError, Role};
 pub use providers::{
     AuthType, DeploymentMode, PROVIDERS, ProviderDescriptor, available_providers,
@@ -33,8 +37,9 @@ pub use settings::{AiSettings, AiSettingsChange};
 pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 
 use crate::{Database, Error, FieldKey};
+use cli::{Clis, Priority};
 use client::{Http, Prompt};
-use providers::{Api, provider};
+use providers::{Api, GITHUB_MODELS_ENDPOINT, provider};
 use usage::Call;
 
 /// The message for an address that prompts may not go to. Unchanged from the Next.js
@@ -93,6 +98,8 @@ pub struct AiConfig {
     /// The SearXNG server that Scout searches the web with, from the environment. It
     /// wins over the one saved on the Settings → Instance page.
     pub search_address: Option<Url>,
+    /// How `claude`, `codex` and `gh` are found and run.
+    pub cli: CliConfig,
 }
 
 /// What `GET /api/settings/ai` answers. It never holds a key.
@@ -160,6 +167,9 @@ pub enum SaveError {
     GeminiCliGone,
     #[error("{INVALID_ENDPOINT}")]
     InvalidEndpoint,
+    /// The provider runs a program that can't answer now.
+    #[error(transparent)]
+    NotReady(CliError),
     #[error(transparent)]
     Database(#[from] Error),
 }
@@ -173,13 +183,13 @@ pub enum AnswerError {
     NotConfigured,
     #[error("Feature \"{0}\" is disabled")]
     FeatureOff(String),
-    /// A provider that runs a program, which #72 brings.
-    #[error("{0} can't answer here yet. Choose a provider with an API key in Settings > AI.")]
-    NotAvailableYet(&'static str),
     #[error("{INVALID_ENDPOINT}")]
     InvalidEndpoint,
     #[error(transparent)]
     Provider(#[from] ProviderError),
+    /// A provider that runs a program.
+    #[error(transparent)]
+    Cli(#[from] CliError),
     #[error(transparent)]
     Database(#[from] Error),
 }
@@ -191,27 +201,27 @@ pub struct Ai(Arc<Inner>);
 #[derive(Debug)]
 struct Inner {
     database: Database,
-    key: FieldKey,
+    key: Arc<FieldKey>,
     mode: DeploymentMode,
     default_keys: DefaultKeys,
     http: Http,
     /// See [`AiConfig::search_address`].
     search_address: Option<Url>,
+    clis: Clis,
 }
 
 /// The provider a user's settings name, and the key to send it, if they can answer.
 struct Choice {
     provider: &'static ProviderDescriptor,
-    /// `None` for a provider that runs a program.
+    /// `None` for a provider that runs a program, or takes `gh`'s token.
     key: Option<SecretString>,
     endpoint: Option<String>,
 }
 
 impl Ai {
     pub fn new(database: Database, key: FieldKey, config: AiConfig) -> Self {
+        let key = Arc::new(key);
         Self(Arc::new(Inner {
-            database,
-            key,
             mode: config.mode,
             default_keys: config.default_keys,
             http: Http::new(
@@ -219,7 +229,37 @@ impl Ai {
                 config.upstream,
             ),
             search_address: config.search_address,
+            clis: Clis::new(database.clone(), key.clone(), config.cli),
+            database,
+            key,
         }))
+    }
+
+    /// Whether each provider that runs a program can answer, and what fixes it when it
+    /// can't. Checked again when `refresh`, or when the status is a minute old.
+    pub async fn cli_statuses(&self, refresh: bool) -> CliStatuses {
+        let mut providers = Vec::new();
+        for provider in available_providers(self.0.mode) {
+            let program = match provider.api {
+                Api::Cli(program) => program,
+                Api::GitHubModels => CliProgram::Gh,
+                _ => continue,
+            };
+            let status = self.0.clis.status(program, refresh).await;
+            providers.push(cli::provider_status(provider.id, program, status));
+        }
+        CliStatuses { providers }
+    }
+
+    /// Stops every program running now, with what each started. For when the program
+    /// stops.
+    pub fn stop_programs(&self) {
+        self.0.clis.stop_all();
+    }
+
+    /// How many programs are running now.
+    pub fn programs_running(&self) -> usize {
+        self.0.clis.running()
     }
 
     /// The user's settings, as the settings page shows them.
@@ -251,8 +291,24 @@ impl Ai {
             if id == "gemini-cli" {
                 return Err(SaveError::GeminiCliGone);
             }
-            if provider(id, self.0.mode).is_none() {
+            let Some(chosen) = provider(id, self.0.mode) else {
                 return Err(SaveError::UnavailableProvider);
+            };
+            // A provider that runs a program can be chosen only while it can answer.
+            let program = match chosen.api {
+                Api::Cli(program) => Some(program),
+                Api::GitHubModels => Some(CliProgram::Gh),
+                _ => None,
+            };
+            if let Some(program) = program {
+                let saved = self.0.database.ai_settings(user_id, &self.0.key).await?;
+                if saved.provider != *id {
+                    self.0
+                        .clis
+                        .status(program, false)
+                        .await
+                        .map_err(SaveError::NotReady)?;
+                }
             }
         }
         if let Some(endpoint) = change.endpoint_url.as_deref().filter(|url| !url.is_empty())
@@ -280,9 +336,6 @@ impl Ai {
         if settings.features.get(feature) == Some(&false) {
             return Err(AnswerError::FeatureOff(feature.to_owned()));
         }
-        let Some(key) = &choice.key else {
-            return Err(AnswerError::NotAvailableYet(choice.provider.label));
-        };
         let model = if settings.model.is_empty() {
             choice.provider.default_model
         } else {
@@ -295,9 +348,39 @@ impl Ai {
             max_tokens: options.max_tokens.unwrap_or(4096),
             temperature: options.temperature.unwrap_or(0.7),
         };
-        let reply = match (choice.provider.api, &choice.endpoint) {
-            (Api::Anthropic, _) => self.0.http.anthropic(key, &prompt).await?,
-            (Api::OpenAi { .. }, Some(endpoint)) => {
+        let reply = match (choice.provider.api, &choice.key, &choice.endpoint) {
+            (Api::Cli(program), _, _) => {
+                let reply = self
+                    .0
+                    .clis
+                    .ask(
+                        program,
+                        model,
+                        cli_prompt(messages),
+                        Priority::Background,
+                        &mut |_| {},
+                    )
+                    .await?;
+                let usage = reply.usage.unwrap_or(stream::Usage {
+                    input_tokens: 0,
+                    output_tokens: 0,
+                });
+                client::Reply {
+                    content: reply.text,
+                    model: model.to_owned(),
+                    input_tokens: usage.input_tokens,
+                    output_tokens: usage.output_tokens,
+                }
+            }
+            (Api::GitHubModels, _, _) => {
+                let token = self.0.clis.github_token().await?;
+                self.0
+                    .http
+                    .openai(GITHUB_MODELS_ENDPOINT, &token, &prompt)
+                    .await?
+            }
+            (Api::Anthropic, Some(key), _) => self.0.http.anthropic(key, &prompt).await?,
+            (Api::OpenAi { .. }, Some(key), Some(endpoint)) => {
                 // Checked again, in case the mode changed since the address was saved.
                 if !is_allowed_endpoint(endpoint, self.0.mode) {
                     return Err(AnswerError::InvalidEndpoint);
@@ -334,7 +417,7 @@ impl Ai {
         let provider = provider(&settings.provider, self.0.mode)?;
         let endpoint = match provider.api {
             Api::None => return None,
-            Api::Cli => {
+            Api::Cli(_) | Api::GitHubModels => {
                 return Some(Choice {
                     provider,
                     key: None,
@@ -380,4 +463,19 @@ impl Ai {
             .then(|| self.0.default_keys.0.get(provider.id).cloned())
             .flatten()
     }
+}
+
+/// A conversation as one prompt for a program, which takes text.
+fn cli_prompt(messages: &[Message]) -> String {
+    let mut prompt = String::new();
+    for message in messages {
+        let who = match message.role {
+            Role::System => "Instructions",
+            Role::User => "User",
+            Role::Assistant => "Assistant",
+        };
+        prompt.push_str(&format!("{who}:\n{}\n\n", message.content));
+    }
+    prompt.push_str("Write the assistant's next reply, and nothing else.");
+    prompt
 }
