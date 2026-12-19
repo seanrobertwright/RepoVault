@@ -43,6 +43,9 @@ async function readSettings(): Promise<InstanceSettings> {
   return response.json();
 }
 
+/** The instance settings, shared by this page and anything else that shows them. */
+export const instanceSettingsQuery = { queryKey: QUERY_KEY, queryFn: readSettings };
+
 async function changeSettings(change: InstanceSettingsChange): Promise<InstanceSettings> {
   const response = await fetch(PATH, {
     method: "PATCH",
@@ -93,7 +96,7 @@ function valuesOf(settings: InstanceSettings): Values {
 }
 
 export function InstanceSettingsPage() {
-  const { data: settings, isError } = useQuery({ queryKey: QUERY_KEY, queryFn: readSettings });
+  const { data: settings, isError } = useQuery(instanceSettingsQuery);
 
   if (isError) {
     return (

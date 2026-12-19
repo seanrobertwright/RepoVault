@@ -1,5 +1,6 @@
-import { Suspense } from "react";
+import { Suspense, useRef } from "react";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
+import { GetSetUp } from "@/components/dashboard/get-set-up";
 import { ImportButton } from "@/components/dashboard/import-button";
 import type { DashboardPage } from "@/generated/api-types";
 
@@ -7,6 +8,19 @@ import type { DashboardPage } from "@/generated/api-types";
 export type DashboardPageData = DashboardPage;
 
 export function DashboardHome({ initialRepos }: DashboardPageData) {
+  // Where keyboard focus goes once the checklist above it is dismissed.
+  const repos = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <GetSetUp onDismissed={() => repos.current?.focus()} />
+      <div ref={repos} tabIndex={-1} className="h-full outline-none">
+        <Repos initialRepos={initialRepos} />
+      </div>
+    </>
+  );
+}
+
+function Repos({ initialRepos }: DashboardPageData) {
   // Signed in, but nothing has been imported yet
   if (initialRepos.length === 0) {
     return (

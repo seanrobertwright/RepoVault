@@ -2,16 +2,24 @@
 
 import { Link } from "@/shell/link";
 import { Brain, Loader2 } from "lucide-react";
-import { useAISettings } from "@/hooks/use-ai";
+import { useAISettings, useCliStatuses } from "@/hooks/use-ai";
+import { aiReady, classificationReady } from "@/lib/ai-readiness";
 
+/**
+ * The AI status on every page: whether the chosen provider can answer and whether commits
+ * can be classified. Both read as off until the settings say otherwise, including when
+ * they can't be read.
+ */
 export function AIStatusIndicator() {
   const { data, isLoading } = useAISettings();
+  const { statuses } = useCliStatuses();
+  const classifying = classificationReady(data, statuses);
 
   const status = {
     loading: isLoading,
     provider: data?.provider || "none",
     model: data?.model || "",
-    isConfigured: data?.isConfigured || false,
+    ready: aiReady(data, statuses),
   };
 
   if (status.loading) {
@@ -31,29 +39,30 @@ export function AIStatusIndicator() {
     <Link
       href="/settings/ai"
       className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-colors ${
-        status.isConfigured
+        status.ready
           ? "bg-green-500/10 border border-green-500/20 text-green-400 hover:bg-green-500/20"
           : "bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20"
       }`}
       title={
-        status.isConfigured
+        status.ready
           ? `AI: ${providerLabel} (${status.model})`
-          : "AI not configured — click to set up"
+          : "AI is off until a provider is ready — click to set up"
       }
     >
       <span
         className={`w-1.5 h-1.5 rounded-full ${
-          status.isConfigured ? "bg-green-400" : "bg-red-400"
+          status.ready ? "bg-green-400" : "bg-red-400"
         }`}
       />
       <Brain className="w-3 h-3" />
-      {status.isConfigured ? (
+      {status.ready ? (
         <span>
           {providerLabel} · {modelShort}
         </span>
       ) : (
         <span>AI Off</span>
       )}
+      {!classifying && <span className="text-muted-foreground">· Classification off</span>}
     </Link>
   );
 }
