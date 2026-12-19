@@ -13,6 +13,7 @@ mod github;
 mod github_handler;
 mod graph;
 mod health;
+mod imports;
 mod insights;
 mod instance;
 mod issues;
@@ -331,6 +332,12 @@ pub fn router(
                 .route("/api/repos/{id}/github-info", get(saved_repos::github_info))
                 .route("/api/repos/{id}/thumbnail", get(saved_repos::thumbnail))
                 .route("/api/chat/save-repo", post(saved_repos::save_suggestion))
+                .route("/api/import/stars", post(imports::stars))
+                .route("/api/import/owned", post(imports::owned))
+                .route("/api/import/forks", post(imports::forks))
+                .route("/api/import/releases", post(imports::releases))
+                .route("/api/import/following", post(imports::following))
+                .route("/api/repos/import-single", post(imports::single))
                 .route("/api/github/pulls", get(pulls::list))
                 .route("/api/github/pulls/create", post(pulls::create))
                 .route("/api/github/pulls/{number}", get(pulls::detail))

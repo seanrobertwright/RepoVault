@@ -11,6 +11,7 @@ import { instanceCases } from "./cases/instance";
 import { compareCases } from "./cases/compare";
 import { exportCases } from "./cases/exports";
 import { graphCases } from "./cases/graph";
+import { importCases } from "./cases/imports";
 import { insightCases } from "./cases/insights";
 import { issueCases } from "./cases/issues";
 import { manageCases } from "./cases/manage";
@@ -47,6 +48,7 @@ const AREAS: Record<string, ContractCase[]> = {
   compare: compareCases,
   exports: exportCases,
   graph: graphCases,
+  imports: importCases,
   insights: insightCases,
   issues: issueCases,
   "local-skills": localSkillCases,

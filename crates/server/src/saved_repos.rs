@@ -8,8 +8,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use repovault_core::{
-    Database, MOST_LISTED, NotesChange, RepoFilter, SavedNotes, SavedOrPublicRepo, SavedSuggestion,
-    SuggestedRepo, Suggestion,
+    Database, MOST_LISTED, NotesChange, RepoFilter, SavedNotes, SavedSuggestion, SuggestedRepo,
+    Suggestion,
     github::{AsUser, GitHubError},
     repo_github::{OrStatus, Thumbnail},
 };
@@ -356,22 +356,6 @@ pub(crate) async fn save_suggestion(
         .save_suggestion(&user.0, &suggestion, collection_id.as_deref())
         .await
         .or_500()?;
-    if let SavedOrPublicRepo::Other(repo) = &repo {
-        // Another user saved it first. The user gets its public details only when
-        // GitHub shows it to them, because it may be private.
-        let not_found = || error(StatusCode::NOT_FOUND, NO_REPO);
-        let github = as_user(&state, &user).await.map_err(|_| not_found())?;
-        if !github.sees_repository(github_id).await.map_err(failed)? {
-            return Err(not_found());
-        }
-        if let Some(collection_id) = &collection_id {
-            state
-                .database
-                .collect_other_users_repo(&user.0, &repo.id, collection_id)
-                .await
-                .or_500()?;
-        }
-    }
     Ok((
         StatusCode::CREATED,
         Json(SavedSuggestion {

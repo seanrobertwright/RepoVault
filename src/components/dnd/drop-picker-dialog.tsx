@@ -8,10 +8,12 @@ import type { RepoDragData, DropTarget } from "./types";
 import type {
   Collection,
   CollectionWithCount,
+  ImportedRepo,
   NewCollection,
   NewProject,
   NewProjectRepos,
   NewRepoCollection,
+  SingleImport,
   Project,
   ProjectWithRepos,
 } from "@/generated/api-types";
@@ -81,10 +83,10 @@ function DropPicker({
           const res = await fetch("/api/repos/import-single", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ fullName: repo.fullName, star: true }),
+            body: JSON.stringify({ fullName: repo.fullName, star: true } satisfies SingleImport),
           });
           if (!res.ok) throw new Error("Import failed");
-          const imported = await res.json();
+          const imported: ImportedRepo = await res.json();
           repoId = imported.id;
         } catch {
           showToast({ type: "error", message: `Failed to save ${repo.name}` });

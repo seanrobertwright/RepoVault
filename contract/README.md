@@ -47,6 +47,8 @@ Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler 
 
 Requests that are sent together are in `simultaneous.test.ts`. They have no golden files, because the answers depend on which one is handled first.
 
+Two users who import the same GitHub repo, and then each give their own entry notes, tags and a collection, are in `two-users.test.ts`. It takes several requests by each user, so it has no golden file.
+
 A commit graph of 10,000 commits is in `large-graph.test.ts`. It has no golden file, because the answer is too big for one. It checks that a stored layout is read as it is, and not computed again.
 
 That a secret's value is sealed so that GitHub can open it is in `secrets.test.ts`, which opens what the backend sent with libsodium and the private half of the repo's key.

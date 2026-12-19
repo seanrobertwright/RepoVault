@@ -12,6 +12,10 @@ pub use repovault_core::code::{
 };
 pub use repovault_core::layout::{Edge as GraphEdge, Position as GraphPosition};
 
+pub use repovault_core::imports::{
+    FollowingImported, FollowingRefused, ImportStats, ImportedRepo, ReleaseImport, ReleaseStats,
+    ReleasesImported, ReposImported, SingleImport,
+};
 pub use repovault_core::insights::{
     Analytics, BusFactor, ChangeFailureRate, CodeScanning, CodeScanningAlert, CommitCount,
     Contributor, Dependabot, DependabotAlert, DeploymentFrequency, FeatureStatus, GitHubProject,
