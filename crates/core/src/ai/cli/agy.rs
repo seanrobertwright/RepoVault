@@ -9,9 +9,9 @@
 //! RepoVault's tools reach `agy` through the MCP bridge (see [`super::bridge`]), and the
 //! session folder's hook denies every other tool. RepoVault lets `agy` call its own
 //! tools; one that changes data then waits for the user to allow that one call, in the
-//! chat, before it runs (see [`crate::ai::approvals`]). Hooks fail open, so if any other tool completes, `agy` is stopped, which
-//! ends the session, and the answer is discarded. A new version must first fail to read a
-//! planted file.
+//! chat, before it runs (see [`crate::ai::approvals`]). Hooks fail open, so if any other
+//! tool completes, `agy` is stopped, which ends the session, and the answer is discarded.
+//! A new version must first fail to read a planted file.
 //!
 //! RepoVault never bundles, downloads or updates `agy`, and never reads its sign-in.
 //!
@@ -280,7 +280,7 @@ pub(crate) struct AgyTurn {
     prompt: String,
     desk: Arc<Desk>,
     /// Whether the session is new in a chat whose saved session couldn't be reopened.
-    forgot: bool,
+    forgot_history: bool,
     incoming: mpsc::UnboundedReceiver<Incoming>,
     tools: mpsc::UnboundedReceiver<ToolRequest>,
     answer: oneshot::Receiver<Value>,
@@ -311,7 +311,7 @@ impl AgyTurn {
     /// Whether the chat's saved session couldn't be reopened, so that this one is new and
     /// knows nothing of the chat's earlier messages.
     pub(crate) fn forgot_history(&self) -> bool {
-        self.forgot
+        self.forgot_history
     }
 
     /// Waits for `waiting`, such as the user's answer to an approval, without counting
@@ -550,7 +550,7 @@ impl Clis {
             session_id,
             prompt: text,
             desk,
-            forgot,
+            forgot_history: forgot,
             incoming,
             tools,
             // Replaced below once the request is sent.
