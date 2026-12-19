@@ -10,7 +10,7 @@ How RepoVault runs `claude`, `codex` and `gh` for the Claude Code CLI, OpenAI Co
 - sends the whole prompt on standard input, never in the arguments;
 - runs each call in a new, empty temporary folder;
 - gives the program a minimal environment: home, system and language variables, the proxy, its own settings folder and sign-in variables (`CLAUDE_CONFIG_DIR` and `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_HOME`, or `GH_TOKEN` and its kin), and the call's folder as its temporary folder. Nothing else from the server's environment reaches it, so the master key, the GitHub client secret and the providers' API keys never do. On desktop, where RepoVault reads no keys from the environment, a program also gets its own API key variables (`ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` for `claude`, `OPENAI_API_KEY` and `CODEX_API_KEY` for `codex`), because there they are one of the user's own ways to sign it in;
-- stops the program and every process it started when it is quiet for 120 seconds, runs for 5 minutes in all, writes more than 8 MB, uses one of its own tools, or is cancelled, and when the server or the desktop app stops;
+- stops the program and every process it started when it is quiet for 120 seconds, runs for 5 minutes in all, writes more than 8 MB, uses one of its own tools, or is cancelled, and when the server or the desktop app stops (the web server on Ctrl-C, and on Unix on SIGTERM, which `docker stop` sends);
 - allows four `claude` and two `codex` at once. Scout chat goes before background work, and a request that waits 60 seconds for a slot fails as busy.
 
 Nothing is retried. A failure is one of: not installed, not signed in, rate limited, timed out, cancelled, busy, bad output, used its own tool, unusable (failed a check) or off.
@@ -51,4 +51,3 @@ GitHub Models takes its token from `gh auth token` for each request, and sends i
 ## Known limits
 
 - On Windows, a process that a program started and left running after the program itself ended normally isn't stopped: the process tree can be found only while the program runs. Cancelling, timing out and shutting down happen while it runs, so they stop the whole tree.
-- The web server stops the programs when it stops serving. It doesn't yet catch a stop signal, so a container that is stopped ends them with the container instead.

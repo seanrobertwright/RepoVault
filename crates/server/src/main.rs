@@ -168,9 +168,47 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         github,
         scans,
     );
-    let served = axum::serve(listener, router).await;
+    let stopping = ai.clone();
+    let served = axum::serve(listener, router)
+        .with_graceful_shutdown(async move {
+            stop_requested().await;
+            tracing::info!("RepoVault is stopping");
+            // First, so that a chat waiting on a program ends instead of holding the
+            // server open.
+            stopping.stop_programs();
+        })
+        .await;
     // No program the server started outlives it.
     ai.stop_programs();
     served?;
     Ok(())
+}
+
+/// Waits until the server is asked to stop: Ctrl-C, or on Unix SIGTERM, which is what
+/// `docker stop` sends.
+async fn stop_requested() {
+    let interrupted = async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            tracing::warn!(%error, "Can't watch for Ctrl-C");
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(unix)]
+    let terminated = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut terminate) => {
+                terminate.recv().await;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "Can't watch for SIGTERM");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminated = std::future::pending::<()>();
+    tokio::select! {
+        () = interrupted => {}
+        () = terminated => {}
+    }
 }
