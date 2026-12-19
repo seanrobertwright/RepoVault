@@ -18,9 +18,13 @@ The installer to check.
 .PARAMETER OlderInstaller
 An installer with a lower version, such as the previous release.
 #>
+[CmdletBinding(DefaultParameterSetName = 'Check')]
 param(
-    [Parameter(Mandatory)][string]$Installer,
-    [Parameter(Mandatory)][string]$OlderInstaller
+    [Parameter(Mandatory, ParameterSetName = 'Check')][string]$Installer,
+    [Parameter(Mandatory, ParameterSetName = 'Check')][string]$OlderInstaller,
+    # Only removes what a check that was stopped part way left behind, then ends. For a
+    # computer account that only CI uses: it deletes RepoVault and its data, whosever.
+    [Parameter(Mandatory, ParameterSetName = 'Clean')][switch]$RemoveLeftovers
 )
 
 Set-StrictMode -Version Latest
@@ -409,6 +413,16 @@ function Remove-Everything {
         $null = Wait-For 'the last uninstall' { -not (Test-Path -LiteralPath $Uninstaller) }
     }
     [Native]::Forget($Credential)
+    # A check that was stopped part way can leave the program folder without its uninstaller.
+    if (Test-Path -LiteralPath $Program) {
+        $null = Wait-For "$Program to be deleted" {
+            Remove-Item -LiteralPath $Program -Recurse -Force -ErrorAction SilentlyContinue
+            -not (Test-Path -LiteralPath $Program)
+        }
+    }
+    foreach ($shortcut in $Shortcuts) {
+        Remove-Item -LiteralPath $shortcut -Force -ErrorAction SilentlyContinue
+    }
     if (Test-Path -LiteralPath $Data) {
         # What WebView2 started can hold files for a moment.
         $null = Wait-For "$Data to be deleted" {
@@ -422,6 +436,11 @@ function Remove-Everything {
             Remove-Item -LiteralPath $key
         }
     }
+}
+
+if ($RemoveLeftovers) {
+    Remove-Everything
+    return
 }
 
 Assert (Test-Path -LiteralPath $SevenZip) "This check needs 7-Zip, in $SevenZip."
