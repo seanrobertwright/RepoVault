@@ -82,3 +82,99 @@ describe("about", () => {
     }
   });
 });
+
+describe("updates in the desktop app", () => {
+  type Answers = Record<string, (args: Record<string, unknown>) => unknown>;
+
+  /** The desktop app, whose commands give `answers`. */
+  function desktop(answers: Answers) {
+    const invoke = vi.fn(async (command: string, args: Record<string, unknown>) => {
+      const answer = answers[command];
+      if (!answer) throw new Error(`unexpected command ${command}`);
+      return answer(args);
+    });
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke, transformCallback: () => 0, unregisterCallback: () => {} });
+    fakeApi({ [FILE]: text("axum 0.8.9 (MIT)") });
+    openShell("/about");
+    return invoke;
+  }
+
+  const SETTINGS = { automatic: true, canUpdate: true };
+  const updates = () => screen.findByRole("region", { name: "Updates" });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("isn't there on the web", async () => {
+    fakeApi({ [FILE]: text("axum 0.8.9 (MIT)") });
+    openShell("/about");
+
+    expect(await screen.findByRole("heading", { name: "About RepoVault" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Updates" })).toBeNull();
+  });
+
+  it("turns checking by itself off and on", async () => {
+    const invoke = desktop({
+      update_settings: () => SETTINGS,
+      set_automatic_updates: ({ automatic }) => ({ ...SETTINGS, automatic }),
+    });
+
+    const automatic = await within(await updates()).findByRole("checkbox", {
+      name: "Check for updates shortly after RepoVault starts and once a day",
+    });
+    await waitFor(() => expect(automatic).toBeChecked());
+    fireEvent.click(automatic);
+
+    await waitFor(() => expect(automatic).not.toBeChecked());
+    expect(invoke).toHaveBeenCalledWith("set_automatic_updates", { automatic: false });
+  });
+
+  it("checks now, shows the notes as plain text, and installs only on Update and restart", async () => {
+    const notes = "<img src=x onerror=alert(1)> **Faster** syncs";
+    const invoke = desktop({
+      update_settings: () => ({ ...SETTINGS, automatic: false }),
+      check_for_update: () => ({ state: "available", version: "9.9.9", notes }),
+      install_update: () => ({ outcome: "keptWorking" }),
+    });
+    const region = await updates();
+
+    fireEvent.click(await within(region).findByRole("button", { name: "Check now" }));
+
+    expect(await within(region).findByText("RepoVault 9.9.9 is out.")).toBeVisible();
+    expect(within(region).getByText(notes)).toBeVisible();
+    expect(region.querySelector("img")).toBeNull();
+    expect(invoke).not.toHaveBeenCalledWith("install_update", expect.anything());
+    fireEvent.click(within(region).getByRole("button", { name: "Update and restart" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("install_update", {}));
+  });
+
+  it("says when this is the latest version", async () => {
+    desktop({ update_settings: () => SETTINGS, check_for_update: () => ({ state: "upToDate" }) });
+    const region = await updates();
+
+    fireEvent.click(await within(region).findByRole("button", { name: "Check now" }));
+
+    expect(await within(region).findByText("You have the latest version.")).toBeVisible();
+    expect(within(region).queryByRole("button", { name: "Update and restart" })).toBeNull();
+  });
+
+  it("says why a check or an update failed", async () => {
+    const offline = "RepoVault couldn't reach the update server. Check your connection, then try again.";
+    desktop({
+      update_settings: () => SETTINGS,
+      check_for_update: () => Promise.reject({ error: offline }),
+    });
+    const region = await updates();
+
+    fireEvent.click(await within(region).findByRole("button", { name: "Check now" }));
+
+    expect(await within(region).findByRole("alert")).toHaveTextContent(offline);
+  });
+
+  it("explains a build that can't update itself", async () => {
+    desktop({ update_settings: () => ({ automatic: true, canUpdate: false }) });
+    const region = await updates();
+
+    expect(await within(region).findByText("This build of RepoVault can't update itself.")).toBeVisible();
+    expect(within(region).queryByRole("button", { name: "Check now" })).toBeNull();
+  });
+});
