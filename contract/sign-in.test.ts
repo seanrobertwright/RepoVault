@@ -1,5 +1,6 @@
 import { createClient } from "@libsql/client";
 import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { decryptedByRust } from "./harness/ai-keys";
 import { originHeader } from "./harness/browser";
 import { connect } from "./harness/database";
 import { GITHUB_CLIENT_ID } from "./harness/rust-backend";
@@ -107,7 +108,10 @@ describe("signing in with GitHub", () => {
       ["https://github.com/login/oauth/access_token", true],
       ["https://api.github.com/user", true],
     ]);
-    expect(await tokenOf("user-ada")).toBe("gho_flowNewToken000000000000000000000");
+    // Stored encrypted with the master key, never as plain text.
+    const stored = String(await tokenOf("user-ada"));
+    expect(stored).not.toContain("gho_flowNewToken");
+    expect(decryptedByRust(stored)).toBe("gho_flowNewToken000000000000000000000");
 
     const signedIn = JSON.parse((await send("/api/auth/session", session)).body);
     expect(signedIn).toMatchObject({ user: { id: "user-ada", name: "Ada" }, githubReauthRequired: false });

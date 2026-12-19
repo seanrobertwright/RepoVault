@@ -450,4 +450,38 @@ export const aiCases: ContractCase[] = [
     path: "/api/ai/search",
     text: "{",
   },
+
+  // The suite's server has no allowlist, so the providers that run a program on its computer
+  // are off and say why. No program is looked for or started, so no case depends on what the
+  // computer running the suite has installed.
+  {
+    handler: "GET /api/ai/cli-status",
+    kind: "success",
+    name: "with an empty allowlist each program's provider is off and says why",
+    path: "/api/ai/cli-status",
+  },
+  {
+    handler: "GET /api/ai/cli-status",
+    kind: "success",
+    name: "checked again with several people on the allowlist, still off",
+    sql: [
+      "INSERT INTO allowlist_entry (entry, github_id) VALUES ('101', '101')",
+      "INSERT INTO allowlist_entry (entry, github_id) VALUES ('bob', '102')",
+    ],
+    path: "/api/ai/cli-status?refresh=true",
+  },
+  { handler: "GET /api/ai/cli-status", kind: "signed-out", name: "signed out", path: "/api/ai/cli-status" },
+  {
+    handler: "GET /api/ai/cli-status",
+    kind: "other-user",
+    name: "another user gets the same answer, about the server's computer",
+    as: "user-bob",
+    path: "/api/ai/cli-status",
+  },
+  {
+    handler: "GET /api/ai/cli-status",
+    kind: "bad-input",
+    name: "a refresh that is neither true nor false",
+    path: "/api/ai/cli-status?refresh=yes",
+  },
 ];

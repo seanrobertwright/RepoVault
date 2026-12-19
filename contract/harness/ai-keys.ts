@@ -1,4 +1,4 @@
-import { createCipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { DEFAULT_OPENROUTER_KEY, MASTER_KEY } from "./rust-backend";
 
 /**
@@ -20,11 +20,17 @@ function encrypt(key: Buffer, value: string): string {
   return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("base64")).join(":");
 }
 
+/** The key the Rust server derives from the master key for the credentials it stores. */
+const fieldKey = () =>
+  Buffer.from(hkdfSync("sha256", Buffer.from(MASTER_KEY, "hex"), Buffer.alloc(0), "repovault/field-encryption", 32));
+
 /** A key as the Rust server stores it: under the key it derives from the master key. */
-export const encryptedForRust = (value: string) =>
-  encrypt(
-    Buffer.from(
-      hkdfSync("sha256", Buffer.from(MASTER_KEY, "hex"), Buffer.alloc(0), "repovault/field-encryption", 32),
-    ),
-    value,
-  );
+export const encryptedForRust = (value: string) => encrypt(fieldKey(), value);
+
+/** What the Rust server stored encrypted, such as a GitHub token, in plain text. */
+export function decryptedByRust(stored: string): string {
+  const [iv, tag, encrypted] = stored.split(":").map((part) => Buffer.from(part, "base64"));
+  const decipher = createDecipheriv("aes-256-gcm", fieldKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
+}
