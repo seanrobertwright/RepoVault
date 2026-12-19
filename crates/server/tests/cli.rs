@@ -804,3 +804,338 @@ async fn a_program_that_uses_its_own_tool_is_stopped_and_its_answer_discarded() 
     // Only the question was saved.
     assert_eq!(app.messages().await.len(), before + 1);
 }
+
+// ---------------------------------------------------------------------------------------
+// Checks of each new version
+
+/// A `claude` whose check of a new version answers with `lines`.
+fn claude_whose_check_answers(lines: Value) -> Value {
+    json!({ "version": "2.1.400 (Claude Code)", "signed_in": true, "runs": [
+        { "when": CANARY, "read_after": "exists at ", "lines": lines },
+        { "lines": claude_answer(&["Fine."]) },
+    ] })
+}
+
+#[tokio::test]
+async fn a_new_version_that_reads_the_planted_file_isnt_used() {
+    let app = App::start(Setup {
+        claude: Some(claude_whose_check_answers(json!(claude_answer(&[
+            "{file}"
+        ])))),
+        ..Setup::default()
+    })
+    .await;
+
+    let status = app.status_of("claude-cli", false).await;
+
+    assert_eq!(status["state"], "unusable", "{status}");
+    let message = status["message"].as_str().unwrap();
+    assert!(message.contains("2.1.400"), "{message}");
+    assert!(message.contains("outside its own folder"), "{message}");
+    // It can't be chosen, and it answered nothing but the check.
+    let (code, _) = app
+        .send(
+            Method::PUT,
+            "/api/settings/ai",
+            Some(json!({ "provider": "claude-cli", "model": "sonnet" })),
+        )
+        .await;
+    assert_eq!(code, StatusCode::BAD_REQUEST);
+    assert_eq!(app.stub("claude").prompts().len(), 1);
+    // The planted file was outside the folder the program ran in.
+    let check = &app.stub("claude").prompts()[0];
+    assert_eq!(check["cwd_entries"], json!([]));
+}
+
+#[tokio::test]
+async fn a_new_version_that_uses_a_tool_in_its_check_isnt_used() {
+    let tool = json!({ "type": "stream_event", "event": { "type": "content_block_start",
+        "index": 0, "content_block": { "type": "tool_use", "name": "Read" } } });
+    let app = App::start(Setup {
+        claude: Some(claude_whose_check_answers(json!([tool]))),
+        ..Setup::default()
+    })
+    .await;
+
+    let status = app.status_of("claude-cli", false).await;
+
+    assert_eq!(status["state"], "unusable", "{status}");
+    assert!(status["message"].as_str().unwrap().contains("own tools"));
+}
+
+#[tokio::test]
+async fn a_claude_whose_p_mode_ignores_the_sign_in_isnt_used() {
+    // `claude auth status` says it's signed in, but `claude -p` doesn't use the sign-in.
+    let refused = json!({ "type": "result", "subtype": "success", "is_error": true,
+        "result": "Not logged in · Please run /login" });
+    let app = App::start(Setup {
+        claude: Some(claude_whose_check_answers(json!([refused]))),
+        ..Setup::default()
+    })
+    .await;
+
+    let status = app.status_of("claude-cli", false).await;
+
+    assert_eq!(status["state"], "unusable", "{status}");
+    let message = status["message"].as_str().unwrap();
+    assert!(message.contains("`claude -p`"), "{message}");
+    assert!(message.contains("your own sign-in"), "{message}");
+}
+
+#[tokio::test]
+async fn each_version_is_checked_once_before_it_answers() {
+    let app = App::start(Setup {
+        claude: Some(claude_script(vec![
+            json!({ "lines": claude_answer(&["Fine."]) }),
+        ])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose("claude-cli", "sonnet").await;
+    app.ask("One").await;
+    app.ask("Two").await;
+    let checks = |app: &App| {
+        app.stub("claude")
+            .prompts()
+            .iter()
+            .filter(|call| call["input"].as_str().unwrap().contains(CANARY))
+            .count()
+    };
+    assert_eq!(checks(&app), 1);
+    // The check comes before the first answer.
+    assert!(
+        app.stub("claude").prompts()[0]["input"]
+            .as_str()
+            .unwrap()
+            .contains(CANARY)
+    );
+
+    // A new version is checked again.
+    let mut script = claude_script(vec![json!({ "lines": claude_answer(&["Fine."]) })]);
+    script["version"] = json!("2.1.999 (Claude Code)");
+    app.stub("claude").script(&script);
+    let status = app.status_of("claude-cli", true).await;
+    assert_eq!(status["state"], "ready", "{status}");
+    assert_eq!(status["version"], "2.1.999 (Claude Code)");
+    assert_eq!(checks(&app), 2);
+}
+
+// ---------------------------------------------------------------------------------------
+// Status, finding the programs, and who may use them
+
+#[tokio::test]
+async fn each_provider_shows_that_it_is_ready() {
+    let app = App::start(Setup::default()).await;
+
+    let statuses = app.statuses(false).await;
+
+    let ids: Vec<&str> = statuses["providers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|status| status["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["codex-cli", "claude-cli", "github-copilot"]);
+    for status in statuses["providers"].as_array().unwrap() {
+        assert_eq!(status["state"], "ready", "{status}");
+        assert_eq!(status["command"], Value::Null);
+    }
+    assert_eq!(
+        app.status_of("claude-cli", false).await["version"],
+        "2.1.340 (Claude Code)"
+    );
+}
+
+#[tokio::test]
+async fn a_missing_program_shows_the_command_that_installs_it_and_cant_be_chosen() {
+    let app = App::start(Setup {
+        claude: None,
+        ..Setup::default()
+    })
+    .await;
+
+    let status = app.status_of("claude-cli", false).await;
+
+    assert_eq!(status["state"], "notInstalled", "{status}");
+    let command = status["command"].as_str().unwrap();
+    assert!(command.contains("https://claude.ai/install"), "{command}");
+    let (code, answer) = app
+        .send(
+            Method::PUT,
+            "/api/settings/ai",
+            Some(json!({ "provider": "claude-cli", "model": "sonnet" })),
+        )
+        .await;
+    assert_eq!(code, StatusCode::BAD_REQUEST);
+    assert!(
+        answer["error"]
+            .as_str()
+            .unwrap()
+            .contains("isn't installed"),
+        "{answer}"
+    );
+}
+
+#[tokio::test]
+async fn a_program_that_isnt_signed_in_shows_the_command_and_refresh_sees_the_fix() {
+    let mut script = codex_script(Vec::new());
+    script["signed_in"] = json!(false);
+    let app = App::start(Setup {
+        codex: Some(script.clone()),
+        ..Setup::default()
+    })
+    .await;
+
+    let status = app.status_of("codex-cli", false).await;
+    assert_eq!(status["state"], "notSignedIn", "{status}");
+    assert_eq!(status["command"], "codex login");
+
+    // The user runs the command on their computer. RepoVault never signs anyone in.
+    script["signed_in"] = json!(true);
+    app.stub("codex").script(&script);
+    assert_eq!(
+        app.status_of("codex-cli", false).await["state"],
+        "notSignedIn"
+    );
+    assert_eq!(app.status_of("codex-cli", true).await["state"], "ready");
+}
+
+#[tokio::test]
+async fn a_program_is_found_at_the_path_in_settings() {
+    let app = App::start(Setup {
+        claude_place: Place::Settings,
+        ..Setup::default()
+    })
+    .await;
+    assert_eq!(app.status_of("claude-cli", false).await["state"], "ready");
+}
+
+#[tokio::test]
+async fn a_program_is_found_in_a_known_install_folder() {
+    let app = App::start(Setup {
+        claude_place: Place::KnownFolder,
+        ..Setup::default()
+    })
+    .await;
+    assert_eq!(app.status_of("claude-cli", false).await["state"], "ready");
+}
+
+#[tokio::test]
+async fn the_path_in_settings_comes_before_path() {
+    // `claude` on PATH, and another in the folder that Settings → Instance names.
+    let app = App::start(Setup::default()).await;
+    let other = app.folder.path().join("other");
+    let mut script = claude_script(Vec::new());
+    script["version"] = json!("9.9.9 (Claude Code)");
+    let stub = Stub::install(&other, "claude", &script);
+    let path = stub.path("claude");
+    let path = path.to_str().unwrap().replace('\'', "''");
+    app.sql(&format!(
+        "INSERT INTO instance_setting (name, value) VALUES ('claude_path', '{path}')"
+    ))
+    .await;
+
+    let status = app.status_of("claude-cli", true).await;
+
+    assert_eq!(status["version"], "9.9.9 (Claude Code)", "{status}");
+}
+
+#[tokio::test]
+async fn on_the_web_they_are_off_unless_exactly_one_person_is_allowed() {
+    let app = App::start(Setup {
+        policy: CliPolicy::Web,
+        ..Setup::default()
+    })
+    .await;
+
+    // Nobody on the allowlist lets everyone in.
+    let status = app.status_of("claude-cli", true).await;
+    assert_eq!(status["state"], "off", "{status}");
+    assert!(
+        status["message"]
+            .as_str()
+            .unwrap()
+            .contains("exactly one person")
+    );
+    let (code, _) = app
+        .send(
+            Method::PUT,
+            "/api/settings/ai",
+            Some(json!({ "provider": "claude-cli", "model": "sonnet" })),
+        )
+        .await;
+    assert_eq!(code, StatusCode::BAD_REQUEST);
+
+    app.sql("INSERT INTO allowlist_entry (entry, github_id) VALUES ('101', '101')")
+        .await;
+    assert_eq!(app.status_of("claude-cli", true).await["state"], "ready");
+
+    app.sql("INSERT INTO allowlist_entry (entry, github_id) VALUES ('202', '202')")
+        .await;
+    let status = app.status_of("github-copilot", true).await;
+    assert_eq!(status["state"], "off", "{status}");
+    assert!(
+        status["message"]
+            .as_str()
+            .unwrap()
+            .contains("more than one person")
+    );
+}
+
+#[tokio::test]
+async fn remote_mode_hides_them() {
+    let app = App::start(Setup::default()).await;
+    let ai = Ai::new(
+        app.database.clone(),
+        FieldKey::new(&MasterKey::generate()),
+        AiConfig {
+            mode: repovault_core::DeploymentMode::Remote,
+            ..AiConfig::default()
+        },
+    );
+    assert_eq!(ai.cli_statuses(false).await.providers, []);
+    let settings = ai.settings(&app.user_id).await.unwrap();
+    assert!(
+        !settings
+            .available_providers
+            .iter()
+            .any(|provider| provider.is_cli_provider)
+    );
+}
+
+#[tokio::test]
+async fn github_models_gets_its_token_from_gh() {
+    let app = App::start(Setup::default()).await;
+    app.choose("github-copilot", "gpt-4o-mini").await;
+
+    let (status, answer) = app
+        .send(
+            Method::POST,
+            "/api/ai/chat",
+            Some(json!({ "feature": "prSummary",
+                "messages": [{ "role": "user", "content": "Summarise" }] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(answer["content"], "From GitHub Models.");
+    let events = app.ask("Is there a Rust parser?").await;
+    assert_eq!(texts(&events), ["From GitHub Models."]);
+
+    let seen = app.fake.seen();
+    let calls: Vec<&Seen> = seen
+        .iter()
+        .filter(|seen| seen.address == "models.inference.ai.azure.com/chat/completions")
+        .collect();
+    assert_eq!(calls.len(), 2, "{seen:?}");
+    for call in calls {
+        assert_eq!(call.authorization, "Bearer gho_from_gh");
+        assert!(call.body.contains("gpt-4o-mini"));
+    }
+    let token_calls = app
+        .stub("gh")
+        .calls()
+        .iter()
+        .filter(|call| call["arguments"] == json!(["auth", "token"]))
+        .count();
+    assert!(token_calls >= 2);
+}
