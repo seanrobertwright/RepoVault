@@ -85,6 +85,21 @@ describe("the Get set up checklist", () => {
     );
   });
 
+  it("tells a user who can't change the instance settings why", async () => {
+    const message = "Only the one person on the allowlist can change these.";
+    fakeApi({
+      ...firstRun,
+      "/api/settings/instance": () =>
+        Response.json({ ...NO_SEARCH, editable: false, readOnly: { reason: "several_people", message } }),
+    });
+    openShell("/");
+
+    const search = within(
+      await within(await checklist()).findByRole("listitem", { name: /Add a web search address/ }),
+    );
+    expect(await search.findByText(message)).toBeVisible();
+  });
+
   it("shows AI features and commit classification as off until a provider is ready", async () => {
     fakeApi(firstRun);
     openShell("/");

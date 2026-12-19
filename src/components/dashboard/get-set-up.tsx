@@ -100,6 +100,7 @@ function Checklist({ onDismiss }: { onDismiss: () => void }) {
           </Link>
         </Step>
         <Step title="Add a web search address" done={instance ? !!instance.searxngUrl.value : undefined}>
+          {instance?.readOnly && <p>{instance.readOnly.message}</p>}
           <Link href="/settings/instance" className="text-primary underline">
             Open instance settings
           </Link>
