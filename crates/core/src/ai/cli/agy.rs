@@ -510,9 +510,10 @@ impl Clis {
             request.message
         } else {
             let reopened = match &request.saved_session {
-                Some(id) if current.can_reopen => {
-                    self.open_session(&connection, &request, Some(id)).await.ok()
-                }
+                Some(id) if current.can_reopen => self
+                    .open_session(&connection, &request, Some(id))
+                    .await
+                    .ok(),
                 _ => None,
             };
             let (session, text) = match reopened {
@@ -646,23 +647,23 @@ impl Clis {
             ))
         })?;
         let mut params = json!({
-                    "cwd": folder.path(),
-                    "mcpServers": [{
-                        "name": bridge::SERVER_NAME,
-                        "command": helper,
-                        "args": ["mcp-bridge"],
-                        "env": [
-                            { "name": bridge::ADDRESS_VARIABLE, "value": endpoint.address },
-                            { "name": bridge::TOKEN_VARIABLE, "value": endpoint.token },
-                        ],
-                    }],
-                    "_meta": { "antigravity": {
-                        "systemPrompt": { "append": request.instructions },
-                        // Loads the tools up front. Without it, `agy` looks them up
-                        // with its own file tool.
-                        "eagerMcpServers": [bridge::SERVER_NAME],
-                    } },
-                });
+            "cwd": folder.path(),
+            "mcpServers": [{
+                "name": bridge::SERVER_NAME,
+                "command": helper,
+                "args": ["mcp-bridge"],
+                "env": [
+                    { "name": bridge::ADDRESS_VARIABLE, "value": endpoint.address },
+                    { "name": bridge::TOKEN_VARIABLE, "value": endpoint.token },
+                ],
+            }],
+            "_meta": { "antigravity": {
+                "systemPrompt": { "append": request.instructions },
+                // Loads the tools up front. Without it, `agy` looks them up
+                // with its own file tool.
+                "eagerMcpServers": [bridge::SERVER_NAME],
+            } },
+        });
         let id = match reopen {
             Some(id) => {
                 params["sessionId"] = json!(id);

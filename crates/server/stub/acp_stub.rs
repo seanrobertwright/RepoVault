@@ -273,8 +273,10 @@ impl Acp {
             .lines()
             .any(|line| serde_json::from_str::<Value>(line).ok() == Some(json!(id)));
         let fails = self.script["load_fails"].as_bool() == Some(true);
-        self.log(json!({ "event": "session/load", "session": id, "params": params,
-            "loaded": known && !fails }));
+        self.log(
+            json!({ "event": "session/load", "session": id, "params": params,
+            "loaded": known && !fails }),
+        );
         if !known || fails {
             return Err(format!("Session not found: {id}"));
         }

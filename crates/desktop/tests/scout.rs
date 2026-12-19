@@ -585,5 +585,8 @@ fn an_approval_is_answered_from_the_main_window_only_while_scout_waits_for_it() 
     // Signed in, an approval that nothing waits for changes nothing.
     app.sign_in();
     let refused = call(&window, "answer_scout_approval", arguments).unwrap_err();
-    assert_eq!(refused, json!({ "error": "Nothing waits for this approval" }));
+    assert_eq!(
+        refused,
+        json!({ "error": "Nothing waits for this approval" })
+    );
 }

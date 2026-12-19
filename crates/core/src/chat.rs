@@ -237,7 +237,11 @@ impl Database {
     }
 
     /// Forgets the Antigravity session of the user's chat, so that it is never reopened.
-    pub(crate) async fn forget_agy_session(&self, user_id: &str, chat_id: &str) -> Result<(), Error> {
+    pub(crate) async fn forget_agy_session(
+        &self,
+        user_id: &str,
+        chat_id: &str,
+    ) -> Result<(), Error> {
         sqlx::query("DELETE FROM agy_session WHERE user_id = ? AND chat_id = ?")
             .bind(user_id)
             .bind(chat_id)

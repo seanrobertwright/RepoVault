@@ -616,9 +616,8 @@ impl Reply {
             .id
             .and_then(|id| i32::try_from(id).ok())
             .ok_or("GitHub gave no ID for the repo")?;
-        let count = |count: Option<i64>| {
-            i32::try_from(count.unwrap_or_default()).unwrap_or(i32::MAX)
-        };
+        let count =
+            |count: Option<i64>| i32::try_from(count.unwrap_or_default()).unwrap_or(i32::MAX);
         let suggestion = Suggestion {
             github_id,
             full_name: found.full_name.clone().unwrap_or_default(),

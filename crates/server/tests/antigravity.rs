@@ -229,67 +229,67 @@ async fn assemble(
 ) -> (Ai, ScoutReplies, Router) {
     let bin = folder.join("bin").join("agy");
     let ui = folder.join("ui");
-        let home = folder.join("home");
-        fs::create_dir_all(&home).unwrap();
-        let mut environment: Vec<(OsString, OsString)> = SECRETS
-            .iter()
-            .map(|(name, value)| (name.into(), value.into()))
-            .collect();
-        environment.push(("HOME".into(), home.clone().into()));
-        environment.push(("USERPROFILE".into(), home.into()));
-        if let Ok(root) = std::env::var("SystemRoot") {
-            environment.push(("SystemRoot".into(), root.into()));
-        }
-        if let Ok(spec) = std::env::var("ComSpec") {
-            environment.push(("ComSpec".into(), spec.into()));
-        }
-        environment.push(("PATH".into(), bin.into()));
+    let home = folder.join("home");
+    fs::create_dir_all(&home).unwrap();
+    let mut environment: Vec<(OsString, OsString)> = SECRETS
+        .iter()
+        .map(|(name, value)| (name.into(), value.into()))
+        .collect();
+    environment.push(("HOME".into(), home.clone().into()));
+    environment.push(("USERPROFILE".into(), home.into()));
+    if let Ok(root) = std::env::var("SystemRoot") {
+        environment.push(("SystemRoot".into(), root.into()));
+    }
+    if let Ok(spec) = std::env::var("ComSpec") {
+        environment.push(("ComSpec".into(), spec.into()));
+    }
+    environment.push(("PATH".into(), bin.into()));
 
-        let ai = Ai::new(
-            database.clone(),
-            // The same after a restart, so that the app reads its keys.
-            FieldKey::new(&MasterKey::parse(key).unwrap()),
-            AiConfig {
-                upstream: Some(upstream.clone()),
-                cli: CliConfig {
-                    policy: setup.policy,
-                    environment,
-                    known_folders: Some(Vec::new()),
-                    limits: setup.limits,
-                    temp_root: Some(folder.join("tmp")),
-                    helper: Some(PathBuf::from(env!("CARGO_BIN_EXE_agy-helper"))),
-                    ..CliConfig::default()
-                },
-                langfuse: if setup.traced {
-                    LangfuseSettings {
-                        base_url: Some(upstream.clone()),
-                        public_key: Some("pk-lf-1".to_owned()),
-                        secret_key: Some("sk-lf-1".to_owned().into()),
-                    }
-                } else {
-                    LangfuseSettings::default()
-                },
-                ..AiConfig::default()
+    let ai = Ai::new(
+        database.clone(),
+        // The same after a restart, so that the app reads its keys.
+        FieldKey::new(&MasterKey::parse(key).unwrap()),
+        AiConfig {
+            upstream: Some(upstream.clone()),
+            cli: CliConfig {
+                policy: setup.policy,
+                environment,
+                known_folders: Some(Vec::new()),
+                limits: setup.limits,
+                temp_root: Some(folder.join("tmp")),
+                helper: Some(PathBuf::from(env!("CARGO_BIN_EXE_agy-helper"))),
+                ..CliConfig::default()
             },
-        );
-        let replies = ScoutReplies::new(
-            database.clone(),
-            ai.clone(),
-            GitHub::new(Some(upstream.clone())),
-        );
-        let router = repovault_server::router(
-            database.clone(),
-            ai.clone(),
-            Ui::open(&ui).unwrap(),
-            Build::Web,
-            None,
-            None,
-            GitHub::new(Some(upstream.clone())),
-            Scans::start(database.clone(), GitHub::new(Some(upstream.clone())))
-                .await
-                .unwrap(),
-        );
-        (ai, replies, router)
+            langfuse: if setup.traced {
+                LangfuseSettings {
+                    base_url: Some(upstream.clone()),
+                    public_key: Some("pk-lf-1".to_owned()),
+                    secret_key: Some("sk-lf-1".to_owned().into()),
+                }
+            } else {
+                LangfuseSettings::default()
+            },
+            ..AiConfig::default()
+        },
+    );
+    let replies = ScoutReplies::new(
+        database.clone(),
+        ai.clone(),
+        GitHub::new(Some(upstream.clone())),
+    );
+    let router = repovault_server::router(
+        database.clone(),
+        ai.clone(),
+        Ui::open(&ui).unwrap(),
+        Build::Web,
+        None,
+        None,
+        GitHub::new(Some(upstream.clone())),
+        Scans::start(database.clone(), GitHub::new(Some(upstream.clone())))
+            .await
+            .unwrap(),
+    );
+    (ai, replies, router)
 }
 
 impl App {
@@ -324,7 +324,8 @@ impl App {
         if let Some(agy) = &setup.agy {
             Stub::install(&bin, agy);
         }
-        let (ai, replies, router) = assemble(database, folder.path(), &key, &setup, &upstream).await;
+        let (ai, replies, router) =
+            assemble(database, folder.path(), &key, &setup, &upstream).await;
         let app = Self {
             router,
             ai,
@@ -367,7 +368,8 @@ impl App {
         let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
             .await
             .unwrap();
-        let (ai, replies, router) = assemble(database, folder.path(), &key, &setup, &upstream).await;
+        let (ai, replies, router) =
+            assemble(database, folder.path(), &key, &setup, &upstream).await;
         Self {
             router,
             ai,
@@ -1262,8 +1264,7 @@ async fn closing_the_chat_while_it_waits_denies_it() {
     drop(live);
     // The answer stops once nobody reads it, and its approval goes with it.
     let mut waited = Duration::ZERO;
-    while app.answer("chat", &approval, true).await.is_ok() && waited < Duration::from_secs(5)
-    {
+    while app.answer("chat", &approval, true).await.is_ok() && waited < Duration::from_secs(5) {
         tokio::time::sleep(Duration::from_millis(50)).await;
         waited += Duration::from_millis(50);
     }
