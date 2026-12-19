@@ -13,9 +13,14 @@ mod scout;
 mod search;
 mod settings;
 mod stream;
+mod trace;
 mod usage;
 
-use std::{collections::BTreeMap, sync::Arc, time::Duration};
+use std::{
+    collections::BTreeMap,
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
 
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
@@ -35,12 +40,15 @@ pub use scout::{
 };
 pub use search::{AiSearch, AiSearchError, AiSearchResult, AiSearchResults, EmbeddingSearch};
 pub use settings::{AiSettings, AiSettingsChange};
+pub use trace::LangfuseSettings;
 pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 
 use crate::{Database, Error, FieldKey};
 use cli::{Answerer, Clis, Priority};
 use client::{Http, Prompt};
 use providers::{Api, GITHUB_MODELS_ENDPOINT, provider};
+use stream::Usage;
+use trace::{Generation, Tracer, names};
 pub(crate) use usage::Call;
 
 /// The message for an address that prompts may not go to. Unchanged from the Next.js
@@ -99,6 +107,9 @@ pub struct AiConfig {
     /// The SearXNG server that Scout searches the web with, from the environment. It
     /// wins over the one saved on the Settings → Instance page.
     pub search_address: Option<Url>,
+    /// Langfuse, from the environment. Each value wins over the one saved on the
+    /// Settings → Instance page.
+    pub langfuse: LangfuseSettings,
     /// How `claude`, `codex` and `gh` are found and run.
     pub cli: CliConfig,
 }
@@ -209,6 +220,7 @@ struct Inner {
     /// See [`AiConfig::search_address`].
     search_address: Option<Url>,
     clis: Clis,
+    tracer: Tracer,
 }
 
 /// The provider a user's settings name, and the key to send it, if they can answer.
@@ -231,6 +243,7 @@ impl Ai {
             ),
             search_address: config.search_address,
             clis: Clis::new(database.clone(), key.clone(), config.cli),
+            tracer: Tracer::new(config.langfuse),
             database,
             key,
         }))
@@ -342,47 +355,81 @@ impl Ai {
             max_tokens: options.max_tokens.unwrap_or(4096),
             temperature: options.temperature.unwrap_or(0.7),
         };
-        let reply = match (choice.provider.api, &choice.key, &choice.endpoint) {
-            (Api::Cli(program), _, _) => {
-                let reply = self
-                    .0
-                    .clis
-                    .ask(
-                        program,
-                        model,
-                        cli_prompt(messages),
-                        Priority::Background,
-                        &mut |_| {},
+        // The token `gh` lends GitHub Models, blanked out of the trace like a key.
+        let mut token = None;
+        let started = SystemTime::now();
+        let (name, reply): (_, Result<(client::Reply, Option<Usage>), AnswerError>) =
+            match (choice.provider.api, &choice.key, &choice.endpoint) {
+                (Api::Cli(program), _, _) => {
+                    let reply = self
+                        .0
+                        .clis
+                        .ask(
+                            program,
+                            model,
+                            cli_prompt(messages),
+                            Priority::Background,
+                            &mut |_| {},
+                        )
+                        .await;
+                    let reply = reply.map_err(AnswerError::from).map(|reply| {
+                        let usage = reply.usage.unwrap_or(Usage {
+                            input_tokens: 0,
+                            output_tokens: 0,
+                        });
+                        let answer = client::Reply {
+                            content: reply.text,
+                            model: model.to_owned(),
+                            input_tokens: usage.input_tokens,
+                            output_tokens: usage.output_tokens,
+                        };
+                        (answer, reply.usage)
+                    });
+                    (CliProgram::from(program).name(), reply)
+                }
+                (Api::GitHubModels, _, _) => {
+                    let lent = token.insert(self.0.clis.github_token().await?);
+                    let reply = self
+                        .0
+                        .http
+                        .openai(GITHUB_MODELS_ENDPOINT, lent, &prompt)
+                        .await;
+                    (names::OPENAI, counted(reply))
+                }
+                (Api::Anthropic, Some(key), _) => (
+                    names::ANTHROPIC,
+                    counted(self.0.http.anthropic(key, &prompt).await),
+                ),
+                (Api::OpenAi { .. }, Some(key), Some(endpoint)) => {
+                    // Checked again, in case the mode changed since the address was saved.
+                    if !is_allowed_endpoint(endpoint, self.0.mode) {
+                        return Err(AnswerError::InvalidEndpoint);
+                    }
+                    (
+                        names::OPENAI,
+                        counted(self.0.http.openai(endpoint, key, &prompt).await),
                     )
-                    .await?;
-                let usage = reply.usage.unwrap_or(stream::Usage {
-                    input_tokens: 0,
-                    output_tokens: 0,
-                });
-                client::Reply {
-                    content: reply.text,
-                    model: model.to_owned(),
-                    input_tokens: usage.input_tokens,
-                    output_tokens: usage.output_tokens,
                 }
-            }
-            (Api::GitHubModels, _, _) => {
-                let token = self.0.clis.github_token().await?;
-                self.0
-                    .http
-                    .openai(GITHUB_MODELS_ENDPOINT, &token, &prompt)
-                    .await?
-            }
-            (Api::Anthropic, Some(key), _) => self.0.http.anthropic(key, &prompt).await?,
-            (Api::OpenAi { .. }, Some(key), Some(endpoint)) => {
-                // Checked again, in case the mode changed since the address was saved.
-                if !is_allowed_endpoint(endpoint, self.0.mode) {
-                    return Err(AnswerError::InvalidEndpoint);
-                }
-                self.0.http.openai(endpoint, key, &prompt).await?
-            }
-            _ => return Err(AnswerError::NotConfigured),
-        };
+                _ => return Err(AnswerError::NotConfigured),
+            };
+        let secrets: Vec<&SecretString> = choice.key.iter().chain(token.as_ref()).collect();
+        self.trace(&Generation {
+            name,
+            provider: choice.provider.id,
+            feature,
+            model: reply.as_ref().map_or(model, |(reply, _)| &reply.model),
+            max_tokens: prompt.max_tokens,
+            temperature: prompt.temperature,
+            input: serde_json::json!(messages),
+            output: reply
+                .as_ref()
+                .map(|(reply, _)| reply.content.as_str())
+                .map_err(ToString::to_string),
+            usage: reply.as_ref().ok().and_then(|(_, usage)| *usage),
+            started,
+            secrets: &secrets,
+        });
+        let (reply, _) = reply?;
         self.0
             .database
             .record_ai_call(
@@ -513,62 +560,101 @@ impl Ai {
         instructions: &str,
         data: &str,
     ) -> Result<HaikuReply, AnswerError> {
-        match haiku {
+        let messages = [
+            Message {
+                role: Role::System,
+                content: instructions.to_owned(),
+            },
+            Message {
+                role: Role::User,
+                content: data.to_owned(),
+            },
+        ];
+        let prompt = Prompt {
+            model: HAIKU,
+            messages: &messages,
+            max_tokens: 4096,
+            temperature: 0.0,
+        };
+        let started = SystemTime::now();
+        let (name, reply): (_, Result<(HaikuReply, Option<Usage>), AnswerError>) = match haiku {
             Haiku::Cli => {
-                let mut prompt = String::new();
-                cli::push_turn(&mut prompt, "Instructions", instructions);
-                cli::push_turn(&mut prompt, "Data", data);
+                let mut text = String::new();
+                cli::push_turn(&mut text, "Instructions", instructions);
+                cli::push_turn(&mut text, "Data", data);
                 let reply = self
                     .0
                     .clis
                     .ask(
                         Answerer::Claude,
                         HAIKU,
-                        prompt,
+                        text,
                         Priority::Background,
                         &mut |_| {},
                     )
-                    .await?;
-                Ok(HaikuReply {
-                    provider: haiku.provider(),
-                    text: reply.text,
-                    input_tokens: reply.usage.as_ref().map(|usage| usage.input_tokens),
-                    output_tokens: reply.usage.as_ref().map(|usage| usage.output_tokens),
-                })
+                    .await
+                    .map_err(AnswerError::from)
+                    .map(|reply| {
+                        let usage = reply.usage;
+                        let answer = HaikuReply {
+                            provider: haiku.provider(),
+                            text: reply.text,
+                            input_tokens: usage.as_ref().map(|usage| usage.input_tokens),
+                            output_tokens: usage.as_ref().map(|usage| usage.output_tokens),
+                        };
+                        (answer, usage)
+                    });
+                (CliProgram::Claude.name(), reply)
             }
             Haiku::Api(key) => {
-                let messages = [
-                    Message {
-                        role: Role::System,
-                        content: instructions.to_owned(),
-                    },
-                    Message {
-                        role: Role::User,
-                        content: data.to_owned(),
-                    },
-                ];
-                let reply = self
-                    .0
-                    .http
-                    .anthropic(
-                        key,
-                        &Prompt {
-                            model: HAIKU,
-                            messages: &messages,
-                            max_tokens: 4096,
-                            temperature: 0.0,
-                        },
-                    )
-                    .await?;
-                Ok(HaikuReply {
-                    provider: haiku.provider(),
-                    text: reply.content,
-                    input_tokens: Some(reply.input_tokens),
-                    output_tokens: Some(reply.output_tokens),
-                })
+                let reply =
+                    counted(self.0.http.anthropic(key, &prompt).await).map(|(reply, usage)| {
+                        let answer = HaikuReply {
+                            provider: haiku.provider(),
+                            text: reply.content,
+                            input_tokens: Some(reply.input_tokens),
+                            output_tokens: Some(reply.output_tokens),
+                        };
+                        (answer, usage)
+                    });
+                (names::ANTHROPIC, reply)
             }
-        }
+        };
+        let secrets: Vec<&SecretString> = match haiku {
+            Haiku::Api(key) => vec![key],
+            Haiku::Cli => Vec::new(),
+        };
+        // Commit classification, which the Node.js server traced through the Anthropic SDK.
+        self.trace(&Generation {
+            name,
+            provider: haiku.provider(),
+            feature: "classifier",
+            model: HAIKU,
+            max_tokens: prompt.max_tokens,
+            temperature: prompt.temperature,
+            input: serde_json::json!(messages),
+            output: reply
+                .as_ref()
+                .map(|(reply, _)| reply.text.as_str())
+                .map_err(ToString::to_string),
+            usage: reply.as_ref().ok().and_then(|(_, usage)| *usage),
+            started,
+            secrets: &secrets,
+        });
+        reply.map(|(reply, _)| reply)
     }
+}
+
+/// An API's reply, with the tokens it counted, which an API always says.
+fn counted(
+    reply: Result<client::Reply, ProviderError>,
+) -> Result<(client::Reply, Option<Usage>), AnswerError> {
+    let reply = reply?;
+    let usage = Usage {
+        input_tokens: reply.input_tokens,
+        output_tokens: reply.output_tokens,
+    };
+    Ok((reply, Some(usage)))
 }
 
 /// A conversation as one prompt for a program, which takes text.

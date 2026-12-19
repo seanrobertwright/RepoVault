@@ -8,8 +8,9 @@ use serde_json::{Value, json};
 
 use super::{
     Ai,
-    cli::{self, Answerer, Priority},
+    cli::{self, Answerer, CliProgram, Priority},
     client::{Api, Http, ProviderError},
+    trace::{Request, names},
 };
 
 /// A tool the model may ask for.
@@ -55,7 +56,7 @@ pub(crate) struct Round {
     /// What the provider counted, when it said.
     pub usage: Option<Usage>,
     /// The text of this round.
-    text: String,
+    pub text: String,
 }
 
 /// The request settings that stay the same for every round.
@@ -89,6 +90,36 @@ pub(crate) enum Conversation {
 }
 
 impl Conversation {
+    /// What the next round sends, as its trace shows it: the trace's name, the messages
+    /// besides the settings and tools, and the key, when it carries one.
+    pub fn request(&self) -> Request<'_> {
+        match self {
+            Self::Anthropic {
+                key,
+                system,
+                messages,
+            } => Request {
+                name: names::ANTHROPIC,
+                input: json!({ "system": system, "messages": messages }),
+                key: Some(key),
+            },
+            Self::OpenAi { key, messages, .. } => Request {
+                name: names::OPENAI,
+                input: json!(messages),
+                key: Some(key),
+            },
+            // A program signs in by itself, so the request carries no key.
+            Self::Cli {
+                program,
+                transcript,
+            } => Request {
+                name: CliProgram::from(*program).name(),
+                input: json!(transcript),
+                key: None,
+            },
+        }
+    }
+
     /// Asks for the next round. `on_text` gets each piece of text as it arrives.
     pub async fn round(
         &self,

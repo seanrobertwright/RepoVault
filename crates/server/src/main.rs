@@ -7,14 +7,17 @@ use std::{
     error::Error,
     io::{self, IsTerminal},
     process::ExitCode,
+    time::Duration,
 };
 
 use clap::{Parser, Subcommand};
 use repovault_core::{
     Ai, AiConfig, CliConfig, CliPolicy, CliProgram, DataDir, Database, FieldKey, InstanceSetting,
-    MasterKey, github::GitHub, security::Scans,
+    LangfuseSettings, MasterKey, Shutdown, github::GitHub, security::Scans,
 };
-use repovault_server::{Build, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui};
+use repovault_server::{
+    Build, GRACE_PERIOD, GitHubCredentials, GitHubSignIn, Instance, SignIn, Ui,
+};
 use secrecy::ExposeSecret;
 use settings::{Flags, Settings};
 use tokio::net::TcpListener;
@@ -36,13 +39,30 @@ enum Command {
     Healthcheck,
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+/// How long the program waits, once it has stopped, for blocking tasks that can't be
+/// cancelled.
+const BLOCKING_LIMIT: Duration = Duration::from_secs(1);
+
+fn main() -> ExitCode {
     let arguments = Arguments::parse();
-    let result = match arguments.command {
-        None => serve(arguments.flags).await,
-        Some(Command::Healthcheck) => healthcheck::run(arguments.flags).await,
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("RepoVault can't start its runtime: {error}");
+            return ExitCode::FAILURE;
+        }
     };
+    let result = runtime.block_on(async {
+        match arguments.command {
+            None => serve(arguments.flags).await,
+            Some(Command::Healthcheck) => healthcheck::run(arguments.flags).await,
+        }
+    });
+    // A blocking task can't be cancelled, so the program doesn't wait for it forever.
+    runtime.shutdown_timeout(BLOCKING_LIMIT);
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -103,6 +123,15 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .values
         .get(&InstanceSetting::SearxngUrl)
         .and_then(|address| Url::parse(address.expose_secret()).ok());
+    let value = |setting| instance.values.get(&setting).cloned();
+    // Each was checked when the settings were read.
+    let langfuse = LangfuseSettings {
+        base_url: value(InstanceSetting::LangfuseBaseUrl)
+            .and_then(|address| Url::parse(address.expose_secret()).ok()),
+        public_key: value(InstanceSetting::LangfusePublicKey)
+            .map(|key| key.expose_secret().to_owned()),
+        secret_key: value(InstanceSetting::LangfuseSecretKey),
+    };
     // Paths from the environment win over those saved on the Settings → Instance page.
     let cli_paths = CliProgram::ALL
         .into_iter()
@@ -120,6 +149,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
             upstream: test_upstream.clone(),
             time_limit: None,
             search_address,
+            langfuse,
             cli: CliConfig {
                 policy: CliPolicy::Web,
                 paths: cli_paths,
@@ -135,6 +165,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
     let github = GitHub::new(test_upstream.clone());
     // Fails the scans that a stopped server left, before anyone can start one.
     let scans = Scans::start(database.clone(), GitHub::new(test_upstream.clone())).await?;
+    let shutdown = Shutdown::new(database.clone(), scans.clone());
     let sign_in = SignIn::new(
         GitHubSignIn {
             github: GitHubCredentials {
@@ -169,38 +200,38 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         scans,
     );
     let stopping = ai.clone();
-    let served = axum::serve(listener, router)
-        .with_graceful_shutdown(async move {
-            stop_requested().await;
-            tracing::info!("RepoVault is stopping");
-            // First, so that a chat waiting on a program ends instead of holding the
-            // server open.
-            stopping.stop_programs();
-        })
-        .await;
+    let stop = async move {
+        stop_signal().await;
+        // First, so that a chat waiting on a program ends instead of holding the server
+        // open for the grace period.
+        stopping.stop_programs();
+    };
+    let served = repovault_server::serve(listener, router, shutdown, stop, GRACE_PERIOD).await;
     // No program the server started outlives it.
     ai.stop_programs();
     served?;
+    tracing::info!("RepoVault has stopped");
     Ok(())
 }
 
-/// Waits until the server is asked to stop: Ctrl-C, or on Unix SIGTERM, which is what
-/// `docker stop` sends.
-async fn stop_requested() {
+/// Resolves when the server is told to stop: by `SIGTERM`, as a container is stopped, or
+/// by Ctrl+C.
+async fn stop_signal() {
     let interrupted = async {
         if let Err(error) = tokio::signal::ctrl_c().await {
-            tracing::warn!(%error, "Can't watch for Ctrl-C");
+            tracing::error!(%error, "Ctrl+C can't stop the server");
             std::future::pending::<()>().await;
         }
     };
     #[cfg(unix)]
     let terminated = async {
-        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+        use tokio::signal::unix::{SignalKind, signal};
+        match signal(SignalKind::terminate()) {
             Ok(mut terminate) => {
                 terminate.recv().await;
             }
             Err(error) => {
-                tracing::warn!(%error, "Can't watch for SIGTERM");
+                tracing::error!(%error, "SIGTERM can't stop the server");
                 std::future::pending::<()>().await;
             }
         }

@@ -6,8 +6,8 @@
  * the root location is the canonical path.
  *
  * It starts the OpenTelemetry + Langfuse + Anthropic SDK instrumentation, if
- * both Langfuse keys are set. Commit classification, and cleaning up after it,
- * are in the Rust server.
+ * both Langfuse keys and its address are set. Commit classification, and cleaning
+ * up after it, are in the Rust server.
  */
 export async function register() {
   // Only instrument in Node.js runtime (not Edge). This hook runs once per
@@ -16,10 +16,16 @@ export async function register() {
 
   // ---------------------------------------------------------------------
   // OpenTelemetry / Langfuse / Anthropic SDK patching. Without keys, the span
-  // processor still sends every prompt and reply, to cloud.langfuse.com by default.
-  // So nothing starts until both keys are set.
+  // processor still sends every prompt and reply, and without an address it sends
+  // them to cloud.langfuse.com. So nothing starts until both keys and the address
+  // are set, as in the Rust backend.
   // ---------------------------------------------------------------------
-  if (!process.env.LANGFUSE_PUBLIC_KEY || !process.env.LANGFUSE_SECRET_KEY) return;
+  if (
+    !process.env.LANGFUSE_PUBLIC_KEY ||
+    !process.env.LANGFUSE_SECRET_KEY ||
+    !process.env.LANGFUSE_BASE_URL
+  )
+    return;
   try {
     const { NodeSDK } = await import("@opentelemetry/sdk-node");
     const { LangfuseSpanProcessor } = await import("@langfuse/otel");

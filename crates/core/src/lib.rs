@@ -36,6 +36,7 @@ mod saved_repos;
 mod schema;
 pub mod security;
 mod sessions;
+mod shutdown;
 mod sync;
 mod tags;
 mod trending;
@@ -47,10 +48,10 @@ pub use ai::{
     AiSettings, AiSettingsChange, AiSettingsView, Answer, AnswerError, AnswerUsage, AuthType,
     ChatEvent, ChatEvents, CliConfig, CliError, CliLimits, CliPolicy, CliProgram,
     CliProviderStatus, CliState, CliStatuses, DefaultKeys, DeploymentMode, EmbeddingSearch,
-    INVALID_ENDPOINT, Message, PROVIDERS, ProviderDescriptor, ProviderError, Question,
-    QuestionOptions, ReplyError, Role, SaveError, ScoutPage, ScoutQuestion, ScoutSuggestion, Spend,
-    SuggestionRepo, UsageRange, UsageRecord, UsageStats, UsageTotals, available_providers,
-    is_allowed_endpoint,
+    INVALID_ENDPOINT, LangfuseSettings, Message, PROVIDERS, ProviderDescriptor, ProviderError,
+    Question, QuestionOptions, ReplyError, Role, SaveError, ScoutPage, ScoutQuestion,
+    ScoutSuggestion, Spend, SuggestionRepo, UsageRange, UsageRecord, UsageStats, UsageTotals,
+    available_providers, is_allowed_endpoint,
 };
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use chat::{
@@ -97,6 +98,7 @@ pub use saved_repos::{
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,
 };
+pub use shutdown::{QUIT_TIME_LIMIT, Running, Shutdown};
 pub use sync::{SyncAlreadyRunning, SyncJobStatus, SyncStart, SyncStarted, SyncStatus};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
 pub use trending::{

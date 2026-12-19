@@ -33,18 +33,25 @@ const trace = () =>
   });
 
 // One test, because tracing can only be started once per process.
-it("sends AI requests to Langfuse only when both of its keys are set", async () => {
+it("sends AI requests to Langfuse only when both of its keys and its address are set", async () => {
+  const address = `http://127.0.0.1:${(langfuse.address() as AddressInfo).port}`;
   for (const [publicKey, secretKey] of [[undefined, undefined], ["", ""], ["pk-test", ""], ["", "sk-test"]]) {
     vi.stubEnv("LANGFUSE_PUBLIC_KEY", publicKey);
     vi.stubEnv("LANGFUSE_SECRET_KEY", secretKey);
     await register();
     await trace();
   }
+  // Both keys but no address. Started then, tracing would send to Langfuse's cloud, and
+  // couldn't be started again for the address below.
+  vi.stubEnv("LANGFUSE_PUBLIC_KEY", "pk-test");
+  vi.stubEnv("LANGFUSE_SECRET_KEY", "sk-test");
+  vi.stubEnv("LANGFUSE_BASE_URL", "");
+  await register();
+  await trace();
   await new Promise((resolve) => setTimeout(resolve, 500));
   expect(requests).toEqual([]);
 
-  vi.stubEnv("LANGFUSE_PUBLIC_KEY", "pk-test");
-  vi.stubEnv("LANGFUSE_SECRET_KEY", "sk-test");
+  vi.stubEnv("LANGFUSE_BASE_URL", address);
   await register();
   await trace();
   await vi.waitFor(() => expect(requests).toContain("POST /api/public/otel/v1/traces"), 5_000);

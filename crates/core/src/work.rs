@@ -5,7 +5,10 @@
 use std::{
     collections::HashMap,
     future::Future,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use serde::Serialize;
@@ -58,6 +61,8 @@ pub(crate) struct Stopped {
 #[derive(Clone, Default)]
 pub(crate) struct Work {
     running: Arc<Mutex<HashMap<String, Entry>>>,
+    /// Set when the program quits. No work starts after that.
+    closed: Arc<AtomicBool>,
 }
 
 impl std::fmt::Debug for Work {
@@ -70,15 +75,20 @@ impl std::fmt::Debug for Work {
 
 impl Work {
     /// Runs `task` in the background as `work` for the user, until it ends or is
-    /// cancelled.
+    /// cancelled. Once the program quits, the task is dropped without running.
     pub(crate) fn start<F>(&self, work: RunningWork, user_id: &str, task: F)
     where
         F: Future<Output = ()> + Send + 'static,
     {
         let id = work.id.clone();
         let running = self.running.clone();
-        // Holding the lock until the task is listed means that it can't end first.
+        // Holding the lock until the task is listed means that it can't end first, and
+        // that closing can't miss it.
         let mut list = self.running.lock().expect("not poisoned");
+        if self.is_closed() {
+            tracing::info!(id, kind = ?work.kind, "Didn't start work, because RepoVault is quitting");
+            return;
+        }
         let handle = tokio::spawn(async move {
             task.await;
             running.lock().expect("not poisoned").remove(&id);
@@ -91,6 +101,17 @@ impl Work {
                 task: handle.abort_handle(),
             },
         );
+    }
+
+    /// Stops any more work from starting.
+    pub(crate) fn close(&self) {
+        let _list = self.running.lock().expect("not poisoned");
+        self.closed.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the program is quitting, so that no work may start.
+    pub(crate) fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::SeqCst)
     }
 
     /// The work that is running, oldest first.

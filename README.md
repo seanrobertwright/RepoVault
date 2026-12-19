@@ -410,7 +410,7 @@ The **Settings → Instance** page saves the instance settings in the database: 
 |----------|---------|
 | `SEARXNG_URL` | SearXNG address, http or https. Without one, Scout leaves out web search, searches GitHub only, and its page says how to turn web search on. |
 | `REPOVAULT_CLAUDE_PATH`, `REPOVAULT_CODEX_PATH`, `REPOVAULT_GH_PATH` | Full path of `claude`, `codex` or `gh`, when it isn't found by itself |
-| `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY` | Langfuse address and public key |
+| `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY` | Langfuse address and public key. Only when the address and both keys are set does each AI call go to that address as a trace, with its model, token counts and estimated cost. AI keys, GitHub tokens and session cookies are left out. |
 | `LANGFUSE_SECRET_KEY` | Langfuse secret key. The page saves it encrypted with the master key and never shows it again. |
 | `AUTH_ALLOWED_GITHUB_LOGINS` | The allowlist, as above |
 

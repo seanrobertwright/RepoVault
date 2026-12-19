@@ -17,7 +17,7 @@ use axum::{
 };
 use repovault_core::{
     Ai, AiConfig, CliConfig, CliLimits, CliPolicy, DataDir, Database, FieldKey, GitHubUser,
-    MasterKey, github::GitHub, security::Scans,
+    LangfuseSettings, MasterKey, github::GitHub, security::Scans,
 };
 use repovault_server::{Build, SESSION_COOKIE, Ui};
 use serde_json::{Value, json};
@@ -277,6 +277,8 @@ struct Setup {
     gh: Option<Value>,
     /// Where `claude` is put instead of on `PATH`: `settings`, or a known install folder.
     claude_place: Place,
+    /// Whether traces go to Langfuse, which the fake stands in for.
+    traced: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -297,6 +299,7 @@ impl Default for Setup {
                 json!({ "version": "gh version 2.60.0", "signed_in": true, "token": "gho_from_gh" }),
             ),
             claude_place: Place::Path,
+            traced: false,
         }
     }
 }
@@ -393,6 +396,15 @@ impl App {
                     known_folders: Some(vec![known]),
                     limits: setup.limits,
                     temp_root: Some(folder.path().join("tmp")),
+                },
+                langfuse: if setup.traced {
+                    LangfuseSettings {
+                        base_url: Some(upstream.clone()),
+                        public_key: Some("pk-lf-1".to_owned()),
+                        secret_key: Some("sk-lf-1".to_owned().into()),
+                    }
+                } else {
+                    LangfuseSettings::default()
                 },
                 ..AiConfig::default()
             },
@@ -700,6 +712,73 @@ async fn codex_gives_a_single_answer() {
     }
     // `default` leaves the model to codex.
     assert!(!arguments.as_array().unwrap().contains(&json!("--model")));
+}
+
+#[tokio::test]
+async fn program_and_github_models_answers_are_traced_without_ghs_token() {
+    let app = App::start(Setup {
+        codex: Some(codex_script(vec![
+            json!({ "when": "Summarise", "lines": codex_answer("A summary.") }),
+        ])),
+        traced: true,
+        ..Setup::default()
+    })
+    .await;
+    let traces = || -> Vec<Value> {
+        app.fake
+            .seen()
+            .iter()
+            .filter(|seen| seen.address == "api/public/otel/v1/traces")
+            .map(|seen| {
+                assert!(!seen.body.contains("gho_from_gh"), "{}", seen.body);
+                let export: Value = serde_json::from_str(&seen.body).unwrap();
+                export["resourceSpans"][0]["scopeSpans"][0]["spans"][0].clone()
+            })
+            .collect()
+    };
+    let attribute = |span: &Value, key: &str| -> String {
+        span["attributes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|attribute| attribute["key"] == key)
+            .map(|attribute| {
+                attribute["value"]["stringValue"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
+            .unwrap_or_default()
+    };
+
+    app.choose("codex-cli", "default").await;
+    let (status, answer) = single_answer(&app, "Summarise this pull request").await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    until(|| traces().len() == 1).await;
+    let span = &traces()[0];
+    assert_eq!(span["name"], "codex");
+    assert_eq!(attribute(span, "langfuse.observation.output"), "A summary.");
+    assert_eq!(
+        attribute(span, "langfuse.observation.metadata.provider"),
+        "codex-cli"
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(&attribute(span, "langfuse.observation.usage_details"))
+            .unwrap(),
+        json!({ "input": 13, "output": 5 })
+    );
+
+    app.choose("github-copilot", "gpt-4o-mini").await;
+    let (status, answer) = single_answer(&app, "Summarise").await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    until(|| traces().len() == 2).await;
+    let span = &traces()[1];
+    // GitHub Models takes the OpenAI chat completions API, and is traced as it is.
+    assert_eq!(span["name"], "OpenAI.chat");
+    assert_eq!(
+        attribute(span, "langfuse.observation.output"),
+        "From GitHub Models."
+    );
 }
 
 #[tokio::test]
@@ -1452,6 +1531,64 @@ async fn classified(app: &App) -> Option<(String, String)> {
     .unwrap();
     db.close().await.unwrap();
     row
+}
+
+#[tokio::test]
+async fn classification_is_traced_as_the_program_that_answered() {
+    let reply =
+        r#"{"results": [{"sha": "sha-fix", "type": "fix", "domains": [], "explanation": null}]}"#;
+    let app = App::start(Setup {
+        claude: Some(claude_script(vec![
+            json!({ "when": "sha-fix", "lines": claude_answer(&[reply]) }),
+        ])),
+        traced: true,
+        ..Setup::default()
+    })
+    .await;
+    save_alpha_with_a_commit(&app).await;
+    let traces = || -> Vec<Value> {
+        app.fake
+            .seen()
+            .iter()
+            .filter(|seen| seen.address == "api/public/otel/v1/traces")
+            .map(|seen| {
+                let export: Value = serde_json::from_str(&seen.body).unwrap();
+                export["resourceSpans"][0]["scopeSpans"][0]["spans"][0].clone()
+            })
+            .collect()
+    };
+    let attribute = |span: &Value, key: &str| -> String {
+        span["attributes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|attribute| attribute["key"] == key)
+            .and_then(|attribute| attribute["value"]["stringValue"].as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+
+    let (status, answer) = app
+        .send(Method::POST, "/api/classify/repo/acme/alpha", None)
+        .await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
+
+    until(|| traces().len() == 1).await;
+    let span = &traces()[0];
+    assert_eq!(span["name"], "claude");
+    assert_eq!(
+        attribute(span, "langfuse.observation.metadata.feature"),
+        "classifier"
+    );
+    assert_eq!(
+        attribute(span, "langfuse.observation.metadata.provider"),
+        "claude-cli"
+    );
+    assert_eq!(
+        attribute(span, "langfuse.observation.model.name"),
+        "claude-haiku-4-5-20251001"
+    );
+    assert_eq!(attribute(span, "langfuse.observation.output"), reply);
 }
 
 #[tokio::test]
