@@ -693,3 +693,23 @@ fn an_update_server_without_a_manifest_is_like_being_offline() {
         )
     );
 }
+
+#[test]
+fn a_build_can_update_only_with_both_a_manifest_address_and_a_public_key() {
+    let manifest = "https://example.com/latest.json";
+
+    let both = UpdateSource::built_with(Some(manifest), Some(" key \n"));
+
+    let both = both.expect("a build with both can update");
+    assert_eq!(both.manifest.as_str(), manifest);
+    assert_eq!(both.public_key, "key");
+    for (manifest, key) in [
+        (None, Some("key")),
+        (Some(manifest), None),
+        (Some(" "), Some("key")),
+        (Some(manifest), Some("")),
+        (Some("not an address"), Some("key")),
+    ] {
+        assert!(UpdateSource::built_with(manifest, key).is_none());
+    }
+}

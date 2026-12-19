@@ -14,6 +14,7 @@ use std::{
 
 use repovault_core::{Ai, QUIT_TIME_LIMIT, Running};
 use repovault_server::api::ErrorBody;
+use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime, State, Url, async_runtime::spawn_blocking};
 pub use tauri_plugin_updater::Update;
@@ -33,6 +34,32 @@ pub struct UpdateSource {
     pub public_key: String,
 }
 
+/// The variable that holds the manifest's address when the app is built.
+pub const MANIFEST: &str = "REPOVAULT_UPDATE_MANIFEST";
+/// The variable that holds the release key's public half when the app is built.
+pub const PUBLIC_KEY: &str = "REPOVAULT_UPDATER_PUBLIC_KEY";
+
+impl UpdateSource {
+    /// Where this build gets updates, from what the variables held when it was built. A
+    /// development build has none.
+    pub fn this_build() -> Option<Self> {
+        Self::built_with(
+            option_env!("REPOVAULT_UPDATE_MANIFEST"),
+            option_env!("REPOVAULT_UPDATER_PUBLIC_KEY"),
+        )
+    }
+
+    /// The source, if both values are there and the manifest's is an address.
+    pub fn built_with(manifest: Option<&str>, public_key: Option<&str>) -> Option<Self> {
+        let manifest = manifest?.trim().parse().ok()?;
+        let public_key = public_key?.trim();
+        (!public_key.is_empty()).then(|| Self {
+            manifest,
+            public_key: public_key.to_owned(),
+        })
+    }
+}
+
 /// Asks the user about updates.
 pub trait UpdatePrompt: Send + Sync + 'static {
     /// Tells the user that `version` is out, with its notes as plain text. Whether they
@@ -49,6 +76,68 @@ pub trait Installer: Send + Sync + 'static {
     /// Starts the installer, which ends the app and opens the new version. Returns only if
     /// that failed.
     fn install(&self, update: &Update, package: Vec<u8>) -> Result<(), String>;
+}
+
+const UPDATE_AND_RESTART: &str = "Update and restart";
+const NOT_NOW: &str = "Not now";
+const UPDATE_ANYWAY: &str = "Update anyway";
+const KEEP_WORKING: &str = "Keep working";
+/// The most of the notes that the dialog shows. The About page shows them all.
+const LONGEST_NOTES: usize = 2000;
+
+/// The system's own dialogs, which show text only. The choice that keeps things as they are
+/// is the default button, and Escape chooses it too.
+pub struct SystemUpdatePrompt;
+
+impl UpdatePrompt for SystemUpdatePrompt {
+    fn offer(&self, version: &str, notes: &str) -> bool {
+        let mut text = format!("RepoVault {version} is out.");
+        let notes = notes.trim();
+        if !notes.is_empty() {
+            let shown: String = notes.chars().take(LONGEST_NOTES).collect();
+            let more = if shown.len() < notes.len() {
+                "\n…"
+            } else {
+                ""
+            };
+            text.push_str(&format!("\n\nWhat's new:\n{shown}{more}"));
+        }
+        text.push_str("\n\nUpdating restarts RepoVault. You can also update later from About.");
+        chosen(
+            MessageDialog::new()
+                .set_level(MessageLevel::Info)
+                .set_title("Update RepoVault?")
+                .set_description(text)
+                .set_buttons(MessageButtons::OkCancelCustom(
+                    NOT_NOW.to_owned(),
+                    UPDATE_AND_RESTART.to_owned(),
+                )),
+            UPDATE_AND_RESTART,
+        )
+    }
+
+    fn update_anyway(&self, running: &[Running]) -> bool {
+        let text = format!(
+            "{}\nUpdating stops it, and you can retry it after the restart.",
+            crate::quit::still_running(running)
+        );
+        chosen(
+            MessageDialog::new()
+                .set_level(MessageLevel::Warning)
+                .set_title("Update RepoVault?")
+                .set_description(text)
+                .set_buttons(MessageButtons::OkCancelCustom(
+                    KEEP_WORKING.to_owned(),
+                    UPDATE_ANYWAY.to_owned(),
+                )),
+            UPDATE_ANYWAY,
+        )
+    }
+}
+
+/// Whether the user chose the button labelled `yes`.
+fn chosen(dialog: MessageDialog, yes: &str) -> bool {
+    matches!(dialog.show(), MessageDialogResult::Custom(text) if text == yes)
 }
 
 /// The update's own installer, which Windows runs once the app has ended.

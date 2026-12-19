@@ -46,8 +46,8 @@ pub use quit::{QuitChoice, QuitPrompt, Quitting, SystemQuitPrompt, on_run_event}
 pub use scout::{Scout, SessionCookie, WebviewCookies};
 pub use transport::answer;
 pub use updates::{
-    Installer, Schedule, Update, UpdateInstaller, UpdatePrompt, UpdateSettings, UpdateSource,
-    Updates, check_for_updates_on_schedule,
+    Installer, Schedule, SystemUpdatePrompt, Update, UpdateInstaller, UpdatePrompt, UpdateSettings,
+    UpdateSource, Updates, check_for_updates_on_schedule,
 };
 pub use window_memory::{Bounds, WindowMemory};
 
@@ -193,7 +193,23 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         scans,
     ));
     app.manage(Downloads::new(app.path().download_dir()?));
+    let source = UpdateSource::this_build();
+    if source.is_none() {
+        tracing::warn!(
+            "This build doesn't know where updates come from, so it can't update. Build it \
+             with {} and {} set",
+            updates::MANIFEST,
+            updates::PUBLIC_KEY
+        );
+    }
+    app.manage(Updates::new(
+        source,
+        folder.join("updates.json"),
+        Arc::new(SystemUpdatePrompt),
+        Arc::new(UpdateInstaller),
+    ));
     window::open(app, &folder)?;
+    check_for_updates_on_schedule(app, Schedule::DAILY);
     Ok(())
 }
 

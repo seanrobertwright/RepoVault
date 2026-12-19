@@ -51,6 +51,13 @@ impl QuitPrompt for SystemQuitPrompt {
 
 /// What the prompt says about the work that runs.
 fn describe(running: &[Running]) -> String {
+    let mut text = still_running(running);
+    text.push_str("\nIf you quit, it stops, and you can retry it the next time.");
+    text
+}
+
+/// The list of the work that runs, one line each.
+pub(crate) fn still_running(running: &[Running]) -> String {
     let mut text = String::from("This is still running:\n");
     for work in running {
         let line = match work {
@@ -63,7 +70,6 @@ fn describe(running: &[Running]) -> String {
         text.push_str(&line);
         text.push('\n');
     }
-    text.push_str("\nIf you quit, it stops, and you can retry it the next time.");
     text
 }
 
