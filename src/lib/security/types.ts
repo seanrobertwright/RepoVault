@@ -27,13 +27,6 @@ export interface ReportReview {
   reviewNotes: string | null;
 }
 
-/** The answer to a review of one finding. */
-export interface FindingReviewResult {
-  finding: Finding;
-  reviewedScore: number | null;
-  reviewedGrade: ReportGrade | null;
-}
-
 export interface SeverityCounts {
   critical: number;
   high: number;
@@ -41,8 +34,6 @@ export interface SeverityCounts {
   low: number;
   info: number;
 }
-
-export type ReportGrade = "critical" | "warning" | "healthy";
 
 export type ScanTestId =
   | "secrets"

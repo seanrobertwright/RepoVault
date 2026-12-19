@@ -44,7 +44,8 @@ pub use repovault_core::pulls::{
 };
 pub use repovault_core::repo_github::{Contents, GitHubInfo, Readme, Thumbnail};
 pub use repovault_core::security::{
-    ExportFormat, Finding, FindingStatus, NewScan, Report, ReportProgress, ReportSummary, Severity,
+    ExportFormat, Finding, FindingReview, FindingReviewed, FindingStatus, NewScan, Report,
+    ReportProgress, ReportSummary, Severity, SignOff, SignedOff,
 };
 pub use repovault_core::{
     AddedProjectRepos, ComparableRepo, ComparePage, ComparedRepo, ComparedRepoName, Comparison,

@@ -765,6 +765,22 @@ export type Finding = {
 	previousReportId?: string | null,
 };
 
+/**  The body of `PATCH /api/security/reports/{id}/findings/{index}`. */
+export type FindingReview = {
+	status: FindingStatus,
+	/**  Left out, the note stays as it is. Blank, it is removed. Required to dismiss. */
+	reviewNote?: string | null,
+};
+
+/**  The answer to a review of one finding. */
+export type FindingReviewed = {
+	finding: Finding,
+	/**  The score without dismissed findings, or null while no finding has been reviewed. */
+	reviewedScore?: number | null,
+	/**  `critical`, `warning` or `healthy`, or null while no finding has been reviewed. */
+	reviewedGrade?: string | null,
+};
+
 /**  What the user made of a finding. */
 export type FindingStatus = "open" | "acknowledged" | "dismissed";
 
@@ -2346,6 +2362,18 @@ export type SettingsChange = {
 };
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
+
+/**  The body of `POST /api/security/reports/{id}/sign-off`. */
+export type SignOff = {
+	/**  Blank or left out, the sign-off has no notes. */
+	notes?: string | null,
+};
+
+/**  The answer to a sign-off. */
+export type SignedOff = {
+	reviewedAt: Timestamp,
+	reviewNotes?: string | null,
+};
 
 /**  What `POST /api/repos/import-single` takes. */
 export type SingleImport = {

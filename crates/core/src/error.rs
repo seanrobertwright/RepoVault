@@ -65,4 +65,7 @@ pub enum Error {
 
     #[error("the report couldn't be exported: {0}")]
     Export(String),
+
+    #[error("the findings the report holds can't be read: {0}")]
+    DamagedFindings(String),
 }

@@ -75,7 +75,6 @@ const eslintConfig = defineConfig([
       "src/__tests__/**",
       "src/lib/auth.ts",
       "src/lib/pages/**",
-      "src/lib/security/review.ts",
       "src/lib/with-github-session.ts",
       "src/lib/__tests__/with-github-session.test.ts",
       "src/proxy.ts",
