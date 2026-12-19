@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatEvent, ScoutQuestion, ScoutSuggestion } from "@/generated/api-types";
+import type { ChatEvent, ErrorBody, ScoutQuestion, ScoutSuggestion } from "@/generated/api-types";
+import { isDesktop } from "@/shell/session";
 
 interface StreamState {
   /** The chat the reply belongs to, which may not be the one on screen. */
@@ -16,8 +17,8 @@ interface StreamState {
 /**
  * Sends a question to Scout and gives its answer as typed events, in order, until the
  * last one. Aborting `signal` stops the answer. It throws, with a message for the user,
- * when the answer can't start. The web sends the question over HTTP; the desktop app can
- * pass a transport of its own.
+ * when the answer can't start. The web sends the question over HTTP; the desktop app
+ * sends it to its own command, which answers through a channel.
  */
 export type ScoutTransport = (
   chatId: string,
@@ -69,6 +70,99 @@ export async function* webTransport(
   }
 }
 
+/**
+ * What the desktop app sends through a channel: a message and its number, or, once it is
+ * done with the channel, how many messages it sent.
+ */
+type ChannelMessage = { message: ChatEvent; index: number } | { end: true; index: number };
+
+/**
+ * Scout's answer from the desktop app's `stream_scout_reply` command, through a Tauri
+ * `Channel`. The app may deliver a large event after a later small one, so events are
+ * given in the order the app sent them. Aborting `signal`, or no longer reading, asks
+ * `cancel_scout_reply` to stop the answer and the request to the provider.
+ */
+export async function* desktopTransport(
+  chatId: string,
+  question: ScoutQuestion,
+  signal: AbortSignal,
+): AsyncIterable<ChatEvent> {
+  const tauri = window.__TAURI_INTERNALS__;
+  if (!tauri) throw new Error("Only the desktop app streams through a channel.");
+
+  const ready: ChatEvent[] = [];
+  const early = new Map<number, ChatEvent>();
+  let next = 0;
+  // Set by callbacks, so typed by a cast: TypeScript would otherwise keep them at their first values.
+  let sent = null as number | null;
+  let answered = false as boolean;
+  let refusal = null as { failure: unknown } | null;
+  let wake: (() => void) | null = null;
+  const notify = () => {
+    wake?.();
+    wake = null;
+  };
+
+  const channel = tauri.transformCallback((raw: ChannelMessage) => {
+    if ("end" in raw) {
+      sent = raw.index;
+    } else {
+      early.set(raw.index, raw.message);
+      for (let event = early.get(next); event; event = early.get(next)) {
+        ready.push(event);
+        early.delete(next);
+        next += 1;
+      }
+    }
+    notify();
+  });
+  signal.addEventListener("abort", notify);
+  tauri
+    .invoke("stream_scout_reply", { chatId, question, events: `__CHANNEL__:${channel}` })
+    .then(
+      () => {
+        answered = true;
+      },
+      (failure: unknown) => {
+        refusal = { failure };
+      },
+    )
+    .finally(notify);
+
+  const ended = () => refusal !== null || (answered && sent !== null && next >= sent);
+  try {
+    while (!signal.aborted) {
+      const event = ready.shift();
+      if (event) {
+        yield event;
+        continue;
+      }
+      if (refusal) throw new Error(refusalMessage(refusal.failure));
+      if (ended()) return;
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+      });
+    }
+  } finally {
+    signal.removeEventListener("abort", notify);
+    if (!ended()) {
+      tauri.invoke("cancel_scout_reply", { reply: channel }).catch(() => {});
+    }
+    tauri.unregisterCallback(channel);
+  }
+}
+
+/** The app's message for an answer that didn't start. */
+function refusalMessage(failure: unknown): string {
+  const error = (failure as Partial<ErrorBody> | null | undefined)?.error;
+  if (typeof error === "string" && error) return error;
+  return typeof failure === "string" && failure ? failure : "Stream failed";
+}
+
+/** The desktop app's transport in the desktop app, and HTTP on the web. */
+export const scoutTransport: ScoutTransport = (...args) =>
+  (isDesktop() ? desktopTransport : webTransport)(...args);
+
 const TOOL_LABELS: Record<string, string> = {
   web_search: "Searching the web",
   github_search: "Searching GitHub",
@@ -85,18 +179,20 @@ const IDLE: StreamState = {
 };
 
 /**
- * Streams one reply at a time. Cancelling stops the reply and the request to the
- * provider. Asking again while a reply is streaming, or leaving the page in the app,
- * stops listening to it without cancelling it, so it is still saved. Closing the tab
- * ends the request, which stops the reply.
+ * Streams one reply at a time. Cancelling, or leaving the page (the hook unmounting),
+ * stops the reply and the request to the provider. Asking again while a reply is
+ * streaming stops listening to it without cancelling it, so it is still saved. Closing
+ * the tab ends the request, which stops the reply. In the desktop app, loading another
+ * page or closing the window stops it too.
  */
-export function useScoutStream(transport: ScoutTransport = webTransport) {
+export function useScoutStream(transport: ScoutTransport = scoutTransport) {
   const [state, setState] = useState<StreamState>(IDLE);
   // The request being listened to. Anything that arrives for another one is ignored.
   const currentRef = useRef<AbortController | null>(null);
 
   useEffect(
     () => () => {
+      currentRef.current?.abort();
       currentRef.current = null;
     },
     []

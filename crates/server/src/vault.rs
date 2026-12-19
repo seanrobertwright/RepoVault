@@ -74,13 +74,23 @@ pub(crate) fn error(status: StatusCode, message: &str) -> Response {
 
 /// `401`, when nobody is signed in.
 pub(crate) fn unauthorized() -> Response {
-    error(StatusCode::UNAUTHORIZED, "Unauthorized")
+    let (status, message) = UNAUTHORIZED;
+    error(status, message)
 }
+
+/// The status and message of [`unauthorized`].
+pub(crate) const UNAUTHORIZED: (StatusCode, &str) = (StatusCode::UNAUTHORIZED, "Unauthorized");
 
 /// `500`, after logging the failure.
 pub(crate) fn server_error(failure: &repovault_core::Error) -> Response {
+    let (status, message) = failed(failure);
+    error(status, message)
+}
+
+/// Logs the failure, and gives the status and message of [`server_error`].
+pub(crate) fn failed(failure: &repovault_core::Error) -> (StatusCode, &'static str) {
     tracing::error!(%failure, "A request failed");
-    error(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
+    (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
 }
 
 /// Marks a response as one that is never kept in a cache.

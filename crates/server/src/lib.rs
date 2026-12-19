@@ -44,6 +44,7 @@ use axum::{
 };
 use repovault_core::{Ai, Database, Editors, github::GitHub, security::Scans};
 
+pub use chat::{Refusal, ScoutReplies};
 pub use desktop_sign_in::{DesktopSignIn, DesktopWindow, TIME_LIMIT};
 pub use github::GitHubCredentials;
 pub use instance::{
@@ -387,11 +388,7 @@ pub fn router(
                 )
                 .route("/api/chat/{id}/messages/stream", post(chat::stream))
                 .route("/api/pages/scout", get(chat::page))
-                .with_state(chat::ChatState {
-                    database: database.clone(),
-                    ai: ai.clone(),
-                    github,
-                }),
+                .with_state(ScoutReplies::new(database.clone(), ai.clone(), github)),
         )
         .merge(
             Router::new()
