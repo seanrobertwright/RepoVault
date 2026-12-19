@@ -180,8 +180,9 @@ jobs:
           curl -fsSL --retry 3 -o "$folder/tauri-cli.zip" \
             "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-x86_64-pc-windows-msvc.zip"
           echo "${TAURI_CLI_SHA256}  $folder/tauri-cli.zip" | sha256sum -c
-          # The Windows runner image has no unzip; 7-Zip is preinstalled.
-          7z x -y -bso0 "$RUNNER_TEMP\\tauri-cli.zip" -o"$RUNNER_TEMP\\tauri-cli"
+          # Windows has no unzip, and 7-Zip isn't on the PATH of every runner, so
+          # PowerShell's own Expand-Archive unpacks it.
+          powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$RUNNER_TEMP\\tauri-cli.zip' -DestinationPath '$RUNNER_TEMP\\tauri-cli'"
           echo "$RUNNER_TEMP\\tauri-cli" >> "$GITHUB_PATH"
       - run: npm run test:installer
 
