@@ -37,7 +37,7 @@ use repovault_server::api::{
     Thumbnail, Tree, UnreadCount, UsageStats, UserList, UserProfile, UserSettings, VariableList,
     Wiki, WorkflowDispatch, WorkflowList, WorkflowRunList,
 };
-use repovault_server::api::{CliProviderStatus, CliState, CliStatuses};
+use repovault_server::api::{CliProviderStatus, CliState, CliStatuses, NotificationSetting};
 use repovault_server::api::{
     FollowingImported, FollowingRefused, ImportedRepo, ReleaseImport, ReleasesImported,
     ReposImported, SingleImport,
@@ -244,6 +244,7 @@ fn generate() -> String {
         .register::<SyncStatus>()
         .register::<UserSettings>()
         .register::<SettingsChange>()
+        .register::<NotificationSetting>()
         .register::<TrendingAnswer>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")

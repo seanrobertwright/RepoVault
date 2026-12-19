@@ -61,9 +61,9 @@ pub use repovault_core::{
     CollectionDetailPage, CollectionHeading, CollectionLink, CollectionPageRepo, CollectionRepo,
     CollectionSummary, CollectionWithCount, CollectionsPage, CommitType, GraphBranch,
     GraphCommitMeta, GraphData, GraphTag, NewCollection, NewCollectionRepo, NewRepoCollection,
-    NewRepoTag, NewTag, PublicRepo, RepoCollectionCount, RepoInCollection, RepoTag, RepoTagCount,
-    SavedRepo, SettingsChange, SyncAlreadyRunning, SyncJobStatus, SyncStarted, SyncStatus, Tag,
-    TagSummary, TagWithCount, UserSettings,
+    NewRepoTag, NewTag, NotificationSetting, PublicRepo, RepoCollectionCount, RepoInCollection,
+    RepoTag, RepoTagCount, SavedRepo, SettingsChange, SyncAlreadyRunning, SyncJobStatus,
+    SyncStarted, SyncStatus, Tag, TagSummary, TagWithCount, UserSettings,
 };
 pub use repovault_core::{
     AiSearch, AiSearchResult, AiSearchResults, AiSettingsChange, AiSettingsView, Answer,

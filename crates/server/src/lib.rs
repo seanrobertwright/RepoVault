@@ -19,6 +19,7 @@ mod insights;
 mod instance;
 mod issues;
 mod manage;
+mod notification_setting;
 mod notifications;
 mod people;
 mod projects;
@@ -95,6 +96,8 @@ pub fn router(
     scans: Scans,
 ) -> Router {
     let github = Arc::new(github);
+    // Only the desktop app sends Windows notifications.
+    let notifications_database = database.clone();
     let mut router = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/api", any(unknown_api))
@@ -513,6 +516,16 @@ pub fn router(
                 .merge(session_routes(sessions));
         }
         None => {}
+    }
+    if build == Build::Desktop {
+        router = router.merge(
+            Router::new()
+                .route(
+                    "/api/settings/notifications",
+                    get(notification_setting::get).put(notification_setting::change),
+                )
+                .with_state(notifications_database),
+        );
     }
     let mut router = router.merge(ui.routes());
     if let Some(origin) = origin {
