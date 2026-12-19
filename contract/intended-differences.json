@@ -127,7 +127,7 @@
   },
   {
     "title": "Per-user saved repos, AI settings, AI usage, embeddings and GitHub cache",
-    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey). Since #69 AI search ranks only the user's own embeddings, in the ai_embedding table, and asks the user's own provider for the query's embedding. Since #57 a saved repo is unique for each user and GitHub repo, which the database enforces. Importing or saving a repo that another user saved gives the user an entry of their own, with their own notes, tags and collections. Next.js skipped such a repo in an import, failed to save it by its name, and gave only its public details when Scout or a project saved it, so the second user had no entry of their own.",
+    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey). Since #69 AI search ranks only the user's own embeddings, in the ai_embedding table, and asks the user's own provider for the query's embedding. Since #57 a saved repo is unique for each user and GitHub repo, which the database enforces. Importing or saving a repo that another user saved gives the user an entry of their own, with their own notes, tags and collections. Next.js skipped such a repo in an import, failed to save it by its name, and gave only its public details when Scout or a project saved it, so the second user had no entry of their own. Since #71 the trending page asks the user's own provider for recommendations and records the call to them in ai_usage, where Next.js asked with the key everyone shared and recorded the call to nobody.",
     "cases": [
       "ai/get-ai-spend/another-users-spend-and-limit",
       "ai/get-ai-spend/ignores-a-parameter-asking-for-another-user",
@@ -171,7 +171,12 @@
       "imports/post-repos-import-single/a-repo-another-user-saved-gets-an-entry-of-the-users-own",
       "projects/post-projects-id-repos/a-repo-another-user-saved-first-by-its-name-once-github-shows-it-to-the-user",
       "repos/post-chat-save-repo/another-users-repo-that-github-hides-from-the-user",
-      "repos/post-chat-save-repo/another-users-repo-that-github-shows-the-user-keeps-its-entry-and-gives-only-public-details"
+      "repos/post-chat-save-repo/another-users-repo-that-github-shows-the-user-keeps-its-entry-and-gives-only-public-details",
+      "trending/get-trending/a-language-and-a-day",
+      "trending/get-trending/a-month-with-the-most-trending-repos",
+      "trending/get-trending/another-users-repos-tags-feedback-and-dismissals",
+      "trending/get-trending/dismissed-repos-are-left-out-and-feedback-changes-the-ranking",
+      "trending/get-trending/the-ais-recommendations-first-filled-up-by-relevance-then-the-trending-repos-left"
     ]
   },
   {
@@ -386,5 +391,23 @@
     "title": "A sync that GitHub refuses with 401 forgets the token instead of refreshing it",
     "reason": "Next.js refreshed the token and tried again when the account had a refresh token, which GitHub OAuth apps don't issue by default; without one the sync failed with GitHub request returned 401 and kept the token. Spec #34, \"Sign-in and sessions\": a 401 from GitHub clears the stored token, and no token refresh is built. Rust fails the sync with the same words and forgets the token, so the next sync fails with No GitHub account linked until the user signs in again. A golden case can't show it, because the fake GitHub would refuse every other case's token too; the Rust test a_sync_that_github_refuses_with_401_fails_and_forgets_the_token_without_refreshing_it in crates/server/tests/sync.rs covers it.",
     "cases": []
+  },
+  {
+    "title": "The trending page says why AI didn't rank its recommendations, and keeps to the daily AI limit",
+    "reason": "Next.js ranked the recommendations by relevance without saying why when the AI provider wasn't set up or failed, and asked the provider even past the user's daily AI limit, which only commit classification checked. Ticket #71: without a working AI provider, trending still loads and recommendations show why they're off; usage respects the daily limit (spec #34, user story 44). Rust doesn't ask the provider once the user's spend in the last day reaches their limit, and adds meta.aiUnavailable, in words for the user, whenever the recommendations are ranked by relevance.",
+    "cases": [
+      "trending/get-trending/an-ai-provider-that-fails-ranked-by-relevance",
+      "trending/get-trending/another-users-tag-on-the-users-own-repo-isnt-one-of-their-interests",
+      "trending/get-trending/past-the-daily-ai-limit-ranked-by-relevance",
+      "trending/get-trending/without-an-ai-provider-ranked-by-relevance"
+    ]
+  },
+  {
+    "title": "The trending page's sort and counts are checked",
+    "reason": "Next.js passed any sort back as it came, read limit and recommendedLimit with parseInt, so text such as \"lots\" became the default, and set no upper bound on recommendedLimit. Rust answers 400 for a sort other than personalized or trending, and for a count that isn't a whole number. As before, a missing count or 0 takes the default, and limit is kept from 5 to 100; recommendedLimit is now kept from 5 to 100 too, because GitHub's search lists at most 100 repos. Values from a request are parsed where they arrive.",
+    "cases": [
+      "trending/get-trending/a-limit-that-isnt-a-number",
+      "trending/get-trending/a-sort-that-isnt-personalized-or-trending"
+    ]
   }
 ]

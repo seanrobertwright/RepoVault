@@ -2,6 +2,7 @@
   "AIUsage": "Usage: what each AI call cost.",
   "CommitLayout": "Derived data: where each commit sits in the graph.",
   "GithubCache": "Cache: saved GitHub responses.",
+  "ai_usage": "Usage: what each user's AI calls cost, recorded to the user who made them.",
   "auth_session": "Sessions: renewing one that is in use, and deleting one that has ended.",
   "github_response_cache": "Cache: GitHub's answers, kept for the user who asked."
 }

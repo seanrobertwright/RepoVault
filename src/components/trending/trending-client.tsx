@@ -18,36 +18,24 @@ import { sortRepos } from "@/lib/sort-repos";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { RateLimitNotice } from "@/components/rate-limit-notice";
 import { errorMessage } from "@/lib/errors";
-import type { RecommendedRepo, StarsAndForks, UserSettings } from "@/generated/api-types";
+import type {
+  ErrorBody,
+  RecommendedRepo,
+  RecommendedTrendingRepo,
+  StarsAndForks,
+  TrendingAnswer,
+  TrendingMeta,
+  TrendingRepo,
+  TrendingRepos,
+  UserSettings,
+} from "@/generated/api-types";
 
-interface ForYouRepo {
-  githubId: number;
-  fullName: string;
-  name: string;
-  owner: string;
-  description: string | null;
-  url: string;
-  language: string | null;
-  stargazersCount: number;
-  forksCount: number;
-  reason: string;
-  topics: string[];
-  personalScore: number;
-  whyTrending: string;
-}
+type ForYouRepo = RecommendedTrendingRepo;
+type ExploreRepo = TrendingRepo;
 
-interface ExploreRepo {
-  githubId: number;
-  fullName: string;
-  name: string;
-  owner: string;
-  description: string | null;
-  url: string;
-  language: string | null;
-  stargazersCount: number;
-  forksCount: number;
-  topics: string[];
-  whyTrending: string;
+/** Whether GitHub's search rate limit stopped the trending page. */
+function isRateLimited(answer: TrendingAnswer): answer is Exclude<TrendingAnswer, TrendingRepos> {
+  return Object.hasOwn(answer, "rateLimited");
 }
 
 // Helper: read recently viewed repos from sessionStorage
@@ -78,8 +66,8 @@ function recommendationToRepoCardData(repo: ForYouRepo | ExploreRepo): RepoCardD
     name: repo.name,
     owner: repo.owner,
     fullName: repo.fullName,
-    description: repo.description,
-    language: repo.language,
+    description: repo.description ?? null,
+    language: repo.language ?? null,
     stargazersCount: repo.stargazersCount,
     forksCount: repo.forksCount,
     source: "trending",
@@ -121,7 +109,7 @@ function TrendingClientInner() {
   const [timeWindow, setTimeWindow] = useState(() => parseTimeWindow(searchParams.get('window')));
   const [language, setLanguage] = useState(() => searchParams.get('language') || null);
   const [sortMode, setSortMode] = useState<'personalized' | 'trending'>('personalized');
-  const [meta, setMeta] = useState<{ source: 'ai-agent' | 'fallback'; model?: string; cachedAt?: string; refreshedAt?: string } | null>(null);
+  const [meta, setMeta] = useState<TrendingMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -185,14 +173,18 @@ function TrendingClientInner() {
 
     try {
       const res = await fetch(`/api/trending?${params.toString()}`);
-      const data = await res.json();
+      if (!res.ok) {
+        const failure: Partial<ErrorBody> = await res.json().catch(() => ({}));
+        if (request !== latestRequest.current) return;
+        throw new Error(failure.error || "Failed to fetch");
+      }
+      const data: TrendingAnswer = await res.json();
       if (request !== latestRequest.current) return;
-      if (!res.ok) throw new Error(data.error || "Failed to fetch");
 
       // FOUND-05: recoverable rate limit — show the chart-4 countdown notice in
       // the Trending section instead of an ambiguous empty list. resetAt is
       // epoch seconds; the notice does the *1000.
-      if (data.rateLimited) {
+      if (isRateLimited(data)) {
         setForYou([]);
         setExplore([]);
         setMeta(null);
@@ -200,9 +192,9 @@ function TrendingClientInner() {
         return;
       }
 
-      setForYou(data.forYou || []);
-      setExplore(data.explore || []);
-      setMeta(data.meta || null);
+      setForYou(data.forYou ?? []);
+      setExplore(data.explore ?? []);
+      setMeta(data.meta ?? null);
 
       // Update URL
       const urlParams = new URLSearchParams();
@@ -399,7 +391,9 @@ function TrendingClientInner() {
         {/* Source Badge */}
         {meta && (
           <span className="text-[10px] text-muted-foreground">
-            {meta.source === 'ai-agent' ? `Ranked by ${formatModelLabel(meta.model)}` : 'Ranked by relevance'}
+            {meta.source === 'ai-agent'
+              ? `Ranked by ${formatModelLabel(meta.model ?? undefined)}`
+              : `Ranked by relevance${meta.aiUnavailable ? `: ${meta.aiUnavailable}` : ''}`}
           </span>
         )}
 
@@ -428,7 +422,7 @@ function TrendingClientInner() {
                       <Sparkles className="w-6 h-6 text-chart-1 shrink-0 mt-0.5" style={{ filter: "drop-shadow(0 0 8px rgba(255,140,0,0.6))" }} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <h4 className="text-xs font-bold text-chart-1 uppercase tracking-wider">{meta?.source === 'ai-agent' ? `Why ${formatModelLabel(meta.model)} Recommends This` : 'Why This Is Recommended'}</h4>
+                          <h4 className="text-xs font-bold text-chart-1 uppercase tracking-wider">{meta?.source === 'ai-agent' ? `Why ${formatModelLabel(meta.model ?? undefined)} Recommends This` : 'Why This Is Recommended'}</h4>
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium whitespace-nowrap">
                             <Zap className="w-2.5 h-2.5 inline mr-0.5" />
                             {repo.whyTrending}

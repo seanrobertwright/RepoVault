@@ -110,6 +110,7 @@
   "GET /api/sync/repo/{owner}/{name}/graph",
   "GET /api/sync/repo/{owner}/{name}/status",
   "GET /api/tags",
+  "GET /api/trending",
   "GET /api/user-vault",
   "PATCH /api/chat/{id}",
   "PATCH /api/collections/{id}",

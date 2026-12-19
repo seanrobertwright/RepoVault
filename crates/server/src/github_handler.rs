@@ -51,6 +51,19 @@ pub(crate) async fn as_user<'a>(
     }
 }
 
+/// GitHub as the user sees it, or the answer of the handlers that called a missing token
+/// a GitHub account that isn't connected.
+pub(crate) async fn as_user_or_403<'a>(
+    state: &'a CodeState,
+    user: &'a User,
+) -> Result<AsUser<'a>, Response> {
+    match state.github.as_user(&state.database, &user.0).await {
+        Ok(Some(github)) => Ok(github),
+        Ok(None) => Err(error(StatusCode::FORBIDDEN, "GitHub account not connected")),
+        Err(failure) => Err(server_error(&failure)),
+    }
+}
+
 /// The answer for a failure that the handler doesn't answer itself: GitHub's own status
 /// and message for a `4xx`, and otherwise a `500`.
 pub(crate) fn failed(failure: GitHubError) -> Response {

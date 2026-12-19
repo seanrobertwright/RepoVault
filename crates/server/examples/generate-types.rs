@@ -6,6 +6,7 @@ use std::{fs, path::PathBuf};
 
 use repovault_server::api::Contents;
 use repovault_server::api::CreatedPullRequest;
+use repovault_server::api::TrendingAnswer;
 use repovault_server::api::{
     ActionsValue, AddedProjectRepos, AddedRepo, AiSearch, AiSearchResults, AiSettingsChange,
     AiSettingsView, Analytics, Answer, ArtifactDownload, ArtifactList, Blob, BranchList,
@@ -236,7 +237,8 @@ fn generate() -> String {
         .register::<SyncAlreadyRunning>()
         .register::<SyncStatus>()
         .register::<UserSettings>()
-        .register::<SettingsChange>();
+        .register::<SettingsChange>()
+        .register::<TrendingAnswer>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

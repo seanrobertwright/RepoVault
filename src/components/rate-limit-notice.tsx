@@ -18,7 +18,7 @@ import { useRemainingSeconds } from "@/hooks/use-remaining-seconds";
 interface RateLimitNoticeProps {
   /**
    * Epoch SECONDS, straight from GitHub's `x-ratelimit-reset` header
-   * (`GitHubApiError.rateLimitReset`). Converted to ms here (Pitfall 2: a
+   * (the `resetAt` that the trending and search answers pass on). Converted to ms here (Pitfall 2: a
    * missed *1000 gives a ~0ms or ~50-year countdown). May be undefined if the
    * header was absent — treated as already-elapsed.
    */
