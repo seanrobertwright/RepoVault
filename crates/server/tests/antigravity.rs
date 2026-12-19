@@ -760,3 +760,114 @@ async fn another_tool_that_completes_ends_the_session_and_discards_the_answer() 
     assert!(prompts[0].contains("private.txt please"), "{prompts:?}");
     assert!(prompts[0].ends_with("Try again"), "{prompts:?}");
 }
+
+// ---------------------------------------------------------------------------------------
+// Limits
+
+/// When RepoVault sent each chat turn, and when the turn ended, in milliseconds.
+fn turn_times(stub: &Stub) -> Vec<(u128, u128)> {
+    let chats: Vec<Value> = chat_sessions(stub)
+        .into_iter()
+        .map(|session| session["session"].clone())
+        .collect();
+    let at = |event: &Value| event["at"].as_str().unwrap().parse::<u128>().unwrap();
+    let starts = stub.events("prompt_sent");
+    let ends = stub.events("prompt_end");
+    starts
+        .iter()
+        .zip(&ends)
+        .filter(|(start, _)| chats.contains(&start["session"]))
+        .map(|(start, end)| (at(start), at(end)))
+        .collect()
+}
+
+#[tokio::test]
+async fn one_answer_runs_at_a_time_and_the_others_wait() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![
+            json!({ "when": "Hello", "steps": [{ "say": "Hi." }] }),
+            json!({ "steps": [{ "wait_ms": 400 }, { "say": "Done." }] }),
+        ])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    // Both chats have their sessions already, so nothing else holds the second back.
+    app.ask("chat", "Hello").await;
+    app.ask("other", "Hello").await;
+    let (first, second) = tokio::join!(app.ask("chat", "One"), app.ask("other", "Two"));
+    assert_eq!(first.last().unwrap().0, "done", "{first:?}");
+    assert_eq!(second.last().unwrap().0, "done", "{second:?}");
+    let mut times = turn_times(&app.stub());
+    times.sort_unstable();
+    assert_eq!(times.len(), 4, "{times:?}");
+    assert!(times[2].1 <= times[3].0, "the turns overlapped: {times:?}");
+}
+
+#[tokio::test]
+async fn an_answer_that_waits_too_long_fails_as_busy() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "steps": [
+            { "wait_ms": 1500 }, { "say": "Done." },
+        ] })])),
+        limits: CliLimits {
+            queue: Duration::from_millis(200),
+            ..CliLimits::default()
+        },
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let (first, second) = tokio::join!(app.ask("chat", "One"), async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        app.ask("other", "Two").await
+    });
+    assert_eq!(first.last().unwrap().0, "done", "{first:?}");
+    let (name, data) = second.last().unwrap();
+    assert_eq!(name, "error", "{second:?}");
+    assert!(data["message"].as_str().unwrap().contains("busy"), "{data}");
+}
+
+#[tokio::test]
+async fn agy_stops_once_it_has_been_idle_long_enough() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "steps": [{ "say": "Done." }] })])),
+        limits: CliLimits {
+            agy_idle: Duration::from_millis(300),
+            ..CliLimits::default()
+        },
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    app.ask("chat", "One").await;
+    let mut waited = Duration::ZERO;
+    while app.ai.programs_running() > 0 && waited < Duration::from_secs(5) {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        waited += Duration::from_millis(50);
+    }
+    assert_eq!(app.ai.programs_running(), 0, "agy kept running");
+    // The next message starts it again.
+    let events = app.ask("chat", "Two").await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    let started = app
+        .stub()
+        .calls()
+        .iter()
+        .filter(|call| call["arguments"] == json!(["acp"]))
+        .count();
+    assert_eq!(started, 2);
+}
+
+#[tokio::test]
+async fn agy_keeps_running_between_answers_until_it_is_idle() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "steps": [{ "say": "Done." }] })])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    app.ask("chat", "One").await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(app.ai.programs_running(), 1);
+}

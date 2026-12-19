@@ -176,12 +176,22 @@ struct Acp {
 impl Acp {
     fn new(folder: PathBuf, script: Value) -> Self {
         let (sender, messages) = mpsc::channel();
+        let log = folder.join("acp.jsonl");
         thread::spawn(move || {
             for line in std::io::stdin().lock().lines() {
                 let Ok(line) = line else { break };
-                if let Ok(message) = serde_json::from_str::<Value>(&line)
-                    && sender.send(message).is_err()
-                {
+                let Ok(message) = serde_json::from_str::<Value>(&line) else {
+                    continue;
+                };
+                // When RepoVault sent it, which may be before the stub gets to it.
+                if message["method"] == "session/prompt" {
+                    append(
+                        &log,
+                        &json!({ "event": "prompt_sent", "session": message["params"]["sessionId"],
+                            "at": now_ms().to_string() }),
+                    );
+                }
+                if sender.send(message).is_err() {
                     break;
                 }
             }
