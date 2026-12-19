@@ -116,6 +116,14 @@ fn hash(token: &str) -> String {
     hex::encode(Sha256::digest(token.as_bytes()))
 }
 
+/// Where a request comes from: a browser on the web server, or the desktop window, which
+/// sends through its own scheme from its own origin.
+#[derive(Clone, Copy)]
+enum Target {
+    Web,
+    Desktop,
+}
+
 impl App {
     async fn send(
         &self,
@@ -123,10 +131,24 @@ impl App {
         who: Option<&str>,
         body: Option<Value>,
     ) -> (StatusCode, Value) {
+        self.send_to(Target::Web, method, who, body).await
+    }
+
+    async fn send_to(
+        &self,
+        target: Target,
+        method: Method,
+        who: Option<&str>,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        let (uri, origin) = match target {
+            Target::Web => (PATH.to_owned(), ORIGIN),
+            Target::Desktop => (format!("app://localhost{PATH}"), DESKTOP_ORIGIN),
+        };
         let mut request = Request::builder()
-            .method(method.clone())
-            .uri(PATH)
-            .header("origin", ORIGIN);
+            .method(method)
+            .uri(uri)
+            .header("origin", origin);
         if let Some(who) = who {
             request = request.header("cookie", format!("repovault_session={who}"));
         }
@@ -553,20 +575,7 @@ impl App {
         who: &str,
         body: Option<Value>,
     ) -> (StatusCode, Value) {
-        let request = Request::builder()
-            .method(method)
-            .uri(format!("app://localhost{PATH}"))
-            .header("origin", DESKTOP_ORIGIN)
-            .header("cookie", format!("repovault_session={who}"))
-            .header("content-type", "application/json")
-            .body(body.map_or_else(Body::empty, |body| Body::from(body.to_string())))
-            .unwrap();
-        let response = self.router.clone().oneshot(request).await.unwrap();
-        let status = response.status();
-        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-        let body = serde_json::from_slice(&bytes)
-            .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into_owned()));
-        (status, body)
+        self.send_to(Target::Desktop, method, Some(who), body).await
     }
 }
 
