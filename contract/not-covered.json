@@ -1,4 +1,3 @@
 [
-  "GET /api/ai/cli-status",
-  "POST /api/classify/repo/[owner]/[name]"
+  "GET /api/ai/cli-status"
 ]

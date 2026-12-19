@@ -11,8 +11,6 @@ import json
 from models import (
     RecommendationList,
     RecommendationResponse,
-    ClassifyRequest,
-    ClassifyResponse,
 )
 from langfuse import get_client, observe
 from dotenv import load_dotenv
@@ -111,16 +109,6 @@ def _extract_json(text: str) -> str:
 async def _call_claude(prompt: str, model: str = "claude-haiku-4-5-20251001") -> str:
     """Call Claude CLI and return raw stdout."""
     base = _claude_cmd()
-    # Determinism note (CLASS-04 / Success Criterion 5):
-    # The Claude CLI does not expose a --temperature flag (verified via `claude --help` 2026-04-21 —
-    # see 17-01-SUMMARY.md "Research Open Question #1: RESOLVED / Branch B"). Determinism is therefore
-    # enforced at three other layers:
-    #   1. Pinned model: claude-haiku-4-5-20251001 (same constant in classify_commits and _call_claude default).
-    #   2. Cache-by-SHA + classifyingVersion: src/lib/graph/classifier.ts only re-queries rows where
-    #      classification IS NULL OR classifyingVersion < CLASSIFYING_VERSION; identical commits never
-    #      re-hit the LLM, so output stability is guaranteed at the application layer.
-    #   3. Prompt-level determinism preamble in _build_classifier_prompt (see below).
-    # Do NOT remove this comment or the preamble without bumping CLASSIFYING_VERSION.
     args = ["--model", model, "-p", "--print"]
 
     process = await asyncio.create_subprocess_exec(
@@ -298,116 +286,3 @@ Respond with ONLY the JSON object. No markdown, no explanation, no preamble."""
         langfuse.flush()
         raise HTTPException(status_code=502, detail=f"AI agent failed: {last_error}")
 
-
-# ---------------------------------------------------------------------------
-# Phase 17: commit classifier
-# ---------------------------------------------------------------------------
-
-def _build_classifier_prompt(commits, include_explanation: bool) -> str:
-    type_list = "feat, fix, refactor, perf, docs, test, build, ci, chore, security, revert"
-    domain_list = "auth, db, ui, api, infra"
-    explain_clause = (
-        "Also include a one-sentence `explanation` (max 20 words) per commit."
-        if include_explanation else
-        "Do NOT include explanations — set `explanation` to null."
-    )
-    commits_json = [
-        {
-            "sha": c.sha,
-            "message": c.message,
-            "files": [f.model_dump() for f in c.diffSummary.files],
-            "truncatedFiles": c.diffSummary.truncatedFiles.model_dump() if c.diffSummary.truncatedFiles else None,
-        }
-        for c in commits
-    ]
-    return (
-        "IMPORTANT: respond deterministically; do not vary output between runs for identical inputs. "
-        "Given the same commits and includeExplanation flag, produce byte-identical JSON.\n\n"
-        "You classify git commits. For each input commit, output ONE object with:\n"
-        f"- `type`: exactly one of [{type_list}]\n"
-        f"- `domains`: zero or more of [{domain_list}]\n"
-        f"- `explanation`: {'a one-line string' if include_explanation else 'null'}\n"
-        "Rules:\n"
-        "- Use message + changed file paths + additions/deletions to decide.\n"
-        "- If ONLY `*.test.*` or `__tests__/` files are touched → type=test.\n"
-        "- If ONLY `.md` files under any path → type=docs.\n"
-        "- Security-relevant (auth, CVE, sanitize, escape, token leak) → type=security.\n"
-        "- Prefer `fix` over `feat` when the message starts with 'fix', 'bug', 'patch'.\n"
-        "Return ONLY valid JSON in this exact shape:\n"
-        '{"results": [{"sha": "<sha>", "type": "<type>", "domains": [], "explanation": null}]}\n\n'
-        f"{explain_clause}\n\n"
-        "Commits:\n"
-        f"{json.dumps(commits_json, indent=2)}"
-    )
-
-
-@app.post("/api/classify-commits")
-async def classify_commits(request: ClassifyRequest) -> ClassifyResponse:
-    model = "claude-haiku-4-5-20251001"
-    prompt = _build_classifier_prompt(request.commits, request.includeExplanation)
-    with langfuse.start_as_current_observation(
-        as_type="span",
-        name="python-agent-classify-commits",
-        input={"batchSize": len(request.commits), "includeExplanation": request.includeExplanation},
-    ) as root_span:
-        root_span.update(metadata={"model": model})
-        last_error: Optional[Exception] = None
-        for attempt in range(2):
-            with langfuse.start_as_current_observation(
-                as_type="generation",
-                name="claude-cli-classification",
-                model=model,
-                input=prompt,
-            ) as gen:
-                try:
-                    raw = await _call_claude(prompt, model)
-                    result = ClassifyResponse.model_validate_json(_extract_json(raw))
-                    # COST-05: reconcile SHAs — the returned set must exactly
-                    # match the requested set. Reject partial (missing SHAs) or
-                    # fabricated (extra/unknown SHAs) batches with 422 instead of
-                    # persisting classifications keyed to commits we never asked
-                    # about. Runs AFTER a successful parse (post-retry).
-                    requested = {c.sha for c in request.commits}
-                    returned = {r.sha for r in result.results}
-                    if returned != requested:
-                        missing = sorted(requested - returned)
-                        extra = sorted(returned - requested)
-                        gen.update(metadata={
-                            "attempt": attempt + 1,
-                            "error_type": "sha_mismatch",
-                            "missing": len(missing),
-                            "extra": len(extra),
-                        })
-                        root_span.update(output={
-                            "error": "sha_mismatch", "missing": len(missing), "extra": len(extra),
-                        })
-                        langfuse.flush()
-                        raise HTTPException(
-                            status_code=422,
-                            detail=(
-                                f"Classifier SHA mismatch: {len(missing)} requested SHA(s) missing, "
-                                f"{len(extra)} unexpected SHA(s) returned"
-                            ),
-                        )
-                    gen.update(output=result.model_dump(), metadata={"attempt": attempt + 1})
-                    root_span.update(output=result.model_dump())
-                    langfuse.flush()
-                    return result
-                except RuntimeError as e:
-                    gen.update(metadata={"attempt": attempt + 1, "error_type": "cli_error", "error": str(e)})
-                    root_span.update(output={"error": str(e)})
-                    langfuse.flush()
-                    raise HTTPException(status_code=502, detail=f"Claude CLI error: {e}")
-                except HTTPException:
-                    # Explicit HTTP errors (e.g. the 422 SHA-mismatch above) are a
-                    # deliberate rejection — do NOT swallow them into the generic
-                    # parse-retry path below.
-                    raise
-                except Exception as e:
-                    last_error = e
-                    gen.update(metadata={"attempt": attempt + 1, "error_type": "parse_error", "error": str(e)})
-                    if attempt == 0:
-                        continue
-        root_span.update(output={"error": str(last_error)})
-        langfuse.flush()
-        raise HTTPException(status_code=502, detail=f"Invalid classifier response: {last_error}")

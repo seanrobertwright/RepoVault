@@ -20,7 +20,7 @@ use serde::Serialize;
 use specta::Type;
 
 use crate::{
-    Database, Error,
+    Ai, Database, Error,
     database::is_unique_violation,
     date::Timestamp,
     github::GitHub,
@@ -96,9 +96,11 @@ const CANCELLED: &str = "cancelled";
 impl Database {
     /// Starts syncing the user's repo `owner/name` from GitHub in the background, unless it
     /// is syncing already.
+    /// A sync that brings new commits then classifies them, with `ai`.
     pub async fn start_sync(
         &self,
         github: Arc<GitHub>,
+        ai: Ai,
         user_id: &str,
         owner: &str,
         name: &str,
@@ -138,6 +140,7 @@ impl Database {
             repo_id,
             owner: owner.to_owned(),
             name: name.to_owned(),
+            ai,
         };
         let work = RunningWork {
             id: job_id.clone(),
@@ -202,10 +205,13 @@ impl Database {
         let Some(Stopped { work, user_id }) = self.work().stop(id) else {
             return Ok(false);
         };
-        match work.kind {
+        match &work.kind {
             WorkKind::Sync { .. } => {
                 self.end_unfinished_sync(&user_id, &work.id, CANCELLED)
                     .await?;
+            }
+            WorkKind::Classify { repo } => {
+                self.end_cancelled_classification(&user_id, repo).await?;
             }
             // Nothing records a reply until it is done, so it leaves nothing behind.
             WorkKind::Reply { .. } => {}

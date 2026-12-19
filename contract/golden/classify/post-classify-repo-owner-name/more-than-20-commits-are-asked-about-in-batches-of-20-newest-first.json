@@ -1,0 +1,281 @@
+{
+  "handler": "POST /api/classify/repo/[owner]/[name]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "POST /api/classify/repo/acme/beta",
+  "status": 202,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "accepted": true,
+    "repoId": "<id:repo-beta>"
+  },
+  "database": {
+    "CommitClassification": {
+      "added": [
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-21",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-20",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-19",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-18",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-17",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-16",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-15",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-14",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-13",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-12",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-11",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-10",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-09",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-08",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-07",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-06",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-05",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-04",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-03",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-02",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        },
+        {
+          "repoId": "<id:repo-beta>",
+          "commitSha": "sha-b-01",
+          "types": "[\"chore\"]",
+          "domains": "[]",
+          "explanation": null,
+          "modelUsed": "claude-haiku-4-5-20251001",
+          "classifyingVersion": 1,
+          "status": "classified",
+          "classifiedAt": "<time:now>"
+        }
+      ]
+    },
+    "ai_usage": {
+      "added": [
+        {
+          "id": 5,
+          "user_id": "<id:user-ada>",
+          "feature": "classifier",
+          "provider": "anthropic",
+          "model": "claude-haiku-4-5-20251001",
+          "input_tokens": 900,
+          "output_tokens": 80,
+          "cost_estimate": 0.0013000000000000002,
+          "created_at": "<time:now>"
+        },
+        {
+          "id": 6,
+          "user_id": "<id:user-ada>",
+          "feature": "classifier",
+          "provider": "anthropic",
+          "model": "claude-haiku-4-5-20251001",
+          "input_tokens": 900,
+          "output_tokens": 80,
+          "cost_estimate": 0.0013000000000000002,
+          "created_at": "<time:now>"
+        }
+      ]
+    }
+  }
+}

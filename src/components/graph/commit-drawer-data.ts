@@ -1,4 +1,4 @@
-import { COMMIT_TYPES, type CommitType } from "@/lib/graph/classifier/types";
+import { COMMIT_TYPES, type CommitType } from "@/lib/graph/commit-types";
 import type { GraphEdge } from "@/generated/api-types";
 import { BADGE_COLORS as BADGE_COLOR_NUMBERS } from "./scene/badge-palette";
 

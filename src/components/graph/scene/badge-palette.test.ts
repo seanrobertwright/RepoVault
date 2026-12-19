@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { COMMIT_TYPES } from "@/lib/graph/classifier/types";
+import { COMMIT_TYPES } from "@/lib/graph/commit-types";
 import {
   BADGE_COLORS,
   badgeColorForType,

@@ -44,12 +44,12 @@ pub use trace::LangfuseSettings;
 pub use usage::{Spend, UsageRange, UsageRecord, UsageStats, UsageTotals};
 
 use crate::{Database, Error, FieldKey};
-use cli::{Clis, Priority};
+use cli::{Answerer, Clis, Priority};
 use client::{Http, Prompt};
 use providers::{Api, GITHUB_MODELS_ENDPOINT, provider};
 use stream::Usage;
 use trace::{Generation, Tracer, names};
-use usage::Call;
+pub(crate) use usage::Call;
 
 /// The message for an address that prompts may not go to. Unchanged from the Next.js
 /// version.
@@ -503,6 +503,145 @@ impl Ai {
         own_address
             .then(|| self.0.default_keys.0.get(provider.id).cloned())
             .flatten()
+    }
+}
+
+/// The model that classifies commits, whatever provider the user chose.
+pub(crate) const HAIKU: &str = "claude-haiku-4-5-20251001";
+
+/// How commit classification reaches Claude Haiku 4.5 for a user.
+pub(crate) enum Haiku {
+    /// The `claude` CLI on this computer.
+    Cli,
+    /// Anthropic's API, with this key.
+    Api(SecretString),
+}
+
+impl Haiku {
+    /// The provider its calls are recorded to.
+    pub(crate) fn provider(&self) -> &'static str {
+        match self {
+            Self::Cli => "claude-cli",
+            Self::Api(_) => "anthropic",
+        }
+    }
+}
+
+/// What Claude Haiku answered, and the tokens it used, when it says.
+pub(crate) struct HaikuReply {
+    pub provider: &'static str,
+    pub text: String,
+    pub input_tokens: Option<i32>,
+    pub output_tokens: Option<i32>,
+}
+
+impl Ai {
+    /// How the user's commits can be classified: by the `claude` CLI when it can answer,
+    /// else with the user's own Anthropic key if Anthropic is their provider, else with
+    /// the installation's. `None` when neither can.
+    pub(crate) async fn haiku(&self, user_id: &str) -> Result<Option<Haiku>, Error> {
+        if self.0.clis.status(CliProgram::Claude, false).await.is_ok() {
+            return Ok(Some(Haiku::Cli));
+        }
+        let settings = self.0.database.ai_settings(user_id, &self.0.key).await?;
+        let own = (settings.provider == "anthropic")
+            .then_some(settings.api_key)
+            .flatten();
+        Ok(own
+            .or_else(|| self.0.default_keys.0.get("anthropic").cloned())
+            .map(Haiku::Api))
+    }
+
+    /// Asks Claude Haiku once, with `instructions` apart from `data`, at temperature 0
+    /// through the API.
+    pub(crate) async fn ask_haiku(
+        &self,
+        haiku: &Haiku,
+        instructions: &str,
+        data: &str,
+    ) -> Result<HaikuReply, AnswerError> {
+        let messages = [
+            Message {
+                role: Role::System,
+                content: instructions.to_owned(),
+            },
+            Message {
+                role: Role::User,
+                content: data.to_owned(),
+            },
+        ];
+        let prompt = Prompt {
+            model: HAIKU,
+            messages: &messages,
+            max_tokens: 4096,
+            temperature: 0.0,
+        };
+        let started = SystemTime::now();
+        let (name, reply): (_, Result<(HaikuReply, Option<Usage>), AnswerError>) = match haiku {
+            Haiku::Cli => {
+                let mut text = String::new();
+                cli::push_turn(&mut text, "Instructions", instructions);
+                cli::push_turn(&mut text, "Data", data);
+                let reply = self
+                    .0
+                    .clis
+                    .ask(
+                        Answerer::Claude,
+                        HAIKU,
+                        text,
+                        Priority::Background,
+                        &mut |_| {},
+                    )
+                    .await
+                    .map_err(AnswerError::from)
+                    .map(|reply| {
+                        let usage = reply.usage;
+                        let answer = HaikuReply {
+                            provider: haiku.provider(),
+                            text: reply.text,
+                            input_tokens: usage.as_ref().map(|usage| usage.input_tokens),
+                            output_tokens: usage.as_ref().map(|usage| usage.output_tokens),
+                        };
+                        (answer, usage)
+                    });
+                (CliProgram::Claude.name(), reply)
+            }
+            Haiku::Api(key) => {
+                let reply =
+                    counted(self.0.http.anthropic(key, &prompt).await).map(|(reply, usage)| {
+                        let answer = HaikuReply {
+                            provider: haiku.provider(),
+                            text: reply.content,
+                            input_tokens: Some(reply.input_tokens),
+                            output_tokens: Some(reply.output_tokens),
+                        };
+                        (answer, usage)
+                    });
+                (names::ANTHROPIC, reply)
+            }
+        };
+        let secrets: Vec<&SecretString> = match haiku {
+            Haiku::Api(key) => vec![key],
+            Haiku::Cli => Vec::new(),
+        };
+        // Commit classification, which the Node.js server traced through the Anthropic SDK.
+        self.trace(&Generation {
+            name,
+            provider: haiku.provider(),
+            feature: "classifier",
+            model: HAIKU,
+            max_tokens: prompt.max_tokens,
+            temperature: prompt.temperature,
+            input: serde_json::json!(messages),
+            output: reply
+                .as_ref()
+                .map(|(reply, _)| reply.text.as_str())
+                .map_err(ToString::to_string),
+            usage: reply.as_ref().ok().and_then(|(_, usage)| *usage),
+            started,
+            secrets: &secrets,
+        });
+        reply.map(|(reply, _)| reply)
     }
 }
 

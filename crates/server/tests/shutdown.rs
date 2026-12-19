@@ -201,6 +201,7 @@ async fn stopping_cancels_running_syncs_and_scans_records_it_and_closes_the_data
         .map(|running| match running {
             Running::Work(work) => match work.kind {
                 WorkKind::Sync { repo } => format!("sync {repo}"),
+                WorkKind::Classify { repo } => format!("classify {repo}"),
                 WorkKind::Reply { .. } => "reply".to_owned(),
             },
             Running::Scan(scan) => format!("scan {}", scan.repo_name),
