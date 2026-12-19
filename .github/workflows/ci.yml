@@ -85,6 +85,9 @@ jobs:
       # The suite starts the Rust server next to Next.js. backends.json says which owns a route.
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # On a self-hosted runner, cleaning ~/.cargo/bin deletes rustup and cargo themselves.
+          cache-bin: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
@@ -129,6 +132,9 @@ jobs:
       # The version and components in rust-toolchain.toml.
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # On a self-hosted runner, cleaning ~/.cargo/bin deletes rustup and cargo themselves.
+          cache-bin: false
       - run: cargo fmt --all --check
       # The desktop app only builds on Windows.
       - run: cargo clippy --workspace --exclude repovault-desktop --all-targets --locked -- -D warnings
@@ -163,8 +169,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A self-hosted runner may have lost rustup (see cache-bin below). GitHub's image has it.
+      - name: Install rustup if the runner has none
+        shell: pwsh
+        run: |
+          if (Get-Command rustup -ErrorAction SilentlyContinue) { exit 0 }
+          $base = 'https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe'
+          $init = Join-Path $env:RUNNER_TEMP 'rustup-init.exe'
+          Invoke-WebRequest -Uri $base -OutFile $init
+          Invoke-WebRequest -Uri "$base.sha256" -OutFile "$init.sha256"
+          $expected = ((Get-Content -Raw "$init.sha256").Trim() -split '\s+')[0]
+          if ((Get-FileHash -Algorithm SHA256 $init).Hash -ne $expected) { throw 'rustup-init.exe does not match its published SHA-256.' }
+          & $init -y --profile minimal --default-toolchain none --no-modify-path
+          "$env:USERPROFILE\.cargo\bin" >> $env:GITHUB_PATH
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # On a self-hosted runner, cleaning ~/.cargo/bin deletes rustup and cargo themselves.
+          cache-bin: false
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build --package repovault-desktop --locked
@@ -180,8 +202,9 @@ jobs:
           curl -fsSL --retry 3 -o "$folder/tauri-cli.zip" \
             "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-x86_64-pc-windows-msvc.zip"
           echo "${TAURI_CLI_SHA256}  $folder/tauri-cli.zip" | sha256sum -c
-          # The Windows runner image has no unzip; 7-Zip is preinstalled.
-          7z x -y -bso0 "$RUNNER_TEMP\\tauri-cli.zip" -o"$RUNNER_TEMP\\tauri-cli"
+          # Windows has no unzip, and 7-Zip isn't on the PATH of every runner, so
+          # PowerShell's own Expand-Archive unpacks it.
+          powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$RUNNER_TEMP\\tauri-cli.zip' -DestinationPath '$RUNNER_TEMP\\tauri-cli'"
           echo "$RUNNER_TEMP\\tauri-cli" >> "$GITHUB_PATH"
       - run: npm run test:installer
 
