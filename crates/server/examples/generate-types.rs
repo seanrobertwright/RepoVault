@@ -35,6 +35,10 @@ use repovault_server::api::{
     UnreadCount, UsageStats, UserList, UserProfile, UserSettings, VariableList, Wiki,
     WorkflowDispatch, WorkflowList, WorkflowRunList,
 };
+use repovault_server::api::{
+    FollowingImported, FollowingRefused, ImportedRepo, ReleaseImport, ReleasesImported,
+    ReposImported, SingleImport,
+};
 use specta::Types;
 use specta_typescript::Typescript;
 
@@ -198,6 +202,13 @@ fn generate() -> String {
         .register::<ChatEvent>()
         .register::<ScoutPage>()
         .register::<SavedSuggestion>()
+        .register::<ReposImported>()
+        .register::<ReleaseImport>()
+        .register::<ReleasesImported>()
+        .register::<FollowingImported>()
+        .register::<FollowingRefused>()
+        .register::<SingleImport>()
+        .register::<ImportedRepo>()
         .register::<PullList>()
         .register::<PullDetail>()
         .register::<PullFile>()

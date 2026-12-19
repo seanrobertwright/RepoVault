@@ -147,30 +147,27 @@ describe("signing out", () => {
 });
 
 describe("a GitHub token that GitHub refuses", () => {
-  // A handler that still lives in Next.js and asks GitHub with the user's token, for a
-  // repo the user hasn't saved.
-  const importRepo = (cookie: string) =>
-    send("/api/repos/import-single", cookie, {
-      next: true,
-      method: "POST",
-      body: JSON.stringify({ fullName: "acme/unsaved" }),
-    });
+  // A handler that still lives in Next.js and asks GitHub with the user's token: the
+  // trending page's search for new repos. It answers a refusal in its own way, so only
+  // what happens to the token is checked.
+  const trending = (cookie: string) => send("/api/trending?refresh=true", cookie, { next: true });
   const githubAnswers = (status: number) =>
     upstream.stub([
       {
         method: "GET",
-        url: "https://api.github.com/repos/acme/unsaved",
+        url: "https://api.github.com/search/repositories?q=<any>&sort=stars&order=desc&per_page=50",
         reply: { status, json: { message: "Refused" } },
       },
     ]);
+  const askedGitHub = async () =>
+    expect((await upstream.takeRequests()).map(({ expected }) => expected)).toEqual([true]);
 
   it("is cleared after a 401, which asks the user to sign in with GitHub again", async () => {
     const { cookie } = await signIn(client, "user-ada");
     await githubAnswers(401);
 
-    const answer = await importRepo(cookie);
-    expect(answer.status).toBe(401);
-    expect(JSON.parse(answer.body)).toEqual({ error: "github_reauth_required" });
+    expect((await trending(cookie)).status).not.toBe(200);
+    await askedGitHub();
     expect(await tokenOf("user-ada")).toBeNull();
 
     // Still signed in, so local data stays available.
@@ -178,16 +175,14 @@ describe("a GitHub token that GitHub refuses", () => {
     expect(JSON.parse((await send("/api/auth/session", cookie)).body)).toMatchObject({
       githubReauthRequired: true,
     });
-    await upstream.takeRequests();
   });
 
   it.each([403, 404])("is kept after a %i", async (status) => {
     const { cookie } = await signIn(client, "user-ada");
     await githubAnswers(status);
 
-    const answer = await importRepo(cookie);
-    expect(answer.status).toBe(status);
+    await trending(cookie);
+    await askedGitHub();
     expect(await tokenOf("user-ada")).toBe("token-ada");
-    await upstream.takeRequests();
   });
 });

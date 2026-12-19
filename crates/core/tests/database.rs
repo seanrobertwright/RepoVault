@@ -10,7 +10,7 @@ use sqlx::Connection;
 
 /// Tables, triggers and indexes that migrations after the Prisma schema add. The
 /// TypeScript code doesn't use the tables through Prisma.
-const ADDED_LATER: [&str; 14] = [
+const ADDED_LATER: [&str; 15] = [
     "auth_session",
     "allowlist_entry",
     "github_response_cache",
@@ -25,7 +25,12 @@ const ADDED_LATER: [&str; 14] = [
     "repo_user_id_stargazers_count_idx",
     "repo_user_id_last_activity_at_idx",
     "SyncJob_one_unfinished_per_repo",
+    "Repo_userId_githubId_key",
 ];
+
+/// Indexes of the Prisma schema that later migrations replace. A saved repo was unique by
+/// its GitHub ID across the whole instance, and is now unique for each user.
+const REPLACED: [&str; 1] = ["Repo_githubId_key"];
 
 #[tokio::test]
 async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
@@ -38,7 +43,8 @@ async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
     let prisma = folder();
     apply_prisma_migrations(&prisma.path().join("prisma.db"), usize::MAX).await;
 
-    let expected = schema(&prisma.path().join("prisma.db")).await;
+    let mut expected = schema(&prisma.path().join("prisma.db")).await;
+    expected.retain(|line| !REPLACED.iter().any(|index| line.contains(index)));
     assert!(
         expected
             .iter()
@@ -58,6 +64,11 @@ async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
         added
             .iter()
             .any(|line| line.starts_with("object | trigger | SecurityReport_at_most_two_running"))
+    );
+    assert!(
+        added
+            .iter()
+            .any(|line| line == "index | Repo | Repo_userId_githubId_key | 1 | c | 0")
     );
 }
 

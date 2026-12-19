@@ -1,0 +1,27 @@
+{
+  "handler": "POST /api/import/owned",
+  "kind": "bad-input",
+  "as": "user-ada",
+  "request": "POST /api/import/owned",
+  "requestBody": {
+    "userId": "user-bob"
+  },
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "success": true,
+    "message": "Sync complete. 0 created, 0 updated, 0 new tags.",
+    "stats": {
+      "created": 0,
+      "updated": 0,
+      "tagsCreated": 0
+    }
+  },
+  "database": {}
+}

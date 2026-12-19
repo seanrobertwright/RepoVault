@@ -52,6 +52,19 @@ impl Address {
         self
     }
 
+    /// Adds the part that compares `base` with the branch `head` of `owner`'s fork, as in
+    /// `/compare/{base}...{owner}:{head}`. Each name is encoded, and the `...` and `:`
+    /// between them are kept.
+    pub fn and_comparison(mut self, base: &str, owner: &str, head: &str) -> Self {
+        self.path.push('/');
+        self.path.extend(utf8_percent_encode(base, PART));
+        self.path.push_str("...");
+        self.path.extend(utf8_percent_encode(owner, PART));
+        self.path.push(':');
+        self.path.extend(utf8_percent_encode(head, PART));
+        self
+    }
+
     /// Ends the path with `/`, as in `/repos/{owner}/{repo}/contents/` for the top folder.
     pub fn ending_in_slash(mut self) -> Self {
         self.path.push('/');

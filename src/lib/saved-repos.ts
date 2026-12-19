@@ -4,7 +4,8 @@ import { fetchFromGitHub } from "@/lib/github-client";
 
 /**
  * A saved repo has one owner, but can be in another user's collections, projects
- * and comparisons, because `Repo.githubId` is unique. These are the only columns
+ * and comparisons, put there while a GitHub repo could be saved only once on the whole
+ * instance. Each user now saves their own entry. These are the only columns
  * that another user may see: what GitHub itself shows. The rest is the owner's,
  * such as their notes and how they came to save it. A new column stays private
  * until it is added here.

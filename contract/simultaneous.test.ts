@@ -286,3 +286,78 @@ it("starts one sync of a repo when many requests ask at once", async () => {
     .toEqual([expect.objectContaining({ id: jobId, status: "failed" })]);
   expect((await upstream.takeRequests()).map(({ url: asked }) => asked)).toEqual([url, url]);
 }, 30_000);
+
+/** A repo as GitHub lists it among the user's starred repos. */
+const starred = (id: number, name: string, topics: string[]) => ({
+  id,
+  name,
+  full_name: `acme/${name}`,
+  owner: { login: "acme" },
+  html_url: `https://github.com/acme/${name}`,
+  topics,
+});
+
+it("saves each starred repo once, with one of each tag, when many imports run at once", async () => {
+  await database.reset(SEED);
+  await upstream.stub([
+    {
+      method: "GET",
+      url: "https://api.github.com/user/starred?per_page=100&sort=updated&direction=desc",
+      reply: { json: [starred(2001, "gadget", ["cli"]), starred(2002, "widget", ["cli", "tools"])] },
+    },
+  ]);
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/import/stars"), () => ({}));
+  await upstream.takeRequests();
+
+  expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([200]));
+  const stats = answers.map(({ body }) => body.stats as { created: number; tagsCreated: number });
+  expect(stats.reduce((sum, { created }) => sum + created, 0)).toBe(2);
+  expect(stats.reduce((sum, { tagsCreated }) => sum + tagsCreated, 0)).toBe(2);
+  expect(await count("SELECT count(*) AS count FROM Repo WHERE githubId IN (2001, 2002)")).toBe(2);
+  expect(await count("SELECT count(*) AS count FROM Tag WHERE userId = 'user-ada' AND name IN ('cli', 'tools')")).toBe(2);
+  expect(
+    await count(
+      "SELECT count(*) AS count FROM RepoTag rt JOIN Repo r ON r.id = rt.repoId WHERE r.githubId IN (2001, 2002)",
+    ),
+  ).toBe(3);
+});
+
+it("saves a repo by its name once when many requests ask for it at once", async () => {
+  await database.reset(SEED);
+  await upstream.stub([
+    {
+      method: "GET",
+      url: "https://api.github.com/repos/acme/new",
+      reply: { json: { ...starred(2001, "new", []), stargazers_count: 3 } },
+    },
+  ]);
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/repos/import-single"), () => ({ fullName: "acme/new" }));
+  await upstream.takeRequests();
+
+  expect(answers.filter(({ status }) => status === 201)).toHaveLength(1);
+  expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([200, 201]));
+  expect(new Set(answers.map(({ body }) => body.id)).size).toBe(1);
+  expect(await count("SELECT count(*) AS count FROM Repo WHERE githubId = 2001")).toBe(1);
+});
+
+it("saves each person the user follows once when many imports run at once", async () => {
+  await database.reset(SEED);
+  await upstream.stub([
+    {
+      method: "GET",
+      url: "https://api.github.com/user/following?per_page=100",
+      reply: { json: [{ login: "hopper" }, { login: "ritchie" }] },
+    },
+  ]);
+
+  const answers = await sendAtOnce("POST", Array(20).fill("/api/import/following"), () => ({}));
+  await upstream.takeRequests();
+
+  expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([200]));
+  expect(answers.reduce((sum, { body }) => sum + (body.imported as number), 0)).toBe(2);
+  expect(
+    await count("SELECT count(*) AS count FROM FollowedUser WHERE userId = 'user-ada' AND login IN ('hopper', 'ritchie')"),
+  ).toBe(2);
+});

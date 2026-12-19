@@ -2,8 +2,8 @@
 //! they build, and the pages that show them.
 //!
 //! Every query names the user, so another user's project is treated as missing. A
-//! project can hold a repo that another user saved first. The user sees only its public
-//! details.
+//! project can hold a repo of another user's, put there before each user had their own
+//! entry for a GitHub repo. The user sees only its public details.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -459,9 +459,9 @@ fn owner_and_name(full_name: &str) -> Option<(&str, &str)> {
 }
 
 /// Puts repos in one of the user's projects. A repo named `owner/name` that the user
-/// hasn't saved is looked up on GitHub with their token, and saved for them unless
-/// another user saved it first, whose saved repo is used as it is. Nothing is looked up
-/// or saved unless every ID is one of the user's repos and every status is valid.
+/// hasn't saved is looked up on GitHub with their token and saved for them, even when
+/// another user saved it too. Nothing is looked up or saved unless every ID is one of
+/// the user's repos and every status is valid.
 pub async fn add_repos_to_project(
     database: &Database,
     github: Option<&AsUser<'_>>,
@@ -574,8 +574,8 @@ pub async fn add_repos_to_project(
     })
 }
 
-/// The ID of the saved repo with this GitHub name: the user's own, or else the one
-/// GitHub shows them, saved for them unless another user saved it first.
+/// The ID of the user's saved repo with this GitHub name, saved for them first when
+/// GitHub shows it to them.
 async fn resolve_by_name(
     database: &Database,
     github: Option<&AsUser<'_>>,
@@ -616,9 +616,9 @@ async fn resolve_by_name(
 }
 
 impl Database {
-    /// Saves a repo that GitHub showed the user, unless a user saved it already, and
-    /// returns the ID of the saved repo. Each GitHub repo is saved once, so another
-    /// user's saved repo stays as it is.
+    /// Saves a repo that GitHub showed the user, unless they saved it already, and
+    /// returns the ID of their saved repo. Each user has their own entry for a GitHub
+    /// repo, so another user's stays as it is.
     async fn save_repo_from_github(
         &self,
         user_id: &str,
@@ -636,7 +636,7 @@ impl Database {
                  (id, githubId, fullName, name, owner, description, url, language,
                   stargazersCount, forksCount, source, userId, createdAt, updatedAt)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?)
-             ON CONFLICT (githubId) DO NOTHING",
+             ON CONFLICT (userId, githubId) DO NOTHING",
         )
         .bind(new_id())
         .bind(found.id)
@@ -653,10 +653,13 @@ impl Database {
         .bind(now)
         .execute(self.pool())
         .await?;
-        Ok(sqlx::query_scalar("SELECT id FROM Repo WHERE githubId = ?")
-            .bind(found.id)
-            .fetch_one(self.pool())
-            .await?)
+        Ok(
+            sqlx::query_scalar("SELECT id FROM Repo WHERE userId = ? AND githubId = ?")
+                .bind(user_id)
+                .bind(found.id)
+                .fetch_one(self.pool())
+                .await?,
+        )
     }
 
     /// The user's projects in display order: pinned first, then by `sortOrder`, then the

@@ -26,7 +26,7 @@ import { useRouter } from "@/shell/navigation";
 import { RepoCardDragOverlay } from "./repo-card-drag-overlay";
 import { DropPickerDialog } from "./drop-picker-dialog";
 import { parseDroppableId, DROPPABLE_IDS, type RepoDragData, type DropTarget } from "./types";
-import type { NewProjectRepos, NewRepoCollection } from "@/generated/api-types";
+import type { ImportedRepo, NewProjectRepos, NewRepoCollection, SingleImport } from "@/generated/api-types";
 
 interface PendingDrop {
   repo: RepoDragData;
@@ -119,10 +119,10 @@ export function DragDropProvider({ children }: { children: ReactNode }) {
         const res = await fetch("/api/repos/import-single", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fullName: repo.fullName, star: true }),
+          body: JSON.stringify({ fullName: repo.fullName, star: true } satisfies SingleImport),
         });
         if (!res.ok) throw new Error("Import failed");
-        const imported = await res.json();
+        const imported: ImportedRepo = await res.json();
         repoId = imported.id;
       } catch {
         showToast({ type: "error", message: `Failed to save ${repo.name}` });

@@ -5,11 +5,5 @@
   "PATCH /api/settings/claude-login",
   "POST /api/ai/cli-status",
   "POST /api/classify/repo/[owner]/[name]",
-  "POST /api/import/following",
-  "POST /api/import/forks",
-  "POST /api/import/owned",
-  "POST /api/import/releases",
-  "POST /api/import/stars",
-  "POST /api/repos/import-single",
   "POST /api/settings/claude-login"
 ]

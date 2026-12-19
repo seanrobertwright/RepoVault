@@ -1,8 +1,9 @@
 //! A user's collections of repos, and the pages that show them.
 //!
 //! Every query names the user, so another user's collection or repo is treated as
-//! missing. A collection can hold a repo that another user saved first. The user sees
-//! only its public details, and none of the other user's tags on it.
+//! missing. A collection can hold a repo of another user's, put there before each user
+//! had their own entry for a GitHub repo. The user sees only its public details, and
+//! none of the other user's tags on it.
 
 use std::collections::HashMap;
 
