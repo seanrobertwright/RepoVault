@@ -71,6 +71,8 @@ impl Default for Agy {
 struct Live {
     connection: Arc<Connection>,
     sessions: HashMap<String, Session>,
+    /// The empty folder `agy` runs in.
+    _folder: tempfile::TempDir,
 }
 
 struct Session {
@@ -516,7 +518,6 @@ impl Clis {
             handle: long.handle,
         });
         tokio::spawn(dispatch(Arc::downgrade(&connection), long.lines));
-        // The folder is kept only while it starts: `agy` keeps nothing of RepoVault's.
         let initialized = connection
             .request(
                 "initialize",
@@ -526,7 +527,6 @@ impl Clis {
                 QUICK_LIMIT,
             )
             .await;
-        drop(folder);
         if let Err(error) = initialized {
             connection.stop();
             return Err(error);
@@ -539,6 +539,7 @@ impl Clis {
         Ok(Live {
             connection,
             sessions: HashMap::new(),
+            _folder: folder,
         })
     }
 
