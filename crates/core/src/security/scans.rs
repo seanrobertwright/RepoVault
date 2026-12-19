@@ -35,6 +35,7 @@ use crate::{
     Database, Error,
     date::Timestamp,
     github::{Address, AsUser, GitHub, GitHubError},
+    work::{EndedWork, Outcome, WorkEnded},
 };
 
 /// How long one check may take.
@@ -440,6 +441,11 @@ async fn run(inner: Arc<Inner>, scan: RunningScan, job: Job) {
         Job::Repo(request) => scan_repo(&inner, &scan, request, started).await,
         Job::LocalSkills => scan_local_skills(&inner, &scan, started).await,
     };
+    let outcome = if scanned.is_ok() {
+        Outcome::Finished
+    } else {
+        Outcome::Failed
+    };
     if let Err(error) = scanned {
         tracing::error!(%error, report_id = scan.report_id, "A scan failed");
         let failed = inner
@@ -455,6 +461,14 @@ async fn run(inner: Arc<Inner>, scan: RunningScan, job: Job) {
             tracing::error!(%error, report_id = scan.report_id, "Couldn't fail a scan");
         }
     }
+    inner.database.work().ended(WorkEnded {
+        user_id: scan.user_id.clone(),
+        repo: scan.repo_name.clone(),
+        work: EndedWork::Scan,
+        outcome,
+        started_at: scan.started_at,
+        ended_at: Timestamp::now(),
+    });
 }
 
 fn milliseconds(since: Instant) -> i32 {

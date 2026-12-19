@@ -5,7 +5,10 @@ use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 
-use crate::{DataDir, Error, FieldKey, OldFieldKey, migrations, work::Work};
+use crate::{
+    DataDir, Error, FieldKey, OldFieldKey, migrations,
+    work::{Work, WorkEnded},
+};
 
 /// An open database that has every migration.
 #[derive(Clone, Debug)]
@@ -115,6 +118,13 @@ impl Database {
     /// Where scans unpack the repos they download.
     pub(crate) fn scans_folder(&self) -> std::path::PathBuf {
         self._data_dir.scans()
+    }
+
+    /// Calls `listener` each time a sync, a classification or a security scan ends by
+    /// itself, from now on. It replaces the one before. It is called on the thread where
+    /// the work ran, so it must return quickly.
+    pub fn when_work_ends(&self, listener: impl Fn(WorkEnded) + Send + Sync + 'static) {
+        self.work.when_ended(Arc::new(listener));
     }
 
     pub(crate) fn work(&self) -> &Work {

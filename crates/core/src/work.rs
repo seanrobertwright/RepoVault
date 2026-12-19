@@ -1,6 +1,7 @@
 //! Work that runs in the background after the request that started it has its answer,
 //! such as a sync. The program can list it and cancel it, for example to ask before it
-//! quits while work is running.
+//! quits while work is running. It can also hear when a sync, a classification or a
+//! security scan ends by itself, for example to tell the user.
 
 use std::{
     collections::HashMap,
@@ -44,6 +45,45 @@ pub struct RunningWork {
     pub started_at: Timestamp,
 }
 
+/// What the user started that ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EndedWork {
+    /// A sync, with the classification it started, if any.
+    Sync,
+    /// A classification that the user started, not a sync.
+    Classify,
+    /// A security scan.
+    Scan,
+}
+
+/// How work ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Finished,
+    Failed,
+    /// The sync finished, but classifying the commits it brought failed.
+    SyncedButNotClassified,
+}
+
+/// A sync, a classification or a security scan that ended by itself: it finished or
+/// failed. Work that was cancelled doesn't end this way. A sync that starts a
+/// classification ends once, when the classification does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorkEnded {
+    /// The ID of the user it ran for.
+    pub user_id: String,
+    /// The repo it worked on, as `owner/name`, or the name of what a scan looked at.
+    pub repo: String,
+    pub work: EndedWork,
+    pub outcome: Outcome,
+    /// When the user started it. For a sync that classified, when the sync started.
+    pub started_at: Timestamp,
+    pub ended_at: Timestamp,
+}
+
+/// What the program does when work ends.
+type Listener = Arc<dyn Fn(WorkEnded) + Send + Sync>;
+
 struct Entry {
     work: RunningWork,
     /// The ID of the user it runs for.
@@ -63,6 +103,8 @@ pub(crate) struct Work {
     running: Arc<Mutex<HashMap<String, Entry>>>,
     /// Set when the program quits. No work starts after that.
     closed: Arc<AtomicBool>,
+    /// Told when work ends.
+    listener: Arc<Mutex<Option<Listener>>>,
 }
 
 impl std::fmt::Debug for Work {
@@ -101,6 +143,19 @@ impl Work {
                 task: handle.abort_handle(),
             },
         );
+    }
+
+    /// Calls `listener` with each [`WorkEnded`] from now on, instead of the one before.
+    pub(crate) fn when_ended(&self, listener: Listener) {
+        *self.listener.lock().expect("not poisoned") = Some(listener);
+    }
+
+    /// Tells the listener, if there is one, that work ended.
+    pub(crate) fn ended(&self, ended: WorkEnded) {
+        let listener = self.listener.lock().expect("not poisoned").clone();
+        if let Some(listener) = listener {
+            listener(ended);
+        }
     }
 
     /// Stops any more work from starting.

@@ -107,7 +107,7 @@ pub use trending::{
     TrendingQuery, TrendingRepo, TrendingRepos, TrendingSort, TrendingSources, trending,
 };
 pub use user_settings::{InvalidSetting, SettingsChange, UserSettings};
-pub use work::{RunningWork, WorkKind};
+pub use work::{EndedWork, Outcome, RunningWork, WorkEnded, WorkKind};
 
 /// Text that is missing when it is empty, as `||` treats it in JavaScript and as the
 /// Next.js handlers treated their parameters.

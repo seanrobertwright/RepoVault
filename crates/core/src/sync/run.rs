@@ -16,6 +16,7 @@ use crate::{
     Ai, Database, Error,
     date::Timestamp,
     github::{Address, AsUser, Cached, GitHub, GitHubError},
+    work::{EndedWork, Outcome, WorkEnded},
 };
 
 /// The most commits one sync stores, newest first.
@@ -63,6 +64,21 @@ pub(crate) struct Job {
     pub(crate) name: String,
     /// Classifies the commits that a sync brought.
     pub(crate) ai: Ai,
+    pub(crate) started_at: Timestamp,
+}
+
+impl Job {
+    /// That the sync ended this way now.
+    fn ended(&self, outcome: Outcome) -> WorkEnded {
+        WorkEnded {
+            user_id: self.user_id.clone(),
+            repo: format!("{}/{}", self.owner, self.name),
+            work: EndedWork::Sync,
+            outcome,
+            started_at: self.started_at,
+            ended_at: Timestamp::now(),
+        }
+    }
 }
 
 /// Why a sync failed, in the words its job records.
@@ -116,7 +132,8 @@ enum Synced {
 /// out the graph again. As in Next.js, the job is already `completed` by then, and a
 /// layout that fails is only logged: the graph keeps its old layout until the next sync.
 /// It then classifies the new commits in the background, unless the repo's commits are
-/// being classified already.
+/// being classified already. The sync ends, as a [`WorkEnded`], when it fails, or else
+/// when that classification ends, or now if none started.
 pub(crate) async fn run(database: Database, github: Arc<GitHub>, job: Job) {
     let (synced, failure) = match sync(&database, &github, &job).await {
         Ok(synced) => (synced, None),
@@ -128,18 +145,35 @@ pub(crate) async fn run(database: Database, github: Arc<GitHub>, job: Job) {
     if let Err(error) = database.finish_sync(&job, failure.as_deref()).await {
         tracing::error!(job = job.id, %error, "A sync's end couldn't be recorded");
     }
+    if failure.is_some() {
+        database.work().ended(job.ended(Outcome::Failed));
+        return;
+    }
     if synced == Synced::Changed
         && let Err(error) = database.store_layout(&job.user_id, &job.repo_id).await
     {
         tracing::error!(job = job.id, %error, "A synced repo couldn't be laid out");
     }
-    if synced == Synced::Changed
-        && let Err(error) = database
-            .classify_after_sync(job.ai.clone(), github, &job.user_id, &job.repo_id)
-            .await
-    {
-        tracing::error!(job = job.id, %error, "A synced repo's commits couldn't be classified");
+    if synced == Synced::Changed {
+        let classifying = database
+            .classify_after_sync(
+                job.ai.clone(),
+                github,
+                &job.user_id,
+                &job.repo_id,
+                job.started_at,
+            )
+            .await;
+        match classifying {
+            // It ends as the sync, when it ends.
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(error) => {
+                tracing::error!(job = job.id, %error, "A synced repo's commits couldn't be classified");
+            }
+        }
     }
+    database.work().ended(job.ended(Outcome::Finished));
 }
 
 #[derive(Deserialize)]
