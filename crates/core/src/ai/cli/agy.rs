@@ -7,8 +7,9 @@
 //! time; the others wait their turn as the other programs' requests do.
 //!
 //! RepoVault's tools reach `agy` through the MCP bridge (see [`super::bridge`]), and the
-//! session folder's hook denies every other tool. RepoVault approves its own tools, which
-//! only read. Hooks fail open, so if any other tool completes, `agy` is stopped, which
+//! session folder's hook denies every other tool. RepoVault lets `agy` call its own
+//! tools; one that changes data then waits for the user to allow that one call, in the
+//! chat, before it runs (see [`crate::ai::approvals`]). Hooks fail open, so if any other tool completes, `agy` is stopped, which
 //! ends the session, and the answer is discarded. A new version must first fail to read a
 //! planted file.
 //!
@@ -298,6 +299,15 @@ impl AgyTurn {
         &self.prompt
     }
 
+    /// Waits for `waiting`, such as the user's answer to an approval, without counting
+    /// the time towards the turn's limits.
+    pub(crate) async fn outside_limits<F: std::future::Future>(&mut self, waiting: F) -> F::Output {
+        let started = Instant::now();
+        let output = waiting.await;
+        self.deadline += started.elapsed();
+        output
+    }
+
     /// What happens next. An error ends the turn, and the answer is discarded.
     pub async fn next(&mut self) -> Result<TurnEvent, CliError> {
         if self.done {
@@ -366,7 +376,8 @@ impl AgyTurn {
         }
     }
 
-    /// Approves RepoVault's own tools, which only read, and refuses everything else.
+    /// Lets `agy` call RepoVault's own tools, and refuses everything else. A tool that
+    /// changes data still waits for the user when it runs.
     fn answer_request(&self, id: &Value, method: &str, params: &Value) {
         if method != "session/request_permission" {
             self.connection.refuse(id);

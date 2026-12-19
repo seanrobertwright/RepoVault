@@ -20,7 +20,7 @@ use repovault_core::{
     Ai, AiConfig, CliConfig, CliLimits, CliPolicy, DataDir, Database, FieldKey, GitHubUser,
     LangfuseSettings, MasterKey, github::GitHub, security::Scans,
 };
-use repovault_server::{Build, SESSION_COOKIE, Ui};
+use repovault_server::{Build, SESSION_COOKIE, ScoutReplies, Ui};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::{
@@ -170,7 +170,7 @@ async fn answer(mut socket: TcpStream, seen: Seen) {
     socket.flush().await.unwrap();
 }
 
-const ALPHA: &str = r#"{"full_name":"acme/alpha","name":"alpha","owner":{"login":"acme"},
+const ALPHA: &str = r#"{"id":4242,"full_name":"acme/alpha","name":"alpha","owner":{"login":"acme"},
 "description":"A Rust parser","html_url":"https://github.com/acme/alpha","language":"Rust",
 "stargazers_count":12,"forks_count":3,"topics":["parser"],"license":{"spdx_id":"MIT"},
 "open_issues_count":2,"pushed_at":"2026-01-02T09:00:00Z","created_at":"2025-01-01T09:00:00Z",
@@ -208,7 +208,9 @@ impl Default for Setup {
 struct App {
     router: Router,
     ai: Ai,
+    replies: ScoutReplies,
     seen: Seen,
+    session: String,
     cookie: String,
     folder: TempDir,
 }
@@ -283,6 +285,11 @@ impl App {
                 ..AiConfig::default()
             },
         );
+        let replies = ScoutReplies::new(
+            database.clone(),
+            ai.clone(),
+            GitHub::new(Some(upstream.clone())),
+        );
         let router = repovault_server::router(
             database.clone(),
             ai.clone(),
@@ -298,7 +305,9 @@ impl App {
         let app = Self {
             router,
             ai,
+            replies,
             seen,
+            session: session.expose().to_string(),
             cookie: format!("{SESSION_COOKIE}={}", session.expose()),
             folder,
         };
@@ -393,6 +402,48 @@ impl App {
         events(text)
     }
 
+    /// Asks Scout in a chat, and returns its answer as it streams.
+    async fn ask_live(&self, chat: &str, content: &str) -> Live {
+        let response = self
+            .request(
+                Method::POST,
+                &format!("/api/chat/{chat}/messages/stream"),
+                Some(json!({ "content": content })),
+            )
+            .await;
+        assert_eq!(response.status(), StatusCode::OK);
+        Live {
+            body: response.into_body().into_data_stream(),
+            buffer: String::new(),
+            seen: Vec::new(),
+        }
+    }
+
+    /// Answers an approval in a chat, as the desktop app's command does.
+    async fn answer(&self, chat: &str, approval: &Value, allow: bool) -> Result<(), StatusCode> {
+        self.replies
+            .answer_approval(
+                Some(&self.session),
+                chat,
+                approval["id"].as_str().unwrap(),
+                allow,
+            )
+            .await
+            .map_err(|refusal| refusal.status)
+    }
+
+    /// The full names of the user's saved repos.
+    async fn saved_repos(&self) -> Vec<String> {
+        let (status, list) = self.send(Method::GET, "/api/repos", None).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        list["repos"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|repo| repo["fullName"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
     async fn messages(&self, chat: &str) -> Vec<Value> {
         let chat = self
             .send(Method::GET, &format!("/api/chat/{chat}"), None)
@@ -416,6 +467,50 @@ impl App {
             .find(|provider| provider["id"] == ANTIGRAVITY)
             .cloned()
             .unwrap_or(Value::Null)
+    }
+}
+
+/// An answer as it streams.
+struct Live {
+    body: axum::body::BodyDataStream,
+    buffer: String,
+    /// Every event read so far.
+    seen: Vec<(String, Value)>,
+}
+
+impl Live {
+    /// The next event, or `None` once the stream has ended.
+    async fn next(&mut self) -> Option<(String, Value)> {
+        use futures_util::StreamExt;
+        loop {
+            if let Some(at) = self.buffer.find("\n\n") {
+                let block: String = self.buffer.drain(..at + 2).collect();
+                let event = events(&block).pop()?;
+                self.seen.push(event.clone());
+                return Some(event);
+            }
+            let bytes = tokio::time::timeout(Duration::from_secs(20), self.body.next())
+                .await
+                .expect("the answer stalled")?
+                .unwrap();
+            self.buffer.push_str(std::str::from_utf8(&bytes).unwrap());
+        }
+    }
+
+    /// Reads up to the first event named `name`, and returns its data.
+    async fn until(&mut self, name: &str) -> Value {
+        while let Some((found, data)) = self.next().await {
+            if found == name {
+                return data;
+            }
+        }
+        panic!("no {name} event: {:?}", self.seen);
+    }
+
+    /// Reads to the end, and returns every event.
+    async fn rest(mut self) -> Vec<(String, Value)> {
+        while self.next().await.is_some() {}
+        self.seen
     }
 }
 
@@ -1013,4 +1108,126 @@ async fn agy_keeps_running_between_answers_until_it_is_idle() {
     app.ask("chat", "One").await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(app.ai.programs_running(), 1);
+}
+
+// ---------------------------------------------------------------------------------------
+// Approvals
+
+/// A turn that saves acme/alpha to the vault, then says so.
+fn saving_alpha() -> Value {
+    script(vec![json!({ "steps": [
+        { "tool": "save_repo", "args": { "owner": "acme", "repo": "alpha" } },
+        { "say": "Done." },
+    ] })])
+}
+
+#[tokio::test]
+async fn a_tool_that_changes_data_waits_for_allow_and_then_runs_once() {
+    let app = App::start(Setup {
+        agy: Some(saving_alpha()),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let mut live = app.ask_live("chat", "Save alpha for me").await;
+    let approval = live.until("approval").await;
+    assert_eq!(approval["tool"], "save_repo", "{approval}");
+    assert_eq!(approval["action"], "Save acme/alpha to your vault");
+    // Nothing changed while it waits.
+    assert!(app.saved_repos().await.is_empty());
+
+    app.answer("chat", &approval, true).await.unwrap();
+    let events = live.rest().await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    assert_eq!(app.saved_repos().await, ["acme/alpha"]);
+    let results = app.stub().events("tool_result");
+    assert_eq!(results.last().unwrap()["is_error"], false, "{results:?}");
+    // The approval covered that one action, and is used up.
+    assert_eq!(
+        app.answer("chat", &approval, true).await,
+        Err(StatusCode::NOT_FOUND)
+    );
+}
+
+#[tokio::test]
+async fn a_denied_tool_changes_nothing_and_the_answer_goes_on() {
+    let app = App::start(Setup {
+        agy: Some(saving_alpha()),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let mut live = app.ask_live("chat", "Save alpha for me").await;
+    let approval = live.until("approval").await;
+    // Only the chat it was asked in can answer it.
+    assert_eq!(
+        app.answer("other", &approval, true).await,
+        Err(StatusCode::NOT_FOUND)
+    );
+    app.answer("chat", &approval, false).await.unwrap();
+    let events = live.rest().await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    assert!(
+        !events.iter().any(|(name, _)| name == "tool_call"),
+        "{events:?}"
+    );
+    assert!(app.saved_repos().await.is_empty());
+    let results = app.stub().events("tool_result");
+    assert!(
+        results.last().unwrap()["text"]
+            .as_str()
+            .unwrap()
+            .contains("denied"),
+        "{results:?}"
+    );
+}
+
+#[tokio::test]
+async fn closing_the_chat_while_it_waits_denies_it() {
+    let app = App::start(Setup {
+        agy: Some(saving_alpha()),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let mut live = app.ask_live("chat", "Save alpha for me").await;
+    let approval = live.until("approval").await;
+    drop(live);
+    // The answer stops once nobody reads it, and its approval goes with it.
+    let mut waited = Duration::ZERO;
+    while app.answer("chat", &approval, true).await.is_ok() && waited < Duration::from_secs(5)
+    {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        waited += Duration::from_millis(50);
+    }
+    assert_eq!(
+        app.answer("chat", &approval, true).await,
+        Err(StatusCode::NOT_FOUND)
+    );
+    assert!(app.saved_repos().await.is_empty());
+    // The question is kept; there is no answer to keep.
+    let messages = app.messages("chat").await;
+    assert_eq!(messages.len(), 1, "{messages:?}");
+}
+
+#[tokio::test]
+async fn waiting_for_approval_doesnt_count_towards_the_time_limit() {
+    let app = App::start(Setup {
+        agy: Some(saving_alpha()),
+        limits: CliLimits {
+            idle: Duration::from_millis(1500),
+            total: Duration::from_millis(1500),
+            ..CliLimits::default()
+        },
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let mut live = app.ask_live("chat", "Save alpha for me").await;
+    let approval = live.until("approval").await;
+    tokio::time::sleep(Duration::from_millis(2500)).await;
+    app.answer("chat", &approval, true).await.unwrap();
+    let events = live.rest().await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    assert_eq!(app.saved_repos().await, ["acme/alpha"]);
 }
