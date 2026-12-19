@@ -232,8 +232,9 @@ impl Ai {
         let id = new_id();
         let work = RunningWork {
             id: id.clone(),
-            kind: WorkKind::Reply,
-            subject: chat_id.to_owned(),
+            kind: WorkKind::Reply {
+                chat_id: chat_id.to_owned(),
+            },
             started_at: Timestamp::now(),
         };
         database.work().start(work, user_id, async move {

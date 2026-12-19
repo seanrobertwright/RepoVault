@@ -347,7 +347,7 @@ impl App {
         self.database
             .running_work()
             .into_iter()
-            .filter(|work| work.kind == WorkKind::Reply)
+            .filter(|work| matches!(work.kind, WorkKind::Reply { .. }))
             .collect()
     }
 }
@@ -508,7 +508,13 @@ async fn the_program_lists_running_answers_and_cancels_them() {
 
     let replies = app.replies();
     assert_eq!(replies.len(), 1);
-    assert_eq!(replies[0].subject, "chat", "the chat it answers in");
+    assert_eq!(
+        replies[0].kind,
+        WorkKind::Reply {
+            chat_id: "chat".to_owned()
+        },
+        "the chat it answers in"
+    );
     assert!(app.database.cancel_work(&replies[0].id).await.unwrap());
     assert!(!app.database.cancel_work(&replies[0].id).await.unwrap());
 
