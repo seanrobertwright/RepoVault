@@ -556,7 +556,10 @@ impl Reply {
                         .tool_calls
                         .push(json!({ "name": request.name, "input": request.input }));
                     let result = match change_of(&request.name, &request.input) {
-                        Some(change) => self.change(&mut turn, events, &request, change).await,
+                        Some(change) => {
+                            self.run_after_approval(&mut turn, events, &request, change)
+                                .await
+                        }
                         None => {
                             let _ = events.send(ChatEvent::ToolCall {
                                 tool: request.name.clone(),
@@ -576,7 +579,7 @@ impl Reply {
     /// Asks the user whether a tool that changes their data may run, and runs it once if
     /// they allow it. The time it waits for them doesn't count towards the turn's limits.
     /// Returns the tool's result as JSON text.
-    async fn change(
+    async fn run_after_approval(
         &self,
         turn: &mut cli::AgyTurn,
         events: &mpsc::UnboundedSender<ChatEvent>,
@@ -935,15 +938,20 @@ fn save_repo_tool() -> Tool {
     Tool {
         name: "save_repo",
         description: "Save a GitHub repository to the user's RepoVault vault. The user is asked to allow or deny each save before it happens.",
-        input_schema: json!({
-            "type": "object",
-            "properties": {
-                "owner": { "type": "string", "description": "Repository owner (e.g. 'facebook')" },
-                "repo": { "type": "string", "description": "Repository name (e.g. 'react')" },
-            },
-            "required": ["owner", "repo"],
-        }),
+        input_schema: owner_repo_schema(),
     }
+}
+
+/// The input of a tool that takes one GitHub repo: its owner and its name.
+fn owner_repo_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "owner": { "type": "string", "description": "Repository owner (e.g. 'facebook')" },
+            "repo": { "type": "string", "description": "Repository name (e.g. 'react')" },
+        },
+        "required": ["owner", "repo"],
+    })
 }
 
 /// What a tool call is about, as the UI shows it: the search, or the repo.
@@ -1180,14 +1188,7 @@ fn tools(web_search: bool) -> Vec<Tool> {
     tools.push(Tool {
         name: "github_repo_info",
         description: "Get detailed information about a specific GitHub repository. Use this to fetch full data (stars, license, activity, topics) for repos you want to recommend.",
-        input_schema: json!({
-            "type": "object",
-            "properties": {
-                "owner": { "type": "string", "description": "Repository owner (e.g. 'facebook')" },
-                "repo": { "type": "string", "description": "Repository name (e.g. 'react')" },
-            },
-            "required": ["owner", "repo"],
-        }),
+        input_schema: owner_repo_schema(),
     });
     tools
 }
