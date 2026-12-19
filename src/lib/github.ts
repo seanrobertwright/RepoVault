@@ -23,13 +23,6 @@ export interface GitHubRepo {
   topics?: string[];
 }
 
-interface GitHubRelease {
-  tag_name: string;
-  name: string | null;
-  published_at: string | null;
-  html_url: string;
-}
-
 export interface NormalizedRepo {
   githubId: number;
   fullName: string;
@@ -46,13 +39,6 @@ export interface NormalizedRepo {
   isFork: boolean;
   lastActivityAt: Date | null;
   topics: string[];
-}
-
-export interface NormalizedRelease {
-  tagName: string;
-  name: string | null;
-  publishedAt: Date | null;
-  url: string;
 }
 
 /**
@@ -77,22 +63,6 @@ class GitHubApiError extends Error {
     super(message);
     this.name = "GitHubApiError";
   }
-}
-
-/**
- * Parse the Link header from GitHub API responses to find the next page URL.
- */
-function parseNextPageUrl(linkHeader: string | null): string | null {
-  if (!linkHeader) return null;
-
-  const links = linkHeader.split(",");
-  for (const link of links) {
-    const match = link.match(/<([^>]+)>;\s*rel="next"/);
-    if (match) {
-      return match[1];
-    }
-  }
-  return null;
 }
 
 /**
@@ -196,28 +166,6 @@ export async function fetchGitHub(
 }
 
 /**
- * Fetch all pages of a paginated GitHub API endpoint.
- */
-async function fetchAllPages<T>(
-  initialUrl: string,
-  token: string
-): Promise<T[]> {
-  const allItems: T[] = [];
-  let url: string | null = initialUrl;
-
-  while (url) {
-    const response = await githubFetch(url, token);
-    const items: T[] = await response.json();
-    allItems.push(...items);
-
-    const linkHeader = response.headers.get("link");
-    url = parseNextPageUrl(linkHeader);
-  }
-
-  return allItems;
-}
-
-/**
  * Normalize a raw GitHub repo object into our app's format.
  */
 function normalizeRepo(repo: GitHubRepo): NormalizedRepo {
@@ -238,72 +186,6 @@ function normalizeRepo(repo: GitHubRepo): NormalizedRepo {
     lastActivityAt: repo.pushed_at ? new Date(repo.pushed_at) : null,
     topics: repo.topics || [],
   };
-}
-
-/**
- * Fetch all starred repos for the authenticated user.
- * Handles pagination automatically.
- */
-export async function fetchStarredRepos(
-  token: string
-): Promise<NormalizedRepo[]> {
-  const url = `${GITHUB_API_BASE}/user/starred?per_page=100&sort=updated&direction=desc`;
-  const repos = await fetchAllPages<GitHubRepo>(url, token);
-  return repos.map(normalizeRepo);
-}
-
-/**
- * Fetch all repos owned by the authenticated user.
- */
-export async function fetchOwnedRepos(
-  token: string
-): Promise<NormalizedRepo[]> {
-  const url = `${GITHUB_API_BASE}/user/repos?per_page=100&type=owner&sort=updated&direction=desc`;
-  const repos = await fetchAllPages<GitHubRepo>(url, token);
-  return repos.map(normalizeRepo);
-}
-
-/**
- * Fetch all forked repos for the authenticated user.
- * Filters the user's repos to only include forks.
- */
-export async function fetchForkedRepos(
-  token: string
-): Promise<NormalizedRepo[]> {
-  const url = `${GITHUB_API_BASE}/user/repos?per_page=100&type=forks&sort=updated&direction=desc`;
-  const repos = await fetchAllPages<GitHubRepo>(url, token);
-  return repos.filter((r) => r.fork).map(normalizeRepo);
-}
-
-/**
- * Fetch the latest release for a specific repo.
- * Returns null if the repo has no releases.
- */
-export async function fetchRepoReleases(
-  token: string,
-  owner: string,
-  repo: string
-): Promise<NormalizedRelease | null> {
-  try {
-    const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/releases/latest`;
-    const response = await githubFetch(url, token);
-    const release: GitHubRelease = await response.json();
-
-    return {
-      tagName: release.tag_name,
-      name: release.name,
-      publishedAt: release.published_at
-        ? new Date(release.published_at)
-        : null,
-      url: release.html_url,
-    };
-  } catch (error) {
-    // 404 means no releases exist for this repo — not an error
-    if (error instanceof GitHubApiError && error.status === 404) {
-      return null;
-    }
-    throw error;
-  }
 }
 
 /**
@@ -401,52 +283,5 @@ export async function searchGitHubRepos(
       return { ok: false, rateLimited: true, resetAt: error.rateLimitReset };
     }
     throw error;
-  }
-}
-
-/**
- * Fetch fork freshness data: how many commits behind/ahead of upstream.
- * Returns null if the repo has no parent or the compare API fails.
- */
-export async function fetchForkFreshness(
-  token: string,
-  forkFullName: string
-): Promise<{
-  parentFullName: string;
-  behindBy: number;
-  aheadBy: number;
-} | null> {
-  try {
-    // Step 1: Get parent info from the repo endpoint
-    const repoRes = await githubFetch(
-      `https://api.github.com/repos/${forkFullName}`,
-      token
-    );
-    const repoData = await repoRes.json();
-
-    if (!repoData.parent?.full_name) {
-      return null; // Not actually a fork or parent deleted
-    }
-
-    const parentFullName = repoData.parent.full_name;
-    const parentDefaultBranch = repoData.parent.default_branch || "main";
-    const forkDefaultBranch = repoData.default_branch || "main";
-    const forkOwner = forkFullName.split("/")[0];
-
-    // Step 2: Compare upstream default branch with fork default branch
-    const compareRes = await githubFetch(
-      `https://api.github.com/repos/${parentFullName}/compare/${parentDefaultBranch}...${forkOwner}:${forkDefaultBranch}`,
-      token
-    );
-    const compareData = await compareRes.json();
-
-    return {
-      parentFullName,
-      behindBy: compareData.behind_by ?? 0,
-      aheadBy: compareData.ahead_by ?? 0,
-    };
-  } catch {
-    // API error (deleted parent, private repo, rate limit, etc.)
-    return null;
   }
 }

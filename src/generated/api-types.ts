@@ -811,6 +811,23 @@ export type Followers = {
 	followers: Follower[],
 };
 
+/**
+ *  What `POST /api/import/following` answers: how many people were saved for the first
+ *  time, of how many the user follows.
+ */
+export type FollowingImported = {
+	success: boolean,
+	imported: number,
+	total: number,
+};
+
+/**  What `POST /api/import/following` answers, with `502`, when GitHub refuses the list. */
+export type FollowingRefused = {
+	error: string,
+	/**  GitHub's status. */
+	githubStatus: number,
+};
+
 /**  From `POST /api/github/fork`: the user's fork, which GitHub may still be making. */
 export type Fork = {
 	fullName: string,
@@ -1004,6 +1021,24 @@ export type Health = {
 };
 
 export type HealthStatus = "ok" | "unavailable";
+
+/**
+ *  How many repos an import saved for the first time, refreshed, and how many tags it
+ *  made from their topics.
+ */
+export type ImportStats = {
+	created: number,
+	updated: number,
+	tagsCreated: number,
+};
+
+/**  What `POST /api/repos/import-single` answers: the user's saved repo. */
+export type ImportedRepo = {
+	id: string,
+	fullName: string,
+	name: string,
+	owner: string,
+};
 
 /**  An imported database's user, whose GitHub account must sign in next. */
 export type ImportedVault = {
@@ -1777,6 +1812,32 @@ export type RefusalCode =
 /**  An empty allowlist isn't allowed on a server that other computers can reach. `400`. */
 "opens_to_everyone";
 
+/**  What `POST /api/import/releases` takes. Every field may be left out. */
+export type ReleaseImport = {
+	/**
+	 *  How many repos to check, from 1. Text, `0` or `null` check the default, which is
+	 *  `DEFAULT_RELEASE_LIMIT` in the Rust core.
+	 */
+	limit?: number | null,
+};
+
+/**
+ *  How many saved repos a release import checked, how many got a release, and how many
+ *  GitHub didn't answer for.
+ */
+export type ReleaseStats = {
+	processed: number,
+	updated: number,
+	errors: number,
+};
+
+/**  What `POST /api/import/releases` answers. */
+export type ReleasesImported = {
+	success: boolean,
+	message: string,
+	stats: ReleaseStats,
+};
+
 export type RepoBranch = {
 	name: string,
 	isDefault: boolean,
@@ -2052,6 +2113,13 @@ export type ReportSummary = {
 	createdAt: Timestamp,
 };
 
+/**  What `POST /api/import/stars`, `/owned` and `/forks` answer. */
+export type ReposImported = {
+	success: boolean,
+	message: string,
+	stats: ImportStats,
+};
+
 /**  The props of the All Repos page, from `GET /api/pages/repos`. */
 export type ReposPage = {
 	/**  The most recently active first. */
@@ -2159,9 +2227,6 @@ export type SavedNotes = {
 	repo: SavedRepo,
 };
 
-/**  What saving a suggested repo found. */
-export type SavedOrPublicRepo = SavedRepo | PublicRepo;
-
 /**  A repo the user saved, with what only they may see. */
 export type SavedRepo = {
 	/**  How it was saved: `star`, `fork` or `manual`. */
@@ -2176,13 +2241,10 @@ export type SavedRepo = {
 	updatedAt: Timestamp,
 } & PublicRepo;
 
-/**
- *  What `POST /api/chat/save-repo` answers. Another user's repo shows only its public
- *  details.
- */
+/**  What `POST /api/chat/save-repo` answers: the user's own entry, new or refreshed. */
 export type SavedSuggestion = {
 	success: boolean,
-	repo: SavedOrPublicRepo,
+	repo: SavedRepo,
 };
 
 /**  The repo's software bill of materials. */
@@ -2284,6 +2346,14 @@ export type SettingsChange = {
 };
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
+
+/**  What `POST /api/repos/import-single` takes. */
+export type SingleImport = {
+	/**  `owner/name`. */
+	fullName?: string | null,
+	/**  Whether to star the repo on GitHub too. Any value JavaScript counts as true does. */
+	star?: boolean | null,
+};
 
 /**
  *  What `GET /api/ai/spend` answers: what the user's AI calls cost in the last day, and

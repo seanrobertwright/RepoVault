@@ -1,0 +1,59 @@
+{
+  "handler": "POST /api/repos/import-single",
+  "kind": "other-user",
+  "as": "user-ada",
+  "request": "POST /api/repos/import-single",
+  "requestBody": {
+    "fullName": "bobs/gamma"
+  },
+  "status": 201,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:new-1>",
+    "fullName": "bobs/gamma",
+    "name": "gamma",
+    "owner": "bobs"
+  },
+  "database": {
+    "Repo": {
+      "added": [
+        {
+          "id": "<id:new-1>",
+          "githubId": 1003,
+          "fullName": "bobs/gamma",
+          "name": "gamma",
+          "owner": "bobs",
+          "description": "From GitHub: gamma",
+          "url": "https://github.com/bobs/gamma",
+          "homepage": "",
+          "language": "Go",
+          "stargazersCount": 50,
+          "forksCount": 5,
+          "openIssuesCount": 1,
+          "isArchived": 0,
+          "isFork": 0,
+          "source": "star",
+          "lastActivityAt": "<time:earlier>",
+          "latestRelease": null,
+          "latestReleaseAt": null,
+          "notes": null,
+          "userId": "<id:user-ada>",
+          "createdAt": "<time:now>",
+          "updatedAt": "<time:now>",
+          "thumbnailUrl": null,
+          "topics": "bob",
+          "aheadBy": null,
+          "behindBy": null,
+          "forkCheckedAt": null,
+          "parentFullName": null
+        }
+      ]
+    }
+  }
+}

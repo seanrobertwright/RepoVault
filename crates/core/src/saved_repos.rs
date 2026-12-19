@@ -2,8 +2,8 @@
 //! one that Scout suggested.
 //!
 //! Every query names the user, so another user's repo is treated as missing. A saved
-//! repo is still unique by its GitHub ID across all users (#57 changes that), so saving
-//! a repo that someone else saved first leaves their entry as it is.
+//! repo is unique for each user and GitHub repo, so saving a repo that someone else
+//! saved too gives the user an entry of their own and leaves the other one as it is.
 
 use std::collections::HashMap;
 
@@ -16,7 +16,7 @@ use crate::{
     collections::CollectionSummary,
     date::Timestamp,
     new_id,
-    repos::{PublicRepo, SAVED_REPO_COLUMNS, SavedRepo},
+    repos::{SAVED_REPO_COLUMNS, SavedRepo},
     tags::{RepoTag, Tag},
 };
 
@@ -219,22 +219,11 @@ pub struct Suggestion {
     pub forks_count: i32,
 }
 
-/// What `POST /api/chat/save-repo` answers. Another user's repo shows only its public
-/// details.
+/// What `POST /api/chat/save-repo` answers: the user's own entry, new or refreshed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
 pub struct SavedSuggestion {
     pub success: bool,
-    pub repo: SavedOrPublicRepo,
-}
-
-/// What saving a suggested repo found.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
-#[serde(untagged)]
-pub enum SavedOrPublicRepo {
-    // The user's own entry, new or refreshed.
-    Own(SavedRepo),
-    // Another user saved this GitHub repo first. Their entry stays as it is.
-    Other(PublicRepo),
+    pub repo: SavedRepo,
 }
 
 /// A `LIKE` pattern that finds `text` anywhere, with its own `%`, `_` and `\` taken literally.
@@ -482,30 +471,27 @@ impl Database {
 
     /// Saves a repo that Scout suggested as the user's, or refreshes the user's entry for
     /// it, and puts it in one of the user's collections when `collection_id` is given.
-    /// When another user saved this GitHub repo first, returns [`SavedOrPublicRepo::Other`] and
-    /// changes nothing: the caller must check that GitHub shows the repo to the user, and
-    /// then calls [`Self::collect_other_users_repo`].
+    /// Each user has their own entry for a GitHub repo, so another user's stays as it is.
     pub async fn save_suggestion(
         &self,
         user_id: &str,
         suggestion: &Suggestion,
         collection_id: Option<&str>,
-    ) -> Result<SavedOrPublicRepo, Error> {
+    ) -> Result<SavedRepo, Error> {
         let now = Timestamp::now();
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
-        // The unique index on githubId decides between a new entry and an existing one,
-        // and an existing one is changed only when it is the user's.
-        let saved: Option<SavedRepo> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        // The unique index on the user and the GitHub ID decides between a new entry and
+        // the user's existing one.
+        let repo: SavedRepo = sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "INSERT INTO Repo AS r (id, githubId, fullName, name, owner, description, url,
                                    language, stargazersCount, forksCount, source, userId,
                                    createdAt, updatedAt)
              VALUES (?1, ?2, ?3, ?4, ?5, nullif(?6, ''), ?7, nullif(?8, ''), ?9, ?10, 'manual',
                      ?11, ?12, ?12)
-             ON CONFLICT (githubId) DO UPDATE SET
+             ON CONFLICT (userId, githubId) DO UPDATE SET
                  description = CASE WHEN ?13 THEN ?6 ELSE r.description END,
                  language = CASE WHEN ?14 THEN ?8 ELSE r.language END,
                  stargazersCount = ?9, forksCount = ?10, updatedAt = ?12
-             WHERE r.userId = ?11
              RETURNING {}",
             returned_columns()
         )))
@@ -523,44 +509,16 @@ impl Database {
         .bind(now)
         .bind(suggestion.description.is_some())
         .bind(suggestion.language.is_some())
-        .fetch_optional(&mut *transaction)
+        .fetch_one(&mut *transaction)
         .await?;
-        let saving = match saved {
-            Some(repo) => {
-                if let Some(collection_id) = collection_id {
-                    collect(&mut transaction, user_id, &repo.public.id, collection_id).await?;
-                }
-                SavedOrPublicRepo::Own(repo)
-            }
-            None => {
-                let repo: PublicRepo = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-                    "SELECT {SAVED_REPO_COLUMNS} FROM Repo r WHERE r.githubId = ?"
-                )))
-                .bind(suggestion.github_id)
-                .fetch_one(&mut *transaction)
-                .await?;
-                SavedOrPublicRepo::Other(repo)
-            }
-        };
+        if let Some(collection_id) = collection_id {
+            collect(&mut transaction, user_id, &repo.public.id, collection_id).await?;
+        }
         transaction.commit().await?;
-        Ok(saving)
-    }
-
-    /// Puts a repo that another user saved first in one of the user's collections, once
-    /// GitHub has shown it to the user. Nothing else of that repo changes.
-    pub async fn collect_other_users_repo(
-        &self,
-        user_id: &str,
-        repo_id: &str,
-        collection_id: &str,
-    ) -> Result<(), Error> {
-        let mut connection = self.pool().acquire().await?;
-        collect(&mut connection, user_id, repo_id, collection_id).await
+        Ok(repo)
     }
 }
 
-/// Puts a repo in one of the user's collections, unless it is there already. A
-/// collection of another user's is left alone.
 async fn collect(
     connection: &mut sqlx::SqliteConnection,
     user_id: &str,

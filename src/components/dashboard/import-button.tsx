@@ -5,7 +5,7 @@ import { useRouter } from "@/shell/navigation";
 import { DownloadCloud, Loader2 } from "lucide-react";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { errorMessage } from "@/lib/errors";
-import type { SettingsChange } from "@/generated/api-types";
+import type { ReleasesImported, ReposImported, SettingsChange } from "@/generated/api-types";
 
 export function ImportButton() {
   const router = useRouter();
@@ -22,28 +22,28 @@ export function ImportButton() {
       // Import owned repos
       let res = await fetch("/api/import/owned", { method: "POST" });
       if (!res.ok) throw new Error("Failed to import owned repos");
-      const ownedData = await res.json();
+      const ownedData: ReposImported = await res.json();
 
       setStatus("Importing stars...");
 
       // Import stars
       res = await fetch("/api/import/stars", { method: "POST" });
       if (!res.ok) throw new Error("Failed to import stars");
-      const data = await res.json();
+      const data: ReposImported = await res.json();
 
       setStatus(`Importing forks...`);
 
       // Import forks
       res = await fetch("/api/import/forks", { method: "POST" });
       if (!res.ok) throw new Error("Failed to import forks");
-      const forkData = await res.json();
+      const forkData: ReposImported = await res.json();
 
       setStatus(`Syncing releases (this may take a moment)...`);
 
       // Import releases
       res = await fetch("/api/import/releases", { method: "POST" });
       if (!res.ok) throw new Error("Failed to sync releases");
-      const releaseData = await res.json();
+      const releaseData: ReleasesImported = await res.json();
 
       // Update lastSyncedAt in store and database
       const now = new Date().toISOString();
@@ -54,7 +54,7 @@ export function ImportButton() {
         body: JSON.stringify({ lastSyncedAt: now } satisfies SettingsChange),
       });
 
-      setStatus(`Done! Own: ${ownedData.stats?.created + ownedData.stats?.updated}, Stars: ${data.stats?.created + data.stats?.updated}, Forks: ${forkData.stats?.created + forkData.stats?.updated}, Releases: ${releaseData.stats?.updated}`);
+      setStatus(`Done! Own: ${ownedData.stats.created + ownedData.stats.updated}, Stars: ${data.stats.created + data.stats.updated}, Forks: ${forkData.stats.created + forkData.stats.updated}, Releases: ${releaseData.stats.updated}`);
 
       // Auto-clear status and refresh data
       setTimeout(() => {

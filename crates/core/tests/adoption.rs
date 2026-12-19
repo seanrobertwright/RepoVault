@@ -69,7 +69,8 @@ async fn texts(file: &Path, query: &str) -> Vec<String> {
     texts
 }
 
-/// Every value in every table RepoVault had before this program, one per line. Leaves out
+/// Every value in every table RepoVault had before this program, one per line, sorted,
+/// because SQLite reads a column through whichever index covers it. Leaves out
 /// the GitHub ID of users, which adopting a database fills in, and the tables that later
 /// migrations add, such as the AI tables that adopting fills from the old ones
 /// (`ai_settings.rs` and `ai_search.rs` check those).
@@ -91,6 +92,7 @@ async fn rows(file: &Path) -> Vec<String> {
     for column in columns {
         rows.extend(texts(file, &column).await);
     }
+    rows.sort();
     rows
 }
 
