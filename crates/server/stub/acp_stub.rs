@@ -529,15 +529,15 @@ impl Acp {
 /// Runs a hook's command through the system's shell, in the folder of `hooks.json`, with
 /// the payload on standard input, and reads its decision.
 fn run_hook(command: &str, folder: &Path, payload: &Value) -> String {
-    let mut shell = if cfg!(windows) {
+    #[cfg(windows)]
+    let mut shell = {
+        use std::os::windows::process::CommandExt;
         let mut shell = Command::new("cmd");
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            shell.raw_arg(format!("/C {command}"));
-        }
+        shell.raw_arg(format!("/C {command}"));
         shell
-    } else {
+    };
+    #[cfg(not(windows))]
+    let mut shell = {
         let mut shell = Command::new("sh");
         shell.arg("-c").arg(command);
         shell
