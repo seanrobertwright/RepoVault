@@ -326,12 +326,8 @@ impl App {
     /// `channel`. Returns what the command answered, and the events in the order of their
     /// numbers.
     fn ask_on_desktop(&self, chat: &str, channel: u32) -> (Result<Value, Value>, Vec<Value>) {
-        let answered = self.stream(chat, channel);
+        let answered = stream(&self.window(), chat, channel);
         (answered, self.events(channel))
-    }
-
-    fn stream(&self, chat: &str, channel: u32) -> Result<Value, Value> {
-        stream(&self.window(), chat, channel)
     }
 
     /// The events sent through the channel so far, in the order of their numbers.
