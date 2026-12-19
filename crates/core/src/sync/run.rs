@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use super::store::{NewBranch, NewCommit, NewPullRequest, NewTag, ParentLink};
 use crate::{
-    Database, Error,
+    Ai, Database, Error,
     date::Timestamp,
     github::{Address, AsUser, Cached, GitHub, GitHubError},
 };
@@ -61,6 +61,8 @@ pub(crate) struct Job {
     pub(crate) repo_id: String,
     pub(crate) owner: String,
     pub(crate) name: String,
+    /// Classifies the commits that a sync brought.
+    pub(crate) ai: Ai,
 }
 
 /// Why a sync failed, in the words its job records.
@@ -113,6 +115,8 @@ enum Synced {
 /// Runs the sync and records how it ended. A sync that changed the history then lays
 /// out the graph again. As in Next.js, the job is already `completed` by then, and a
 /// layout that fails is only logged: the graph keeps its old layout until the next sync.
+/// It then classifies the new commits in the background, unless the repo's commits are
+/// being classified already.
 pub(crate) async fn run(database: Database, github: Arc<GitHub>, job: Job) {
     let (synced, failure) = match sync(&database, &github, &job).await {
         Ok(synced) => (synced, None),
@@ -128,6 +132,13 @@ pub(crate) async fn run(database: Database, github: Arc<GitHub>, job: Job) {
         && let Err(error) = database.store_layout(&job.user_id, &job.repo_id).await
     {
         tracing::error!(job = job.id, %error, "A synced repo couldn't be laid out");
+    }
+    if synced == Synced::Changed
+        && let Err(error) = database
+            .classify_after_sync(job.ai.clone(), github, &job.user_id, &job.repo_id)
+            .await
+    {
+        tracing::error!(job = job.id, %error, "A synced repo's commits couldn't be classified");
     }
 }
 

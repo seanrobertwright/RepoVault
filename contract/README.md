@@ -47,7 +47,7 @@ Only the database is reset. The server keeps running, so what it holds in memory
 
 Every handler needs the four kinds of case in `harness/kinds.mjs`. If a handler has no ID or input to get wrong, show that it ignores an attempt, as the list cases do.
 
-Requests that are sent together are in `simultaneous.test.ts`. They have no golden files, because the answers depend on which one is handled first.
+Requests that are sent together are in `simultaneous.test.ts`, such as many requests to classify one repo's commits, which start one run. They have no golden files, because the answers depend on which one is handled first.
 
 Two users who import the same GitHub repo, and then each give their own entry notes, tags and a collection, are in `two-users.test.ts`. It takes several requests by each user, so it has no golden file.
 
@@ -63,7 +63,7 @@ A reader who closes Scout's streamed answer part-way is in `chat-stream.test.ts`
 
 Finding a saved repo's thumbnail is in `thumbnail.test.ts`. It is a `GET` that keeps the image's address in `Repo.thumbnailUrl`, so that GitHub is asked once, and `get-may-change.json` can't allow that without allowing the whole table.
 
-Signing in step by step, as a browser does, is in `sign-in.test.ts`. It follows one cookie across both backends. The sign-in cases in `cases/auth.ts` reach the callback with a state cookie that `harness/sign-in.ts` signs with the master key the suite gives the Rust server.
+Signing in step by step, as a browser does, is in `sign-in.test.ts`. It follows one cookie from sign-in to a handler that needs the session, and on to sign-out. The sign-in cases in `cases/auth.ts` reach the callback with a state cookie that `harness/sign-in.ts` signs with the master key the suite gives the Rust server.
 
 How the server answers every address that isn't a handler's is in `ui.test.ts`: the files of the built UI, its page, and a `404` below `/api`.
 

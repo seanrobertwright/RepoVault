@@ -25,7 +25,8 @@ impl Database {
     /// refused database is to undo a write that a crash or a power cut ended.
     ///
     /// Work that a stopped process left running, such as a sync, is marked as failed, so
-    /// that it can be retried.
+    /// that it can be retried. A classification it left is cleaned up, so that it can run
+    /// again.
     pub async fn open(data_dir: DataDir) -> Result<Self, Error> {
         migrations::bring_up_to_date(&data_dir).await?;
         let options = SqliteConnectOptions::new()
@@ -43,6 +44,13 @@ impl Database {
         let ended = database.fail_unfinished_syncs().await?;
         if ended > 0 {
             tracing::info!(ended, "Marked syncs that a stopped process left as failed");
+        }
+        let ended = database.end_unfinished_classifications().await?;
+        if ended > 0 {
+            tracing::info!(
+                ended,
+                "Cleaned up classifications that a stopped process left"
+            );
         }
         Ok(database)
     }

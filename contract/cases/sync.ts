@@ -1,3 +1,4 @@
+import { AI_KEYS } from "../harness/ai-keys";
 import type { ContractCase } from "../harness/case";
 import type { Json } from "../harness/mask";
 import type { Stub } from "../harness/upstream";
@@ -180,6 +181,66 @@ const PUSHED: Stub[] = [
   commitCount("pushed", null),
 ];
 
+/**
+ * Ada's provider is OpenRouter and she has no Anthropic key, so a sync that brings new
+ * commits doesn't classify them. Cases that show only what a sync stores use it.
+ */
+const NO_CLAUDE = "UPDATE ai_settings SET provider = 'openrouter', model = '', api_key = '' WHERE user_id = 'user-ada'";
+
+/** A history of two commits, which Claude classifies after the sync with Ada's Anthropic key. */
+const CLASSIFIED: Stub[] = [
+  probe("classified", "2026-01-02T10:00:00Z"),
+  commitsPage("classified", 1, [
+    commit("sha-c-fix", "Fix the parser", "2026-01-02T10:00:00Z", ["sha-c-start"]),
+    commit("sha-c-start", "Start", "2026-01-01T10:00:00Z", []),
+  ]),
+  list("classified", "branches", [{ name: "main", commit: { sha: "sha-c-fix" }, protected: false }]),
+  list("classified", "tags", []),
+  pullRequestOf("classified", "sha-c-fix", null),
+  pullRequestOf("classified", "sha-c-start", null),
+  commitCount("classified", null),
+  ...["sha-c-fix", "sha-c-start"].map(
+    (sha): Stub => ({
+      method: "GET",
+      url: api(`classified/commits/${sha}`),
+      reply: { json: { sha, files: [{ filename: "src/parser.rs", additions: 2, deletions: 1, status: "modified" }] } },
+    }),
+  ),
+  {
+    method: "POST",
+    url: "https://api.anthropic.com/v1/messages",
+    headers: { "x-api-key": AI_KEYS.ada },
+    bodyIncludes: "claude-haiku-4-5-20251001",
+    reply: {
+      json: {
+        id: "msg_1",
+        type: "message",
+        role: "assistant",
+        model: "claude-haiku-4-5-20251001",
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              results: [
+                { sha: "sha-c-fix", type: "fix", domains: [], explanation: null },
+                { sha: "sha-c-start", type: "chore", domains: [], explanation: null },
+              ],
+            }),
+          },
+        ],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 700, output_tokens: 60 },
+      },
+    },
+  },
+];
+
+/** A row until the sync of repo-classified has finished and its commits are classified. */
+const classified =
+  "SELECT 1 WHERE NOT (EXISTS (SELECT 1 FROM SyncJob WHERE repoId = 'repo-classified' AND status = 'completed') " +
+  "AND (SELECT count(*) FROM CommitClassification WHERE repoId = 'repo-classified' AND status = 'classified') = 2 " +
+  "AND NOT EXISTS (SELECT 1 FROM ClassifierLock WHERE repoId = 'repo-classified'))";
+
 const SYNC = "/api/sync/repo/acme/alpha";
 const STATUS = "/api/sync/repo/acme/alpha/status";
 
@@ -208,7 +269,7 @@ export const syncCases: ContractCase[] = [
     kind: "success",
     name: "a first sync stores the commits, branches, tags, pull requests and layout",
     path: "/api/sync/repo/acme/fresh",
-    sql: [repo("repo-fresh", 2001, "fresh")],
+    sql: [repo("repo-fresh", 2001, "fresh"), NO_CLAUDE],
     upstream: FRESH,
     settled: synced("repo-fresh", "sha-merge"),
   },
@@ -217,9 +278,18 @@ export const syncCases: ContractCase[] = [
     kind: "success",
     name: "a sync after a force push adds the new commits and marks those left behind",
     path: "/api/sync/repo/acme/pushed",
-    sql: syncedBefore("repo-pushed", 2002, "pushed"),
+    sql: [...syncedBefore("repo-pushed", 2002, "pushed"), NO_CLAUDE],
     upstream: PUSHED,
     settled: synced("repo-pushed", "sha-new-tip", "job-pushed-before"),
+  },
+  {
+    handler: "POST /api/sync/repo/[owner]/[name]",
+    kind: "success",
+    name: "a sync that brings new commits then classifies them with Claude Haiku",
+    path: "/api/sync/repo/acme/classified",
+    sql: [repo("repo-classified", 2006, "classified")],
+    upstream: CLASSIFIED,
+    settled: classified,
   },
   {
     handler: "POST /api/sync/repo/[owner]/[name]",
@@ -235,7 +305,7 @@ export const syncCases: ContractCase[] = [
     kind: "success",
     name: "a rate limit pauses the sync, which then goes on from the same page",
     path: "/api/sync/repo/acme/limited",
-    sql: [repo("repo-limited", 2003, "limited")],
+    sql: [repo("repo-limited", 2003, "limited"), NO_CLAUDE],
     upstream: [
       probe("limited", "2026-01-04T10:00:00Z"),
       // Asked once, so a sync that started again from the first page would fail.

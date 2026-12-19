@@ -405,3 +405,49 @@ async fn every_handler_the_contract_suite_lists_is_served() {
         );
     }
 }
+
+#[tokio::test]
+async fn every_handler_of_the_users_data_refuses_a_missing_unknown_or_old_session_cookie() {
+    let app = app().await;
+    let handlers: Vec<String> = serde_json::from_str(RUST_HANDLERS).unwrap();
+    let cookies = [
+        None,
+        Some(format!(
+            "{}=unknown-token",
+            repovault_server::SESSION_COOKIE
+        )),
+        // The name Auth.js gave its own cookie.
+        Some("authjs.session-token=unknown-token".to_owned()),
+    ];
+    let mut answered = Vec::new();
+    // Signing in and the health check need no session.
+    for handler in handlers
+        .iter()
+        .filter(|handler| !handler.contains(" /api/auth/") && !handler.ends_with(" /healthz"))
+    {
+        let (method, route) = handler.split_once(' ').unwrap();
+        let path = route
+            .split('/')
+            .map(|part| {
+                if part.starts_with('{') {
+                    "example"
+                } else {
+                    part
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("/");
+        for cookie in &cookies {
+            let mut headers = vec![("origin", ORIGIN)];
+            if let Some(cookie) = cookie {
+                headers.push(("cookie", cookie));
+            }
+            let method = Method::from_bytes(method.as_bytes()).unwrap();
+            let (status, _, _) = app.send_with(method, &path, &headers).await;
+            if status != StatusCode::UNAUTHORIZED {
+                answered.push(format!("{handler} with {cookie:?}: {status}"));
+            }
+        }
+    }
+    assert!(answered.is_empty(), "{answered:#?}");
+}

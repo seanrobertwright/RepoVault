@@ -375,11 +375,22 @@ pub fn router(
                     "/api/pages/viewer/new-pull-request",
                     get(pulls::new_pull_request_page),
                 )
-                .route("/api/sync/repo/{owner}/{name}", post(sync::start))
-                .route("/api/sync/repo/{owner}/{name}/status", get(sync::status))
                 .with_state(github_handler::CodeState {
                     database: database.clone(),
                     github: github.clone(),
+                }),
+        )
+        .merge(
+            Router::new()
+                .route("/api/sync/repo/{owner}/{name}", post(sync::start))
+                .route("/api/sync/repo/{owner}/{name}/status", get(sync::status))
+                .route("/api/classify/repo/{owner}/{name}", post(sync::classify))
+                .with_state(sync::RepoWorkState {
+                    code: github_handler::CodeState {
+                        database: database.clone(),
+                        github: github.clone(),
+                    },
+                    ai: ai.clone(),
                 }),
         )
         .merge(

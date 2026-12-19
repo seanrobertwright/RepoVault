@@ -7,9 +7,10 @@ import { SEED } from "./harness/seed";
 import { SESSION_COOKIE, signIn, STATE_COOKIE } from "./harness/sign-in";
 import { type Stub, upstreamClient } from "./harness/upstream";
 
-// Signing in step by step, the way a browser does, across both backends: the Rust
-// server signs in and keeps the session, and the handlers still in Next.js accept the
-// same cookie. These steps depend on each other, so they have no golden files.
+// Signing in step by step, the way a browser does: the Rust server signs in and keeps
+// the session, and a handler that needs it accepts the cookie. No handler is left in
+// Next.js to share it with. These steps depend on each other, so they have no golden
+// files.
 
 const { servers, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
@@ -28,18 +29,18 @@ interface Answer {
 }
 
 /**
- * A route that Next.js still serves, which needs a session. Move it to another as routes move to Rust.
- * Classifying a repo the user hasn't saved answers 404 once past sign-in, without asking another service.
+ * A route that needs a session. Classifying a repo the user hasn't saved answers 404 once
+ * past sign-in, without asking another service.
  */
-const NEXT_ROUTE = "/api/classify/repo/acme/not-saved";
-/** What NEXT_ROUTE answers a signed-in user. */
+const SESSION_ROUTE = "/api/classify/repo/acme/not-saved";
+/** What SESSION_ROUTE answers a signed-in user. */
 const SIGNED_IN = 404;
-/** Sends NEXT_ROUTE to Next.js. */
-const askNext = (cookie: string) => send(NEXT_ROUTE, cookie, { method: "POST", next: true });
+/** Sends SESSION_ROUTE as the browser with this cookie. */
+const askWithSession = (cookie: string) => send(SESSION_ROUTE, cookie, { method: "POST" });
 
-/** Sends a request to the Rust server, or to Next.js with `next`, as a browser on RepoVault's page. */
-async function send(path: string, cookie = "", init: RequestInit & { next?: boolean } = {}): Promise<Answer> {
-  const base = init.next ? servers.next : servers.rust;
+/** Sends a request to the Rust server, as a browser on RepoVault's page. */
+async function send(path: string, cookie = "", init: RequestInit = {}): Promise<Answer> {
+  const base = servers.rust;
   const response = await fetch(`${base}${path}`, {
     redirect: "manual",
     ...init,
@@ -90,7 +91,7 @@ async function start(returnTo: string) {
 }
 
 describe("signing in with GitHub", () => {
-  it("returns to the page asked for, with a session that both backends accept", async () => {
+  it("returns to the page asked for, with a session that the handlers accept", async () => {
     const { cookie, state } = await start("/repos?sort=stars");
     await upstream.stub(GITHUB_ACCEPTS);
 
@@ -110,7 +111,7 @@ describe("signing in with GitHub", () => {
 
     const signedIn = JSON.parse((await send("/api/auth/session", session)).body);
     expect(signedIn).toMatchObject({ user: { id: "user-ada", name: "Ada" }, githubReauthRequired: false });
-    expect((await askNext(session)).status).toBe(SIGNED_IN);
+    expect((await askWithSession(session)).status).toBe(SIGNED_IN);
   });
 
   it("accepts a code only once", async () => {
@@ -140,15 +141,15 @@ describe("signing in with GitHub", () => {
 });
 
 describe("signing out", () => {
-  it("ends the session on both backends, so a copy of the cookie stops working", async () => {
+  it("ends the session, so a copy of the cookie stops working", async () => {
     const { cookie } = await signIn(client, "user-ada");
-    expect((await askNext(cookie)).status).toBe(SIGNED_IN);
+    expect((await askWithSession(cookie)).status).toBe(SIGNED_IN);
 
     const answer = await send("/api/auth/signout", cookie, { method: "POST" });
     expect(answer.status).toBe(204);
     expect(answer.cookies[SESSION_COOKIE]).toBe("");
 
-    expect((await askNext(cookie)).status).toBe(401);
+    expect((await askWithSession(cookie)).status).toBe(401);
     expect((await send("/api/auth/session", cookie)).body).toBe("null");
   });
 });
@@ -184,7 +185,7 @@ describe("a GitHub token that GitHub refuses", () => {
     expect(await tokenOf("user-ada")).toBeNull();
 
     // Still signed in, so local data stays available.
-    expect((await askNext(cookie)).status).toBe(SIGNED_IN);
+    expect((await askWithSession(cookie)).status).toBe(SIGNED_IN);
     expect(JSON.parse((await send("/api/auth/session", cookie)).body)).toMatchObject({
       githubReauthRequired: true,
     });
