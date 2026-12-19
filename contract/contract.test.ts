@@ -5,6 +5,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { actionsCases } from "./cases/actions";
 import { aiCases } from "./cases/ai";
 import { authCases } from "./cases/auth";
+import { chatCases } from "./cases/chat";
 import { codeCases } from "./cases/code";
 import { collectionCases } from "./cases/collections";
 import { instanceCases } from "./cases/instance";
@@ -41,6 +42,7 @@ const AREAS: Record<string, ContractCase[]> = {
   actions: actionsCases,
   ai: aiCases,
   auth: authCases,
+  chat: chatCases,
   code: codeCases,
   collections: collectionCases,
   instance: instanceCases,
@@ -154,6 +156,32 @@ const dropNullHeaders = (headers: Record<string, string | null>): Record<string,
     Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== null),
   );
 
+/**
+ * A stream of server-sent events as a list of `{ event, data }`, with each `data` read as
+ * JSON, so that the IDs and times in it are masked as in any other answer.
+ */
+function readEvents(text: string): Json[] {
+  return text
+    .split(/\n\n+/)
+    .filter((block) => block.trim() !== "")
+    .map((block) => {
+      const lines = block.split("\n");
+      const field = (name: string) =>
+        lines
+          .filter((line) => line.startsWith(`${name}: `))
+          .map((line) => line.slice(name.length + 2))
+          .join("\n");
+      const data = field("data");
+      let parsed: Json = data;
+      try {
+        parsed = JSON.parse(data) as Json;
+      } catch {
+        // Kept as text, so the golden file shows what was sent.
+      }
+      return { event: field("event"), data: parsed };
+    });
+}
+
 /** How long work that a request started in the background may take. */
 const SETTLE_LIMIT_MS = 30_000;
 
@@ -211,6 +239,7 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
   const mask = createMask({ seededIds: SEEDED_IDS, startedAt, finishedAt });
   const contentType = response.headers.get("content-type") ?? "";
   const isJson = contentType.includes("json");
+  const isEventStream = contentType.includes("text/event-stream");
   const result = {
     handler,
     kind,
@@ -221,7 +250,10 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
     headers: Object.fromEntries(
       HEADERS.flatMap((name) => (response.headers.has(name) ? [[name, response.headers.get(name)]] : [])),
     ),
-    body: mask(isJson ? JSON.parse(content) : (describeFile(contentType, bytes) ?? content), "response"),
+    body: mask(
+      isJson ? JSON.parse(content) : isEventStream ? readEvents(content) : (describeFile(contentType, bytes) ?? content),
+      "response",
+    ),
     database: mask(
       Object.fromEntries(Object.entries(changes).filter(([table]) => !CACHES.has(table))) as unknown as Json,
       "database",

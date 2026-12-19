@@ -1,0 +1,40 @@
+{
+  "handler": "GET /api/chat/[sessionId]",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/chat/chat-ada",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "id": "<id:chat-ada>",
+    "title": "Rust parsers",
+    "userId": "<id:user-ada>",
+    "createdAt": "<time:earlier>",
+    "updatedAt": "<time:earlier>",
+    "messages": [
+      {
+        "id": "<id:message-ada-question>",
+        "sessionId": "<id:chat-ada>",
+        "role": "user",
+        "content": "A Rust parser?",
+        "repoResults": null,
+        "createdAt": "<time:earlier>"
+      },
+      {
+        "id": "<id:message-ada-answer>",
+        "sessionId": "<id:chat-ada>",
+        "role": "assistant",
+        "content": "Try acme/alpha.",
+        "repoResults": "[{\"repo\":{\"githubId\":0,\"fullName\":\"acme/alpha\",\"name\":\"alpha\",\"owner\":\"acme\",\"description\":\"About alpha\",\"url\":\"https://github.com/acme/alpha\",\"language\":\"Rust\",\"stargazersCount\":12,\"forksCount\":1},\"why\":\"Try acme/alpha.\",\"relevanceScore\":0,\"relevantFeatures\":[\"parser\"]}]",
+        "createdAt": "<time:earlier>"
+      }
+    ]
+  },
+  "database": {}
+}
