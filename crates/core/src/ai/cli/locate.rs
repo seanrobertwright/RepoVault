@@ -81,6 +81,8 @@ pub(super) fn known_folders(variable: &dyn Fn(&str) -> Option<OsString>) -> Vec<
                     "codex",
                 ],
             ),
+            // Antigravity's installer.
+            under("LOCALAPPDATA", &["agy", "bin"]),
             // `gh`'s installer, and WinGet.
             under("ProgramFiles", &["GitHub CLI"]),
             under("LOCALAPPDATA", &["Microsoft", "WinGet", "Links"]),

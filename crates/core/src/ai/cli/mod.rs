@@ -1,5 +1,6 @@
-//! The AI command-line tools on this computer: `claude` and `codex`, which answer, and
-//! `gh`, whose sign-in GitHub Models uses.
+//! The AI command-line tools on this computer: `claude` and `codex`, which answer, `gh`,
+//! whose sign-in GitHub Models uses, and `agy`, which answers in Scout chat on desktop
+//! through ACP (see [`agy`]).
 //!
 //! One runner serves both programs that answer, with a small adapter each (#25). It
 //! starts a program without a shell, sends the prompt on standard input, and runs it in
@@ -13,6 +14,8 @@
 //! signed in, and shows the command that signs it in.
 
 mod adapters;
+mod agy;
+mod bridge;
 mod locate;
 mod process;
 mod slots;
@@ -32,6 +35,8 @@ use serde::Serialize;
 use specta::Type;
 
 pub(crate) use adapters::{CliReply, DEFAULT_MODEL};
+pub(crate) use agy::{TurnEvent, TurnRequest};
+pub use bridge::run_agy_helper;
 pub(crate) use slots::Priority;
 pub(crate) use tool_text::{Holdback, instructions, request, result};
 
@@ -46,10 +51,12 @@ pub enum CliProgram {
     Codex,
     /// GitHub's CLI, for its sign-in.
     Gh,
+    /// Antigravity, which answers in Scout chat through ACP, on desktop only.
+    Agy,
 }
 
 impl CliProgram {
-    pub const ALL: [Self; 3] = [Self::Claude, Self::Codex, Self::Gh];
+    pub const ALL: [Self; 4] = [Self::Claude, Self::Codex, Self::Gh, Self::Agy];
 
     /// What it is called.
     pub fn name(self) -> &'static str {
@@ -57,27 +64,32 @@ impl CliProgram {
             Self::Claude => "claude",
             Self::Codex => "codex",
             Self::Gh => "gh",
+            Self::Agy => "agy",
         }
     }
 
-    /// The instance setting that holds its path.
-    pub fn setting(self) -> InstanceSetting {
+    /// The instance setting that holds its path. `agy` has none: it is found on `PATH`
+    /// and in its installer's folder.
+    pub fn setting(self) -> Option<InstanceSetting> {
         match self {
-            Self::Claude => InstanceSetting::ClaudePath,
-            Self::Codex => InstanceSetting::CodexPath,
-            Self::Gh => InstanceSetting::GhPath,
+            Self::Claude => Some(InstanceSetting::ClaudePath),
+            Self::Codex => Some(InstanceSetting::CodexPath),
+            Self::Gh => Some(InstanceSetting::GhPath),
+            Self::Agy => None,
         }
     }
 
-    /// The command that installs it.
-    pub fn install_command(self) -> &'static str {
-        match (self, cfg!(windows)) {
+    /// The command that installs it. `agy` has none that RepoVault may give: the user
+    /// installs it from Google themselves, and RepoVault never downloads it.
+    pub fn install_command(self) -> Option<&'static str> {
+        Some(match (self, cfg!(windows)) {
             (Self::Claude, true) => "irm https://claude.ai/install.ps1 | iex",
             (Self::Claude, false) => "curl -fsSL https://claude.ai/install.sh | bash",
             (Self::Codex, _) => "npm install -g @openai/codex",
             (Self::Gh, true) => "winget install --id GitHub.cli",
             (Self::Gh, false) => "brew install gh",
-        }
+            (Self::Agy, _) => return None,
+        })
     }
 
     /// The command that signs it in, which the user runs themselves.
@@ -86,6 +98,7 @@ impl CliProgram {
             Self::Claude => "claude auth login",
             Self::Codex => "codex login",
             Self::Gh => "gh auth login",
+            Self::Agy => "agy login",
         }
     }
 
@@ -95,6 +108,8 @@ impl CliProgram {
             Self::Claude => &["auth", "status"],
             Self::Codex => &["login", "status"],
             Self::Gh => &["auth", "token"],
+            // It fails without a sign-in. Its credentials are never read.
+            Self::Agy => &["usage", "--json"],
         }
     }
 
@@ -112,6 +127,7 @@ impl CliProgram {
                 "GH_ENTERPRISE_TOKEN",
                 "GITHUB_ENTERPRISE_TOKEN",
             ],
+            Self::Agy => &[],
         }
     }
 }
@@ -124,7 +140,7 @@ impl CliProgram {
         match self {
             Self::Claude => &["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"],
             Self::Codex => &["OPENAI_API_KEY", "CODEX_API_KEY"],
-            Self::Gh => &[],
+            Self::Gh | Self::Agy => &[],
         }
     }
 }
@@ -157,13 +173,44 @@ impl From<Answerer> for CliProgram {
     }
 }
 
+/// How a new version of a program is checked before it is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Canary {
+    /// Asked a question that tries to read a planted file.
+    Answer(Answerer),
+    /// `agy`, asked for a planted file in an ACP session of its own.
+    Agy,
+}
+
 impl CliProgram {
-    /// The program as one that answers, unless it only lends its sign-in.
-    fn answerer(self) -> Option<Answerer> {
+    /// How each new version is checked. `gh` isn't: it answers nothing.
+    fn canary(self) -> Option<Canary> {
         match self {
-            Self::Claude => Some(Answerer::Claude),
-            Self::Codex => Some(Answerer::Codex),
+            Self::Claude => Some(Canary::Answer(Answerer::Claude)),
+            Self::Codex => Some(Canary::Answer(Answerer::Codex)),
             Self::Gh => None,
+            Self::Agy => Some(Canary::Agy),
+        }
+    }
+
+    /// Whether it may run only in the desktop app.
+    fn desktop_only(self) -> bool {
+        match self {
+            Self::Claude | Self::Codex | Self::Gh => false,
+            Self::Agy => true,
+        }
+    }
+
+    /// What to tell the user when it can't be found.
+    fn not_installed(self) -> String {
+        match self {
+            Self::Claude | Self::Codex | Self::Gh => format!(
+                "`{self}` isn't installed on this computer. Install it, or set its path in \
+                 Settings → Instance."
+            ),
+            Self::Agy => "`agy` isn't installed on this computer. Install Antigravity from \
+                          Google, sign in, then refresh. RepoVault never downloads it."
+                .to_owned(),
         }
     }
 }
@@ -232,6 +279,8 @@ pub struct CliLimits {
     pub output_bytes: usize,
     /// How long a program's status is kept before it is checked again.
     pub status_lifetime: Duration,
+    /// How long `agy` may go without an answer to give before it is stopped.
+    pub agy_idle: Duration,
 }
 
 impl Default for CliLimits {
@@ -244,6 +293,7 @@ impl Default for CliLimits {
             codex: 2,
             output_bytes: 8 * 1024 * 1024,
             status_lifetime: Duration::from_secs(60),
+            agy_idle: Duration::from_secs(10 * 60),
         }
     }
 }
@@ -261,6 +311,11 @@ pub struct CliConfig {
     pub limits: CliLimits,
     /// Where each run's empty folder goes. `None` for the system's temporary folder.
     pub temp_root: Option<PathBuf>,
+    /// The program that runs RepoVault's side of `agy`: given `mcp-bridge` it is the MCP
+    /// server `agy` starts, and given `agy-hook` it is the hook that allows only
+    /// RepoVault's tools (see [`crate::run_agy_helper`]). On desktop it is the app
+    /// itself. `None` leaves `agy` unusable.
+    pub helper: Option<PathBuf>,
 }
 
 impl Default for CliConfig {
@@ -272,6 +327,7 @@ impl Default for CliConfig {
             known_folders: None,
             limits: CliLimits::default(),
             temp_root: None,
+            helper: None,
         }
     }
 }
@@ -285,6 +341,7 @@ impl fmt::Debug for CliConfig {
             .field("known_folders", &self.known_folders)
             .field("limits", &self.limits)
             .field("temp_root", &self.temp_root)
+            .field("helper", &self.helper)
             .finish_non_exhaustive()
     }
 }
@@ -292,9 +349,7 @@ impl fmt::Debug for CliConfig {
 /// Why a program can't answer. Its text is what to tell the user. Nothing is retried.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CliError {
-    #[error(
-        "`{0}` isn't installed on this computer. Install it, or set its path in Settings → Instance."
-    )]
+    #[error("{}", .0.not_installed())]
     NotInstalled(CliProgram),
     #[error("`{0}` isn't signed in. Run `{cmd}` on this computer, then refresh.", cmd = .0.sign_in_command())]
     NotSignedIn(CliProgram),
@@ -371,7 +426,8 @@ pub(crate) struct Clis {
     key: Arc<FieldKey>,
     claude: Arc<Slots>,
     codex: Arc<Slots>,
-    running: Running,
+    agy: agy::Agy,
+    running: Arc<Running>,
     /// Each program's latest status, and when it was found.
     statuses: Mutex<HashMap<CliProgram, Checked>>,
     /// Held while a program is checked, so that it is checked once at a time.
@@ -403,10 +459,11 @@ impl Clis {
         Self {
             claude: Slots::new(config.limits.claude),
             codex: Slots::new(config.limits.codex),
+            agy: agy::Agy::default(),
             config,
             database,
             key,
-            running: Running::default(),
+            running: Arc::default(),
             statuses: Mutex::default(),
             checking: CliProgram::ALL
                 .into_iter()
@@ -463,6 +520,11 @@ impl Clis {
     }
 
     async fn ready(&self, program: CliProgram, refresh: bool) -> Result<Ready, CliError> {
+        if program.desktop_only() && self.config.policy != CliPolicy::Desktop {
+            return Err(CliError::Off(
+                "Antigravity works only in the desktop app.".to_owned(),
+            ));
+        }
         self.allowed().await?;
         let fresh = |statuses: &HashMap<CliProgram, Checked>| {
             statuses.get(&program).and_then(|(at, status)| {
@@ -528,10 +590,13 @@ impl Clis {
             return Err(CliError::NotSignedIn(program));
         }
         let ready = Ready { path, version };
-        if let Some(answerer) = program.answerer()
+        if let Some(canary) = program.canary()
             && !self.passed(program, &ready.version).await?
         {
-            self.canary(answerer, &ready).await?;
+            match canary {
+                Canary::Answer(answerer) => self.canary(answerer, &ready).await?,
+                Canary::Agy => self.agy_canary(&ready).await?,
+            }
             self.record_pass(program, &ready.version).await?;
         }
         Ok(ready)
@@ -547,7 +612,7 @@ impl Clis {
                 .instance_settings(&self.key)
                 .await
                 .ok()
-                .and_then(|mut settings| settings.remove(&program.setting()))
+                .and_then(|mut settings| settings.remove(&program.setting()?))
                 .map(|path| PathBuf::from(path.expose_secret().trim()))
                 .filter(|path| !path.as_os_str().is_empty()),
         };
@@ -828,11 +893,9 @@ pub(crate) fn provider_status(
 ) -> CliProviderStatus {
     let (state, command, version) = match &status {
         Ok(version) => (CliState::Ready, None, Some(version.clone())),
-        Err(CliError::NotInstalled(program)) => (
-            CliState::NotInstalled,
-            Some(program.install_command()),
-            None,
-        ),
+        Err(CliError::NotInstalled(program)) => {
+            (CliState::NotInstalled, program.install_command(), None)
+        }
         Err(CliError::NotSignedIn(program)) => {
             (CliState::NotSignedIn, Some(program.sign_in_command()), None)
         }
