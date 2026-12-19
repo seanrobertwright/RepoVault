@@ -383,7 +383,7 @@ pub fn router(
                 .route("/api/sync/repo/{owner}/{name}", post(sync::start))
                 .route("/api/sync/repo/{owner}/{name}/status", get(sync::status))
                 .route("/api/classify/repo/{owner}/{name}", post(sync::classify))
-                .with_state(sync::SyncState {
+                .with_state(sync::RepoWorkState {
                     code: github_handler::CodeState {
                         database: database.clone(),
                         github: github.clone(),

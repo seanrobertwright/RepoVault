@@ -20,13 +20,13 @@ use crate::{
 
 /// What syncing and classifying need: the database, GitHub, and Claude for the commits.
 #[derive(Clone)]
-pub(crate) struct SyncState {
+pub(crate) struct RepoWorkState {
     pub code: CodeState,
     pub ai: Ai,
 }
 
-impl FromRef<SyncState> for Database {
-    fn from_ref(state: &SyncState) -> Self {
+impl FromRef<RepoWorkState> for Database {
+    fn from_ref(state: &RepoWorkState) -> Self {
         state.code.database.clone()
     }
 }
@@ -35,7 +35,7 @@ impl FromRef<SyncState> for Database {
 /// the background and answers `202` at once, also when they are being classified already.
 /// Another user's repo is missing.
 pub(crate) async fn classify(
-    State(state): State<SyncState>,
+    State(state): State<RepoWorkState>,
     User(user): User,
     Path((owner, name)): Path<(String, String)>,
 ) -> Answer {
@@ -65,7 +65,7 @@ pub(crate) async fn classify(
 /// answers `202` at once, or `409` with the sync that is already running. Another user's
 /// repo is missing.
 pub(crate) async fn start(
-    State(state): State<SyncState>,
+    State(state): State<RepoWorkState>,
     User(user): User,
     Path((owner, name)): Path<(String, String)>,
 ) -> Answer {
@@ -96,7 +96,7 @@ pub(crate) async fn start(
 /// `GET /api/sync/repo/{owner}/{name}/status`: the repo's latest sync, or `idle` if it
 /// has none. Another user's repo is missing.
 pub(crate) async fn status(
-    State(state): State<SyncState>,
+    State(state): State<RepoWorkState>,
     User(user): User,
     Path((owner, name)): Path<(String, String)>,
 ) -> Answer {
