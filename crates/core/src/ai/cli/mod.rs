@@ -116,6 +116,19 @@ impl CliProgram {
     }
 }
 
+impl CliProgram {
+    /// The API key variables it reads as a sign-in. They are passed on only on desktop,
+    /// where RepoVault reads no keys from the environment, so they are the user's own.
+    /// On the web the same names hold RepoVault's default keys.
+    fn own_key_variables(self) -> &'static [&'static str] {
+        match self {
+            Self::Claude => &["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"],
+            Self::Codex => &["OPENAI_API_KEY", "CODEX_API_KEY"],
+            Self::Gh => &[],
+        }
+    }
+}
+
 impl fmt::Display for CliProgram {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.name())
@@ -533,9 +546,14 @@ impl Clis {
             .environment
             .iter()
             .filter(|(name, _)| {
+                let keys: &[&str] = match self.config.policy {
+                    CliPolicy::Desktop => program.own_key_variables(),
+                    CliPolicy::Web => &[],
+                };
                 COMMON_VARIABLES
                     .iter()
                     .chain(program.own_variables())
+                    .chain(keys)
                     .any(|allowed| same_name(name, allowed))
             })
             .cloned()

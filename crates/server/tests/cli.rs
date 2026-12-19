@@ -638,10 +638,14 @@ async fn a_program_runs_without_a_shell_in_an_empty_folder_with_none_of_our_secr
     assert_eq!(call["cwd_entries"], json!([]));
     let cwd = PathBuf::from(call["cwd"].as_str().unwrap());
     assert!(cwd.starts_with(app.folder.path().join("tmp")), "{cwd:?}");
-    // A minimal environment, without the server's secrets.
+    // A minimal environment, without the server's secrets. On desktop `claude` may
+    // have the user's own key (see below).
     let environment = call["environment"].as_object().unwrap();
-    for (name, value) in SECRETS {
-        assert!(!environment.contains_key(name), "{name} was passed on");
+    for (name, value) in SECRETS
+        .iter()
+        .filter(|(name, _)| *name != "ANTHROPIC_API_KEY")
+    {
+        assert!(!environment.contains_key(*name), "{name} was passed on");
         assert!(
             !environment.values().any(|passed| passed == value),
             "{name}'s value was passed on"
@@ -1373,4 +1377,44 @@ async fn stopping_the_server_stops_every_program_and_what_it_started() {
     let (code, answer) = answer.await.unwrap();
     assert_eq!(code, StatusCode::SERVICE_UNAVAILABLE, "{answer}");
     assert!(heartbeat_stopped(&stub).await);
+}
+
+#[tokio::test]
+async fn on_the_web_a_program_gets_no_api_key_but_on_desktop_it_gets_its_own() {
+    // On the web, ANTHROPIC_API_KEY is RepoVault's default key, so `claude` never gets it.
+    let web = App::start(Setup {
+        policy: CliPolicy::Web,
+        ..Setup::default()
+    })
+    .await;
+    web.sql("INSERT INTO allowlist_entry (entry, github_id) VALUES ('101', '101')")
+        .await;
+    assert_eq!(web.status_of("claude-cli", true).await["state"], "ready");
+    for call in web.stub("claude").calls() {
+        assert!(
+            !call["environment"]
+                .as_object()
+                .unwrap()
+                .contains_key("ANTHROPIC_API_KEY")
+        );
+    }
+
+    // On desktop RepoVault reads no keys from the environment, so it is the user's own
+    // way to sign `claude` in, which RepoVault doesn't restrict. Other secrets stay out.
+    let desktop = App::start(Setup::default()).await;
+    assert_eq!(
+        desktop.status_of("claude-cli", true).await["state"],
+        "ready"
+    );
+    for call in desktop.stub("claude").calls() {
+        let environment = call["environment"].as_object().unwrap();
+        assert_eq!(environment["ANTHROPIC_API_KEY"], "anthropic-secret");
+        for name in [
+            "REPOVAULT_MASTER_KEY",
+            "GITHUB_CLIENT_SECRET",
+            "OPENAI_API_KEY",
+        ] {
+            assert!(!environment.contains_key(name), "{name} was passed on");
+        }
+    }
 }
