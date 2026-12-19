@@ -155,6 +155,7 @@ const ROUTES: Array<[string, string[]]> = [
   ["/api/github/pulls/12/comments?owner=acme&repo=refused", ["/repos/acme/refused/pulls/12/comments?per_page=100"]],
   ["/api/github/pulls/12/reviews?owner=acme&repo=refused", ["/repos/acme/refused/pulls/12/reviews"]],
   ["/api/pages/viewer/new-pull-request?owner=acme&repo=refused", ["/repos/acme/refused"]],
+  ["/api/trending?refresh=true", ["/search/repositories?q=<any>&sort=stars&order=desc&per_page=50"]],
 ];
 
 /** GitHub's answer to each path, a GET unless it starts with another method, as in "POST /graphql". */

@@ -154,10 +154,10 @@ describe("signing out", () => {
 });
 
 describe("a GitHub token that GitHub refuses", () => {
-  // A handler that still lives in Next.js and asks GitHub with the user's token: the
-  // trending page's search for new repos. It answers a refusal in its own way, so only
-  // what happens to the token is checked.
-  const trending = (cookie: string) => send("/api/trending?refresh=true", cookie, { next: true });
+  // A handler that asks GitHub with the user's token: the trending page's search for new
+  // repos, on the Rust server. github.test.ts checks its answers, so only what happens to
+  // the token and the session is checked here.
+  const trending = (cookie: string) => send("/api/trending?refresh=true", cookie);
   const githubAnswers = (status: number) =>
     upstream.stub([
       {

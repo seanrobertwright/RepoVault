@@ -78,7 +78,6 @@ describe("API routes without a valid session", () => {
 
   it("finds the API routes", () => {
     expect(routes).toContain("classify/repo/[owner]/[name]/route.ts");
-    expect(routes).toContain("trending/route.ts");
   });
 
   it("refuses a request with no session", async () => {

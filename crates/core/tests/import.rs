@@ -17,7 +17,7 @@ const SEVERAL_USERS: &str = concat!(
     include_str!("fixtures/several-users.sql")
 );
 
-/// `AI_ENCRYPTION_KEY`, a key, and what `encrypt` in `src/lib/ai/encryption.ts` made of
+/// `AI_ENCRYPTION_KEY`, a key, and what `encrypt` in the Next.js version's `src/lib/ai/encryption.ts` made of
 /// them. The same example is in `old_fields.rs`.
 const OLD_KEY: &str = "an old key that is 32 bytes long";
 const PLAIN: &str = "a plain API value";
