@@ -35,13 +35,11 @@ describe("CI workflow", () => {
     expect(ci.jobs["ci-ok"].if).toContain("always()");
   });
 
-  it("runs the contract suite and compares its list of uncovered handlers with the base", () => {
+  it("runs the contract suite and checks that every handler has its cases", () => {
     const steps = ci.jobs.contract?.steps ?? [];
     expect(steps.map((step) => step.run)).toEqual(
-      expect.arrayContaining(["npm run contract", "npm run contract:coverage -- --base HEAD^1"]),
+      expect.arrayContaining(["npm run contract", "npm run contract:coverage"]),
     );
-    // HEAD^1 has to be fetched too.
-    expect(steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["fetch-depth"]).toBe(2);
   });
 
   it("formats, lints and tests the Rust code", () => {

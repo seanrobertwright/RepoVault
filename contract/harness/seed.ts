@@ -1,4 +1,4 @@
-import { AI_KEYS, encryptedForNext, encryptedForRust } from "./ai-keys";
+import { AI_KEYS, encryptedForRust } from "./ai-keys";
 import type { Seed } from "./database";
 
 /**
@@ -87,18 +87,6 @@ const report = (id: string, userId: string, results: Record<string, string | num
 /** Within the last day, so it counts toward today's AI spend. */
 const RECENT = new Date(Date.now() - 60 * 60 * 1000).toISOString().replace("Z", "+00:00");
 
-/** An AI call as the Next.js server records it, shared by everyone. */
-const oldUsage = (id: number, feature: string, costEstimate: number, createdAt: string) => ({
-  id,
-  feature,
-  provider: "anthropic",
-  model: "claude-sonnet-4-20250514",
-  inputTokens: 1000,
-  outputTokens: 500,
-  costEstimate,
-  createdAt,
-});
-
 /** An AI call as the Rust server records it, for the user who made it. */
 const usage = (
   id: number,
@@ -133,17 +121,6 @@ const BOBS_MODEL: [string, string] = ["openai-compat", "gpt-4o-mini"];
 type Content = [repoFullName: string, contentType: string, contentId: string];
 
 const EMBEDDING_MODEL = "claude-sonnet-4-20250514";
-
-/** An embedding in the table that Next.js shares between everyone. */
-const oldEmbedding = (id: number, [repoFullName, contentType, contentId]: Content, values: number[]) => ({
-  id,
-  repoFullName,
-  contentType,
-  contentId,
-  embedding: embedding(values),
-  model: EMBEDDING_MODEL,
-  createdAt: CREATED,
-});
 
 /** An embedding as the Rust server stores it, for the user it belongs to. */
 const userEmbedding = (id: number, userId: string, [repo_full_name, content_type, content_id]: Content, values: number[]) => ({
@@ -331,21 +308,7 @@ export const SEED: Seed = {
     { id: "settings-ada", userId: "user-ada", aiDailyCapCents: 300, updatedAt: UPDATED },
     { id: "settings-bob", userId: "user-bob", aiDailyCapCents: 1000, updatedAt: UPDATED },
   ],
-  // The one row of AI settings that Next.js shares between everyone.
-  AISettings: [
-    {
-      id: 1,
-      provider: "anthropic",
-      apiKey: encryptedForNext(AI_KEYS.shared),
-      model: "claude-sonnet-4-20250514",
-      endpointUrl: "",
-      features: JSON.stringify({ codeReview: false }),
-      updatedAt: UPDATED,
-    },
-  ],
-  AIUsage: [oldUsage(1, "prSummary", 0.4, RECENT), oldUsage(2, "codeReview", 0.2, CREATED)],
-  // Each user's own AI settings, with their own key and provider. Ada chose what the
-  // shared row holds; Bob chose his own server.
+  // Each user's own AI settings, with their own key and provider. Bob chose his own server.
   ai_settings: [
     {
       user_id: "user-ada",
@@ -374,14 +337,6 @@ export const SEED: Seed = {
     usage(3, "user-bob", "prSummary", BOBS_MODEL, 0.25, RECENT),
     // Made before usage had owners, so it counts for nobody.
     usage(4, null, "prSummary", ADAS_MODEL, 1, RECENT),
-  ],
-  // The embeddings that Next.js shares between everyone. Unique by repo and content, so
-  // Bob's embedding of acme/alpha's README replaced Ada's.
-  Embedding: [
-    oldEmbedding(1, ["acme/alpha", "readme", "README.md"], [0, 1, 0, 0]),
-    oldEmbedding(2, ["acme/alpha", "issue", "12"], [1, 0, 0, 0]),
-    oldEmbedding(3, ["acme/beta", "readme", "README.md"], [0.5, 0.5, 0.5, 0.5]),
-    oldEmbedding(4, ["bobs/gamma", "readme", "README.md"], [-1, 0, 0, 0]),
   ],
   // Each user's own embeddings. Both have one of acme/alpha's README.
   ai_embedding: [
@@ -430,7 +385,7 @@ export const SEED: Seed = {
 
 /**
  * Every seeded text ID. Golden files show these by name, and number the ones a case creates.
- * A numbered row's ID, such as AIUsage's, is left out: as text it would also match an ID
+ * A numbered row's ID, such as ai_usage's, is left out: as text it would also match an ID
  * that GitHub sends, such as a notification thread's "2".
  */
 export const SEEDED_IDS: ReadonlySet<string> = new Set(

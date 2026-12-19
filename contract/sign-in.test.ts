@@ -12,7 +12,7 @@ import { type Stub, upstreamClient } from "./harness/upstream";
 // Next.js to share it with. These steps depend on each other, so they have no golden
 // files.
 
-const { servers, databaseUrl, upstreamUrl } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -40,7 +40,7 @@ const askWithSession = (cookie: string) => send(SESSION_ROUTE, cookie, { method:
 
 /** Sends a request to the Rust server, as a browser on RepoVault's page. */
 async function send(path: string, cookie = "", init: RequestInit = {}): Promise<Answer> {
-  const base = servers.rust;
+  const base = baseUrl;
   const response = await fetch(`${base}${path}`, {
     redirect: "manual",
     ...init,
@@ -81,7 +81,7 @@ async function start(returnTo: string) {
   const github = new URL(answer.location!);
   expect(github.origin + github.pathname).toBe("https://github.com/login/oauth/authorize");
   expect(github.searchParams.get("client_id")).toBe(GITHUB_CLIENT_ID);
-  expect(github.searchParams.get("redirect_uri")).toBe(`${servers.rust}/api/auth/callback/github`);
+  expect(github.searchParams.get("redirect_uri")).toBe(`${baseUrl}/api/auth/callback/github`);
   expect(github.searchParams.get("code_challenge_method")).toBe("S256");
   expect(github.searchParams.get("code_challenge")).toMatch(/^[\w-]{43}$/);
   return {

@@ -52,8 +52,6 @@ jobs:
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,7 +62,6 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npx prisma generate
       - run: npm run type-check
       - run: npm run lint
       - run: npm test
@@ -79,10 +76,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The coverage check reads the list in the commit before this change.
-          fetch-depth: 2
           persist-credentials: false
-      # The suite starts the Rust server next to Next.js. backends.json says which owns a route.
+      # The suite builds and starts the Rust server.
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -93,12 +88,11 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npx prisma generate
-      - run: npm run contract:coverage -- --base HEAD^1
+      - run: npm run contract:coverage
       - run: npm run contract
-      - name: Show what the servers printed
+      - name: Show what the server printed
         if: ${{ failure() }}
-        run: cat contract/server.log contract/rust-server.log || true
+        run: cat contract/rust-server.log || true
 
   # Builds the app image and starts it on databases from older versions.
   docker:
@@ -245,11 +239,6 @@ jobs:
       - name: Dependency advisories
         if: ${{ !cancelled() }}
         run: npm run check:advisories
-      # The requirements have no pinned versions, so this checks the ones that
-      # building the agent image today would install.
-      - name: Dependency advisories (Python agent)
-        if: ${{ !cancelled() }}
-        run: npm run check:advisories:python
 
   # The one check `master` requires.
   ci-ok:

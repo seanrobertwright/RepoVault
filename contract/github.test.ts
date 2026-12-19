@@ -1,6 +1,5 @@
 import { createClient } from "@libsql/client";
 import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { urlFor } from "./harness/backends";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
 import { signIn } from "./harness/sign-in";
@@ -11,7 +10,7 @@ import { type Stub, upstreamClient } from "./harness/upstream";
 // These steps depend on what the server holds, or change Account in a GET, so they have
 // no golden files.
 
-const { servers, databaseUrl, upstreamUrl } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -21,7 +20,7 @@ afterAll(() => client.close());
 beforeEach(() => database.reset(SEED));
 
 async function get(path: string, cookie: string) {
-  const response = await fetch(urlFor(servers, path), { headers: { cookie } });
+  const response = await fetch((baseUrl + path), { headers: { cookie } });
   return { status: response.status, body: await response.json() };
 }
 

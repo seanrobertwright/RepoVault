@@ -1,13 +1,12 @@
 import { createClient } from "@libsql/client";
 import { afterAll, expect, inject, it } from "vitest";
-import { urlFor } from "./harness/backends";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
 import { signIn } from "./harness/sign-in";
 
 /** A graph too big for a golden file. */
 
-const { servers, databaseUrl } = inject("contract");
+const { baseUrl, databaseUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 
@@ -48,7 +47,7 @@ it.each([
   const before = await storedLayout();
   expect(before).toHaveLength(COMMITS);
 
-  const response = await fetch(urlFor(servers, path), { headers: await signIn(client, "user-ada") });
+  const response = await fetch((baseUrl + path), { headers: await signIn(client, "user-ada") });
 
   expect(response.status).toBe(200);
   const body = (await response.json()) as {

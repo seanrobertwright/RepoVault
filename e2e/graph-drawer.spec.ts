@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { createE2EClient } from "./client";
+import { createE2EClient, removeRepo, seedGraphRepo } from "./client";
 
 /**
  * DRAWER-04/05/06 round-trip: the validated `?c={sha}` deep-link opens the drawer
@@ -17,7 +17,7 @@ test.describe.configure({ mode: "serial" });
 // Wide screens show the commit beside the graph instead of in the drawer.
 test.use({ viewport: { width: 800, height: 900 } });
 
-const prisma = createE2EClient();
+const db = createE2EClient();
 
 const OWNER = "e2euser";
 const REPO = "drawerdemo";
@@ -30,94 +30,20 @@ const SHA = "dced0000000000000000000000000000000000a1";
 const PARENT_SHA = "dced0000000000000000000000000000000000a2";
 
 test.beforeAll(async () => {
-  await prisma.repo.upsert({
-    where: { id: REPO_ID },
-    update: { userId: TEST_USER_ID, fullName: FULL_NAME },
-    create: {
-      id: REPO_ID,
-      githubId: 990000002,
-      fullName: FULL_NAME,
-      name: REPO,
-      owner: OWNER,
-      url: `https://github.com/${FULL_NAME}`,
-      userId: TEST_USER_ID,
-    },
-  });
-
-  const commits = [
-    { sha: SHA, lane: 0, row: 0 },
-    { sha: PARENT_SHA, lane: 0, row: 1 },
-  ];
-  for (const c of commits) {
-    await prisma.commit.upsert({
-      where: { repoId_sha: { repoId: REPO_ID, sha: c.sha } },
-      update: {},
-      create: {
-        repoId: REPO_ID,
-        sha: c.sha,
-        authorName: "E2E Author",
-        authorEmail: "e2e@test.local",
-        authoredAt: new Date(),
-        committerName: "E2E Committer",
-        committerEmail: "e2e@test.local",
-        committedAt: new Date(),
-        message: `seed ${c.sha.slice(0, 7)}`,
-        unreachable: false,
-      },
-    });
-    await prisma.commitLayout.upsert({
-      where: { repoId_commitSha: { repoId: REPO_ID, commitSha: c.sha } },
-      update: { x: c.lane, y: c.row, laneIdx: c.lane, layoutVersion: 1 },
-      create: {
-        repoId: REPO_ID,
-        commitSha: c.sha,
-        x: c.lane,
-        y: c.row,
-        laneIdx: c.lane,
-        layoutVersion: 1,
-      },
-    });
-  }
-
-  await prisma.commitParent.upsert({
-    where: {
-      repoId_childSha_parentSha: {
-        repoId: REPO_ID,
-        childSha: SHA,
-        parentSha: PARENT_SHA,
-      },
-    },
-    update: {},
-    create: {
-      repoId: REPO_ID,
-      childSha: SHA,
-      parentSha: PARENT_SHA,
-      parentIndex: 0,
-    },
-  });
-
-  await prisma.commitClassification.upsert({
-    where: { repoId_commitSha: { repoId: REPO_ID, commitSha: SHA } },
-    update: {},
-    create: {
-      repoId: REPO_ID,
-      commitSha: SHA,
-      types: '["feat"]',
-      domains: '["ui"]',
-      explanation: "Adds the drawer.",
-      modelUsed: "e2e",
-      status: "classified",
-    },
+  await seedGraphRepo(db, {
+    id: REPO_ID,
+    githubId: 990000002,
+    owner: OWNER,
+    name: REPO,
+    userId: TEST_USER_ID,
+    commits: [SHA, PARENT_SHA],
+    classified: { [SHA]: { types: ["feat"], domains: ["ui"], explanation: "Adds the drawer." } },
   });
 });
 
 test.afterAll(async () => {
-  await prisma.commitClassification.deleteMany({ where: { repoId: REPO_ID } });
-  await prisma.commitParent.deleteMany({ where: { repoId: REPO_ID } });
-  await prisma.commitLayout.deleteMany({ where: { repoId: REPO_ID } });
-  await prisma.commit.deleteMany({ where: { repoId: REPO_ID } });
-  await prisma.repo.deleteMany({ where: { id: REPO_ID } });
-  await prisma.$disconnect();
+  await removeRepo(db, REPO_ID);
+  db.close();
 });
 
 /** Stub the commit-detail API so the drawer body is deterministic. */

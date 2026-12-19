@@ -43,9 +43,6 @@ const openAi = (url: string, key: string, model: string, text: string): Stub => 
   },
 });
 
-/** Next.js answers everyone with the shared key, whoever asks. */
-const SHARED = anthropic(AI_KEYS.shared);
-
 const QUESTION = {
   feature: "connectionTest",
   messages: [
@@ -60,11 +57,8 @@ const SEARCH = { query: "a Rust parser" };
 /** The query's embedding, as a provider answers when asked for one. */
 const QUERY_EMBEDDING = "[1, 0, 0, 0]";
 
-/** Ada's provider answering with the query's embedding, with her key and with the shared one. */
-const ADAS_EMBEDDING = [AI_KEYS.ada, AI_KEYS.shared].map((key) => ({
-  ...anthropic(key, QUERY_EMBEDDING),
-  bodyIncludes: "a Rust parser",
-}));
+/** Ada's provider answering with the query's embedding, with her key. */
+const ADAS_EMBEDDING = [{ ...anthropic(AI_KEYS.ada, QUERY_EMBEDDING), bodyIncludes: "a Rust parser" }];
 
 /** Bob without a key of his own, on OpenRouter, whose key the server offers everyone. */
 const BOB_ON_THE_DEFAULT_KEY = `UPDATE ai_settings SET provider = 'openrouter', api_key = '',
@@ -283,7 +277,7 @@ export const aiCases: ContractCase[] = [
     name: "answers with the user's own key and records the call",
     path: "/api/ai/chat",
     json: QUESTION,
-    upstream: [anthropic(AI_KEYS.ada), SHARED],
+    upstream: [anthropic(AI_KEYS.ada)],
   },
   {
     handler: "POST /api/ai/chat",
@@ -300,7 +294,6 @@ export const aiCases: ContractCase[] = [
         "openai/gpt-4o-mini",
         "alpha is a Rust parser.",
       ),
-      SHARED,
     ],
   },
   {
@@ -309,7 +302,7 @@ export const aiCases: ContractCase[] = [
     name: "the provider is rate limiting",
     path: "/api/ai/chat",
     json: QUESTION,
-    upstream: [AI_KEYS.ada, AI_KEYS.shared].map((key) => ({
+    upstream: [AI_KEYS.ada].map((key) => ({
       method: "POST",
       url: ANTHROPIC,
       headers: { "x-api-key": key },
@@ -330,7 +323,6 @@ export const aiCases: ContractCase[] = [
     json: QUESTION,
     upstream: [
       openAi("https://llm.bob.example/v1/chat/completions", AI_KEYS.bob, "gpt-4o-mini", "Bob's server says hi."),
-      SHARED,
     ],
   },
   {
@@ -341,7 +333,7 @@ export const aiCases: ContractCase[] = [
     sql: ["DELETE FROM ai_settings WHERE user_id = 'user-bob'"],
     path: "/api/ai/chat",
     json: QUESTION,
-    upstream: [SHARED],
+    upstream: [],
   },
   {
     handler: "POST /api/ai/chat",
@@ -395,7 +387,6 @@ export const aiCases: ContractCase[] = [
         "openai/gpt-4o-mini",
         QUERY_EMBEDDING,
       ),
-      anthropic(AI_KEYS.shared, QUERY_EMBEDDING),
     ],
   },
   {
@@ -404,7 +395,7 @@ export const aiCases: ContractCase[] = [
     name: "the provider is rate limiting",
     path: "/api/ai/search",
     json: SEARCH,
-    upstream: [AI_KEYS.ada, AI_KEYS.shared].map((key) => ({
+    upstream: [AI_KEYS.ada].map((key) => ({
       method: "POST",
       url: ANTHROPIC,
       headers: { "x-api-key": key },
@@ -425,7 +416,6 @@ export const aiCases: ContractCase[] = [
     json: { ...SEARCH, repoFullName: "acme/alpha" },
     upstream: [
       openAi("https://llm.bob.example/v1/chat/completions", AI_KEYS.bob, "gpt-4o-mini", QUERY_EMBEDDING),
-      anthropic(AI_KEYS.shared, QUERY_EMBEDDING),
     ],
   },
   {
@@ -436,7 +426,7 @@ export const aiCases: ContractCase[] = [
     sql: ["DELETE FROM ai_settings WHERE user_id = 'user-bob'"],
     path: "/api/ai/search",
     json: SEARCH,
-    upstream: [anthropic(AI_KEYS.shared, QUERY_EMBEDDING)],
+    upstream: [],
   },
   {
     handler: "POST /api/ai/search",
@@ -451,7 +441,7 @@ export const aiCases: ContractCase[] = [
     name: "an answer that is not a list of numbers",
     path: "/api/ai/search",
     json: SEARCH,
-    upstream: [AI_KEYS.ada, AI_KEYS.shared].map((key) => anthropic(key, "I can't do that.")),
+    upstream: [anthropic(AI_KEYS.ada, "I can't do that.")],
   },
   {
     handler: "POST /api/ai/search",

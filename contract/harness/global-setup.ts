@@ -1,19 +1,19 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { TestProject } from "vitest/node";
-import type { Owner } from "./backends";
-import { buildNext, createDataDir, createHomeDir, startNext } from "./next-backend";
-import { type Backend, parseOptions } from "./options";
+import { parseOptions } from "./options";
 import { startRust } from "./rust-backend";
 import { startUpstream, upstreamClient } from "./upstream";
 
 declare module "vitest" {
   export interface ProvidedContext {
     contract: {
-      backend: Backend;
-      /** The address of each backend. backends.json says which one owns a route. */
-      servers: Record<Owner, string>;
+      /** The address of the server under test. */
+      baseUrl: string;
       databaseUrl: string;
       upstreamUrl: string;
-      /** The servers' home folder, or null when the suite doesn't know it. */
+      /** The server's home folder, or null when the suite doesn't know it. */
       homeDir: string | null;
       /** Whether the run got the flag that records golden files. */
       update: boolean;
@@ -21,48 +21,55 @@ declare module "vitest" {
   }
 }
 
-/** Starts both backends on one database, unless a server is already running. */
-async function startBackends(upstreamUrl: string, skipBuild: boolean) {
-  const data = createDataDir();
-  const home = createHomeDir();
-  if (!skipBuild) buildNext();
-  // The Rust server brings the database up to date, so it starts first.
+/** A folder in the OS temp folder, and a way to remove it. */
+function tempFolder(prefix: string) {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  const remove = () => {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch (error) {
+      // Windows can hold the file open briefly. A leftover temp folder isn't a failure.
+      console.warn(`[contract] Could not remove ${dir}:`, error);
+    }
+  };
+  return { dir, remove };
+}
+
+/**
+ * Starts the Rust server on an empty data folder, where it makes the database. The local
+ * skills scan reads its home folder, and each case puts there the files it needs.
+ */
+async function startServer(upstreamUrl: string, skipBuild: boolean) {
+  const data = tempFolder("repovault-contract-");
+  const home = tempFolder("repovault-contract-home-");
   const rust = await startRust(data.dir, upstreamUrl, { skipBuild, homeDir: home.dir });
-  const next = await startNext(upstreamUrl, data.databaseUrl, home.dir).catch(async (error: unknown) => {
-    await rust.stop();
-    throw error;
-  });
   return {
-    servers: { next: next.baseUrl, rust: rust.baseUrl },
-    databaseUrl: data.databaseUrl,
+    baseUrl: rust.baseUrl,
+    databaseUrl: `file:${join(data.dir, "dev.db").replaceAll("\\", "/")}`,
     homeDir: home.dir,
     stop: async () => {
-      await Promise.all([next.stop(), rust.stop()]);
+      await rust.stop();
       data.remove();
       home.remove();
     },
   };
 }
 
-/** Starts the fake upstream server, then the backends unless one is already running. */
+/** Starts the fake upstream server, then the Rust server unless one is already running. */
 export default async function setup(project: TestProject) {
   const options = parseOptions(process.env);
   const upstream = await startUpstream(options.external?.upstreamPort);
   const running = options.external
     ? {
-        servers: {
-          next: options.external.baseUrl,
-          rust: options.external.rustUrl ?? options.external.baseUrl,
-        },
+        baseUrl: options.external.baseUrl,
         databaseUrl: options.external.databaseUrl,
         homeDir: options.external.homeDir ?? null,
         stop: async () => {},
       }
-    : await startBackends(upstream.url, options.skipBuild);
+    : await startServer(upstream.url, options.skipBuild);
 
   project.provide("contract", {
-    backend: options.backend,
-    servers: running.servers,
+    baseUrl: running.baseUrl,
     databaseUrl: running.databaseUrl,
     upstreamUrl: upstream.url,
     homeDir: running.homeDir,

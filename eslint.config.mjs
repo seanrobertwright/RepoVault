@@ -59,6 +59,8 @@ const eslintConfig = defineConfig([
       "no-useless-return": "error",
       // Asks for next/image, which the UI can't use.
       "@next/next/no-img-element": "off",
+      // There are no Next.js pages: TanStack Router routes the UI.
+      "@next/next/no-html-link-for-pages": "off",
     },
   },
   // A standalone CommonJS script that Claude Code runs directly.
@@ -66,19 +68,9 @@ const eslintConfig = defineConfig([
     files: ["statusline/**/*.js"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
-  // The UI is built by Vite, so only the server's code imports Next.js. A folder with both
-  // kinds, like src/lib, counts as UI until a file is named here.
+  // The UI is built by Vite, and Next.js is gone, so no code imports it.
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: [
-      "src/app/**",
-      "src/__tests__/**",
-      "src/lib/auth.ts",
-      "src/lib/pages/**",
-      "src/lib/with-github-session.ts",
-      "src/lib/__tests__/with-github-session.test.ts",
-      "src/proxy.ts",
-    ],
     rules: {
       "no-restricted-imports": ["error", { patterns: [NEXT_IMPORTS] }],
       "no-restricted-syntax": ["error", ...NEXT_DYNAMIC_IMPORTS],
@@ -102,16 +94,11 @@ const eslintConfig = defineConfig([
       ],
     },
   },
-  // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
     "build/**",
     "dist/**",
     // Rust build output
     "target/**",
-    "next-env.d.ts",
     // Local RLM Navigator tool files (gitignored)
     ".rlm/**",
     // Generated files should not be linted

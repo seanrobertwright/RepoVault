@@ -107,8 +107,8 @@ export const anthropic = (key: string, text = RECOMMENDATIONS, status = 200): St
       : { status, json: { type: "error", error: { type: "api_error", message: "Overloaded" } } },
 });
 
-/** Next.js asks with the key that everyone shared, and Rust with Ada's own. */
-export const ADAS_PROVIDER = [anthropic(AI_KEYS.shared), anthropic(AI_KEYS.ada)];
+/** Ada's provider, asked with her own key. */
+export const ADAS_PROVIDER = [anthropic(AI_KEYS.ada)];
 
 /** Bob's own server, which Rust asks for him. */
 export const BOBS_SERVER: Stub = {
@@ -145,9 +145,8 @@ const feedbackOf = (id: string, userId: string, repoFullName: string, feedback: 
   `INSERT INTO RecommendationFeedback (id, userId, repoFullName, feedback, createdAt)
    VALUES ('${id}', '${userId}', '${repoFullName}', '${feedback}', '2026-01-01T09:00:00.000+00:00')`;
 
-/** Ada has no AI provider, in the settings that each backend reads. */
+/** Ada has no AI provider. */
 const ADA_HAS_NO_AI = [
-  "UPDATE AISettings SET provider = 'none', apiKey = '' WHERE id = 1",
   "UPDATE ai_settings SET provider = 'none', api_key = '' WHERE user_id = 'user-ada'",
 ];
 
@@ -201,7 +200,7 @@ export const trendingCases: ContractCase[] = [
     kind: "success",
     name: "an AI provider that fails, ranked by relevance",
     path: ASK,
-    upstream: [search({}), anthropic(AI_KEYS.shared, "", 500), anthropic(AI_KEYS.ada, "", 500)],
+    upstream: [search({}), anthropic(AI_KEYS.ada, "", 500)],
   },
   {
     handler: "GET /api/trending",
@@ -230,18 +229,16 @@ export const trendingCases: ContractCase[] = [
       feedbackOf("feedback-ada-macros", "user-ada", "rustacean/macros", "down"),
     ],
     path: ASK,
-    upstream: [search({}), anthropic(AI_KEYS.shared), BOBS_SERVER],
+    upstream: [search({}), BOBS_SERVER],
   },
   {
     handler: "GET /api/trending",
     kind: "other-user",
     name: "another user's tag on the user's own repo isn't one of their interests",
     as: "user-bob",
-    // Ada's tag "rust" on Bob's repo. Ranked without AI, in the settings that each backend
-    // reads, so each reason shows the tags used.
+    // Ada's tag "rust" on Bob's repo. Ranked without AI, so each reason shows the tags used.
     sql: [
       "INSERT INTO RepoTag (id, repoId, tagId) VALUES ('label-bob-rust', 'repo-bob', 'tag-rust')",
-      "UPDATE AISettings SET provider = 'none', apiKey = '' WHERE id = 1",
       "UPDATE ai_settings SET provider = 'none', api_key = '' WHERE user_id = 'user-bob'",
     ],
     path: ASK,

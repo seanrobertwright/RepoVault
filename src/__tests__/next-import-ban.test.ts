@@ -42,12 +42,12 @@ describe("importing Next.js", { timeout: 30_000 }, () => {
     expect(await broken("src/components/new/card.tsx", line)).not.toContain("no-restricted-syntax");
   });
 
-  it.each(["src/app/api/new/route.ts", "src/lib/auth.ts", "src/lib/pages/new.ts"])(
-    "is fine in the server's %s",
+  it.each(["src/app/api/new/route.ts", "src/lib/auth.ts", "src/__tests__/new.test.ts"])(
+    "fails lint anywhere in src, now that Next.js is gone: %s",
     async (file) => {
       const rules = await broken(file, `import "next/server"; void import("next/server");`);
-      expect(rules).not.toContain("no-restricted-imports");
-      expect(rules).not.toContain("no-restricted-syntax");
+      expect(rules).toContain("no-restricted-imports");
+      expect(rules).toContain("no-restricted-syntax");
     },
   );
 });
