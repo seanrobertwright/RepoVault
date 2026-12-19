@@ -79,8 +79,8 @@ pub use recommendations::{Dismissal, Feedback, NewFeedback, RecommendedRepo};
 pub use repos::{PublicRepo, SavedRepo};
 pub use saved_repos::{
     DashboardPage, ListedRepo, MOST_LISTED, NotesChange, RepoCard, RepoCollectionLink, RepoDetail,
-    RepoDetailPage, RepoFilter, RepoList, ReposPage, SavedNotes, SavedOrPublicRepo,
-    SavedSuggestion, SuggestedRepo, Suggestion,
+    RepoDetailPage, RepoFilter, RepoList, ReposPage, SavedNotes, SavedSuggestion,
+    SuggestedRepo, Suggestion,
 };
 pub use sessions::{
     GitHubUser, SESSION_LIFETIME, SIGN_IN_CODE_LIFETIME, SessionToken, SignedIn, random_text,

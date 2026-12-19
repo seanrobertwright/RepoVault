@@ -451,20 +451,6 @@ impl AsUser<'_> {
         }))
     }
 
-    /// Whether GitHub shows the user the repo with this GitHub ID, such as a private one.
-    /// An answer that isn't success counts as no.
-    pub async fn sees_repository(&self, github_id: i32) -> Result<bool, GitHubError> {
-        let address = Address::new(&["repositories", &github_id.to_string()]);
-        match self.ask(Method::GET, &address).await {
-            Ok(answer) => Ok((200..300).contains(&answer.status)),
-            Err(GitHubError::Failed(failure)) => {
-                tracing::warn!(%failure, "GitHub couldn't say whether the user sees a repo");
-                Ok(false)
-            }
-            Err(failure) => Err(failure),
-        }
-    }
-
     /// A `GET` that answers its status unless it is success. An address that would
     /// leave its path is `404`, as GitHub answers for an address it doesn't have.
     async fn ask_or_404(&self, address: &Address) -> Result<OrStatus<Answer>, GitHubError> {

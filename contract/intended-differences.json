@@ -98,7 +98,7 @@
   },
   {
     "title": "Per-user saved repos, AI settings, AI usage, embeddings and GitHub cache",
-    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey). Since #69 AI search ranks only the user's own embeddings, in the ai_embedding table, and asks the user's own provider for the query's embedding.",
+    "reason": "Next.js shares them between users. Spec #34, \"Separate data for each user\". Since #68 each user has their own AI settings, key, usage, spend and daily limit, in the ai_settings and ai_usage tables. A key from the environment serves everyone without one of their own, at its provider's own address, and its calls are recorded to the caller. The settings answer also says whether a default key applies (hasDefaultKey). Since #69 AI search ranks only the user's own embeddings, in the ai_embedding table, and asks the user's own provider for the query's embedding. Since #57 a saved repo is unique for each user and GitHub repo, which the database enforces. Importing or saving a repo that another user saved gives the user an entry of their own, with their own notes, tags and collections. Next.js skipped such a repo in an import, failed to save it by its name, and gave only its public details when Scout or a project saved it, so the second user had no entry of their own.",
     "cases": [
       "ai/get-ai-spend/another-users-spend-and-limit",
       "ai/get-ai-spend/ignores-a-parameter-asking-for-another-user",
@@ -128,7 +128,10 @@
       "ai/put-settings-ai/changes-only-the-users-own-settings",
       "ai/put-settings-ai/ignores-a-field-naming-another-user",
       "ai/put-settings-ai/keeps-the-saved-key-when-none-is-sent",
-      "ai/put-settings-ai/with-every-field"
+      "ai/put-settings-ai/with-every-field",
+      "projects/post-projects-id-repos/a-repo-another-user-saved-first-by-its-name-once-github-shows-it-to-the-user",
+      "repos/post-chat-save-repo/another-users-repo-that-github-hides-from-the-user",
+      "repos/post-chat-save-repo/another-users-repo-that-github-shows-the-user-keeps-its-entry-and-gives-only-public-details"
     ]
   },
   {
@@ -269,7 +272,9 @@
   {
     "title": "Text from a scanned repo can't change an exported report's Markdown",
     "reason": "Next.js wrote a finding's message, file and code as they were, so a repo could start its own heading or list, or leave the code block it was in. Rust escapes Markdown's characters in such text, writes it on one line, and puts code between more backticks than it holds. Text without line breaks or those characters is written as before. Issue #66.",
-    "cases": ["exports/get-security-reports-id-export/text-from-the-repo-cant-change-the-markdowns-structure"]
+    "cases": [
+      "exports/get-security-reports-id-export/text-from-the-repo-cant-change-the-markdowns-structure"
+    ]
   },
   {
     "title": "An exported Word file puts the severity table under its heading",

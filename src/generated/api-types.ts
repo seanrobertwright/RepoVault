@@ -2159,9 +2159,6 @@ export type SavedNotes = {
 	repo: SavedRepo,
 };
 
-/**  What saving a suggested repo found. */
-export type SavedOrPublicRepo = SavedRepo | PublicRepo;
-
 /**  A repo the user saved, with what only they may see. */
 export type SavedRepo = {
 	/**  How it was saved: `star`, `fork` or `manual`. */
@@ -2176,13 +2173,10 @@ export type SavedRepo = {
 	updatedAt: Timestamp,
 } & PublicRepo;
 
-/**
- *  What `POST /api/chat/save-repo` answers. Another user's repo shows only its public
- *  details.
- */
+/**  What `POST /api/chat/save-repo` answers: the user's own entry, new or refreshed. */
 export type SavedSuggestion = {
 	success: boolean,
-	repo: SavedOrPublicRepo,
+	repo: SavedRepo,
 };
 
 /**  The repo's software bill of materials. */
