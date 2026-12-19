@@ -57,6 +57,8 @@ That a secret's value is sealed so that GitHub can open it is in `secrets.test.t
 
 What the handlers that ask GitHub do across requests is in `github.test.ts`: an answer cached for one user is never given to another, and a token that GitHub refuses with a `401` is forgotten.
 
+The trending page keeps each user's answer for five minutes, until they refresh it. What a request gets depends on what earlier ones left in the server's memory, so `trending.test.ts` shows it without golden files, and every case in `cases/trending.ts` asks with `refresh=true`.
+
 A reader who closes Scout's streamed answer part-way is in `chat-stream.test.ts`: the backend stops its request to the provider and keeps the question. What arrived by then depends on timing, so it has no golden file.
 
 Finding a saved repo's thumbnail is in `thumbnail.test.ts`. It is a `GET` that keeps the image's address in `Repo.thumbnailUrl`, so that GitHub is asked once, and `get-may-change.json` can't allow that without allowing the whole table.

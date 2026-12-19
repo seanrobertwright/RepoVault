@@ -92,3 +92,11 @@ fn writes_the_day_as_a_reader_does_in_utc() {
     let early = "2026-11-09 08:00:00".parse::<Timestamp>().unwrap();
     assert_eq!(early.long_date(), "November 9, 2026");
 }
+
+#[test]
+fn writes_the_iso_day_in_utc() {
+    let late = "2026-03-01T23:30:00-05:00".parse::<Timestamp>().unwrap();
+    assert_eq!(late.iso_utc_day(), "2026-03-02");
+    let early = "2026-11-09 08:00:00".parse::<Timestamp>().unwrap();
+    assert_eq!(early.iso_utc_day(), "2026-11-09");
+}

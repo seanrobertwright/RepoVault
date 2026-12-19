@@ -6,6 +6,7 @@ use std::{fs, path::PathBuf};
 
 use repovault_server::api::Contents;
 use repovault_server::api::CreatedPullRequest;
+use repovault_server::api::TrendingAnswer;
 use repovault_server::api::{
     ActionsValue, AddedProjectRepos, AddedRepo, AiSearch, AiSearchResults, AiSettingsChange,
     AiSettingsView, Analytics, Answer, ArtifactDownload, ArtifactList, Blob, BranchList,
@@ -36,6 +37,7 @@ use repovault_server::api::{
     UserList, UserProfile, UserSettings, VariableList, Wiki, WorkflowDispatch, WorkflowList,
     WorkflowRunList,
 };
+use repovault_server::api::{CliProviderStatus, CliState, CliStatuses};
 use repovault_server::api::{
     FollowingImported, FollowingRefused, ImportedRepo, ReleaseImport, ReleasesImported,
     ReposImported, SingleImport,
@@ -98,6 +100,9 @@ fn generate() -> String {
         .register::<GraphData>()
         .register::<AiSettingsView>()
         .register::<AiSettingsChange>()
+        .register::<CliStatuses>()
+        .register::<CliProviderStatus>()
+        .register::<CliState>()
         .register::<UsageStats>()
         .register::<Spend>()
         .register::<Question>()
@@ -236,7 +241,8 @@ fn generate() -> String {
         .register::<SyncAlreadyRunning>()
         .register::<SyncStatus>()
         .register::<UserSettings>()
-        .register::<SettingsChange>();
+        .register::<SettingsChange>()
+        .register::<TrendingAnswer>();
     Typescript::default()
         .header("// Generated from crates/server/src/api.rs by `npm run generate:types`.\n")
         .export(&types, specta_serde::Format)

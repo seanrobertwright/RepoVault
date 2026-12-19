@@ -7,7 +7,7 @@ use secrecy::ExposeSecret;
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 use tempfile::TempDir;
 
-/// `AI_ENCRYPTION_KEY`, a value, and what `encrypt` in `src/lib/ai/encryption.ts` made of
+/// `AI_ENCRYPTION_KEY`, a value, and what `encrypt` in the Next.js version's `src/lib/ai/encryption.ts` made of
 /// them. It uses a key of 32 bytes as it is, and the SHA-256 hash of any other.
 const MADE_BY_TYPESCRIPT: [(&str, &str, &str); 4] = [
     (

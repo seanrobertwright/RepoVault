@@ -37,17 +37,19 @@ pub mod security;
 mod sessions;
 mod sync;
 mod tags;
+mod trending;
 mod user_settings;
 mod work;
 
 pub use ai::{
     ANSWER_TIME_LIMIT, Ai, AiConfig, AiSearch, AiSearchError, AiSearchResult, AiSearchResults,
     AiSettings, AiSettingsChange, AiSettingsView, Answer, AnswerError, AnswerUsage, AuthType,
-    ChatEvent, ChatEvents, DefaultKeys, DeploymentMode, EmbeddingSearch, INVALID_ENDPOINT,
-    LangfuseSettings, Message, PROVIDERS, ProviderDescriptor, ProviderError, Question,
-    QuestionOptions, ReplyError, Role, SaveError, ScoutPage, ScoutQuestion, ScoutSuggestion, Spend,
-    SuggestionRepo, UsageRange, UsageRecord, UsageStats, UsageTotals, available_providers,
-    is_allowed_endpoint,
+    ChatEvent, ChatEvents, CliConfig, CliError, CliLimits, CliPolicy, CliProgram,
+    CliProviderStatus, CliState, CliStatuses, DefaultKeys, DeploymentMode, EmbeddingSearch,
+    INVALID_ENDPOINT, LangfuseSettings, Message, PROVIDERS, ProviderDescriptor, ProviderError,
+    Question, QuestionOptions, ReplyError, Role, SaveError, ScoutPage, ScoutQuestion,
+    ScoutSuggestion, Spend, SuggestionRepo, UsageRange, UsageRecord, UsageStats, UsageTotals,
+    available_providers, is_allowed_endpoint,
 };
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use chat::{
@@ -95,6 +97,11 @@ pub use sessions::{
 };
 pub use sync::{SyncAlreadyRunning, SyncJobStatus, SyncStart, SyncStarted, SyncStatus};
 pub use tags::{NewRepoTag, NewTag, RepoTag, RepoTagCount, Tag, TagWithCount, Tagging, Untagging};
+pub use trending::{
+    DAILY_LIMIT_REACHED, InvalidTrendingQuery, RankedBy, RecommendedTrendingRepo,
+    TRENDING_KEPT_FOR, TimeWindow, TrendingAnswer, TrendingCache, TrendingFilters, TrendingMeta,
+    TrendingQuery, TrendingRepo, TrendingRepos, TrendingSort, TrendingSources, trending,
+};
 pub use user_settings::{InvalidSetting, SettingsChange, UserSettings};
 pub use work::{RunningWork, WorkKind};
 

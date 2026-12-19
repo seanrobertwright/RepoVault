@@ -78,11 +78,11 @@ pub(crate) struct Tracer {
 }
 
 /// What a call sent: the name its trace takes, its messages as JSON, and the key it
-/// carried.
+/// carried, if any. A program signs in by itself and carries none.
 pub(crate) struct Request<'a> {
     pub name: &'static str,
     pub input: Value,
-    pub key: &'a SecretString,
+    pub key: Option<&'a SecretString>,
 }
 
 /// Where traces go, and the header that lets them in.

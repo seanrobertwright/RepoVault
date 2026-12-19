@@ -10,6 +10,14 @@ publish.workspace = true
 name = "repovault"
 path = "src/main.rs"
 
+# A stand-in for `claude`, `codex` and `gh`, which the tests copy under those names. It
+# isn't part of the server.
+[[bin]]
+name = "cli-stub"
+path = "stub/cli_stub.rs"
+test = false
+doc = false
+
 # Writes the TypeScript types. `cargo test` runs the test in it, which fails when the
 # committed file is out of date.
 [[example]]
@@ -34,7 +42,7 @@ serde_json.workspace = true
 sha2 = "0.11.3"
 specta.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["signal"] }
 tower-http.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
