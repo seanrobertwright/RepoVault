@@ -6,7 +6,7 @@ import type { GraphPosition as Position } from "@/generated/api-types";
 // T-24-06-01: `commit-sha.ts` is the ONLY interpreter of the attacker-controllable
 // `?c=` value. These pure tests are the security gate — a malformed or foreign sha
 // MUST resolve to null so it is never passed to useCommitDetail, the router, or any
-// Prisma/fetch call. Pure logic → node env (no jsdom needed).
+// fetch call. Pure logic → node env (no jsdom needed).
 
 const pos = (sha: string): Position => ({
   sha,
