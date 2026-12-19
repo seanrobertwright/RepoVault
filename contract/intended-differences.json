@@ -273,7 +273,7 @@
   },
   {
     "title": "A release import's limit must be a whole number from 1",
-    "reason": "Next.js passed a numeric limit to Prisma's take as it came, so a negative one read the user's repos from the end and a fraction failed with 500. Rust answers 400 for either. A limit that isn't a number, or 0, still checks the default 50, as before. Values from a request are parsed where they arrive.",
+    "reason": "Next.js passed a numeric limit to Prisma's take as it came, so a negative one read the user's repos from the end and a fraction failed with 500. Rust answers 400 for either. A limit that isn't a number, or 0, still checks the default, as before. Values from a request are parsed where they arrive. The Next.js handler was deleted with the port, so no golden case records its answer; the Rust test refuses_a_release_limit_that_is_negative_or_a_fraction_before_asking_github in crates/server/tests/github.rs covers it.",
     "cases": []
   },
   {

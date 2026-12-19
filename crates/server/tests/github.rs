@@ -871,3 +871,40 @@ async fn sends_a_merge_again_with_its_body_only_where_github_says_it_may() {
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(app.received().len(), 1);
 }
+
+#[tokio::test]
+async fn refuses_a_release_limit_that_is_negative_or_a_fraction_before_asking_github() {
+    let app = app().await;
+    let cookie = app.sign_in(101, "ada").await;
+
+    for limit in [json!(-1), json!(1.5)] {
+        let (status, body) = app
+            .send(
+                Method::POST,
+                "/api/import/releases",
+                &cookie,
+                json!({ "limit": limit }),
+            )
+            .await;
+        assert_eq!(
+            (status, body["error"].as_str()),
+            (
+                StatusCode::BAD_REQUEST,
+                Some("limit must be a whole number from 1")
+            ),
+            "limit {limit}"
+        );
+    }
+    assert!(app.received().is_empty());
+
+    // 0 still checks the default, as Next.js did.
+    let (status, _) = app
+        .send(
+            Method::POST,
+            "/api/import/releases",
+            &cookie,
+            json!({ "limit": 0 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+}
