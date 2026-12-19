@@ -81,6 +81,9 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         })
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::Destroyed) {
+                // The main window's webview has the window's label. Its webviews may
+                // already be gone from the list by now.
+                scout::page_gone(window, window.label());
                 for webview in window.webviews() {
                     scout::page_gone(window, webview.label());
                 }
