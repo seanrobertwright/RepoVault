@@ -90,6 +90,8 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     if run["child"].as_bool() == Some(true) {
+        // The child is meant to outlive this program, as one a real CLI leaves behind.
+        #[allow(clippy::zombie_processes)]
         Command::new(env::current_exe().unwrap())
             .arg("__heartbeat")
             .stdin(Stdio::null())

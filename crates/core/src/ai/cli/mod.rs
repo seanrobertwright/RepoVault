@@ -309,6 +309,9 @@ struct Ready {
     version: String,
 }
 
+/// A program's status, and when it was found.
+type Checked = (Instant, Result<Ready, CliError>);
+
 /// The programs. Shared by everyone on the installation.
 pub(crate) struct Clis {
     config: CliConfig,
@@ -318,7 +321,7 @@ pub(crate) struct Clis {
     codex: Arc<Slots>,
     running: Running,
     /// Each program's latest status, and when it was found.
-    statuses: Mutex<HashMap<CliProgram, (Instant, Result<Ready, CliError>)>>,
+    statuses: Mutex<HashMap<CliProgram, Checked>>,
     /// Held while a program is checked, so that it is checked once at a time.
     checking: HashMap<CliProgram, tokio::sync::Mutex<()>>,
 }
@@ -407,7 +410,7 @@ impl Clis {
 
     async fn ready(&self, program: CliProgram, refresh: bool) -> Result<Ready, CliError> {
         self.allowed().await?;
-        let fresh = |statuses: &HashMap<CliProgram, (Instant, Result<Ready, CliError>)>| {
+        let fresh = |statuses: &HashMap<CliProgram, Checked>| {
             statuses.get(&program).and_then(|(at, status)| {
                 (at.elapsed() < self.config.limits.status_lifetime).then(|| status.clone())
             })
