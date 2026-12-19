@@ -39,6 +39,7 @@
       "collections/post-collections/name-that-is-not-text",
       "collections/post-repos-id-collections/malformed-json",
       "compare/post-compare/malformed-json",
+      "imports/post-repos-import-single/malformed-json",
       "insights/get-github-analytics/days-that-is-not-a-number",
       "issues/patch-github-issues-number/malformed-json",
       "issues/post-github-issues-create/malformed-json",
@@ -129,6 +130,10 @@
       "ai/put-settings-ai/ignores-a-field-naming-another-user",
       "ai/put-settings-ai/keeps-the-saved-key-when-none-is-sent",
       "ai/put-settings-ai/with-every-field",
+      "imports/post-import-forks/a-fork-another-user-saved-gets-an-entry-of-the-users-own",
+      "imports/post-import-owned/a-repo-another-user-saved-gets-an-entry-of-the-users-own",
+      "imports/post-import-stars/a-repo-another-user-saved-gets-an-entry-of-the-users-own",
+      "imports/post-repos-import-single/a-repo-another-user-saved-gets-an-entry-of-the-users-own",
       "projects/post-projects-id-repos/a-repo-another-user-saved-first-by-its-name-once-github-shows-it-to-the-user",
       "repos/post-chat-save-repo/another-users-repo-that-github-hides-from-the-user",
       "repos/post-chat-save-repo/another-users-repo-that-github-shows-the-user-keeps-its-entry-and-gives-only-public-details"
@@ -260,9 +265,22 @@
     "cases": []
   },
   {
+    "title": "An import keeps going through a GitHub rate limit",
+    "reason": "Next.js read the user's starred, owned and forked repos with fetch, and failed the whole import with 500 at the first rate limit. Rust reads them through its GitHub client, which waits out a rate limit as Octokit's throttling does, up to a minute, and goes on to the next page. Spec #34, user story 25.",
+    "cases": [
+      "imports/post-import-stars/keeps-going-through-a-rate-limit"
+    ]
+  },
+  {
+    "title": "A release import's limit must be a whole number from 1",
+    "reason": "Next.js passed a numeric limit to Prisma's take as it came, so a negative one read the user's repos from the end and a fraction failed with 500. Rust answers 400 for either. A limit that isn't a number, or 0, still checks the default 50, as before. Values from a request are parsed where they arrive.",
+    "cases": []
+  },
+  {
     "title": "A GitHub 401 becomes github_reauth_required",
     "reason": "The UI can then ask the user to sign in again. Spec #34, \"Sign-in and sessions\". A 401 forgets the token. The cases of a change show it in their database changes, such as adding a repo to a project by its GitHub name, where Next.js forgot the token too but answered as for a repo GitHub doesn't show. A GET may not change Account in a golden case, so github.test.ts shows it for each GET route it lists. Next.js answered some of them with a 500, an empty list or a feature that is off, such as user search, the analytics and the security overview.",
     "cases": [
+      "imports/post-import-stars/a-token-that-github-no-longer-accepts",
       "manage/patch-github-repos-settings/a-token-that-github-no-longer-accepts",
       "manage/post-github-fork/a-token-that-github-no-longer-accepts",
       "manage/put-github-star/a-token-that-github-no-longer-accepts",

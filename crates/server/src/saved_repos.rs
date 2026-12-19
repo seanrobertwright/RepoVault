@@ -8,8 +8,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use repovault_core::{
-    Database, MOST_LISTED, NotesChange, RepoFilter, SavedNotes, SavedSuggestion,
-    SuggestedRepo, Suggestion,
+    Database, MOST_LISTED, NotesChange, RepoFilter, SavedNotes, SavedSuggestion, SuggestedRepo,
+    Suggestion,
     github::{AsUser, GitHubError},
     repo_github::{OrStatus, Thumbnail},
 };
