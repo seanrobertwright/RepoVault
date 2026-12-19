@@ -8,7 +8,7 @@ use std::{
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
@@ -34,18 +34,31 @@ pub struct UpdateSource {
     pub public_key: String,
 }
 
+// Each variable's name, written once. `option_env!` takes only a literal, which a macro
+// can give it, and a constant can't.
+macro_rules! manifest_variable {
+    () => {
+        "REPOVAULT_UPDATE_MANIFEST"
+    };
+}
+macro_rules! public_key_variable {
+    () => {
+        "REPOVAULT_UPDATER_PUBLIC_KEY"
+    };
+}
+
 /// The variable that holds the manifest's address when the app is built.
-pub const MANIFEST: &str = "REPOVAULT_UPDATE_MANIFEST";
+pub const MANIFEST: &str = manifest_variable!();
 /// The variable that holds the release key's public half when the app is built.
-pub const PUBLIC_KEY: &str = "REPOVAULT_UPDATER_PUBLIC_KEY";
+pub const PUBLIC_KEY: &str = public_key_variable!();
 
 impl UpdateSource {
     /// Where this build gets updates, from what the variables held when it was built. A
     /// development build has none.
     pub fn this_build() -> Option<Self> {
         Self::built_with(
-            option_env!("REPOVAULT_UPDATE_MANIFEST"),
-            option_env!("REPOVAULT_UPDATER_PUBLIC_KEY"),
+            option_env!(manifest_variable!()),
+            option_env!(public_key_variable!()),
         )
     }
 
@@ -103,17 +116,7 @@ impl UpdatePrompt for SystemUpdatePrompt {
             text.push_str(&format!("\n\nWhat's new:\n{shown}{more}"));
         }
         text.push_str("\n\nUpdating restarts RepoVault. You can also update later from About.");
-        chosen(
-            MessageDialog::new()
-                .set_level(MessageLevel::Info)
-                .set_title("Update RepoVault?")
-                .set_description(text)
-                .set_buttons(MessageButtons::OkCancelCustom(
-                    NOT_NOW.to_owned(),
-                    UPDATE_AND_RESTART.to_owned(),
-                )),
-            UPDATE_AND_RESTART,
-        )
+        ask(MessageLevel::Info, text, NOT_NOW, UPDATE_AND_RESTART)
     }
 
     fn update_anyway(&self, running: &[Running]) -> bool {
@@ -121,23 +124,23 @@ impl UpdatePrompt for SystemUpdatePrompt {
             "{}\nUpdating stops it, and you can retry it after the restart.",
             crate::quit::still_running(running)
         );
-        chosen(
-            MessageDialog::new()
-                .set_level(MessageLevel::Warning)
-                .set_title("Update RepoVault?")
-                .set_description(text)
-                .set_buttons(MessageButtons::OkCancelCustom(
-                    KEEP_WORKING.to_owned(),
-                    UPDATE_ANYWAY.to_owned(),
-                )),
-            UPDATE_ANYWAY,
-        )
+        ask(MessageLevel::Warning, text, KEEP_WORKING, UPDATE_ANYWAY)
     }
 }
 
-/// Whether the user chose the button labelled `yes`.
-fn chosen(dialog: MessageDialog, yes: &str) -> bool {
-    matches!(dialog.show(), MessageDialogResult::Custom(text) if text == yes)
+/// Asks whether to update, with `keep` as the default button and `go` as the other one.
+/// Whether the user chose `go`.
+fn ask(level: MessageLevel, text: String, keep: &str, go: &str) -> bool {
+    let chosen = MessageDialog::new()
+        .set_level(level)
+        .set_title("Update RepoVault?")
+        .set_description(text)
+        .set_buttons(MessageButtons::OkCancelCustom(
+            keep.to_owned(),
+            go.to_owned(),
+        ))
+        .show();
+    matches!(chosen, MessageDialogResult::Custom(text) if text == go)
 }
 
 /// The update's own installer, which Windows runs once the app has ended.
@@ -247,13 +250,11 @@ impl Updates {
     fn automatic(&self) -> MutexGuard<'_, bool> {
         self.automatic
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     fn found(&self) -> MutexGuard<'_, Option<Update>> {
-        self.found
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.found.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
