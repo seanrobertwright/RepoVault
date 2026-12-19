@@ -219,8 +219,7 @@ export type ChatEvent =
 export type ChatMessage = {
 	id: string,
 	sessionId: string,
-	/**  `user` or `assistant`. */
-	role: string,
+	role: ChatRole,
 	content: string,
 	/**
 	 *  The repos Scout suggested with an answer, as JSON text of a list of
@@ -234,6 +233,9 @@ export type ChatMessage = {
 export type ChatRename = {
 	title?: string | null,
 };
+
+/**  Who wrote a message of a chat. */
+export type ChatRole = "user" | "assistant";
 
 export type ChatSession = {
 	id: string,

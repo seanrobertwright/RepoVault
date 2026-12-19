@@ -49,8 +49,8 @@ pub use ai::{
 };
 pub use allowlist::{Allowlist, InvalidEntry};
 pub use chat::{
-    ChatMessage, ChatRename, ChatSession, ChatSessionWithCount, ChatWithMessages, MessageCount,
-    NEW_CHAT_TITLE, NewChat,
+    ChatMessage, ChatRename, ChatRole, ChatSession, ChatSessionWithCount, ChatWithMessages,
+    MessageCount, NEW_CHAT_TITLE, NewChat,
 };
 pub use collections::{
     AddedRepo, Change, Collection, CollectionCard, CollectionChanges, CollectionDetail,

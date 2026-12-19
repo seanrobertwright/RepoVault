@@ -21,7 +21,7 @@ use super::{
 };
 use crate::{
     Database, Error, InstanceSetting,
-    chat::ChatMessage,
+    chat::{ChatMessage, ChatRole},
     date::Timestamp,
     github::{Address, GitHub, GitHubError},
     new_id,
@@ -173,7 +173,7 @@ impl Ai {
             return Err(ReplyError::NoContent);
         }
         database
-            .add_chat_message(user_id, chat_id, "user", content, None)
+            .add_chat_message(user_id, chat_id, ChatRole::User, content, None)
             .await?
             .ok_or(ReplyError::NoChat)?;
 
@@ -355,7 +355,7 @@ impl Reply {
             .add_chat_message(
                 &self.user_id,
                 &self.chat_id,
-                "assistant",
+                ChatRole::Assistant,
                 text,
                 repo_results.as_deref(),
             )

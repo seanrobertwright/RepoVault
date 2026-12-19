@@ -44,6 +44,15 @@ pub struct ChatSessionWithCount {
     pub count: MessageCount,
 }
 
+/// Who wrote a message of a chat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Type, sqlx::Type)]
+#[serde(rename_all = "lowercase")]
+#[sqlx(rename_all = "lowercase")]
+pub enum ChatRole {
+    User,
+    Assistant,
+}
+
 /// One message of a chat.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
@@ -51,8 +60,7 @@ pub struct ChatMessage {
     pub id: String,
     #[sqlx(rename = "sessionId")]
     pub session_id: String,
-    /// `user` or `assistant`.
-    pub role: String,
+    pub role: ChatRole,
     pub content: String,
     /// The repos Scout suggested with an answer, as JSON text of a list of
     /// [`crate::ScoutSuggestion`].
@@ -247,7 +255,7 @@ impl Database {
         &self,
         user_id: &str,
         chat_id: &str,
-        role: &str,
+        role: ChatRole,
         content: &str,
         repo_results: Option<&str>,
     ) -> Result<Option<String>, Error> {
@@ -270,7 +278,7 @@ impl Database {
         if added.rows_affected() == 0 {
             return Ok(None);
         }
-        if role == "user" {
+        if role == ChatRole::User {
             let messages: i32 = sqlx::query_scalar(
                 "SELECT count(*) FROM ChatMessage m
                  JOIN ChatSession s ON s.id = m.sessionId AND s.userId = ?
