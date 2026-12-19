@@ -11,8 +11,8 @@ use axum::{
 use repovault_core::{
     github::GitHubError,
     imports::{
-        self, DEFAULT_RELEASE_LIMIT, FollowingImported, FollowingRefused, ReleaseImport, RepoList,
-        ReposImported, SingleImport, SingleImported,
+        self, DEFAULT_RELEASE_LIMIT, FollowingRefused, ReleaseImport, RepoList, ReposImported,
+        SingleImport, SingleImported,
     },
 };
 use serde_json::Value;
@@ -98,12 +98,7 @@ pub(crate) async fn releases(State(state): State<CodeState>, user: User, body: B
 pub(crate) async fn following(State(state): State<CodeState>, user: User) -> Answer {
     let github = as_user(&state, &user).await?;
     match imports::import_following(&state.database, &github, &user.0).await {
-        Ok((imported, total)) => Ok(Json(FollowingImported {
-            success: true,
-            imported,
-            total,
-        })
-        .into_response()),
+        Ok(imported) => Ok(Json(imported).into_response()),
         Err(GitHubError::Refused(refusal)) => {
             tracing::warn!(
                 status = refusal.status,
@@ -141,17 +136,14 @@ pub(crate) async fn single(State(state): State<CodeState>, user: User, body: Byt
         return Err(bad_request("fullName is required"));
     };
     let parts: Vec<&str> = full_name.split('/').collect();
-    let [owner, name] = parts[..] else {
-        return Err(bad_request("Invalid fullName format (expected owner/name)"));
+    let (owner, name) = match parts[..] {
+        [owner, name] if !owner.is_empty() && !name.is_empty() => (owner, name),
+        _ => return Err(bad_request("Invalid fullName format (expected owner/name)")),
     };
-    if owner.is_empty() || name.is_empty() {
-        return Err(bad_request("Invalid fullName format (expected owner/name)"));
-    }
     let imported = imports::import_single(
         &state.database,
         &github,
         &user.0,
-        &full_name,
         (owner, name),
         truthy(body.star.as_ref()),
     )

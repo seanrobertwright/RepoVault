@@ -1814,7 +1814,10 @@ export type RefusalCode =
 
 /**  What `POST /api/import/releases` takes. Every field may be left out. */
 export type ReleaseImport = {
-	/**  How many repos to check, from 1. Text, `0` or `null` check the default 50. */
+	/**
+	 *  How many repos to check, from 1. Text, `0` or `null` check the default, which is
+	 *  `DEFAULT_RELEASE_LIMIT` in the Rust core.
+	 */
 	limit?: number | null,
 };
 

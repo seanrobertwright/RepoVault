@@ -92,7 +92,8 @@ impl From<ImportStats> for ReposImported {
 /// What `POST /api/import/releases` takes. Every field may be left out.
 #[derive(Clone, Debug, Default, Deserialize, Type)]
 pub struct ReleaseImport {
-    /// How many repos to check, from 1. Text, `0` or `null` check the default 50.
+    /// How many repos to check, from 1. Text, `0` or `null` check the default, which is
+    /// `DEFAULT_RELEASE_LIMIT` in the Rust core.
     #[specta(type = Option<i32>)]
     pub limit: Option<Value>,
 }
@@ -159,6 +160,9 @@ pub struct ImportedRepo {
     pub owner: String,
 }
 
+/// The columns of `Repo` that an [`ImportedRepo`] reads.
+const IMPORTED_REPO_COLUMNS: &str = "id, fullName, name, owner";
+
 /// Whether a single import saved the repo now or found the user's own entry.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SingleImported {
@@ -220,6 +224,22 @@ struct Person {
     login: String,
 }
 
+/// A repo from one of the user's lists, as saved: the ID of the user's entry, whether it
+/// is new, and how many tags its topics made.
+struct ListedRepoSaved {
+    id: String,
+    created: bool,
+    tags_created: i32,
+}
+
+/// One of the user's saved repos whose latest release an import checks.
+#[derive(sqlx::FromRow)]
+struct RepoToCheck {
+    id: String,
+    owner: String,
+    name: String,
+}
+
 /// How far a fork is from its parent.
 struct Freshness {
     parent_full_name: String,
@@ -229,12 +249,17 @@ struct Freshness {
 
 /// A number that GitHub sent, kept within what the database's `INTEGER` columns of 32
 /// bits and the generated TypeScript hold.
-fn count(number: i64) -> i32 {
+fn clamp_to_i32(number: i64) -> i32 {
     i32::try_from(number).unwrap_or(if number < 0 { i32::MIN } else { i32::MAX })
 }
 
+/// How many items a list holds, kept within an `i32` as [`clamp_to_i32`] keeps a number.
+fn length_as_i32(length: usize) -> i32 {
+    i32::try_from(length).unwrap_or(i32::MAX)
+}
+
 /// A time that GitHub sent, or `None` when it sent none it can read.
-fn time(text: Option<&str>) -> Option<Timestamp> {
+fn parse_github_time(text: Option<&str>) -> Option<Timestamp> {
     text.and_then(|text| text.parse().ok())
 }
 
@@ -273,17 +298,17 @@ pub async fn import_repos(
             source: list.source(),
             topics: None,
         };
-        let (id, created, tags_created) = database.save_listed_repo(user_id, &row, &topics).await?;
-        if created {
+        let saved = database.save_listed_repo(user_id, &row, &topics).await?;
+        if saved.created {
             stats.created += 1;
         } else {
             stats.updated += 1;
         }
-        stats.tags_created += tags_created;
+        stats.tags_created += saved.tags_created;
         if list == RepoList::Forked {
             let freshness = github.freshness(&repo).await;
             database
-                .keep_freshness(user_id, &id, freshness.as_ref())
+                .keep_freshness(user_id, &saved.id, freshness.as_ref())
                 .await?;
         }
     }
@@ -292,7 +317,8 @@ pub async fn import_repos(
 
 /// Checks the latest release of up to `limit` of the user's saved repos: those never
 /// checked first, then those checked longest ago. A repo without releases is marked as
-/// checked, so that the next import starts with others.
+/// checked at the start of 1970, as the Next.js version marked it, so the next import
+/// checks it again after the repos never checked and before those with a release.
 pub async fn import_releases(
     database: &Database,
     github: &AsUser<'_>,
@@ -301,16 +327,16 @@ pub async fn import_releases(
 ) -> Result<ReleaseStats, Error> {
     let repos = database.repos_to_check_for_releases(user_id, limit).await?;
     let mut stats = ReleaseStats {
-        processed: count(i64::try_from(repos.len()).unwrap_or(i64::MAX)),
+        processed: length_as_i32(repos.len()),
         ..ReleaseStats::default()
     };
     // One at a time, to be kind to GitHub's rate limits.
-    for (id, owner, name) in repos {
+    for RepoToCheck { id, owner, name } in repos {
         let address = Address::new(&["repos", &owner, &name, "releases", "latest"]);
         match github.get_json::<Release>(&address).await {
             Ok(release) => {
-                let published =
-                    time(release.published_at.as_deref()).unwrap_or_else(Timestamp::now);
+                let published = parse_github_time(release.published_at.as_deref())
+                    .unwrap_or_else(Timestamp::now);
                 database
                     .keep_release(user_id, &id, Some(&release.tag_name), published)
                     .await?;
@@ -331,13 +357,13 @@ pub async fn import_releases(
     Ok(stats)
 }
 
-/// Saves the people the user follows on GitHub. Returns how many were saved for the first
-/// time, and how many the user follows.
+/// Saves the people the user follows on GitHub, and answers how many were saved for the
+/// first time, and how many the user follows.
 pub async fn import_following(
     database: &Database,
     github: &AsUser<'_>,
     user_id: &str,
-) -> Result<(i32, i32), GitHubError> {
+) -> Result<FollowingImported, GitHubError> {
     let address = Address::new(&["user", "following"]).with("per_page", 100);
     let mut logins = Vec::new();
     for person in github.get_all_pages(&address).await? {
@@ -348,9 +374,13 @@ pub async fn import_following(
         })?;
         logins.push(person.login);
     }
-    let total = count(i64::try_from(logins.len()).unwrap_or(i64::MAX));
+    let total = length_as_i32(logins.len());
     let imported = database.save_followed_users(user_id, &logins).await?;
-    Ok((imported, total))
+    Ok(FollowingImported {
+        success: true,
+        imported,
+        total,
+    })
 }
 
 /// Saves the repo `owner/name` for the user, unless they saved it already, and stars it
@@ -359,11 +389,11 @@ pub async fn import_single(
     database: &Database,
     github: &AsUser<'_>,
     user_id: &str,
-    full_name: &str,
     (owner, name): (&str, &str),
     star: bool,
 ) -> Result<SingleImported, GitHubError> {
-    if let Some(saved) = database.saved_repo_named(user_id, full_name).await? {
+    let full_name = format!("{owner}/{name}");
+    if let Some(saved) = database.saved_repo_named(user_id, &full_name).await? {
         return Ok(SingleImported::AlreadySaved(saved));
     }
     let repo: GitHubRepo = github
@@ -406,8 +436,8 @@ impl AsUser<'_> {
             .and_comparison(&base, owner, &head);
         match self.get_json::<Comparison>(&address).await {
             Ok(comparison) => Some(Freshness {
-                behind_by: count(comparison.behind_by.unwrap_or(0)),
-                ahead_by: count(comparison.ahead_by.unwrap_or(0)),
+                behind_by: clamp_to_i32(comparison.behind_by.unwrap_or(0)),
+                ahead_by: clamp_to_i32(comparison.ahead_by.unwrap_or(0)),
                 parent_full_name,
             }),
             Err(failure) => {
@@ -420,14 +450,13 @@ impl AsUser<'_> {
 
 impl Database {
     /// Saves a repo from one of the user's lists, or refreshes their own entry for it, and
-    /// puts on it the user's tags named after its topics, making those they lack. Returns
-    /// the saved repo's ID, whether it is new, and how many tags were made.
+    /// puts on it the user's tags named after its topics, making those they lack.
     async fn save_listed_repo(
         &self,
         user_id: &str,
         row: &RepoRow<'_>,
         topics: &[String],
-    ) -> Result<(String, bool, i32), Error> {
+    ) -> Result<ListedRepoSaved, Error> {
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
         let (id, created) = upsert_repo(&mut transaction, user_id, row, true).await?;
         let mut tags_created = 0;
@@ -447,7 +476,11 @@ impl Database {
             .await?;
         }
         transaction.commit().await?;
-        Ok((id, created, tags_created))
+        Ok(ListedRepoSaved {
+            id,
+            created,
+            tags_created,
+        })
     }
 
     /// Saves a repo found by its name, unless the user saved it already.
@@ -458,9 +491,9 @@ impl Database {
     ) -> Result<SingleImported, Error> {
         let mut transaction = self.pool().begin_with("BEGIN IMMEDIATE").await?;
         let (id, created) = upsert_repo(&mut transaction, user_id, row, false).await?;
-        let repo: ImportedRepo = sqlx::query_as(
-            "SELECT id, fullName, name, owner FROM Repo WHERE id = ? AND userId = ?",
-        )
+        let repo: ImportedRepo = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT {IMPORTED_REPO_COLUMNS} FROM Repo WHERE id = ? AND userId = ?"
+        )))
         .bind(&id)
         .bind(user_id)
         .fetch_one(&mut *transaction)
@@ -479,10 +512,10 @@ impl Database {
         user_id: &str,
         full_name: &str,
     ) -> Result<Option<ImportedRepo>, Error> {
-        Ok(sqlx::query_as(
-            "SELECT id, fullName, name, owner FROM Repo WHERE fullName = ? AND userId = ?
-             ORDER BY createdAt LIMIT 1",
-        )
+        Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT {IMPORTED_REPO_COLUMNS} FROM Repo WHERE fullName = ? AND userId = ?
+             ORDER BY createdAt LIMIT 1"
+        )))
         .bind(full_name)
         .bind(user_id)
         .fetch_optional(self.pool())
@@ -515,14 +548,13 @@ impl Database {
         Ok(())
     }
 
-    /// Up to `limit` of the user's saved repos, as `(id, owner, name)`: those whose
-    /// release was never checked first, then the one checked longest ago, then the one
-    /// changed longest ago.
+    /// Up to `limit` of the user's saved repos: those whose release was never checked
+    /// first, then the one checked longest ago, then the one changed longest ago.
     async fn repos_to_check_for_releases(
         &self,
         user_id: &str,
         limit: u32,
-    ) -> Result<Vec<(String, String, String)>, Error> {
+    ) -> Result<Vec<RepoToCheck>, Error> {
         Ok(sqlx::query_as(
             "SELECT id, owner, name FROM Repo WHERE userId = ?
              ORDER BY latestReleaseAt IS NOT NULL, latestReleaseAt, updatedAt
@@ -625,12 +657,12 @@ async fn upsert_repo(
     .bind(&repo.html_url)
     .bind(row.homepage)
     .bind(repo.language.as_deref())
-    .bind(count(repo.stargazers_count))
-    .bind(count(repo.forks_count))
-    .bind(count(repo.open_issues_count))
+    .bind(clamp_to_i32(repo.stargazers_count))
+    .bind(clamp_to_i32(repo.forks_count))
+    .bind(clamp_to_i32(repo.open_issues_count))
     .bind(repo.archived)
     .bind(repo.fork)
-    .bind(time(repo.pushed_at.as_deref()))
+    .bind(parse_github_time(repo.pushed_at.as_deref()))
     .bind(row.source)
     .bind(row.topics.as_deref())
     .bind(user_id)
