@@ -35,7 +35,7 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 20
+          node-version: 24
       - name: Pin the latest versions, and open or update the pull request
         env:
           GH_TOKEN: ${{ github.token }}
