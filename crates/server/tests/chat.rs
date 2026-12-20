@@ -3,6 +3,8 @@
 //! installation without web search. A fake server on this computer stands in for the
 //! providers, SearXNG and GitHub.
 
+mod common;
+
 use std::{
     fs,
     sync::{Arc, Mutex},
@@ -231,9 +233,12 @@ async fn app(search_address: Option<&str>) -> App {
     let ui = folder.path().join("ui");
     fs::create_dir_all(&ui).unwrap();
     fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     let user = GitHubUser {
         id: 101,
         login: "ada".to_owned(),

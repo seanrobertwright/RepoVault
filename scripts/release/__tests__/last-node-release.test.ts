@@ -1,7 +1,5 @@
 // The last Node release (1.x). Users must install it before 2.0.0, which moves to Rust.
-import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
@@ -43,34 +41,5 @@ describe("the release notes", () => {
     expect(warning).toMatch(/AI keys?/);
     expect(warning).toMatch(/spend/);
     expect(warning).toMatch(/cached GitHub/);
-  });
-});
-
-describe("the Prisma schema", () => {
-  it("says where it lives that it is frozen from this release", () => {
-    const header = read("prisma/schema.prisma").split("\n\n")[0];
-    expect(header).toMatch(/^\/\/ .*frozen/im);
-    expect(header).toContain(version);
-    expect(read("prisma/README.md")).toMatch(/frozen/i);
-  });
-});
-
-describe("the frozen schema and migrations", () => {
-  /** Every file in prisma/ but its README, with its path, oldest migration first. */
-  function fingerprint() {
-    const files = readdirSync("prisma", { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name).replaceAll("\\", "/"))
-      .filter((file) => file !== "prisma/README.md")
-      .sort();
-    const hash = createHash("sha256");
-    for (const file of files) hash.update(`${file}\n${read(file)}`);
-    return hash.digest("hex");
-  }
-
-  it("haven't changed since 1.1.0", () => {
-    expect(fingerprint(), "prisma/ is frozen: see prisma/README.md").toBe(
-      "6de813722baf2e95e066a1039ac580ac07add214da9796b357f55dca30d66f4e",
-    );
   });
 });

@@ -1,6 +1,5 @@
 import { createClient } from "@libsql/client";
 import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { urlFor } from "./harness/backends";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
 import { signIn } from "./harness/sign-in";
@@ -11,7 +10,7 @@ import { type Stub, upstreamClient } from "./harness/upstream";
 // derived data that get-may-change.json can't allow without allowing the whole table,
 // so these steps have no golden files. The cases that only read are in cases/repos.ts.
 
-const { servers, databaseUrl, upstreamUrl } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -23,7 +22,7 @@ beforeEach(() => database.reset(SEED));
 const PATH = "/api/repos/repo-alpha/thumbnail";
 
 async function get(cookie: string) {
-  const response = await fetch(urlFor(servers, PATH), { headers: { cookie } });
+  const response = await fetch((baseUrl + PATH), { headers: { cookie } });
   return { status: response.status, body: await response.json() };
 }
 

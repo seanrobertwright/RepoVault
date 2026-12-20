@@ -2,6 +2,8 @@
 //! default keys at addresses a user typed, every API-key provider, and providers that
 //! time out or fail. A fake server on this computer stands in for the providers.
 
+mod common;
+
 use std::{
     fs,
     sync::{Arc, Mutex},
@@ -105,9 +107,12 @@ async fn app(mode: DeploymentMode, default_keys: &[(&str, &str)], time_limit: Du
     let ui = folder.path().join("ui");
     fs::create_dir_all(&ui).unwrap();
     fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     sql(&folder, "INSERT INTO User (id) VALUES ('ada')").await;
     let (token, _) = database.start_session("ada").await.unwrap().unwrap();
     let keys: Vec<(String, String)> = default_keys

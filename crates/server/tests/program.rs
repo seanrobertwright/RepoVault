@@ -1,5 +1,7 @@
 //! The `repovault` program, started the way a person or a container starts it.
 
+mod common;
+
 use std::{
     fs,
     io::Read,
@@ -146,21 +148,31 @@ async fn starts_with_a_new_database_and_serves_the_ui() {
     assert!(folder.path().join("data/master-key").is_file());
 }
 
-/// Saves AI settings with this `apiKey` in a new database.
+/// Saves a user's AI settings with this key in a new database, where an upgrade puts the
+/// key that the Next.js version shared, for its sole user.
 async fn save_api_key(folder: &Path, stored: &str) {
-    let database = Database::open(DataDir::open(&folder.join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     database.close().await;
-    sqlx::query("INSERT INTO AISettings (id, apiKey, updatedAt) VALUES (1, ?, '2026-03-01')")
-        .bind(stored)
+    sqlx::raw_sql("INSERT INTO User (id) VALUES ('ada')")
         .execute(&mut connect(folder).await)
         .await
         .unwrap();
+    sqlx::query(
+        "INSERT INTO ai_settings (user_id, api_key, updated_at) VALUES ('ada', ?, '2026-03-01')",
+    )
+    .bind(stored)
+    .execute(&mut connect(folder).await)
+    .await
+    .unwrap();
 }
 
 async fn saved_api_key(folder: &Path) -> String {
-    sqlx::query_scalar("SELECT apiKey FROM AISettings")
+    sqlx::query_scalar("SELECT api_key FROM ai_settings")
         .fetch_one(&mut connect(folder).await)
         .await
         .unwrap()
@@ -286,9 +298,12 @@ async fn reads_the_github_credentials_under_their_old_names() {
 #[tokio::test]
 async fn a_changed_allowlist_ends_the_sessions_of_people_no_longer_on_it_when_it_starts() {
     let folder = folder();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     database.close().await;
     drop(database);
     sqlx::raw_sql(
@@ -486,9 +501,12 @@ fn a_port_in_use_stops_it() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_healthcheck_fails_when_the_database_does_not_answer() {
     let folder = folder();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     let scans = repovault_core::security::Scans::start(database.clone(), GitHub::new(None))
         .await
         .unwrap();
@@ -517,9 +535,12 @@ async fn the_healthcheck_fails_when_the_database_does_not_answer() {
 /// A database with Ada (GitHub ID 101) on the allowlist and signed in with the session
 /// token `ada`.
 async fn ada_signed_in(folder: &Path) {
-    let database = Database::open(DataDir::open(&folder.join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     sqlx::raw_sql(
         r#"INSERT INTO "User" (id, githubId) VALUES ('ada', '101');
            INSERT INTO allowlist_entry (entry, github_id) VALUES ('101', '101');"#,

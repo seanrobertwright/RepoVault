@@ -1,0 +1,40 @@
+{
+  "handler": "GET /api/ai/cli-status",
+  "kind": "success",
+  "as": "user-ada",
+  "request": "GET /api/ai/cli-status",
+  "status": 200,
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-RQyhSFu/kP2A2QB5z2K5fwgGfA4vHS/6lBuvRvS8XSY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "content-type": "application/json",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "body": {
+    "providers": [
+      {
+        "id": "codex-cli",
+        "state": "off",
+        "message": "AI command-line tools are off, because the allowlist is empty and anyone may sign in. They use the sign-ins of the computer RepoVault runs on, so they work only while exactly one person is on the allowlist. Use a provider with an API key instead.",
+        "command": null,
+        "version": null
+      },
+      {
+        "id": "claude-cli",
+        "state": "off",
+        "message": "AI command-line tools are off, because the allowlist is empty and anyone may sign in. They use the sign-ins of the computer RepoVault runs on, so they work only while exactly one person is on the allowlist. Use a provider with an API key instead.",
+        "command": null,
+        "version": null
+      },
+      {
+        "id": "github-copilot",
+        "state": "off",
+        "message": "AI command-line tools are off, because the allowlist is empty and anyone may sign in. They use the sign-ins of the computer RepoVault runs on, so they work only while exactly one person is on the allowlist. Use a provider with an API key instead.",
+        "command": null,
+        "version": null
+      }
+    ]
+  },
+  "database": {}
+}

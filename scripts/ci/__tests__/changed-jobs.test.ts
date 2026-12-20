@@ -29,7 +29,6 @@ describe("changed jobs", () => {
     ["text under src, which the build can import", "src/content/guide.md"],
     ["text under crates, which Rust can include", "crates/core/src/prompt.md"],
     ["a script inside docs, which lint covers", "docs/example.js"],
-    ["Python requirements", "python-agent/requirements.txt"],
   ])("runs them when %s changed alongside documentation", (_name, file) => {
     expect(run("README.md", file)).toContain("frontend=true\ncontract=true\ndocker=true\nrust=true\n");
   });
@@ -51,7 +50,6 @@ describe("changed jobs", () => {
     // The Rust code or its tests read these.
     "src/shell/security-headers.json",
     "src/generated/api-types.ts",
-    "prisma/migrations/20260222185148_init/migration.sql",
   ])("runs the Windows job when %s changed", (file) => {
     expect(run("src/lib/utils.ts", file)).toContain("windows=true\n");
   });

@@ -73,7 +73,7 @@ struct Desktop {
 
 async fn desktop() -> Desktop {
     let folder = folder();
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
+    let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
         .await
         .unwrap();
     Desktop {
@@ -203,7 +203,14 @@ async fn imported_github_tokens_and_sessions_are_dropped() {
             .await,
         ["1001"]
     );
-    assert!(desktop.texts("SELECT id FROM Session").await.is_empty());
+    // The web version's sessions went with their table when the copy was brought up to
+    // date.
+    assert!(
+        desktop
+            .texts("SELECT name FROM sqlite_schema WHERE name = 'Session'")
+            .await
+            .is_empty()
+    );
     assert!(
         desktop
             .texts("SELECT token_hash FROM auth_session")
@@ -438,7 +445,7 @@ async fn an_import_still_waits_for_its_account_after_a_restart() {
     database.close().await;
     drop(database);
 
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
+    let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
         .await
         .unwrap();
     assert_eq!(database.pending_import().await.unwrap(), Some(imported));

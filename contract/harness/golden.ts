@@ -1,62 +1,42 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Json } from "./mask";
-import type { Backend } from "./options";
 
 /** An entry of intended-differences.json. */
 export interface Difference {
   title: string;
   reason: string;
-  /** The cases that show it. Empty until its routes have cases. */
+  /** The cases that show it. */
   cases: string[];
 }
 
 /**
- * The recorded results. `<case>.json` is what Next.js does, and holds for Rust too.
- * A case named in intended-differences.json also has `<case>.rust.json`, which holds
- * when Rust answers it: when Rust is the backend under test, or owns the case's route
- * while both run.
+ * The recorded results. A case's file is `<case>.json`. A case named in
+ * intended-differences.json, where the Rust server answers differently from the Next.js
+ * version, has `<case>.rust.json` instead. What Next.js answered is in the history.
  */
-export function createGolden(options: {
-  dir: string;
-  backend: Backend;
-  update: boolean;
-  differences: Difference[];
-}) {
-  const { dir, backend, update } = options;
+export function createGolden(options: { dir: string; update: boolean; differences: Difference[] }) {
+  const { dir, update } = options;
   const different = new Set(options.differences.flatMap((difference) => difference.cases));
+  const fileOf = (name: string) => `${name}${different.has(name) ? ".rust" : ""}.json`;
 
   return {
-    /**
-     * What the case should produce. With the update flag, records `actual` first.
-     * `answeredBy` is the backend that owns the case's route, when both run.
-     */
-    expected(name: string, actual: Json, answeredBy: Backend = backend): Json {
-      const isDifferent = (backend === "rust" || answeredBy === "rust") && different.has(name);
-      const file = join(dir, `${name}${isDifferent ? ".rust" : ""}.json`);
-      // Rust never rewrites what Next.js recorded. It records a route that only it has.
-      const mayRecord =
-        isDifferent || (backend === "next" && (answeredBy === "next" || !existsSync(file)));
-      if (update && mayRecord) {
+    /** What the case should produce. With the update flag, records `actual` first. */
+    expected(name: string, actual: Json): Json {
+      const file = join(dir, fileOf(name));
+      if (update) {
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, `${JSON.stringify(actual, null, 2)}\n`);
       }
       if (!existsSync(file)) {
-        throw new Error(
-          backend === "rust" && !isDifferent
-            ? `${name} has no golden file. Record it on Next.js first.`
-            : `${name} has no golden file. Record it with: npm run contract -- -u`,
-        );
+        throw new Error(`${name} has no golden file. Record it with: npm run contract -- -u`);
       }
       return JSON.parse(readFileSync(file, "utf8"));
     },
 
     /** Golden files without a case. With the update flag, deletes them instead. */
     leftOver(cases: string[]): string[] {
-      const wanted = new Set([
-        ...cases.map((name) => `${name}.json`),
-        ...cases.filter((name) => different.has(name)).map((name) => `${name}.rust.json`),
-      ]);
+      const wanted = new Set(cases.map(fileOf));
       const extra = readdirSync(dir, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name).slice(dir.length + 1).replaceAll("\\", "/"))

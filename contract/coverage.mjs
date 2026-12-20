@@ -1,29 +1,23 @@
 #!/usr/bin/env node
-// Lists the API handlers (method and route) that have no contract cases, and
-// those that are live in both backends. Fails unless:
-// - every handler has all the kinds of case, or is in not-covered.json;
-// - not-covered.json holds only handlers that exist and have no cases;
-// - not-covered.json gained nothing since the commit given with --base;
-// - no handler is live in both backends, and no case is for a missing handler;
-// - backends.json sends each handler's route to the backend it is in.
+// Lists the API handlers, which are all live in the Rust server, and fails unless:
+// - every handler has all the kinds of case;
+// - no case is for a handler that doesn't exist;
+// - no TypeScript route handler is left (Next.js and its routes were removed).
 //
 // The cases are read from the golden files. `npm run contract` proves that each
 // golden file has a case.
 //
-// Usage: node contract/coverage.mjs [--base <commit>] [--root <folder>]
-import { execFileSync } from "node:child_process";
+// Usage: node contract/coverage.mjs [--root <folder>]
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import ts from "typescript";
-import { ownerOf as ownerOfPath } from "../backends.mjs";
 import { KINDS } from "./harness/kinds.mjs";
 
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
-const NOT_COVERED = "contract/not-covered.json";
 
 const { values: options } = parseArgs({
-  options: { base: { type: "string" }, root: { type: "string", default: "." } },
+  options: { root: { type: "string", default: "." } },
 });
 const root = resolve(options.root);
 
@@ -55,6 +49,7 @@ function exportedNames(file) {
   });
 }
 
+/** The handlers in Next.js route files, which must all be gone. */
 function typescriptHandlers() {
   return files("src/app/api")
     .filter((file) => /(^|\/)route\.tsx?$/.test(file))
@@ -68,24 +63,14 @@ function typescriptHandlers() {
     });
 }
 
-/** The same for both backends: parameters lose their names, `[id]` and `{id}` alike. */
+/** Parameters lose their names, so `[id]` in older golden files and `{id}` match. */
 const keyOf = (handler) =>
   handler.replace(/\[\[?\.\.\.[^\]]*\]?\]|\{\*[^}]*\}/g, "{*}").replace(/\[[^\]]*\]|\{(?!\*)[^}]*\}/g, "{}");
 
 const byKey = (handlers) => new Map(handlers.map((handler) => [keyOf(handler), handler]));
 
-/** The list as it was in an earlier commit, or null if it wasn't there yet. */
-function earlierList(commit) {
-  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" });
-  git("rev-parse", "--verify", "--quiet", `${commit}^{commit}`);
-  if (git("ls-tree", commit, "--", NOT_COVERED) === "") return null;
-  return JSON.parse(git("show", `${commit}:./${NOT_COVERED}`));
-}
-
 const typescript = byKey(typescriptHandlers());
 const rust = byKey(readJson("contract/rust-handlers.json"));
-const handlers = new Map([...rust, ...typescript]);
-const listed = byKey(readJson(NOT_COVERED));
 
 const covered = new Map();
 for (const file of files("contract/golden").filter((name) => name.endsWith(".json"))) {
@@ -94,11 +79,6 @@ for (const file of files("contract/golden").filter((name) => name.endsWith(".jso
   covered.set(key, { handler, kinds: new Set([...(covered.get(key)?.kinds ?? []), kind]) });
 }
 
-const without = (first, ...others) =>
-  [...first].filter(([key]) => !others.some((other) => other.has(key))).map(([, handler]) => handler);
-
-const noCases = without(handlers, covered);
-const inBoth = [...typescript].filter(([key]) => rust.has(key)).map(([, handler]) => handler);
 let failed = false;
 
 function report(title, lines, isProblem) {
@@ -108,52 +88,26 @@ function report(title, lines, isProblem) {
   for (const line of lines.sort()) console.log(`  ${line}`);
 }
 
-report("Handlers with no cases", noCases, false);
 report("Live in Rust", [...rust.values()], false);
-report("Live in both backends", inBoth, inBoth.length > 0);
-
-// The development proxy and the suite send each route to the backend that backends.json names.
-const owners = readJson("backends.json").routes;
-const ownerOf = (handler) => ownerOfPath(owners, handler.slice(handler.indexOf(" ") + 1));
+report("Live in TypeScript", [...typescript.values()], typescript.size > 0);
 report(
-  "backends.json sends these handlers' routes to the other backend",
-  [
-    ...[...rust.values()].filter((handler) => ownerOf(handler) !== "rust").map((handler) => `Rust: ${handler}`),
-    ...[...typescript.values()].filter((handler) => ownerOf(handler) !== "next").map((handler) => `Next.js: ${handler}`),
-  ],
-  true,
-);
-
-report(
-  `Write cases for these. ${NOT_COVERED} is only for handlers older than the suite`,
-  without(handlers, covered, listed).map((handler) => `needs cases: ${handler}`),
+  "Write cases for these",
+  [...rust].filter(([key]) => !covered.has(key)).map(([, handler]) => `needs cases: ${handler}`),
   true,
 );
 report(
   "These handlers need more kinds of case",
-  [...covered.values()].flatMap(({ handler, kinds }) => {
-    const missing = KINDS.filter((kind) => !kinds.has(kind));
+  [...rust].flatMap(([key, handler]) => {
+    const kinds = covered.get(key)?.kinds;
+    const missing = kinds ? KINDS.filter((kind) => !kinds.has(kind)) : [];
     return missing.length > 0 ? [`${handler}: ${missing.join(", ")}`] : [];
   }),
   true,
 );
 report(
-  `Remove these from ${NOT_COVERED}, because they have cases or no longer exist`,
-  [...listed].filter(([key]) => covered.has(key) || !handlers.has(key)).map(([, handler]) => handler),
-  true,
-);
-report(
   "These cases are for handlers that don't exist",
-  [...covered].filter(([key]) => !handlers.has(key)).map(([, { handler }]) => handler),
+  [...covered].filter(([key]) => !rust.has(key)).map(([, { handler }]) => handler),
   true,
 );
-if (options.base !== undefined) {
-  const earlier = earlierList(options.base);
-  report(
-    `${NOT_COVERED} can only shrink, but gained these`,
-    earlier ? without(listed, byKey(earlier)) : [],
-    true,
-  );
-}
 
 process.exit(failed ? 1 : 0);

@@ -2,6 +2,8 @@
 //! A stub program stands in for `claude`, `codex` and `gh` (see `stub/cli_stub.rs`), and
 //! a fake server on this computer stands in for GitHub and GitHub Models.
 
+mod common;
+
 use std::{
     ffi::OsString,
     fs,
@@ -323,9 +325,12 @@ impl App {
         let ui = folder.path().join("ui");
         fs::create_dir_all(&ui).unwrap();
         fs::write(ui.join("index.html"), "<!doctype html>").unwrap();
-        let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-            .await
-            .unwrap();
+        let database = Database::open(
+            DataDir::open(&folder.path().join("data")).unwrap(),
+            common::field_key(),
+        )
+        .await
+        .unwrap();
         let user = GitHubUser {
             id: 101,
             login: "ada".to_owned(),

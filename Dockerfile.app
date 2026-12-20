@@ -1,64 +1,33 @@
-FROM node:20-slim AS base
+# RepoVault's web image: the Rust server and the built UI, with no Node or Python.
+# Hardening it (a non-root user, a read-only filesystem, pinned digests) comes with the
+# Docker image work that follows this one.
 
-# Install dependencies only when needed
-FROM base AS deps
+# The UI, built by Vite.
+FROM node:20-slim AS ui
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-
-# Rebuild the source code only when needed
-FROM base AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
-# Install openssl for Prisma engine
-RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
-
-RUN npx prisma generate
-
 RUN npm run build
 
-# What the container needs to migrate its database when it starts: the Prisma CLI,
-# the migrations and the script that runs them. npm keeps the versions in
-# package-lock.json for the packages that are left.
-FROM base AS database
-WORKDIR /opt/database
-# Prisma downloads the engine that matches the openssl version it finds.
-RUN apt-get update -y && apt-get install -y openssl
-COPY package.json package-lock.json ./
-RUN node -e 'const fs = require("fs"); \
-    const { dependencies } = JSON.parse(fs.readFileSync("package.json")); \
-    const keep = ["prisma", "@libsql/client"].map((name) => [name, dependencies[name]]); \
-    fs.writeFileSync("package.json", JSON.stringify({ private: true, dependencies: Object.fromEntries(keep) }))' \
-    && npm install --omit=dev
-COPY prisma ./prisma
-COPY prisma.config.runtime.ts ./prisma.config.ts
-COPY docker/database.mjs ./
-
-# Production image: one server for the API and the built UI
-FROM base AS runner
+# The server.
+FROM rust:1.99.1-slim-trixie AS server
 WORKDIR /app
+COPY . .
+RUN cargo build --release --package repovault-server --locked
 
-ENV NODE_ENV production
+FROM debian:trixie-slim AS runner
+RUN apt-get update -y && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=server /app/target/release/repovault /usr/local/bin/repovault
+COPY --from=ui /app/dist /app/dist
 
-# Install git (security scanner clone) + Claude CLI
-RUN apt-get update -y && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/* \
-    && npm install -g @anthropic-ai/claude-code
-
-# The server, the built UI and public/ (see next.config.ts)
-COPY --from=builder /app/.next/standalone ./
-
-COPY --from=database /opt/database /opt/database
-
+# Other computers reach the server through Docker's published port, so it listens on
+# every address. It then refuses to start without an allowlist.
+ENV REPOVAULT_BIND_ADDRESS=0.0.0.0 \
+    REPOVAULT_PORT=6809 \
+    REPOVAULT_DATA_DIR=/app/data \
+    REPOVAULT_UI_DIR=/app/dist
 EXPOSE 6809
-
-ENV PORT 6809
-ENV HOSTNAME "0.0.0.0"
-
-# Backs up and migrates the database, and writes the CLI credentials
-COPY docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
-
-ENTRYPOINT ["/docker-entrypoint.sh"]
-CMD ["node", "server.js"]
+HEALTHCHECK --interval=30s --start-period=120s CMD ["repovault", "healthcheck"]
+CMD ["repovault"]

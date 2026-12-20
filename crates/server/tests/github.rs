@@ -2,6 +2,8 @@
 //! The contract suite shows the answers. These show what only GitHub sees: how often it
 //! is asked, and with which headers.
 
+mod common;
+
 use std::{
     collections::{HashMap, VecDeque},
     fs,
@@ -136,9 +138,12 @@ async fn app() -> App {
         "<title>RepoVault</title>",
     )
     .unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     let router = router(&folder, &database, &upstream).await;
     App {
         folder,

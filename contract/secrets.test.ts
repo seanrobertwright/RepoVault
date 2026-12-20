@@ -1,7 +1,6 @@
 import { createClient } from "@libsql/client";
 import _sodium from "libsodium-wrappers";
 import { afterAll, beforeEach, expect, inject, it } from "vitest";
-import { ownerOf, urlFor } from "./harness/backends";
 import { originHeader } from "./harness/browser";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
@@ -12,7 +11,7 @@ import { upstreamClient } from "./harness/upstream";
 // half of the repo's key. This test holds that private half, so it can open what the
 // backend sent. The sealed value differs on every request, so it has no golden file.
 
-const { servers, databaseUrl, upstreamUrl } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -39,9 +38,9 @@ it("seals a secret's value so that libsodium opens it with the repo's key", asyn
   const path = "/api/github/actions/secrets";
   const value = "hunter2 ✓, with more than one block of text in it";
 
-  const response = await fetch(urlFor(servers, path), {
+  const response = await fetch((baseUrl + path), {
     method: "PUT",
-    headers: { cookie, "content-type": "application/json", ...originHeader("PUT", servers[ownerOf(path)]) },
+    headers: { cookie, "content-type": "application/json", ...originHeader("PUT", baseUrl) },
     body: JSON.stringify({ owner: "acme", repo: "gadget", name: "DEPLOY_KEY", value }),
   });
   expect(response.status).toBe(200);

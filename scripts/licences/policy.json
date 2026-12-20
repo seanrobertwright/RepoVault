@@ -17,25 +17,13 @@
   ],
   "exceptions": {
     "npm": {
-      "@img/sharp-libvips-*": {
-        "licence": "LGPL-3.0-or-later",
-        "reason": "Next.js installs it to resize images on the server, and the UI doesn't contain it. It goes away with Next.js (#75)."
-      },
-      "@img/sharp-wasm32": {
-        "licence": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
-        "reason": "Next.js installs it to resize images on the server, and the UI doesn't contain it. It goes away with Next.js (#75)."
-      },
-      "@img/sharp-win32-*": {
-        "licence": "Apache-2.0 AND LGPL-3.0-or-later",
-        "reason": "Next.js installs it to resize images on the server, and the UI doesn't contain it. It goes away with Next.js (#75)."
-      },
       "axe-core": {
         "licence": "MPL-2.0",
         "reason": "Part of the accessibility lint rules. It isn't in anything we ship."
       },
       "caniuse-lite": {
         "licence": "CC-BY-4.0",
-        "reason": "A table of browser versions that Next.js and build tools read. The UI doesn't contain it."
+        "reason": "A table of browser versions that build tools read. The UI doesn't contain it."
       },
       "khroma": {
         "licence": null,
@@ -44,10 +32,6 @@
       "lightningcss*": {
         "licence": "MPL-2.0",
         "reason": "Rewrites stylesheets during a build. Only its output is shipped, not the tool."
-      },
-      "seq-queue": {
-        "licence": null,
-        "reason": "Its package.json names no licence, but its licence file is the MIT licence. Prisma installs it for MySQL, which RepoVault doesn't use."
       }
     },
     "rust": {

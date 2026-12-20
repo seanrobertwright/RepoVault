@@ -1,20 +1,14 @@
 #!/usr/bin/env node
-// Starts the Rust backend for `npm run dev`, on the port that the Vite proxy sends its
-// routes to (devPorts in backends.json), with the settings in `.env`.
+// Starts the Rust server for `npm run dev`, on the port that the Vite proxy sends the API
+// to, with the settings in `.env`.
 //
-// It shares the database that Next.js uses, `dev.db` in the repository's folder, so
-// the data folder is that folder. Its master key and backups go there too, and Git
-// ignores them.
+// Its data folder is the repository's folder, so the database is `dev.db` there. Its
+// master key and backups go there too, and Git ignores them.
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { RUST_DEV_PORT } from "./rust-port.mjs";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
-
-const { devPorts } = JSON.parse(readFileSync("backends.json", "utf8"));
-const env = { ...process.env };
-// The Rust server stores AI keys read with this key again under its own key, which the
-// TypeScript AI handlers can't read. They keep using it until they move to Rust (#68).
-delete env.AI_ENCRYPTION_KEY;
 
 const server = spawn(
   "cargo",
@@ -25,7 +19,7 @@ const server = spawn(
     "repovault-server",
     "--",
     "--port",
-    String(devPorts.rust),
+    String(RUST_DEV_PORT),
     "--public-url",
     "http://localhost:6809",
     "--data-dir",
@@ -34,7 +28,7 @@ const server = spawn(
     "--ui-dir",
     "src/shell",
   ],
-  { env, stdio: "inherit" },
+  { stdio: "inherit" },
 );
 server.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));

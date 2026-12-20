@@ -2,8 +2,7 @@ import path from "node:path";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type ProxyOptions } from "vite";
-import backends from "./backends.json";
-import { prefixPattern } from "./backends.mjs";
+import { RUST_DEV_PORT } from "./scripts/dev/rust-port.mjs";
 import { THEME_SCRIPT } from "./src/lib/appearance";
 import { aboutRepoVault } from "./src/shell/about-repovault";
 import { noServerCode } from "./src/shell/no-server-code";
@@ -13,22 +12,14 @@ const fromRepo = (file: string) => path.resolve(import.meta.dirname, file);
 
 const about = aboutRepoVault();
 
+/** The Rust server, which `npm run dev` starts, answers the API and the health check. */
+const RUST: ProxyOptions = {
+  target: `http://localhost:${RUST_DEV_PORT}`,
+  // It builds addresses from the Host header, so keep the browser's.
+  changeOrigin: false,
+};
 
-/** Sends each address to the backend that backends.json says owns it, first match first. */
-function proxyByOwner(): Record<string, ProxyOptions> {
-  return Object.fromEntries(
-    backends.routes.map(({ prefix, backend }) => [
-      prefixPattern(prefix),
-      {
-        target: `http://localhost:${backends.devPorts[backend as keyof typeof backends.devPorts]}`,
-        // Both build addresses from the Host header, so keep the browser's.
-        changeOrigin: false,
-      },
-    ]),
-  );
-}
-
-// The UI (src/shell), built to static files that Next.js serves.
+// The UI (src/shell), built to static files that the Rust server serves.
 export default defineConfig({
   root: fromRepo("src/shell"),
   publicDir: fromRepo("public"),
@@ -55,12 +46,11 @@ export default defineConfig({
   resolve: { alias: { "@": fromRepo("src") } },
   css: { postcss: import.meta.dirname },
   server: {
-    // The address that GitHub sign-in comes back to. `npm run dev` starts
-    // Next.js and the Rust server on the ports in backends.json, and the browser
-    // only ever talks to this one.
+    // The address that GitHub sign-in comes back to. `npm run dev` starts the Rust
+    // server on RUST_DEV_PORT, and the browser only ever talks to this one.
     port: 6809,
     strictPort: true,
-    proxy: proxyByOwner(),
+    proxy: { "^/api(/|$)": RUST, "^/healthz$": RUST },
     // The folder also holds the database, so serve the code and nothing else.
     fs: { allow: [fromRepo("src"), fromRepo("node_modules")] },
   },

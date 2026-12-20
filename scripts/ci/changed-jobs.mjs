@@ -12,13 +12,13 @@
 import { readFileSync } from "node:fs";
 
 // The build, the tests or the app can read text files in these folders.
-const CODE_FOLDER = /^(\.github|crates|e2e|prisma|public|python-agent|scripts|src)\//;
+const CODE_FOLDER = /^(\.github|crates|e2e|public|scripts|src)\//;
 const DOCUMENT = /\.(md|txt)$/i;
 const DOCS_ASSET = /^docs\/.*\.(gif|jpe?g|pdf|png|svg|webp)$/i;
 
 // What the Rust build and its tests read, and what is only for the installer.
 const WINDOWS_INPUT =
-  /^(crates\/|scripts\/installer\/|LICENSE$|prisma\/migrations\/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github\/workflows\/ci\.yml$|src\/shell\/security-headers\.json$|src\/generated\/api-types\.ts$)/;
+  /^(crates\/|scripts\/installer\/|LICENSE$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github\/workflows\/ci\.yml$|src\/shell\/security-headers\.json$|src\/generated\/api-types\.ts$)/;
 
 const isDocumentation = (file) =>
   !CODE_FOLDER.test(file) && (DOCUMENT.test(file) || DOCS_ASSET.test(file));
