@@ -131,7 +131,8 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     let data_dir = DataDir::open(&folder)?;
     // Stored AI keys are encrypted with it.
     let master_key = master_key(&app.config().identifier)?;
-    let database = block_on(Database::open(data_dir))?;
+    let field_key = FieldKey::new(&master_key);
+    let database = block_on(Database::open(data_dir, field_key.clone()))?;
     // Before any work can start. Windows knows the app by its identifier, which the
     // installer gives the app's shortcut.
     notify_when_work_ends(
@@ -169,7 +170,7 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     // Its owner signed the AI programs in, so they may always use them.
     let ai = Ai::new(
         database.clone(),
-        FieldKey::new(&master_key),
+        field_key.clone(),
         AiConfig {
             cli: CliConfig {
                 policy: CliPolicy::Desktop,
@@ -192,7 +193,7 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
     ));
     app.manage(Import::new(
         database.clone(),
-        FieldKey::new(&master_key),
+        field_key.clone(),
         Arc::new(SystemDialog),
     ));
 
@@ -206,7 +207,7 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn Error>> {
         // sets a setting here, and no other computer can reach the app, so the allowlist
         // may be empty.
         Some(Instance {
-            field_key: FieldKey::new(&master_key),
+            field_key,
             environment: Environment::default(),
             empty_allowlist_allowed: true,
         }),

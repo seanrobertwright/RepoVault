@@ -1,6 +1,8 @@
 //! Windows notifications: when long work ends while the user is in another window, the
 //! app tells them which repo it was and how it ended, and nothing more.
 
+mod common;
+
 use repovault_core::{EndedWork, Outcome, SyncOutcome, WorkEnded, date::Timestamp};
 use repovault_desktop::{LONG_WORK, Notice, WindowState, notice};
 
@@ -145,9 +147,12 @@ mod app {
         let home = folder.path().join("home");
         std::fs::create_dir_all(&home).unwrap();
         let (database, scans, user_id) = block_on(async {
-            let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-                .await
-                .unwrap();
+            let database = Database::open(
+                DataDir::open(&folder.path().join("data")).unwrap(),
+                crate::common::field_key(),
+            )
+            .await
+            .unwrap();
             let scans = Scans::start_with_home(database.clone(), GitHub::new(None), Some(home))
                 .await
                 .unwrap();

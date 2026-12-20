@@ -1,6 +1,8 @@
 //! Signing in to the desktop app through the system browser, against a small server that
 //! stands in for GitHub, and a window that only records what the app asked of it.
 
+mod common;
+
 use std::{
     collections::HashMap,
     fs,
@@ -174,9 +176,12 @@ impl App {
         let ui = self.folder.path().join("ui");
         fs::create_dir_all(&ui).unwrap();
         fs::write(ui.join("index.html"), "<title>RepoVault</title>").unwrap();
-        let database = Database::open(DataDir::open(&self.folder.path().join("data")).unwrap())
-            .await
-            .unwrap();
+        let database = Database::open(
+            DataDir::open(&self.folder.path().join("data")).unwrap(),
+            common::field_key(),
+        )
+        .await
+        .unwrap();
         let github = GitHubCredentials {
             client_id: "desktop-client-id".to_owned(),
             client_secret: "desktop-client-secret".to_owned().into(),

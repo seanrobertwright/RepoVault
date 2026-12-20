@@ -1,7 +1,6 @@
 import { createClient } from "@libsql/client";
 import { afterAll, expect, inject, it } from "vitest";
 import { adaChooses } from "./cases/chat";
-import { urlFor } from "./harness/backends";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
 import { signIn } from "./harness/sign-in";
@@ -12,7 +11,7 @@ import { upstreamClient } from "./harness/upstream";
 // answer (see "A reader who goes away leaves no answer" in intended-differences.json), so
 // this checks only what both do.
 
-const { servers, databaseUrl, upstreamUrl } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -49,7 +48,7 @@ it("stops the request to the provider when the reader goes away, and keeps the q
     },
   ]);
 
-  const url = urlFor(servers, "/api/chat/chat-ada-empty/messages/stream");
+  const url = (baseUrl + "/api/chat/chat-ada-empty/messages/stream");
   const reading = new AbortController();
   const response = await fetch(url, {
     method: "POST",

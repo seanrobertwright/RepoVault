@@ -1,5 +1,7 @@
 //! The instance settings, as the Settings → Instance page reads and saves them.
 
+mod common;
+
 use std::fs;
 
 use axum::{
@@ -45,9 +47,12 @@ async fn app_for(build: Build, allowlist: &str, environment: Environment, loopba
     let ui = folder.path().join("ui");
     fs::create_dir_all(&ui).unwrap();
     fs::write(ui.join("index.html"), "<title>RepoVault</title>").unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     sqlx::raw_sql(r#"INSERT INTO "User" (id, name, githubId) VALUES ('ada', 'Ada', '101'), ('bob', 'Bob', '102')"#)
         .execute(&mut connect(folder.path()).await)
         .await

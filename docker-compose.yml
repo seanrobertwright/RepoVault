@@ -7,42 +7,25 @@ services:
     ports:
       - "127.0.0.1:6809:6809"
     environment:
-      - DATABASE_URL=file:/app/data/dev.db
-      - NEXTAUTH_URL=http://localhost:6809
-      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
-      - GITHUB_ID=${GITHUB_ID}
-      - GITHUB_SECRET=${GITHUB_SECRET}
-      - AUTH_TRUST_HOST=true
+      - REPOVAULT_PUBLIC_URL=${REPOVAULT_PUBLIC_URL:-http://localhost:6809}
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET}
+      # GitHub logins or numeric IDs, separated by commas. The server refuses to start
+      # without them, because the container listens on every address.
+      - AUTH_ALLOWED_GITHUB_LOGINS=${AUTH_ALLOWED_GITHUB_LOGINS}
       - SEARXNG_URL=http://searxng:8080
-      - PYTHON_AGENT_URL=http://agent:8008
-      - PYTHON_AGENT_TOKEN=${PYTHON_AGENT_TOKEN:-}
-      - CLAUDE_OAUTH_CREDENTIALS=${CLAUDE_OAUTH_CREDENTIALS:-}
-      - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY:-}
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-    volumes:
-      - db_data:/app/data
-      - claude_data:/root    # Share CLI credentials (gemini, codex, etc.) with app
-    depends_on:
-      - agent
-      - searxng
-
-  agent:
-    build:
-      context: .
-      dockerfile: Dockerfile.agent
-    container_name:  Repo-Vault-Agent
-    volumes:
-      - ./python-agent:/app
-      - claude_data:/root
-      - db_data:/app/data
-    environment:
-      - PYTHONUNBUFFERED=1
-      - PYTHON_AGENT_TOKEN=${PYTHON_AGENT_TOKEN:-}
+      # Read once, to keep the AI keys that the Node version saved.
+      - AI_ENCRYPTION_KEY=${AI_ENCRYPTION_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY:-}
-      - CLAUDE_OAUTH_CREDENTIALS=${CLAUDE_OAUTH_CREDENTIALS:-}
-      - GH_TOKEN=${GH_TOKEN:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    volumes:
+      - db_data:/app/data
+      # Where the AI command-line tools keep their sign-ins.
+      - claude_data:/root
+    depends_on:
+      - searxng
 
   searxng:
     image: searxng/searxng:latest

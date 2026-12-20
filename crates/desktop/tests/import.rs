@@ -1,6 +1,8 @@
 //! Importing the web version's database from the sign-in page, through the app's own
 //! command, with a stand-in for the system's file dialog.
 
+mod common;
+
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -42,7 +44,11 @@ struct App {
 
 fn app(file: Option<PathBuf>) -> App {
     let folder = tempfile::tempdir().unwrap();
-    let database = block_on(Database::open(DataDir::open(folder.path()).unwrap())).unwrap();
+    let database = block_on(Database::open(
+        DataDir::open(folder.path()).unwrap(),
+        common::field_key(),
+    ))
+    .unwrap();
     let dialog = Arc::new(Dialog {
         file,
         opened: Mutex::new(0),
@@ -92,7 +98,7 @@ impl App {
 /// Makes a database of the web version in the folder, which these people signed in to.
 fn web_database(folder: &Path, people: &[(i64, &str)]) -> PathBuf {
     block_on(async {
-        let database = Database::open(DataDir::open(folder).unwrap())
+        let database = Database::open(DataDir::open(folder).unwrap(), common::field_key())
             .await
             .unwrap();
         let token: SecretString = "gho_web_token".to_owned().into();

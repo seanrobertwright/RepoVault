@@ -1,5 +1,7 @@
 //! The desktop app's owner: the first GitHub account that signs in to it.
 
+mod common;
+
 use std::path::Path;
 
 use repovault_core::{DataDir, Database, GitHubUser};
@@ -28,7 +30,7 @@ fn account(id: i64, login: &str) -> GitHubUser {
 }
 
 async fn open(folder: &TempDir) -> Database {
-    Database::open(DataDir::open(folder.path()).unwrap())
+    Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
         .await
         .unwrap()
 }

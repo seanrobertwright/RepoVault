@@ -9,8 +9,8 @@ use repovault_core::{DataDir, Database};
 use sqlx::{AssertSqlSafe, Connection, Row, SqliteConnection, sqlite::SqliteConnectOptions};
 use tempfile::TempDir;
 
-/// The tables `prisma db push` made for the last Node release. See
-/// scripts/gen-adoption-fixtures.mjs.
+/// The tables `prisma db push` made for the last Node release, saved as SQL by a script
+/// that 1.x had, so that the tests need neither Node nor Prisma.
 pub const DB_PUSH: &str = include_str!("../fixtures/db-push.sql");
 
 pub fn folder() -> TempDir {
@@ -41,15 +41,16 @@ pub async fn adopt(rows: &str) -> (Database, TempDir) {
     let file = folder.path().join("dev.db");
     run_sql(&file, DB_PUSH).await;
     run_sql(&file, rows).await;
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
+    let database = Database::open(DataDir::open(folder.path()).unwrap(), field_key())
         .await
         .unwrap();
     (database, folder)
 }
 
-/// Makes a database by running the first `count` Prisma migrations, or all if there are fewer.
+/// Makes a database by running the first `count` Prisma migrations of the last Node
+/// release, kept in `fixtures/prisma-migrations`, or all if there are fewer.
 pub async fn apply_prisma_migrations(file: &Path, count: usize) {
-    let migrations = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../prisma/migrations");
+    let migrations = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/prisma-migrations");
     let mut scripts: Vec<_> = fs::read_dir(migrations)
         .unwrap()
         .map(|entry| entry.unwrap().path().join("migration.sql"))
@@ -104,4 +105,9 @@ pub async fn schema(file: &Path) -> Vec<String> {
     lines.retain(|line| !line.contains("_sqlx_migrations"));
     lines.sort();
     lines
+}
+
+/// The installation's key, the same at every start.
+pub fn field_key() -> repovault_core::FieldKey {
+    repovault_core::FieldKey::new(&repovault_core::MasterKey::parse(&"5a".repeat(32)).unwrap())
 }

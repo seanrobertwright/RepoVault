@@ -2,6 +2,8 @@
 //! ends while they are in another window. Each user has their own, on until they turn it
 //! off. Only the desktop app has it.
 
+mod common;
+
 use std::fs;
 
 use axum::{
@@ -33,9 +35,12 @@ async fn app(build: Build) -> App {
     let ui = folder.path().join("ui");
     fs::create_dir_all(&ui).unwrap();
     fs::write(ui.join("index.html"), "<title>RepoVault</title>").unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     let router = repovault_server::router(
         database.clone(),
         Ai::new(

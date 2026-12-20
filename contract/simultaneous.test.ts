@@ -1,6 +1,5 @@
 import { createClient } from "@libsql/client";
 import { afterAll, expect, inject, it } from "vitest";
-import { urlFor } from "./harness/backends";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
 import { signIn } from "./harness/sign-in";
@@ -8,7 +7,7 @@ import { upstreamClient } from "./harness/upstream";
 
 /** Requests sent together. Their answers depend on their order, so they have no golden files. */
 
-const { servers, databaseUrl, upstreamUrl } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -33,7 +32,7 @@ it("keeps simultaneous changes to different findings of a report", async () => {
 
   const responses = await Promise.all(
     findings.map((_, index) => {
-      const url = urlFor(servers, `/api/security/reports/report-done/findings/${index}`);
+      const url = (baseUrl + `/api/security/reports/report-done/findings/${index}`);
       return fetch(url, {
         method: "PATCH",
         headers: { ...session, origin: new URL(url).origin, "content-type": "application/json" },
@@ -59,7 +58,7 @@ async function sendAtOnce(method: string, paths: string[], json: (index: number)
   const session = await signIn(client, "user-ada");
   const responses = await Promise.all(
     paths.map((path, index) => {
-      const url = urlFor(servers, path);
+      const url = (baseUrl + path);
       return fetch(url, {
         method,
         headers: { ...session, origin: new URL(url).origin, "content-type": "application/json" },

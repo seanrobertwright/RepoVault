@@ -1,19 +1,17 @@
 import { createClient } from "@libsql/client";
 import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { AI_KEYS } from "./harness/ai-keys";
-import { urlFor } from "./harness/backends";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
 import { signIn } from "./harness/sign-in";
 import { upstreamClient } from "./harness/upstream";
-import { ADAS_PROVIDER, anthropic, BOBS_SERVER, search } from "./cases/trending";
+import { ADAS_PROVIDER, BOBS_SERVER, search } from "./cases/trending";
 
 // The trending page keeps each user's answer for five minutes, as the Next.js version did.
 // What a request gets depends on what earlier ones left in the server's memory, so these
 // steps have no golden files. The five minutes themselves can't pass in a test over HTTP;
 // crates/core/src/trending.rs tests when a kept answer ends.
 
-const { servers, databaseUrl, upstreamUrl } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -29,7 +27,7 @@ beforeEach(async () => {
 const PATH = "/api/trending?window=week&limit=15&recommendedLimit=15";
 
 async function get(path: string, cookie: string) {
-  const response = await fetch(urlFor(servers, path), { headers: { cookie } });
+  const response = await fetch((baseUrl + path), { headers: { cookie } });
   return { status: response.status, body: await response.json() };
 }
 
@@ -41,7 +39,7 @@ describe("the trending page's answer", () => {
   it("is kept for the user who asked, until they refresh it", async () => {
     const ada = (await signIn(client, "user-ada")).cookie;
     const bob = (await signIn(client, "user-bob")).cookie;
-    await upstream.stub([search({}), ...ADAS_PROVIDER, anthropic(AI_KEYS.shared), BOBS_SERVER]);
+    await upstream.stub([search({}), ...ADAS_PROVIDER, BOBS_SERVER]);
 
     const first = await get(`${PATH}&sort=personalized`, ada);
     expect(first.status).toBe(200);

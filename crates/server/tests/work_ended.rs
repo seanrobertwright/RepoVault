@@ -2,6 +2,8 @@
 //! once for each thing the user started, so that the desktop app can say so. Work that is
 //! cancelled ends without a word.
 
+mod common;
+
 use std::{
     fs,
     path::Path,
@@ -108,9 +110,12 @@ struct App {
 /// list of every end the program heard.
 async fn app(github: &str) -> App {
     let folder = tempfile::tempdir().unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     let heard = Arc::new(Mutex::new(Vec::new()));
     let list = heard.clone();
     database.when_work_ends(move |ended| list.lock().unwrap().push(ended));

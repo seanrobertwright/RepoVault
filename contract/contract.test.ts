@@ -29,7 +29,6 @@ import { syncCases } from "./cases/sync";
 import { tagCases } from "./cases/tags";
 import { trendingCases } from "./cases/trending";
 import getMayChange from "./get-may-change.json";
-import { ownerOf, urlFor } from "./harness/backends";
 import { describeFile } from "./harness/binary";
 import { originHeader } from "./harness/browser";
 import { type ContractCase, goldenName, servesPath } from "./harness/case";
@@ -95,19 +94,17 @@ const HEADERS = [
 const SIGN_IN_CALLBACK = "GET /api/auth/callback/github";
 
 /**
- * The GitHub response caches. Their rows hold whatever GitHub answered and when, and
- * each backend has its own table, so golden files leave them out. github.test.ts
- * shows what the cache does.
+ * The GitHub response cache. Its rows hold whatever GitHub answered and when, so golden
+ * files leave it out. github.test.ts shows what the cache does.
  */
-const CACHES = new Set(["GithubCache", "github_response_cache"]);
+const CACHES = new Set(["github_response_cache"]);
 
-const { backend, servers, databaseUrl, upstreamUrl, homeDir, update } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl, homeDir, update } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
 const golden = createGolden({
   dir: resolve("contract/golden"),
-  backend,
   update,
   differences: intendedDifferences,
 });
@@ -115,13 +112,13 @@ const golden = createGolden({
 afterAll(() => client.close());
 
 /**
- * The backends' addresses change on every run, so recordings name them `<server>`. The
+ * The server's address changes on every run, so recordings name it `<server>`. The
  * fake upstream server's address stands for the real one it serves, as in a redirect to
  * a signed download address on another site.
  */
 const withoutServers = (value: Json): Json =>
   JSON.parse(
-    Object.values(servers)
+    [baseUrl]
       .reduce(
         (text, server) =>
           text.replaceAll(server, "<server>").replaceAll(encodeURIComponent(server), "<server>"),
@@ -131,7 +128,7 @@ const withoutServers = (value: Json): Json =>
   ) as Json;
 
 /**
- * The servers' home folder changes on every run, so recordings name it `<home>`, also
+ * The server's home folder changes on every run, so recordings name it `<home>`, also
  * where JSON text holds it with its backslashes escaped.
  */
 const withoutHome = (value: Json): Json => {
@@ -143,7 +140,7 @@ const withoutHome = (value: Json): Json => {
   ) as Json;
 };
 
-/** Empties the servers' home folder, then writes the case's files in it. */
+/** Empties the server's home folder, then writes the case's files in it. */
 function prepareHome(files: Record<string, string> | undefined) {
   if (homeDir === null) {
     if (files) throw new Error("The case puts files in the server's home folder. Set CONTRACT_HOME_DIR.");
@@ -225,12 +222,12 @@ async function run({ handler, kind, as = "user-ada", path, json, text, ...rest }
   const [method] = handler.split(" ");
 
   const startedAt = Date.now();
-  const response = await fetch(urlFor(servers, path), {
+  const response = await fetch((baseUrl + path), {
     method,
     redirect: "manual",
     headers: dropNullHeaders({
       ...session,
-      ...originHeader(method, servers[ownerOf(path)]),
+      ...originHeader(method, baseUrl),
       ...((json !== undefined || text !== undefined) && { "content-type": "application/json" }),
       ...rest.headers,
     }),
@@ -284,7 +281,7 @@ describe.each(Object.keys(AREAS))("%s", (area) => {
         const forbidden = changedTables.filter((table) => !Object.hasOwn(getMayChange, table));
         expect(forbidden, "tables a GET must not change").toEqual([]);
       }
-      expect(result).toEqual(golden.expected(name, result, ownerOf(contractCase.path)));
+      expect(result).toEqual(golden.expected(name, result));
     },
   );
 });

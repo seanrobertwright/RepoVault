@@ -1,4 +1,4 @@
-import { AI_KEYS, encryptedForNext, encryptedForRust } from "../harness/ai-keys";
+import { AI_KEYS, encryptedForRust } from "../harness/ai-keys";
 import type { ContractCase } from "../harness/case";
 import { SEARXNG_URL } from "../harness/rust-backend";
 import type { Stub } from "../harness/upstream";
@@ -10,9 +10,6 @@ import type { Stub } from "../harness/upstream";
  */
 
 const ANTHROPIC = "https://api.anthropic.com/v1/messages";
-
-/** Next.js answers everyone with the shared key, and Rust with the user's own. */
-const ADAS_KEYS = [AI_KEYS.shared, AI_KEYS.ada];
 
 /** One server-sent event, as Anthropic and OpenAI send them. */
 const event = (name: string | null, data: unknown) =>
@@ -78,11 +75,11 @@ function anthropicRound(blocks: Block[], options: { error?: string } = {}): stri
 }
 
 /**
- * Anthropic answering Ada with this stream, with either key. A stub with `afterTools`
+ * Anthropic answering Ada with this stream, with her key. A stub with `afterTools`
  * answers only the request that sends a tool's result, so it can follow a round of tools.
  */
 const anthropic = (stream: string, options: { afterTools?: boolean; bodyIncludes?: string } = {}): Stub[] =>
-  ADAS_KEYS.map((key) => ({
+  [AI_KEYS.ada].map((key) => ({
     method: "POST",
     url: ANTHROPIC,
     headers: { "x-api-key": key },
@@ -124,10 +121,8 @@ function openAiRound(round: { text: string } | { tool: string; id: string; input
   return parts.join("");
 }
 
-/** Ada's provider on both backends: the row Next.js shares, and her own on Rust. */
+/** Ada's provider in her own settings. */
 export const adaChooses = (provider: string, key: string, endpointUrl: string) => [
-  `UPDATE AISettings SET provider = '${provider}', model = 'gpt-4o-mini', endpointUrl = '${endpointUrl}',
-     apiKey = '${key === "" ? "" : encryptedForNext(key)}'`,
   `UPDATE ai_settings SET provider = '${provider}', model = 'gpt-4o-mini', endpoint_url = '${endpointUrl}',
      api_key = '${key === "" ? "" : encryptedForRust(key)}' WHERE user_id = 'user-ada'`,
 ];
@@ -200,9 +195,8 @@ const FEEDBACK = [
    VALUES ('feedback-bob', 'user-bob', 'bobs/gamma', 'down', '2026-01-01T09:00:00.000+00:00')`,
 ];
 
-/** Both backends' settings name no provider. */
+/** Ada's settings name no provider. */
 const NO_PROVIDER = [
-  "UPDATE AISettings SET provider = 'none', apiKey = ''",
   "UPDATE ai_settings SET provider = 'none', api_key = '' WHERE user_id = 'user-ada'",
 ];
 
