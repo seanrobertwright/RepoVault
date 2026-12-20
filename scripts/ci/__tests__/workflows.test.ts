@@ -167,3 +167,36 @@ describe("Dependabot", () => {
     }
   });
 });
+
+describe("CLI versions workflow", () => {
+  const workflow = () => read("cli-versions.yml") as Workflow & { on: { workflow_dispatch?: unknown } };
+  const script = () => (workflow().jobs.update?.steps ?? []).map((step) => step.run ?? "").join("\n");
+
+  it("runs once a month, and by hand", () => {
+    expect(workflow().on.schedule?.map(({ cron }) => cron)).toEqual([expect.stringMatching(/^\d+ \d+ \d+ \* \*$/)]);
+    expect(workflow().on).toHaveProperty("workflow_dispatch");
+  });
+
+  it("updates the versions and checksums in Dockerfile.cli and opens a pull request", () => {
+    expect(script()).toContain("node scripts/cli-image/update-versions.mjs Dockerfile.cli");
+    expect(script()).toContain("gh pr create");
+  });
+
+  it("starts CI on that pull request, which builds the image and starts each program", () => {
+    // A pull request opened with GITHUB_TOKEN starts no workflow, but a dispatch does,
+    // and ci-ok then reports on the pull request's commit.
+    expect(script()).toMatch(/gh workflow run ci\.yml --ref "?\$branch"?/);
+    expect(read("ci.yml").on).toHaveProperty("workflow_dispatch");
+    expect(read("ci.yml").jobs.docker?.steps?.map((step) => step.run)).toContain("npm run test:docker");
+    expect(readFileSync(resolve("docker/cli-image.test.ts"), "utf8")).toContain('"Dockerfile.cli"');
+  });
+
+  it("has no more access than that needs", () => {
+    expect(workflow().permissions).toEqual({ contents: "read" });
+    expect(workflow().jobs.update?.permissions).toEqual({
+      contents: "write",
+      "pull-requests": "write",
+      actions: "write",
+    });
+  });
+});
