@@ -5,6 +5,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+# The stand-ins below are programs too, so `cargo run` needs to be told which one is the server.
+default-run = "repovault"
 
 [[bin]]
 name = "repovault"
