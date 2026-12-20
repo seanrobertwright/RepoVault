@@ -4,10 +4,11 @@
 // - it runs on a release tag, `refs/tags/vX.Y.Z`. A trial is never published.
 // - the owner ticked every item of the checklist, given as the workflow's inputs in
 //   INPUTS, as `toJSON(inputs)` writes them.
-// - the release tests of the tagged commit are recorded as passed: its newest commit
-//   status named `release-tests` is `success`. Reads the commit's statuses on standard
-//   input, as `gh api repos/{repo}/commits/{ref}/status` prints them. The release tests
-//   (#91) set that status.
+// - the release tests of this tag are recorded as passed: the tagged commit's newest
+//   status named `release-tests/vX.Y.Z` is `success`. Reads the commit's statuses on
+//   standard input, as `gh api repos/{repo}/commits/{ref}/status` prints them. The release
+//   workflow sets that status (scripts/release/release-tests.mjs). A trial of the same
+//   commit sets its own, `release-tests/vX.Y.Z-trial.N`, which doesn't count.
 //
 // Prints `version` in the format of GITHUB_OUTPUT, or fails and says why.
 //
@@ -22,8 +23,6 @@ const CHECKLIST = [
   "saw-a-notification",
   "checked-the-installer",
 ];
-/** The commit status that the release tests set. */
-const RELEASE_TESTS = "release-tests";
 
 const problems = [];
 
@@ -50,6 +49,8 @@ try {
 } catch {
   // No statuses, so the release tests count as not run.
 }
+/** The commit status that the release tests of this tag set. */
+const RELEASE_TESTS = `release-tests/${ref?.replace(/^refs\/tags\//, "")}`;
 // GitHub lists only the newest status of each context.
 const tests = statuses.find((status) => status?.context === RELEASE_TESTS);
 if (tests?.state !== "success") {
