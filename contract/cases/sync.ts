@@ -110,6 +110,13 @@ const pull: { [key: string]: Json } = {
 };
 
 /**
+ * Also a row while the classification that a finished sync starts still holds the repo's
+ * lock, so that the case never reads the lock half way.
+ */
+const classifying = (repoId: string) =>
+  `OR EXISTS (SELECT 1 FROM ClassifierLock WHERE repoId = '${repoId}')`;
+
+/**
  * A row until the sync this case started has failed, or has finished and laid out its
  * newest commit. A sync lays out its commits after it has finished.
  */
@@ -118,14 +125,16 @@ const synced = (repoId: string, tip: string, startedBefore = "") => {
   return (
     `SELECT 1 WHERE NOT (EXISTS (SELECT 1 FROM SyncJob WHERE ${ours} AND status = 'failed') ` +
     `OR (EXISTS (SELECT 1 FROM SyncJob WHERE ${ours} AND status = 'completed') ` +
-    `AND EXISTS (SELECT 1 FROM CommitLayout WHERE repoId = '${repoId}' AND commitSha = '${tip}')))`
+    `AND EXISTS (SELECT 1 FROM CommitLayout WHERE repoId = '${repoId}' AND commitSha = '${tip}'))) ` +
+    classifying(repoId)
   );
 };
 
 /** A row until the sync this case started has finished, either way. */
 const finished = (repoId: string, startedBefore = "") =>
   `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM SyncJob WHERE repoId = '${repoId}' ${startedBefore && `AND id <> '${startedBefore}'`} ` +
-  `AND status IN ('completed', 'failed'))`;
+  `AND status IN ('completed', 'failed')) ` +
+  classifying(repoId);
 
 /**
  * A history of five commits over two pages: a side road merged back, and a first
