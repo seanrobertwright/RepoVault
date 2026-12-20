@@ -28,3 +28,6 @@ crates/core/tests/fixtures/*.sql text eol=lf
 # TanStack Router writes its generated route tree with LF. A CRLF checkout would
 # show it as modified after every build.
 src/shell/routeTree.gen.ts text eol=lf
+
+# Signed with a throwaway Tauri updater key: one changed byte breaks the signature.
+scripts/release/__tests__/fixtures/** -text
