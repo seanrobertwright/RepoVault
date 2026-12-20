@@ -10,6 +10,7 @@
 // CLI_VERSIONS_CLAUDE_URL and CLI_VERSIONS_GITHUB_API_URL replace the makers' addresses
 // in tests.
 import { readFileSync, writeFileSync } from "node:fs";
+import { pinNames, readArgs, setArg } from "./pins.mjs";
 
 const CLAUDE_URL = url(
   "CLI_VERSIONS_CLAUDE_URL",
@@ -93,21 +94,13 @@ async function main() {
 
   let dockerfile = readFileSync(file, "utf8");
   const lines = [];
-  for (const [program, { version, amd64, arm64 }] of Object.entries(pins)) {
-    const prefix = program.toUpperCase();
-    let before;
-    for (const [name, value] of [
-      [`${prefix}_VERSION`, version],
-      [`${prefix}_SHA256_AMD64`, amd64],
-      [`${prefix}_SHA256_ARM64`, arm64],
-    ]) {
-      const line = new RegExp(`^ARG ${name}=(\\S+)$`, "m");
-      const found = line.exec(dockerfile);
-      if (!found) throw new Error(`${file} has no line ARG ${name}=...`);
-      if (name.endsWith("_VERSION")) before = found[1];
-      dockerfile = dockerfile.replace(line, `ARG ${name}=${value}`);
+  for (const [program, pin] of Object.entries(pins)) {
+    const names = pinNames(program);
+    const before = readArgs(dockerfile)[names.version];
+    for (const field of /** @type {const} */ (["version", "amd64", "arm64"])) {
+      dockerfile = setArg(dockerfile, names[field], pin[field]);
     }
-    lines.push(before === version ? `- ${program} ${version} (unchanged)` : `- ${program} ${before} → ${version}`);
+    lines.push(before === pin.version ? `- ${program} ${pin.version} (unchanged)` : `- ${program} ${before} → ${pin.version}`);
   }
   writeFileSync(file, dockerfile);
   console.log(lines.join("\n"));

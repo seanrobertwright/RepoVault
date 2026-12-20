@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { PROGRAMS, pinNames, readArgs } from "../pins.mjs";
 
 const SCRIPT = resolve("scripts/cli-image/update-versions.mjs");
 const dir = mkdtempSync(join(tmpdir(), "cli-versions-"));
@@ -89,23 +90,18 @@ async function update(env: Record<string, string> = {}) {
   return { status, output, dockerfile: readFileSync(file, "utf8") };
 }
 
-const arg = (dockerfile: string, name: string) => new RegExp(`^ARG ${name}=(\\S+)$`, "m").exec(dockerfile)?.[1];
+/** The nine pins in `dockerfile`, by ARG name. */
+const pinsIn = (dockerfile: string) => {
+  const args = readArgs(dockerfile);
+  return Object.fromEntries(PROGRAMS.flatMap((program) => Object.values(pinNames(program)).map((name) => [name, args[name]])));
+};
 
 describe("update-versions.mjs", () => {
   it("pins the latest release of each program, with the checksum of each platform's download", async () => {
     published();
     const { status, output, dockerfile } = await update();
     expect(status, output).toBe(0);
-    expect(
-      Object.fromEntries(
-        ["CLAUDE", "CODEX", "GH"].flatMap((program) =>
-          ["VERSION", "SHA256_AMD64", "SHA256_ARM64"].map((field) => [
-            `${program}_${field}`,
-            arg(dockerfile, `${program}_${field}`),
-          ]),
-        ),
-      ),
-    ).toEqual({
+    expect(pinsIn(dockerfile)).toEqual({
       CLAUDE_VERSION: "2.2.0",
       CLAUDE_SHA256_AMD64: sum("1"),
       CLAUDE_SHA256_ARM64: sum("2"),
@@ -120,10 +116,10 @@ describe("update-versions.mjs", () => {
     const others = (text: string) => text.split(/\r?\n/).filter((line) => !/^ARG (CLAUDE|CODEX|GH)_/.test(line));
     expect(others(dockerfile)).toEqual(others(readFileSync("Dockerfile.cli", "utf8")));
     // A line per program, for the pull request.
-    const before = readFileSync("Dockerfile.cli", "utf8");
-    expect(output).toContain(`claude ${arg(before, "CLAUDE_VERSION")} → 2.2.0`);
-    expect(output).toContain(`codex ${arg(before, "CODEX_VERSION")} → 0.200.1`);
-    expect(output).toContain(`gh ${arg(before, "GH_VERSION")} → 2.110.0`);
+    const before = readArgs(readFileSync("Dockerfile.cli", "utf8"));
+    expect(output).toContain(`claude ${before.CLAUDE_VERSION} → 2.2.0`);
+    expect(output).toContain(`codex ${before.CODEX_VERSION} → 0.200.1`);
+    expect(output).toContain(`gh ${before.GH_VERSION} → 2.110.0`);
   });
 
   it("stops without changing the file when a maker's answer is missing a checksum", async () => {

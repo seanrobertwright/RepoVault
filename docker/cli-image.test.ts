@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { PROGRAMS, pinNames, readArgs } from "../scripts/cli-image/pins.mjs";
 import { docker } from "./harness";
 
 // The image a person builds for themselves, with `claude`, `codex` and `gh` added to the
@@ -9,9 +10,7 @@ import { docker } from "./harness";
 
 const workspaceVersion = readFileSync("Cargo.toml", "utf8").match(/\[workspace\.package\]\s+version = "([^"]+)"/)![1];
 const dockerfile = existsSync("Dockerfile.cli") ? readFileSync("Dockerfile.cli", "utf8") : "";
-const args = Object.fromEntries(
-  [...dockerfile.matchAll(/^ARG\s+([A-Z0-9_]+)=(\S+)$/gm)].map(([, name, value]) => [name, value]),
-);
+const args = readArgs(dockerfile);
 
 describe("Dockerfile.cli", () => {
   it("starts from the published image of this version", () => {
@@ -23,11 +22,11 @@ describe("Dockerfile.cli", () => {
   });
 
   it("pins each program by version and by the checksum of each platform's download", () => {
-    for (const program of ["CLAUDE", "CODEX", "GH"]) {
-      expect(args[`${program}_VERSION`], program).toMatch(/^\d+\.\d+\.\d+$/);
-      for (const platform of ["AMD64", "ARM64"]) {
-        expect(args[`${program}_SHA256_${platform}`], `${program} ${platform}`).toMatch(/^[0-9a-f]{64}$/);
-      }
+    for (const program of PROGRAMS) {
+      const names = pinNames(program);
+      expect(args[names.version], program).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(args[names.amd64], `${program} amd64`).toMatch(/^[0-9a-f]{64}$/);
+      expect(args[names.arm64], `${program} arm64`).toMatch(/^[0-9a-f]{64}$/);
     }
   });
 
