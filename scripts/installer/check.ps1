@@ -9,8 +9,12 @@ the installer has no others. So it refuses to start when RepoVault, its data, it
 or its registry key is already here, and at the end it removes all of those.
 
 It opens the windows of the installer, the uninstaller and the app, and presses their
-buttons, so it needs a desktop session. It also needs 7-Zip and, if WebView2 is missing, the
-internet.
+buttons, so it needs a desktop session. It also needs 7-Zip, Node with this repo's packages
+installed (`npm ci`), and, if WebView2 is missing, the internet.
+
+With the older installer, it makes data that scripts/release/release-data.mjs checks after
+the update and after a new install: that it is unchanged, and that the database has every
+migration of this checkout applied.
 
 .PARAMETER Installer
 The installer to check.
@@ -51,6 +55,7 @@ $UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\RepoVault'
 $PublisherKey = 'HKCU:\Software\RepoVault'
 $FolderKey = "$PublisherKey\RepoVault"
 $SevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+$ReleaseData = Join-Path $PSScriptRoot '..\release\release-data.mjs'
 $Shortcuts = @('Programs', 'Desktop') | ForEach-Object {
     Join-Path ([Environment]::GetFolderPath($_)) 'RepoVault.lnk'
 }
@@ -322,6 +327,12 @@ function Initialize-Data {
     $null = Get-Kept
 }
 
+# Runs scripts/release/release-data.mjs on the database, while the app is closed.
+function Invoke-ReleaseData([string]$Command) {
+    & node $ReleaseData $Command $Database
+    Assert ($LASTEXITCODE -eq 0) "release-data.mjs $Command failed with code $LASTEXITCODE."
+}
+
 # Goes through the windows of an installer or uninstaller, and of what it starts. For each
 # page or message, calls $OnPage with the visible controls, and then presses Next or OK.
 # Returns the text of each one.
@@ -446,6 +457,7 @@ if ($RemoveLeftovers) {
 }
 
 Assert (Test-Path -LiteralPath $SevenZip) "This check needs 7-Zip, in $SevenZip."
+Assert ([bool](Get-Command node -ErrorAction SilentlyContinue)) 'This check needs Node.'
 $found = @(
     if (Get-InstalledVersion) { 'RepoVault is installed' }
     if (Test-Path -LiteralPath $Program) { "$Program exists" }
@@ -484,14 +496,16 @@ try {
         Assert-Unsigned $Uninstaller
 
         Initialize-Data
+        Invoke-ReleaseData 'seed'
     }
 
-    Step 'An update keeps the data and the master key' {
+    Step 'An update keeps the data and the master key, and migrates the database' {
         $before = Get-Kept
         Install-Silently $Installer @('/UPDATE')
         Assert-Kept $before
         Close-App (Open-App)
         Assert ((Get-Kept).Key -ceq $before.Key) 'The app replaced the master key.'
+        Invoke-ReleaseData 'check'
     }
 
     Step 'An older version is refused' {
@@ -519,6 +533,7 @@ try {
         $now = Get-Kept
         Assert ($now.Key -ceq $before.Key) 'The app replaced the master key.'
         Assert ($now.Made -eq $before.Made) 'The app replaced the database.'
+        Invoke-ReleaseData 'check'
     }
 
     Step 'With the box ticked, an uninstall deletes both' {

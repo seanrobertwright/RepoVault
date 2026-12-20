@@ -1,7 +1,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-const DATA_DIR = "/app/data";
+/** Where the image keeps its data, the volume's mount point. */
+export const DATA_DIR = "/app/data";
+/** The user and group the app runs as, who must own its files. */
+export const APP_USER = "10001:10001";
 
 const containers: string[] = [];
 const volumes: string[] = [];
@@ -83,8 +86,11 @@ export class Installation {
     return { status: run.status, log: `${run.stdout}${run.stderr}` };
   }
 
-  /** Starts the app, waits until it answers, calls `check`, then stops it. */
-  async serve(check: (app: RunningApp) => Promise<void> = async () => {}) {
+  /**
+   * Starts the app, waits until it answers, calls `check`, then stops it. `image` is the
+   * image under test unless given, such as the previous release.
+   */
+  async serve(check: (app: RunningApp) => Promise<void> = async () => {}, image = this.image) {
     const id = docker(
       "create",
       // Published on a free port of this computer only.
@@ -93,7 +99,7 @@ export class Installation {
       "--volume",
       `${this.volume}:${DATA_DIR}`,
       ...SETTINGS,
-      this.image,
+      image,
     ).trim();
     containers.push(id);
     docker("start", id);

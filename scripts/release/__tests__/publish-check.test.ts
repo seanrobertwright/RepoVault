@@ -16,7 +16,7 @@ const CHECKLIST = {
 
 /** What `gh api repos/{repo}/commits/{ref}/status` prints, newest status per context. */
 const status = (...statuses: Array<{ context: string; state: string }>) => ({ statuses });
-const passed = { context: "release-tests", state: "success" };
+const passed = { context: "release-tests/v2.0.0", state: "success" };
 
 function check(ref: string, inputs: unknown = CHECKLIST, statuses: unknown = status(passed)) {
   const { status: code, stdout, stderr } = spawnSync(process.execPath, [SCRIPT, ref], {
@@ -50,6 +50,9 @@ describe("Publish", () => {
     ["the release tests are still running", status({ ...passed, state: "pending" })],
     ["the release tests ended in an error", status({ ...passed, state: "error" })],
     ["only another status passed", status({ context: "ci-ok", state: "success" })],
+    ["only a trial of this version passed", status({ ...passed, context: "release-tests/v2.0.0-trial.1" })],
+    ["only another version passed", status({ ...passed, context: "release-tests/v1.9.0" })],
+    ["only a status without the tag passed", status({ ...passed, context: "release-tests" })],
     ["the statuses are unreadable", null],
   ])("refuses when %s", (_name, statuses) => {
     const { code, stderr } = check("refs/tags/v2.0.0", CHECKLIST, statuses);

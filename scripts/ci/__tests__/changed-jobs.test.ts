@@ -45,6 +45,8 @@ describe("changed jobs", () => {
     "rust-toolchain.toml",
     ".github/workflows/ci.yml",
     "scripts/installer/check.ps1",
+    // The installer check runs it.
+    "scripts/release/release-data.mjs",
     // The installer brings this.
     "LICENSE",
     // The Rust code or its tests read these.
