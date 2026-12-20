@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@libsql/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 const SCRIPT = resolve("scripts/release/release-data.mjs");
 const MIGRATIONS = resolve("crates/core/migrations");
@@ -14,22 +14,27 @@ const migrations = readdirSync(MIGRATIONS)
   .sort();
 
 const folders: string[] = [];
-afterEach(() => {
+afterAll(() => {
   for (const folder of folders.splice(0)) {
     try {
-      rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      rmSync(folder, { recursive: true, force: true });
     } catch {
       // On Windows the database driver can hold a file a little after it is closed. The
-      // folder is in the system's temporary folder, which is cleaned anyway.
+      // folder is in the system's temporary folder, which is cleaned anyway, so this tries
+      // once: retrying cost seconds a test.
     }
   }
 });
 
-/** Runs SQL on a database file, and closes it. */
+/**
+ * Runs SQL on a database file in one transaction, and closes it. Outside a transaction
+ * SQLite writes each statement to disk on its own, which made each test take many seconds
+ * on CI's runners.
+ */
 async function execute(file: string, sql: string) {
   const database = createClient({ url: pathToFileURL(file).href });
   try {
-    await database.executeMultiple(sql);
+    await database.executeMultiple(`BEGIN;\n${sql};\nCOMMIT;`);
   } finally {
     database.close();
   }
