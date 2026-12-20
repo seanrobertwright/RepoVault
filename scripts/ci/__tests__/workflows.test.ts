@@ -136,3 +136,34 @@ describe.each(readdirSync(DIR))("workflow %s", (file) => {
     expect(workflow.permissions).toBeDefined();
   });
 });
+
+describe("Dependabot", () => {
+  interface Update {
+    "package-ecosystem": string;
+    directory?: string;
+    directories?: string[];
+    schedule: { interval: string };
+    groups?: Record<string, { "applies-to"?: string; "update-types"?: string[] }>;
+    "open-pull-requests-limit"?: number;
+  }
+  const read = () => parse(readFileSync(resolve(".github/dependabot.yml"), "utf8")) as { updates: Update[] };
+
+  it("covers crates, npm, Docker base images and Actions", () => {
+    const ecosystems = read().updates.map((update) => update["package-ecosystem"]);
+    expect(ecosystems).toEqual(expect.arrayContaining(["cargo", "npm", "docker", "github-actions"]));
+  });
+
+  it("groups minor and patch updates monthly, and leaves security fixes out of the groups", () => {
+    for (const update of read().updates) {
+      const name = update["package-ecosystem"];
+      expect(update.schedule.interval, name).toBe("monthly");
+      const groups = Object.values(update.groups ?? {});
+      expect(groups, name).toContainEqual({ "applies-to": "version-updates", "update-types": ["minor", "patch"] });
+      // A group that applied to security updates would hold a fix back until the others
+      // in it were ready. Security updates open as soon as an advisory is published.
+      for (const group of groups) expect(group["applies-to"], name).not.toBe("security-updates");
+      // A limit of 0 stops version updates, and with them nothing would be grouped.
+      expect(update["open-pull-requests-limit"], name).not.toBe(0);
+    }
+  });
+});

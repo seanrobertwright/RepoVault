@@ -1,0 +1,61 @@
+# Version updates come once a month, with every minor and patch update of an ecosystem in
+# one pull request. A major update gets a pull request of its own.
+#
+# Security updates are not on this schedule: with Dependabot security updates switched on
+# in the repository's settings, Dependabot opens one as soon as an advisory affects a
+# dependency. No group here applies to them, so each opens on its own and none waits for
+# another.
+#
+# The programs in Dockerfile.cli are not here. The "CLI versions" workflow updates them.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  # The bases of Dockerfile.app and Dockerfile.cli, pinned by tag and digest. Dependabot
+  # updates both together.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  # SearXNG in docker-compose.yml. RepoVault's own image there follows the version in
+  # Cargo.toml, which a release changes.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: ghcr.io/seanrobertwright/repovault
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
