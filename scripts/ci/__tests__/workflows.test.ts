@@ -146,15 +146,15 @@ describe("Dependabot", () => {
     groups?: Record<string, { "applies-to"?: string; "update-types"?: string[] }>;
     "open-pull-requests-limit"?: number;
   }
-  const read = () => parse(readFileSync(resolve(".github/dependabot.yml"), "utf8")) as { updates: Update[] };
+  const readDependabot = () => parse(readFileSync(resolve(".github/dependabot.yml"), "utf8")) as { updates: Update[] };
 
   it("covers crates, npm, Docker base images and Actions", () => {
-    const ecosystems = read().updates.map((update) => update["package-ecosystem"]);
-    expect(ecosystems).toEqual(expect.arrayContaining(["cargo", "npm", "docker", "github-actions"]));
+    const ecosystems = readDependabot().updates.map((update) => update["package-ecosystem"]);
+    expect(ecosystems.sort()).toEqual(["cargo", "docker", "github-actions", "npm"]);
   });
 
   it("groups minor and patch updates monthly, and leaves security fixes out of the groups", () => {
-    for (const update of read().updates) {
+    for (const update of readDependabot().updates) {
       const name = update["package-ecosystem"];
       expect(update.schedule.interval, name).toBe("monthly");
       const groups = Object.values(update.groups ?? {});

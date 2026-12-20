@@ -38,19 +38,6 @@ updates:
         applies-to: version-updates
         update-types: [minor, patch]
 
-  # SearXNG in docker-compose.yml. RepoVault's own image there follows the version in
-  # Cargo.toml, which a release changes.
-  - package-ecosystem: docker-compose
-    directory: /
-    schedule:
-      interval: monthly
-    ignore:
-      - dependency-name: ghcr.io/seanrobertwright/repovault
-    groups:
-      minor-and-patch:
-        applies-to: version-updates
-        update-types: [minor, patch]
-
   - package-ecosystem: github-actions
     directory: /
     schedule:
