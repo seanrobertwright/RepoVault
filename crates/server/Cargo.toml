@@ -82,4 +82,4 @@ tempfile.workspace = true
 # To stand in for a provider that stops answering, on a socket of its own.
 tokio = { workspace = true, features = ["io-util"] }
 tower.workspace = true
-zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
