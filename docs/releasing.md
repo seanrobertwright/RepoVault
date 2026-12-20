@@ -16,7 +16,7 @@ Do this once. The workflows stop with a message that names anything missing.
 3. **The updater key.** Make it with `cargo tauri signer generate -w repovault-updater.key` and a strong password. Keep one copy in the password manager and one offline. Set the repository variable `UPDATER_PUBLIC_KEY` to the public half, the text of `repovault-updater.key.pub`.
 4. **The desktop OAuth App.** Set the repository variable `DESKTOP_GITHUB_CLIENT_ID` and the repository secret `DESKTOP_GITHUB_CLIENT_SECRET` to the desktop app's own GitHub OAuth App. They're built into the app, where anyone can read them.
 5. **The `release` environment.** Under **Deployment branches and tags**, allow only tags matching `v*`. Give it the secrets `TAURI_SIGNING_PRIVATE_KEY`, the text of `repovault-updater.key`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `RELEASES_TOKEN`. Only the release job uses this environment, and only its signing step gets the key.
-6. **The `publish` environment.** Allow only tags matching `v*` too, add yourself as its required reviewer, and give it the secret `RELEASES_TOKEN`.
+6. **The `publish` environment.** Allow only tags matching `v*` too, and give it the secret `RELEASES_TOKEN`. It has no required reviewer, because GitHub refuses one on this private repo's environment. Instead Publish stops unless you, the repo's owner, started it, and step 7 keeps anyone else from making a `v*` tag.
 7. **Who may tag.** Add a tag ruleset for `v*` that restricts creating, updating and deleting those tags, with only you allowed to bypass it.
 8. **The image.** The first release creates the package `ghcr.io/seanrobertwright/repovault`, private like this repo. Decide whether to make it public in the package's settings: Docker users can't pull a private one without signing in to the registry.
 
@@ -63,6 +63,7 @@ When the workflow starts, it sets the commit status `release-tests/vX.Y.Z` to pe
 
 Publish refuses unless all of these hold:
 
+- You, the repo's owner, started it, or re-ran it.
 - It runs on the tag `vX.Y.Z`, not on a branch or a trial tag.
 - The release tests of this tag passed: the tagged commit's newest status named `release-tests/vX.Y.Z` is `success`. See [Release tests](#release-tests). A trial of the same commit sets its own status, which doesn't count.
 - You ticked every item of the checklist, which you check by hand with the draft's installer:
@@ -78,7 +79,7 @@ gh workflow run publish.yml --ref vX.Y.Z \
   -f updated-and-restarted=true -f saw-a-notification=true -f checked-the-installer=true
 ```
 
-Then approve the `publish` environment. Publish:
+Publish:
 
 1. checks the above, and that the release is still a draft.
 2. writes the update manifest again with the notes as you edited them, after checking the installer's signature again.
