@@ -78,6 +78,7 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .with_max_level(settings.log_level)
         .with_ansi(io::stdout().is_terminal())
         .init();
+    settings.old.warn();
 
     let address = settings.address();
     let ui = Ui::open(&settings.ui_dir.value)
