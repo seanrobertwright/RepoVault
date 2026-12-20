@@ -571,6 +571,24 @@ fn a_data_folder_it_cannot_write_to_stops_it() {
     });
     assert!(message.contains("REPOVAULT_DATA_DIR"), "{message}");
     assert!(message.contains("can't be written to"), "{message}");
+    // A volume that a root container of the Node version left gets the command that gives
+    // it to the image's user.
+    let data = folder_of(&message);
+    assert!(
+        message.contains(&format!(
+            "docker run --rm --user 0 --volume <volume>:{data} --entrypoint chown \
+             ghcr.io/seanrobertwright/repovault:{} -R 10001:10001 {data}",
+            env!("CARGO_PKG_VERSION")
+        )),
+        "{message}"
+    );
+}
+
+/// The data folder that a refusal names.
+fn folder_of(message: &str) -> String {
+    let start = message.find("the data folder ").unwrap() + "the data folder ".len();
+    let end = start + message[start..].find(" can't").unwrap();
+    message[start..end].to_owned()
 }
 
 #[test]
