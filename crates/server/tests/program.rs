@@ -235,7 +235,13 @@ fn nothing_old_is_named_when_nothing_old_is_set() {
     let port = free_port();
     let log = log_of_a_start(&mut repovault(folder.path(), &port), folder.path(), &port);
     assert!(log.contains("RepoVault is ready"), "{log}");
-    assert!(!log.contains("WARN"), "{log}");
+    // sqlx warns about any statement slower than a second, which a busy machine can be
+    // while the database opens. That isn't the program warning about the environment.
+    let warnings: Vec<_> = log
+        .lines()
+        .filter(|line| line.contains("WARN") && !line.contains("slow statement"))
+        .collect();
+    assert!(warnings.is_empty(), "{log}");
 }
 
 #[test]
