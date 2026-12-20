@@ -96,6 +96,8 @@ It is one program, written in **Rust**, that serves a **React and Vite** UI and 
 
    The app runs as user `10001`, with a read-only filesystem, a temporary `/tmp`, no capabilities and no new privileges. Its health check runs `repovault healthcheck`. To build the image yourself instead, run `docker build -f Dockerfile.app -t ghcr.io/seanrobertwright/repovault:<version> .` with the version the Compose file names.
 
+   The image has no AI command-line tools. To use `claude`, `codex` or `gh` on the web, build your own image with them from `Dockerfile.cli`, as [An image with the AI command-line tools](docs/cli-image.md) describes. We don't publish that image, and the tools work only while the allowlist has exactly one person.
+
    The database is persisted in a Docker volume (`db_data`), so your data survives container restarts and [upgrades](#upgrading).
 
 4. **Open the app**
@@ -487,7 +489,7 @@ npm run generate:notices -- --check  # licences of the crates (needs cargo-about
 npm run test:installer           # installs and uninstalls the desktop app (Windows only)
 
 # Docker image (needs Docker)
-npm run test:docker              # builds the app image; checks it, the Compose file and an upgrade from 1.x
+npm run test:docker              # builds the app and CLI images; checks them, the Compose file and an upgrade from 1.x
 
 # Hygiene
 npm run check:text               # text that must never be committed

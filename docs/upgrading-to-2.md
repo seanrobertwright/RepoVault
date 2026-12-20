@@ -74,7 +74,7 @@ but they do nothing, so remove them:
 | `NEXTAUTH_URL` | Still sets the public address, with a warning. Rename it to `REPOVAULT_PUBLIC_URL`. |
 | `GITHUB_ID`, `GITHUB_SECRET` | Still work. The new names are `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. |
 | `DATABASE_URL`, `NEXTAUTH_SECRET`, `AUTH_SECRET`, `AUTH_TRUST_HOST`, `PYTHON_AGENT_URL`, `PYTHON_AGENT_TOKEN` | Do nothing. One log line names those that are set. |
-| `CLAUDE_OAUTH_CREDENTIALS` | Does nothing. The published image has no AI command-line tools. In an image with `claude`, sign it in with `docker compose exec app claude auth login`. |
+| `CLAUDE_OAUTH_CREDENTIALS` | Does nothing. The published image has no AI command-line tools. In an image you build with `claude` ([An image with the AI command-line tools](cli-image.md)), sign it in with `docker compose exec app claude auth login`. Sign-ins that 1.x saved in `claude_data` still work there. |
 
 ## Without Docker Compose
 

@@ -1,0 +1,77 @@
+name: CLI versions
+
+# Pins the latest claude, codex and gh in Dockerfile.cli, with their checksums, and opens
+# a pull request, or updates the one still open. CI then builds the image and starts each
+# program on it. Dependabot updates everything else (.github/dependabot.yml).
+#
+# The repository's Settings → Actions → General must allow GitHub Actions to create pull
+# requests.
+on:
+  schedule:
+    # GitHub runs schedules on the default branch, master. The time is in UTC.
+    - cron: "17 5 3 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: cli-versions
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      # To push the branch.
+      contents: write
+      pull-requests: write
+      # To start CI on the branch.
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The job pushes the branch with this token.
+          persist-credentials: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - name: Pin the latest versions, and open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Raises the rate limit of GitHub's API for the script.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          branch=cli-versions
+          node scripts/cli-image/update-versions.mjs Dockerfile.cli > "$RUNNER_TEMP/versions"
+          cat "$RUNNER_TEMP/versions"
+          if git diff --quiet -- Dockerfile.cli; then
+            echo "Dockerfile.cli already has the latest versions."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$branch"
+          git add Dockerfile.cli
+          git commit --quiet --message "Update claude, codex and gh in Dockerfile.cli" --message "$(cat "$RUNNER_TEMP/versions")"
+          git push --force origin "HEAD:refs/heads/$branch"
+
+          {
+            echo "Pins the latest release of each program in \`Dockerfile.cli\`, with the SHA-256 of its amd64 and arm64 downloads:"
+            echo
+            cat "$RUNNER_TEMP/versions"
+            echo
+            echo "CI builds the image from this branch and starts each program as the app's user on a read-only filesystem (\`docker/cli-image.test.ts\`)."
+          } > "$RUNNER_TEMP/body.md"
+          open=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base "$GITHUB_REF_NAME" --head "$branch" \
+              --title "Update claude, codex and gh in Dockerfile.cli" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+          # A pull request opened or pushed with GITHUB_TOKEN starts no workflow, but a
+          # dispatch does. CI's ci-ok then reports on the pull request's commit.
+          gh workflow run ci.yml --ref "$branch"

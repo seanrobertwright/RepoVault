@@ -12,7 +12,10 @@ async function open(readme: string, formulas: number) {
   vi.stubGlobal("fetch", async () => Response.json({ content: `${readme}\n\nThe end.` }));
   const { container } = render(<ReadmeViewer repoId="r1" owner="octo" name="busy" />);
   await screen.findByText("The end.");
-  await vi.waitFor(() => expect(container.querySelectorAll(".katex")).toHaveLength(formulas));
+  // KaTeX loads on first use, which can take over the default 1 s on a busy CI runner.
+  await vi.waitFor(() => expect(container.querySelectorAll(".katex")).toHaveLength(formulas), {
+    timeout: 5_000,
+  });
   return container;
 }
 

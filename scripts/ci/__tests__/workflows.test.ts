@@ -136,3 +136,67 @@ describe.each(readdirSync(DIR))("workflow %s", (file) => {
     expect(workflow.permissions).toBeDefined();
   });
 });
+
+describe("Dependabot", () => {
+  interface Update {
+    "package-ecosystem": string;
+    directory?: string;
+    directories?: string[];
+    schedule: { interval: string };
+    groups?: Record<string, { "applies-to"?: string; "update-types"?: string[] }>;
+    "open-pull-requests-limit"?: number;
+  }
+  const readDependabot = () => parse(readFileSync(resolve(".github/dependabot.yml"), "utf8")) as { updates: Update[] };
+
+  it("covers crates, npm, Docker base images and Actions", () => {
+    const ecosystems = readDependabot().updates.map((update) => update["package-ecosystem"]);
+    expect(ecosystems.sort()).toEqual(["cargo", "docker", "github-actions", "npm"]);
+  });
+
+  it("groups minor and patch updates monthly, and leaves security fixes out of the groups", () => {
+    for (const update of readDependabot().updates) {
+      const name = update["package-ecosystem"];
+      expect(update.schedule.interval, name).toBe("monthly");
+      const groups = Object.values(update.groups ?? {});
+      expect(groups, name).toContainEqual({ "applies-to": "version-updates", "update-types": ["minor", "patch"] });
+      // A group that applied to security updates would hold a fix back until the others
+      // in it were ready. Security updates open as soon as an advisory is published.
+      for (const group of groups) expect(group["applies-to"], name).not.toBe("security-updates");
+      // A limit of 0 stops version updates, and with them nothing would be grouped.
+      expect(update["open-pull-requests-limit"], name).not.toBe(0);
+    }
+  });
+});
+
+describe("CLI versions workflow", () => {
+  const workflow = () => read("cli-versions.yml") as Workflow & { on: { workflow_dispatch?: unknown } };
+  const script = () => (workflow().jobs.update?.steps ?? []).map((step) => step.run ?? "").join("\n");
+
+  it("runs once a month, and by hand", () => {
+    expect(workflow().on.schedule?.map(({ cron }) => cron)).toEqual([expect.stringMatching(/^\d+ \d+ \d+ \* \*$/)]);
+    expect(workflow().on).toHaveProperty("workflow_dispatch");
+  });
+
+  it("updates the versions and checksums in Dockerfile.cli and opens a pull request", () => {
+    expect(script()).toContain("node scripts/cli-image/update-versions.mjs Dockerfile.cli");
+    expect(script()).toContain("gh pr create");
+  });
+
+  it("starts CI on that pull request, which builds the image and starts each program", () => {
+    // A pull request opened with GITHUB_TOKEN starts no workflow, but a dispatch does,
+    // and ci-ok then reports on the pull request's commit.
+    expect(script()).toMatch(/gh workflow run ci\.yml --ref "?\$branch"?/);
+    expect(read("ci.yml").on).toHaveProperty("workflow_dispatch");
+    expect(read("ci.yml").jobs.docker?.steps?.map((step) => step.run)).toContain("npm run test:docker");
+    expect(readFileSync(resolve("docker/cli-image.test.ts"), "utf8")).toContain('"Dockerfile.cli"');
+  });
+
+  it("has no more access than that needs", () => {
+    expect(workflow().permissions).toEqual({ contents: "read" });
+    expect(workflow().jobs.update?.permissions).toEqual({
+      contents: "write",
+      "pull-requests": "write",
+      actions: "write",
+    });
+  });
+});
