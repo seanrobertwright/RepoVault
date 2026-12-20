@@ -1,0 +1,127 @@
+name: Publish
+
+# Releases the draft that the release workflow made for a version tag, and gives the same
+# Docker image its version tag, with no rebuild. Run it on the tag, once the owner has gone
+# through the checklist in docs/releasing.md:
+#
+#   gh workflow run publish.yml --ref vX.Y.Z -f signed-in-with-github=true ...
+#
+# It refuses unless every item is ticked and the release tests of the tagged commit are
+# recorded as passed.
+on:
+  workflow_dispatch:
+    inputs:
+      signed-in-with-github:
+        description: I signed in with GitHub on the draft's installed app
+        type: boolean
+        required: true
+        default: false
+      chatted-with-each-ai-provider:
+        description: I had one Scout chat with each AI provider
+        type: boolean
+        required: true
+        default: false
+      updated-and-restarted:
+        description: Update and restart moved the last release to this one
+        type: boolean
+        required: true
+        default: false
+      saw-a-notification:
+        description: A long sync, scan or classification gave a Windows notification
+        type: boolean
+        required: true
+        default: false
+      checked-the-installer:
+        description: The installer and uninstaller look right
+        type: boolean
+        required: true
+        default: false
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/seanrobertwright/repovault
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Limited to version tags, with the owner as its reviewer. It holds RELEASES_TOKEN, and
+    # never the updater key.
+    environment: publish
+    permissions:
+      contents: read
+      statuses: read
+      packages: write
+    env:
+      TAG: ${{ github.ref_name }}
+      RELEASES_REPO: ${{ vars.RELEASES_REPO }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - id: check
+        name: Check the tag, the checklist and the release tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          gh api "repos/$REPO/commits/$GITHUB_SHA/status" \
+            | node scripts/release/publish-check.mjs "$GITHUB_REF" | tee -a "$GITHUB_OUTPUT"
+      - name: Download the draft
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          state=$(gh release view "$TAG" --repo "$RELEASES_REPO" --json isDraft --jq .isDraft)
+          if [ "$state" != true ]; then
+            echo "::error::$TAG in $RELEASES_REPO is not a draft. Run the release workflow first."
+            exit 1
+          fi
+          installer="RepoVault_${VERSION}_x64-setup.exe"
+          mkdir -p "$RUNNER_TEMP/release"
+          gh release download "$TAG" --repo "$RELEASES_REPO" --dir "$RUNNER_TEMP/release" \
+            --pattern "$installer" --pattern "$installer.sig"
+          gh release view "$TAG" --repo "$RELEASES_REPO" --json body --jq .body > "$RUNNER_TEMP/release/notes.md"
+      # The app shows the manifest's notes, so they follow the edits made in the draft.
+      - name: Write the update manifest with the notes as edited
+        env:
+          REPOVAULT_UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_PUBLIC_KEY }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          installer="RepoVault_${VERSION}_x64-setup.exe"
+          cd "$RUNNER_TEMP/release"
+          node "$GITHUB_WORKSPACE/scripts/release/update-manifest.mjs" "$VERSION" \
+            "https://github.com/$RELEASES_REPO/releases/download/$TAG/$installer" \
+            "$installer" "$installer.sig" notes.md > latest.json
+      - name: Give the candidate image its version tag
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          # With one source, this copies its manifest as it is: the same image, no rebuild.
+          docker buildx imagetools create --tag "$IMAGE:$VERSION" "$IMAGE:$VERSION-candidate"
+          digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest.Digest}}'; }
+          if [ "$(digest "$IMAGE:$VERSION")" != "$(digest "$IMAGE:$VERSION-candidate")" ]; then
+            echo "::error::$IMAGE:$VERSION is not the candidate image."
+            exit 1
+          fi
+          docker logout ghcr.io
+      # Last, because the manifest of the latest release is what the app checks.
+      - name: Release the draft
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          gh release upload "$TAG" --repo "$RELEASES_REPO" --clobber "$RUNNER_TEMP/release/latest.json"
+          gh release edit "$TAG" --repo "$RELEASES_REPO" --draft=false --latest
