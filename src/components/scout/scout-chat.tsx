@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useScoutStream } from "@/hooks/use-scout-stream";
 import { ChatMessageBubble } from "./chat-message";
+import { ApprovalPrompt } from "./approval-prompt";
 import { DraggableRepoCard } from "@/components/dnd/draggable-repo-card";
 import type { RepoCardData } from "@/components/dashboard/repo-card";
 import { suggestionToCardData } from "@/lib/card-adapters";
@@ -118,12 +119,18 @@ export function ScoutChat() {
     toolStatus,
     repos: streamedRepos,
     error: anyStreamError,
+    approval: anyApproval,
+    notice: anyNotice,
     sendMessage: streamSend,
     cancel: cancelStream,
+    answerApproval,
   } = useScoutStream();
   const isStreamShown = streamSessionId === activeSessionId;
   const isStreaming = isStreamShown && isAnyStreaming;
   const streamError = isStreamShown ? anyStreamError : null;
+  const approval = isStreamShown ? anyApproval : null;
+  // Kept after the answer, until the next question.
+  const notice = isStreamShown ? anyNotice : null;
   // An answer that stopped with an error keeps what had arrived, until the next question.
   const isPartialAnswerShown = isStreamShown && !isAnyStreaming && anyStreamError !== null && streamedText !== "";
 
@@ -501,6 +508,16 @@ export function ScoutChat() {
                 </div>
               ))}
 
+              {notice && (
+                <p
+                  role="status"
+                  className="flex items-center gap-2 px-4 py-1.5 text-xs text-muted-foreground"
+                >
+                  <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  {notice}
+                </p>
+              )}
+
               {/* Live streaming message, or what arrived before an error */}
               {(isStreaming || isPartialAnswerShown) && (
                 <div className="space-y-2">
@@ -510,6 +527,13 @@ export function ScoutChat() {
                     createdAt={new Date().toISOString()}
                     defaultExpanded
                   />
+                  {isStreaming && approval && (
+                    <ApprovalPrompt
+                      key={approval.id}
+                      action={approval.action}
+                      onAnswer={(allow) => void answerApproval(allow)}
+                    />
+                  )}
                   {toolStatus && (
                     <div className="flex items-center gap-2 px-4 py-1.5 text-xs text-muted-foreground animate-pulse">
                       <Loader2 className="w-3 h-3 animate-spin" />

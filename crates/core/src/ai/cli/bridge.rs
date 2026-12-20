@@ -226,7 +226,8 @@ impl Desk {
         })
     }
 
-    /// Whether the session offers a tool of this name. Every tool Scout offers only reads.
+    /// Whether the session offers a tool of this name. A tool that changes data runs
+    /// only once the user allows it (see [`crate::ai::approvals`]).
     pub fn offers(&self, name: &str) -> bool {
         self.names.iter().any(|offered| offered == name)
     }

@@ -6,6 +6,7 @@ fn main() {
         "import_database",
         "stream_scout_reply",
         "cancel_scout_reply",
+        "answer_scout_approval",
         "check_for_update",
         "install_update",
         "update_settings",

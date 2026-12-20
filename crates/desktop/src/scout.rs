@@ -125,6 +125,26 @@ pub fn cancel_scout_reply<R: Runtime>(webview: Webview<R>, scout: State<'_, Scou
         .remove(&(webview.label().to_owned(), reply));
 }
 
+/// Gives the user's answer to an approval that Scout's answer in their chat waits for:
+/// `true` lets the one action it asked about run, and `false` denies it. Like the
+/// web, it checks the session first. Refused when nothing in that chat of theirs waits for
+/// the approval, as when it was answered already or the answer stopped.
+#[tauri::command]
+pub async fn answer_scout_approval<R: Runtime>(
+    webview: Webview<R>,
+    scout: State<'_, Scout>,
+    chat_id: String,
+    approval: String,
+    allow: bool,
+) -> Result<(), ErrorBody> {
+    let session = scout.cookie.read(webview.label());
+    scout
+        .replies
+        .answer_approval(session.as_deref(), &chat_id, &approval, allow)
+        .await
+        .map_err(|refusal| refusal.body)
+}
+
 /// Stops the answers of a webview whose page goes away.
 pub fn page_gone<R: Runtime, M: Manager<R>>(app: &M, webview: &str) {
     if let Some(scout) = app.try_state::<Scout>() {

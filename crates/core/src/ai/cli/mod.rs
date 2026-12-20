@@ -35,7 +35,8 @@ use serde::Serialize;
 use specta::Type;
 
 pub(crate) use adapters::{CliReply, DEFAULT_MODEL};
-pub(crate) use agy::{TurnEvent, TurnRequest};
+pub(crate) use agy::{AgyTurn, TurnEvent, TurnRequest};
+pub(crate) use bridge::ToolRequest;
 pub use bridge::run_agy_helper;
 pub(crate) use slots::Priority;
 pub(crate) use tool_text::{Holdback, instructions, request, result};

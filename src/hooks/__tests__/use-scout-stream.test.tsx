@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ChatEvent, ScoutSuggestion } from "@/generated/api-types";
-import { desktopTransport, type ScoutTransport, useScoutStream, webTransport } from "../use-scout-stream";
+import {
+  desktopApproval,
+  desktopTransport,
+  type ScoutApproval,
+  type ScoutTransport,
+  useScoutStream,
+  webTransport,
+} from "../use-scout-stream";
 
 const SUGGESTION: ScoutSuggestion = {
   repo: {
@@ -258,6 +265,110 @@ describe("webTransport", () => {
     await expect(collect(webTransport("chat-1", { content: "Hi" }, new AbortController().signal))).rejects.toThrow(
       "HTTP 502",
     );
+  });
+});
+
+describe("approvals", () => {
+  const APPROVAL: ChatEvent = {
+    event: "approval",
+    data: { id: "a1", tool: "save_repo", action: "Save acme/alpha to your vault" },
+  };
+
+  it.each([true, false])("waits for the user, and sends their answer (allow: %s)", async (allow) => {
+    const { transport, send } = controlled();
+    const answer = vi.fn<ScoutApproval>().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useScoutStream(transport, answer));
+
+    let sending: Promise<void>;
+    act(() => {
+      sending = result.current.sendMessage("chat-1", "Save alpha");
+    });
+    send(APPROVAL);
+    await waitFor(() =>
+      expect(result.current.approval).toEqual({ id: "a1", tool: "save_repo", action: "Save acme/alpha to your vault" }),
+    );
+
+    await act(() => result.current.answerApproval(allow));
+
+    expect(answer).toHaveBeenCalledExactlyOnceWith("chat-1", "a1", allow);
+    expect(result.current.approval).toBeNull();
+    send(null);
+    await act(() => sending);
+  });
+
+  it("forgets the approval once the answer ends, as the app denies it", async () => {
+    const { transport, send } = controlled();
+    const answer = vi.fn<ScoutApproval>();
+    const { result } = renderHook(() => useScoutStream(transport, answer));
+
+    let sending: Promise<void>;
+    act(() => {
+      sending = result.current.sendMessage("chat-1", "Save alpha");
+    });
+    send(APPROVAL);
+    await waitFor(() => expect(result.current.approval).not.toBeNull());
+    act(() => result.current.cancel());
+    await act(() => sending);
+
+    expect(result.current.approval).toBeNull();
+    expect(answer).not.toHaveBeenCalled();
+  });
+
+  it("shows the app's message when the answer can't be given", async () => {
+    const { transport, send } = controlled();
+    const answer = vi.fn<ScoutApproval>().mockRejectedValue(new Error("Nothing waits for this approval"));
+    const { result } = renderHook(() => useScoutStream(transport, answer));
+
+    act(() => {
+      void result.current.sendMessage("chat-1", "Save alpha");
+    });
+    send(APPROVAL);
+    await waitFor(() => expect(result.current.approval).not.toBeNull());
+    await act(() => result.current.answerApproval(true));
+
+    expect(result.current.error).toBe("Nothing waits for this approval");
+    expect(result.current.approval).toBeNull();
+  });
+
+  it("shows a notice, such as that Scout forgot the earlier messages", async () => {
+    const { transport } = answering([
+      { event: "notice", data: { message: "Antigravity has forgotten the earlier messages." } },
+      { event: "text", data: { content: "Hi." } },
+      { event: "done", data: { messageId: "m1", usage: null } },
+    ]);
+    const { result } = renderHook(() => useScoutStream(transport));
+
+    await act(() => result.current.sendMessage("chat-1", "Hello"));
+
+    expect(result.current.notice).toBe("Antigravity has forgotten the earlier messages.");
+    expect(result.current.streamedText).toBe("Hi.");
+  });
+});
+
+describe("desktopApproval", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("answers through the app's command", async () => {
+    const invoke = vi.fn().mockResolvedValue(null);
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+
+    await desktopApproval("chat-1", "a1", false);
+
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("answer_scout_approval", {
+      chatId: "chat-1",
+      approval: "a1",
+      allow: false,
+    });
+  });
+
+  it("throws the app's message when it refuses", async () => {
+    vi.stubGlobal("__TAURI_INTERNALS__", {
+      invoke: vi.fn().mockRejectedValue({ error: "Nothing waits for this approval" }),
+    });
+
+    await expect(desktopApproval("chat-1", "a1", true)).rejects.toThrow("Nothing waits for this approval");
   });
 });
 

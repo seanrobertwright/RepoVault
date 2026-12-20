@@ -12,7 +12,25 @@ interface StreamState {
   toolStatus: string | null;
   repos: ScoutSuggestion[];
   error: string | null;
+  /** What Scout waits for the user to allow or deny, while it waits. */
+  approval: PendingApproval | null;
+  /** Something the user should know about the chat, such as that Scout forgot it. */
+  notice: string | null;
 }
+
+/** A change to the user's data that Scout asks to make. */
+export interface PendingApproval {
+  id: string;
+  tool: string;
+  /** What it will do, such as "Save acme/alpha to your vault". */
+  action: string;
+}
+
+/**
+ * Gives the user's answer to an approval that Scout waits for in a chat. It throws, with
+ * a message for the user, when the app refuses it.
+ */
+export type ScoutApproval = (chatId: string, approvalId: string, allow: boolean) => Promise<void>;
 
 /**
  * Sends a question to Scout and gives its answer as typed events, in order, until the
@@ -159,6 +177,20 @@ function refusalMessage(failure: unknown): string {
   return typeof failure === "string" && failure ? failure : "Stream failed";
 }
 
+/**
+ * Answers an approval through the desktop app's `answer_scout_approval` command. Only the
+ * desktop app asks for approvals: Antigravity, the provider that does, runs only there.
+ */
+export const desktopApproval: ScoutApproval = async (chatId, approvalId, allow) => {
+  const tauri = window.__TAURI_INTERNALS__;
+  if (!tauri) throw new Error("Only the desktop app asks for approvals.");
+  try {
+    await tauri.invoke("answer_scout_approval", { chatId, approval: approvalId, allow });
+  } catch (failure) {
+    throw new Error(refusalMessage(failure));
+  }
+};
+
 /** The desktop app's transport in the desktop app, and HTTP on the web. */
 export const scoutTransport: ScoutTransport = (...args) =>
   (isDesktop() ? desktopTransport : webTransport)(...args);
@@ -176,6 +208,8 @@ const IDLE: StreamState = {
   toolStatus: null,
   repos: [],
   error: null,
+  approval: null,
+  notice: null,
 };
 
 /**
@@ -185,7 +219,10 @@ const IDLE: StreamState = {
  * the tab ends the request, which stops the reply. In the desktop app, loading another
  * page or closing the window stops it too.
  */
-export function useScoutStream(transport: ScoutTransport = scoutTransport) {
+export function useScoutStream(
+  transport: ScoutTransport = scoutTransport,
+  approve: ScoutApproval = desktopApproval,
+) {
   const [state, setState] = useState<StreamState>(IDLE);
   // The request being listened to. Anything that arrives for another one is ignored.
   const currentRef = useRef<AbortController | null>(null);
@@ -225,7 +262,8 @@ export function useScoutStream(transport: ScoutTransport = scoutTransport) {
           }));
         }
       } finally {
-        update((s) => ({ ...s, isStreaming: false, toolStatus: null }));
+        // An approval ends with its answer, which the app denies.
+        update((s) => ({ ...s, isStreaming: false, toolStatus: null, approval: null }));
         if (isCurrent()) currentRef.current = null;
       }
     },
@@ -236,7 +274,22 @@ export function useScoutStream(transport: ScoutTransport = scoutTransport) {
     currentRef.current?.abort();
   }, []);
 
-  return { ...state, sendMessage, cancel };
+  /** Allows or denies what Scout waits for. Each answer covers that one change. */
+  const answerApproval = useCallback(
+    async (allow: boolean) => {
+      const { sessionId, approval } = state;
+      if (!sessionId || !approval) return;
+      setState((s) => (s.approval?.id === approval.id ? { ...s, approval: null } : s));
+      try {
+        await approve(sessionId, approval.id, allow);
+      } catch (err) {
+        setState((s) => ({ ...s, error: err instanceof Error ? err.message : "The answer couldn't be sent" }));
+      }
+    },
+    [state, approve]
+  );
+
+  return { ...state, sendMessage, cancel, answerApproval };
 }
 
 function handleEvent(
@@ -257,6 +310,12 @@ function handleEvent(
         ...s,
         toolStatus: TOOL_LABELS[event.data.tool] || `Using ${event.data.tool}...`,
       }));
+      break;
+    case "approval":
+      setState((s) => ({ ...s, approval: event.data, toolStatus: null }));
+      break;
+    case "notice":
+      setState((s) => ({ ...s, notice: event.data.message }));
       break;
     case "repos":
       setState((s) => ({ ...s, repos: event.data.suggestions }));

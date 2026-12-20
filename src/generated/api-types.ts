@@ -205,6 +205,22 @@ export type ChatEvent =
 	tool: string,
 	query: string,
 } } | 
+/**
+ *  Scout asks to use a tool that changes the user's data, and waits for the user to
+ *  allow or deny it. `action` says what it will do. The answer covers this one call.
+ */
+{ event: "approval"; data: {
+	id: string,
+	tool: string,
+	action: string,
+} } | 
+/**
+ *  Something the user should know about the chat, such as that Scout has forgotten
+ *  its earlier messages.
+ */
+{ event: "notice"; data: {
+	message: string,
+} } | 
 /**  The repos Scout looked up, just before `done`. */
 { event: "repos"; data: {
 	suggestions: ScoutSuggestion[],

@@ -23,6 +23,7 @@ use crate::{
 };
 
 const NO_CHAT: &str = "Chat session not found";
+const NO_APPROVAL: &str = "Nothing waits for this approval";
 
 /// What the chat handlers need: the database and AI that Scout's answers start from.
 pub(crate) type ChatState = ScoutReplies;
@@ -55,11 +56,37 @@ impl ScoutReplies {
         chat_id: &str,
         question: &ScoutQuestion,
     ) -> Result<ChatEvents, Refusal> {
+        let user = self.signed_in_user(session).await?;
+        self.start_for(&user, chat_id, question).await
+    }
+
+    /// Gives the user's answer to an approval that Scout's answer in their chat waits
+    /// for: `allow` lets the one action it asked about run. The user is the one whose
+    /// session `session` is. Refused as `404` when no answer in that chat of theirs waits
+    /// for it, as when it was answered already or the answer stopped.
+    pub async fn answer_approval(
+        &self,
+        session: Option<&str>,
+        chat_id: &str,
+        approval_id: &str,
+        allow: bool,
+    ) -> Result<(), Refusal> {
+        let user = self.signed_in_user(session).await?;
+        if self.ai.answer_approval(&user, chat_id, approval_id, allow) {
+            Ok(())
+        } else {
+            Err(Refusal::new((StatusCode::NOT_FOUND, NO_APPROVAL)))
+        }
+    }
+
+    /// The id of the user whose session `session` is. Without a signed-in session, it is
+    /// refused as the web refuses a request without one.
+    async fn signed_in_user(&self, session: Option<&str>) -> Result<String, Refusal> {
         let Some(session) = session else {
             return Err(Refusal::unauthorized());
         };
         match self.database.signed_in_user(session).await {
-            Ok(Some(user)) => self.start_for(&user, chat_id, question).await,
+            Ok(Some(user)) => Ok(user),
             Ok(None) => Err(Refusal::unauthorized()),
             Err(failure) => Err(Refusal::server_error(&failure)),
         }

@@ -6,6 +6,7 @@
 //! key from the environment serves everyone who has none of their own, and its calls are
 //! recorded to the person who made them.
 
+mod approvals;
 mod cli;
 mod client;
 mod providers;
@@ -232,6 +233,8 @@ struct Inner {
     search_address: Option<Url>,
     clis: Clis,
     tracer: Tracer,
+    /// The approvals Scout's answers wait for.
+    approvals: Arc<approvals::Approvals>,
 }
 
 /// The provider a user's settings name, and the key to send it, if they can answer.
@@ -256,9 +259,18 @@ impl Ai {
             search_address: config.search_address,
             clis: Clis::new(database.clone(), key.clone(), config.cli),
             tracer: Tracer::new(config.langfuse),
+            approvals: Arc::default(),
             database,
             key,
         }))
+    }
+
+    /// Gives the user's answer to an approval that an answer in their chat waits for:
+    /// `allow` lets the one call it was asked for run. Returns `false`, and changes
+    /// nothing, when no answer in that chat of theirs waits for it, as when it was
+    /// answered already or the answer stopped.
+    pub fn answer_approval(&self, user_id: &str, chat_id: &str, id: &str, allow: bool) -> bool {
+        self.0.approvals.answer(user_id, chat_id, id, allow)
     }
 
     /// Whether each provider that runs a program can answer, and what fixes it when it

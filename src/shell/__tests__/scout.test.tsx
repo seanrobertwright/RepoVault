@@ -209,6 +209,41 @@ describe("Scout", () => {
     expect(screen.queryByRole("button", { name: "Stop reply" })).toBeNull();
   });
 
+  it("asks the user before Scout changes their data, until the reply ends", async () => {
+    const scout = scoutApi();
+    openShell("/scout");
+    await ask("Save octo/parser");
+
+    await scout.send(event("approval", { id: "a1", tool: "save_repo", action: "Save octo/parser to your vault" }));
+
+    const prompt = await screen.findByRole("group", { name: "Scout asks to change your data" });
+    expect(prompt).toHaveTextContent("Save octo/parser to your vault");
+    expect(prompt).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Allow" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Deny" })).toBeVisible();
+
+    // Closing the reply denies it in the app, and the prompt goes with it.
+    fireEvent.click(screen.getByRole("button", { name: "Stop reply" }));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Scout asks to change your data" })).toBeNull());
+    expect(scout.wasCancelled()).toBe(true);
+  });
+
+  it("keeps a notice about the chat after the reply", async () => {
+    const scout = scoutApi();
+    openShell("/scout");
+    await ask("Find me a parser");
+
+    await scout.send(event("notice", { message: "Antigravity has forgotten the earlier messages." }));
+    scout.saved.push(message("m2", "assistant", "Try octo/parser"));
+    await scout.send(event("done", { messageId: "m2", usage: null }));
+    await scout.end();
+
+    expect(await screen.findByText("Try octo/parser")).toBeVisible();
+    const notice = screen.getByText("Antigravity has forgotten the earlier messages.");
+    expect(notice).toBeVisible();
+    expect(notice).toHaveAttribute("role", "status");
+  });
+
   it("says how to turn web search on when it is off", async () => {
     const scout = scoutApi();
     scout.api.answers["/api/pages/scout"] = () => Response.json({ webSearch: false });

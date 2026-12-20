@@ -29,6 +29,7 @@ use crate::{
     date::Timestamp,
     github::{Address, GitHub, GitHubError},
     new_id,
+    saved_repos::Suggestion,
     work::{RunningWork, WorkKind},
 };
 
@@ -41,6 +42,10 @@ const TEMPERATURE: f32 = 0.7;
 
 /// How long each of Scout's searches may take.
 const TOOL_TIME_LIMIT: Duration = Duration::from_secs(10);
+
+/// What the chat says when Antigravity couldn't reopen its session and started a new one.
+const FORGOTTEN: &str = "Antigravity couldn't reopen this chat's session, so it started a new \
+                         one and has forgotten the earlier messages. They are still saved here.";
 
 /// What the usage list calls Scout's answers.
 const FEATURE: &str = "scout-stream";
@@ -60,6 +65,16 @@ pub enum ChatEvent {
     Text { content: String },
     /// Scout uses a tool. `query` is what it searches for, or the repo as `owner/name`.
     ToolCall { tool: String, query: String },
+    /// Scout asks to use a tool that changes the user's data, and waits for the user to
+    /// allow or deny it. `action` says what it will do. The answer covers this one call.
+    Approval {
+        id: String,
+        tool: String,
+        action: String,
+    },
+    /// Something the user should know about the chat, such as that Scout has forgotten
+    /// its earlier messages.
+    Notice { message: String },
     /// The repos Scout looked up, just before `done`.
     Repos { suggestions: Vec<ScoutSuggestion> },
     /// The answer is saved as the message with this ID. The last event.
@@ -196,6 +211,7 @@ impl Ai {
         if let Some(chosen) = chat_provider {
             let way = Way::Agy(AgyChat {
                 session: format!("{user_id}/{chat_id}"),
+                saved_session: database.agy_session(user_id, chat_id).await?,
                 instructions: system,
                 message: content.to_owned(),
                 with_history: with_history(&history, content),
@@ -381,6 +397,8 @@ struct AgyAnswer {
 struct AgyChat {
     /// Names the chat's session.
     session: String,
+    /// `agy`'s ID of the chat's session, saved when an earlier answer started it.
+    saved_session: Option<String>,
     instructions: String,
     message: String,
     with_history: String,
@@ -399,10 +417,13 @@ struct Reply {
 
 impl Reply {
     async fn run(self, way: Way, events: &mpsc::UnboundedSender<ChatEvent>) {
-        let tools = tools(self.search.is_some());
+        let mut tools = tools(self.search.is_some());
         let answered = match way {
             Way::Rounds(conversation) => self.answer_in_rounds(conversation, events, &tools).await,
-            Way::Agy(chat) => self.answer_in_agy(&chat, events, &tools).await,
+            Way::Agy(chat) => {
+                tools.push(save_repo_tool());
+                self.answer_in_agy(&chat, events, &tools).await
+            }
         };
         if let Err(message) = answered {
             // Nobody may be listening any more, which is fine.
@@ -467,6 +488,18 @@ impl Reply {
         let mut answer = AgyAnswer::default();
         let done = self.agy_turn(chat, events, tools, &mut answer).await;
         self.trace_agy(chat, started, &answer, &done);
+        if matches!(done, Err(CliError::UsedOwnTool(_))) {
+            // `agy` broke the rules in that session, so it is never reopened.
+            let forgotten = self
+                .ai
+                .0
+                .database
+                .forget_agy_session(&self.user_id, &self.chat_id)
+                .await;
+            if let Err(failure) = forgotten {
+                tracing::error!(%failure, "A broken Antigravity session couldn't be forgotten");
+            }
+        }
         let usage = done.map_err(|failure| failure.to_string())?;
         self.finish(events, &answer.text, &answer.looked_up, usage)
             .await
@@ -491,9 +524,27 @@ impl Reply {
                 message: chat.message.clone(),
                 message_with_history: chat.with_history.clone(),
                 tools,
+                saved_session: chat.saved_session.clone(),
             })
             .await?;
         answer.prompt = Some(turn.prompt().to_owned());
+        if chat.saved_session.as_deref() != Some(turn.session_id()) {
+            // Saved before the answer, so that a crash part way can still reopen it.
+            let saved = self
+                .ai
+                .0
+                .database
+                .save_agy_session(&self.user_id, &self.chat_id, turn.session_id())
+                .await;
+            if let Err(failure) = saved {
+                tracing::error!(%failure, "The chat's Antigravity session couldn't be saved");
+            }
+        }
+        if turn.forgot_history() {
+            let _ = events.send(ChatEvent::Notice {
+                message: FORGOTTEN.to_owned(),
+            });
+        }
         loop {
             match turn.next().await? {
                 cli::TurnEvent::Text(piece) => {
@@ -501,21 +552,101 @@ impl Reply {
                     let _ = events.send(ChatEvent::Text { content: piece });
                 }
                 cli::TurnEvent::Tool(request) => {
-                    let _ = events.send(ChatEvent::ToolCall {
-                        tool: request.name.clone(),
-                        query: query_of(&request.input),
-                    });
                     answer
                         .tool_calls
                         .push(json!({ "name": request.name, "input": request.input }));
-                    let result = self
-                        .use_tool(&request.name, &request.input, &mut answer.looked_up)
-                        .await;
+                    let result = match change_of(&request.name, &request.input) {
+                        Some(change) => {
+                            self.run_after_approval(&mut turn, events, &request, change)
+                                .await
+                        }
+                        None => {
+                            let _ = events.send(ChatEvent::ToolCall {
+                                tool: request.name.clone(),
+                                query: query_of(&request.input),
+                            });
+                            self.use_tool(&request.name, &request.input, &mut answer.looked_up)
+                                .await
+                        }
+                    };
                     let _ = request.reply.send(result);
                 }
                 cli::TurnEvent::Done(usage) => return Ok(usage),
             }
         }
+    }
+
+    /// Asks the user whether a tool that changes their data may run, and runs it once if
+    /// they allow it. The time it waits for them doesn't count towards the turn's limits.
+    /// Returns the tool's result as JSON text.
+    async fn run_after_approval(
+        &self,
+        turn: &mut cli::AgyTurn,
+        events: &mpsc::UnboundedSender<ChatEvent>,
+        request: &cli::ToolRequest,
+        change: Change,
+    ) -> String {
+        let pending = self.ai.0.approvals.ask(&self.user_id, &self.chat_id);
+        let _ = events.send(ChatEvent::Approval {
+            id: pending.id().to_owned(),
+            tool: request.name.clone(),
+            action: change.action(),
+        });
+        if !turn.outside_limits(pending.allowed()).await {
+            return json!({ "error": "The user denied this." }).to_string();
+        }
+        let _ = events.send(ChatEvent::ToolCall {
+            tool: request.name.clone(),
+            query: query_of(&request.input),
+        });
+        let result = match change {
+            Change::SaveRepo { owner, repo } => self.save_repo(&owner, &repo).await,
+        };
+        match result {
+            Ok(value) => value.to_string(),
+            Err(error) => json!({ "error": error }).to_string(),
+        }
+    }
+
+    /// Saves a repo from GitHub to the user's vault.
+    async fn save_repo(&self, owner: &str, repo: &str) -> Result<Value, String> {
+        let address = Address::new(&["repos".to_owned(), owner.to_owned(), repo.to_owned()]);
+        let found: GitHubRepo = self
+            .github_get(&address)
+            .await
+            .map_err(|status| format!("GitHub repo info returned {status}"))?;
+        let github_id = found
+            .id
+            .and_then(|id| i32::try_from(id).ok())
+            .ok_or("GitHub gave no ID for the repo")?;
+        let count =
+            |count: Option<i64>| i32::try_from(count.unwrap_or_default()).unwrap_or(i32::MAX);
+        let suggestion = Suggestion {
+            github_id,
+            full_name: found.full_name.clone().unwrap_or_default(),
+            name: found.name.clone().unwrap_or_default(),
+            owner: found
+                .owner
+                .as_ref()
+                .map(|owner| owner.login.clone())
+                .unwrap_or_default(),
+            url: found.html_url.clone().unwrap_or_default(),
+            description: Some(found.description.clone()),
+            language: Some(found.language.clone()),
+            stargazers_count: count(found.stargazers_count),
+            forks_count: count(found.forks_count),
+        };
+        let saved = self
+            .ai
+            .0
+            .database
+            .save_suggestion(&self.user_id, &suggestion, None)
+            .await
+            .map_err(|failure| {
+                tracing::error!(%failure, "Scout couldn't save a repo");
+                "The repo couldn't be saved.".to_owned()
+            })?;
+        Ok(json!({ "saved": saved.public.full_name }))
     }
 
     /// Sends the turn's trace to Langfuse, when it's set up, as one call to `agy`. Its
@@ -776,6 +907,53 @@ fn not_saved(failure: &Error) -> String {
     "Scout's answer couldn't be saved.".to_owned()
 }
 
+/// A change to the user's data that a tool call asks for, which waits for the user.
+enum Change {
+    SaveRepo { owner: String, repo: String },
+}
+
+impl Change {
+    /// What it will do, as the chat shows it.
+    fn action(&self) -> String {
+        match self {
+            Self::SaveRepo { owner, repo } => format!("Save {owner}/{repo} to your vault"),
+        }
+    }
+}
+
+/// The change a tool call asks for, or `None` for a tool that only reads.
+fn change_of(name: &str, input: &Value) -> Option<Change> {
+    match name {
+        "save_repo" => Some(Change::SaveRepo {
+            owner: text_of(&input["owner"]),
+            repo: text_of(&input["repo"]),
+        }),
+        _ => None,
+    }
+}
+
+/// The tool that saves a repo to the user's vault. It changes their data, so each call
+/// waits for the user to allow it. Only Antigravity is offered it.
+fn save_repo_tool() -> Tool {
+    Tool {
+        name: "save_repo",
+        description: "Save a GitHub repository to the user's RepoVault vault. The user is asked to allow or deny each save before it happens.",
+        input_schema: owner_repo_schema(),
+    }
+}
+
+/// The input of a tool that takes one GitHub repo: its owner and its name.
+fn owner_repo_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "owner": { "type": "string", "description": "Repository owner (e.g. 'facebook')" },
+            "repo": { "type": "string", "description": "Repository name (e.g. 'react')" },
+        },
+        "required": ["owner", "repo"],
+    })
+}
+
 /// What a tool call is about, as the UI shows it: the search, or the repo.
 fn query_of(input: &Value) -> String {
     if is_truthy(&input["query"]) {
@@ -837,6 +1015,7 @@ struct FoundRepos {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct GitHubRepo {
+    id: Option<i64>,
     full_name: Option<String>,
     name: Option<String>,
     owner: Option<GitHubOwner>,
@@ -1009,14 +1188,7 @@ fn tools(web_search: bool) -> Vec<Tool> {
     tools.push(Tool {
         name: "github_repo_info",
         description: "Get detailed information about a specific GitHub repository. Use this to fetch full data (stars, license, activity, topics) for repos you want to recommend.",
-        input_schema: json!({
-            "type": "object",
-            "properties": {
-                "owner": { "type": "string", "description": "Repository owner (e.g. 'facebook')" },
-                "repo": { "type": "string", "description": "Repository name (e.g. 'react')" },
-            },
-            "required": ["owner", "repo"],
-        }),
+        input_schema: owner_repo_schema(),
     });
     tools
 }
