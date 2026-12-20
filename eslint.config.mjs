@@ -1,12 +1,9 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
-
-// The copy of eslint-plugin-jsx-a11y that eslint-config-next already registers.
-// Flat config rejects a second copy under the same name.
-const jsxA11y = nextVitals.find((config) => config.plugins?.["jsx-a11y"]).plugins[
-  "jsx-a11y"
-];
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
+import tseslint from "typescript-eslint";
 
 const NEXT_MESSAGE =
   "Use src/shell/link.tsx, navigation.ts and session.ts, or TanStack Router.";
@@ -30,8 +27,24 @@ const NEXT_DYNAMIC_IMPORTS = [
 
 const eslintConfig = defineConfig([
   { linterOptions: { reportUnusedDisableDirectives: "error" } },
-  ...nextVitals,
-  ...nextTs,
+  // React, its hooks and TypeScript, as the Next.js lint preset set them up before the UI
+  // moved to Vite.
+  ...tseslint.configs.recommended,
+  {
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    plugins: { react, "react-hooks": reactHooks, "jsx-a11y": jsxA11y },
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    settings: { react: { version: "detect" } },
+    rules: {
+      ...react.configs.recommended.rules,
+      ...reactHooks.configs.recommended.rules,
+      // React 17's JSX transform needs no React in scope, and TypeScript checks props.
+      "react/react-in-jsx-scope": "off",
+      "react/prop-types": "off",
+      "react/no-unknown-property": "off",
+      "react/jsx-no-target-blank": "off",
+    },
+  },
   // Accessibility, unused code and dead code are errors. Correctness rules keep
   // their upstream severity: to accept an exception, suppress it on the line or in the
   // file that needs it, never here.
@@ -57,8 +70,6 @@ const eslintConfig = defineConfig([
       "no-unreachable": "error",
       "no-unreachable-loop": "error",
       "no-useless-return": "error",
-      // Asks for next/image, which the UI can't use.
-      "@next/next/no-img-element": "off",
     },
   },
   // A standalone CommonJS script that Claude Code runs directly.
@@ -66,19 +77,9 @@ const eslintConfig = defineConfig([
     files: ["statusline/**/*.js"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
-  // The UI is built by Vite, so only the server's code imports Next.js. A folder with both
-  // kinds, like src/lib, counts as UI until a file is named here.
+  // The UI is built by Vite, and Next.js is gone, so no code imports it.
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: [
-      "src/app/**",
-      "src/__tests__/**",
-      "src/lib/auth.ts",
-      "src/lib/pages/**",
-      "src/lib/with-github-session.ts",
-      "src/lib/__tests__/with-github-session.test.ts",
-      "src/proxy.ts",
-    ],
     rules: {
       "no-restricted-imports": ["error", { patterns: [NEXT_IMPORTS] }],
       "no-restricted-syntax": ["error", ...NEXT_DYNAMIC_IMPORTS],
@@ -102,16 +103,11 @@ const eslintConfig = defineConfig([
       ],
     },
   },
-  // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
     "build/**",
     "dist/**",
     // Rust build output
     "target/**",
-    "next-env.d.ts",
     // Local RLM Navigator tool files (gitignored)
     ".rlm/**",
     // Generated files should not be linted

@@ -6,17 +6,16 @@ import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { createServer, loadConfigFromFile, type ProxyOptions, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import backends from "../../../backends.json";
+import { RUST_DEV_PORT } from "../../../scripts/dev/rust-port.mjs";
 
-// Runs the real development server, with a small server in place of each backend.
-let next: Server;
+// Runs the real development server, with a small server in place of the Rust server.
 let rust: Server;
 let vite: ViteDevServer;
 let origin: string;
 /** The reply that "/api/stream" is sending. */
 let streaming: ServerResponse;
 
-/** A backend that answers with its name, the address it got and the Host header. */
+/** A server that answers with its name, the address it got and the Host header. */
 function fakeBackend(name: string) {
   return createHttpServer((request, response) => {
     if (request.url === "/api/stream") {
@@ -35,11 +34,9 @@ async function listen(server: Server): Promise<string> {
 }
 
 beforeAll(async () => {
-  next = fakeBackend("next");
   rust = fakeBackend("rust");
   const fakes: Record<string, string> = {
-    [`http://localhost:${backends.devPorts.next}`]: await listen(next),
-    [`http://localhost:${backends.devPorts.rust}`]: await listen(rust),
+    [`http://localhost:${RUST_DEV_PORT}`]: await listen(rust),
   };
 
   const loaded = await loadConfigFromFile(
@@ -66,9 +63,11 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await vite?.close();
-  await new Promise((done) => next.close(done));
+  // The streamed reply's connection may still be open, which `close` would wait for.
+  rust.closeAllConnections();
   await new Promise((done) => rust.close(done));
-});
+  // Closing Vite can take longer than the default 10 s on a busy machine, as starting it can.
+}, 60_000);
 
 /** Runs the page's inline scripts in a browser window, without the app itself. */
 async function openPage(stored: Record<string, string>): Promise<Document> {
@@ -84,7 +83,7 @@ async function openPage(stored: Record<string, string>): Promise<Document> {
 }
 
 describe("development server", () => {
-  it("passes API requests to their backend as requests to the one origin", async () => {
+  it("passes API requests to the Rust server as requests to the one origin", async () => {
     const response = await fetch(`${origin}/api/auth/session?x=1`);
 
     expect(await response.json()).toEqual({
@@ -96,90 +95,21 @@ describe("development server", () => {
   });
 
   it.each([
-    ["/api/auth/callback/github?code=1", "rust"],
-    ["/healthz", "rust"],
-    ["/api/tags?id=1", "rust"],
-    ["/api/repos/r1/tags", "rust"],
-    ["/api/collections/c1/repos?repoId=r1", "rust"],
-    ["/api/pages/collections/c1", "rust"],
-    ["/api/repos/r1/collections", "rust"],
-    ["/api/sync/repo/acme/alpha/graph", "rust"],
-    ["/api/pages/viewer/graph?owner=acme&repo=alpha", "rust"],
-    ["/api/sync/repo/acme/alpha", "rust"],
-    ["/api/sync/repo/acme/alpha/status", "rust"],
-    ["/api/settings/ai", "rust"],
-    ["/api/settings/ai/usage?startDate=2026-01-01", "rust"],
-    ["/api/settings/instance", "rust"],
-    ["/api/ai/spend", "rust"],
-    ["/api/ai/chat", "rust"],
-    ["/api/settings/sync", "rust"],
-    ["/api/ai/search", "rust"],
-    ["/api/ai/cli-status?refresh=true", "rust"],
-    ["/api/settings/sync-more", "next"],
-    ["/api/github/repo?fullName=acme%2Fgadget", "rust"],
-    ["/api/github/commits/c0ffee?owner=acme&repo=gadget", "rust"],
-    ["/api/search?endpoint=code&q=x", "rust"],
-    ["/api/pages/viewer/file?owner=acme&repo=gadget&branch=main", "rust"],
-    ["/api/security/reports?sort=best", "rust"],
-    ["/api/security/reports/rep1/status", "rust"],
-    ["/api/security/scan-local-skills", "rust"],
-    ["/api/security/reports/rep1/findings/0", "rust"],
-    ["/api/security/reports/rep1/sign-off", "rust"],
-    ["/api/security/reviews", "next"],
-    ["/api/security/reports/rep1/export?format=md", "rust"],
-    ["/api/github/notifications/13942424151/read", "rust"],
-    ["/api/github/notificationsettings", "next"],
-    ["/api/user-vault?login=grace", "rust"],
-    ["/api/github/users/grace/contributions", "rust"],
-    ["/api/import/following", "rust"],
-    ["/api/import/releases", "rust"],
-    ["/api/imports", "next"],
-    ["/api/github/security?owner=acme&repo=gadget", "rust"],
-    ["/api/github/actions/runs/5/jobs?owner=acme&repo=gadget", "rust"],
-    ["/api/github/repos/settings?owner=acme&repo=gadget", "rust"],
-    ["/api/github/labels?owner=acme&repo=gadget", "rust"],
-    ["/api/github/issues/12/comments?owner=acme&repo=gadget", "rust"],
-    ["/api/github/milestones?owner=acme&repo=gadget", "rust"],
-    ["/api/github/pulls/12?owner=acme&repo=gadget", "rust"],
-    ["/api/pages/viewer/graph?owner=acme&repo=gadget", "rust"],
-    ["/api/github/repos/contents", "rust"],
-    ["/api/github/star?fullName=acme%2Fgadget", "rust"],
-    ["/api/github/sync-fork", "rust"],
-    ["/api/github/repos/topics?owner=acme&repo=gadget", "next"],
-    ["/api/github/starred", "next"],
-    ["/api/pages/projects", "rust"],
-    ["/api/projects/p1/repos/reorder", "rust"],
-    ["/api/compare/c1", "rust"],
-    ["/api/pages/compare", "rust"],
-    ["/api/github/projects?owner=acme&repo=gadget", "rust"],
-    ["/api/repos?limit=9999", "rust"],
-    ["/api/repos/r1/readme", "rust"],
-    ["/api/pages/dashboard", "rust"],
-    ["/api/repos/import-single", "rust"],
-    ["/api/github/pulls/12/reviews/submit?owner=acme&repo=gadget", "rust"],
-    ["/api/pages/viewer/new-pull-request?owner=acme&repo=gadget", "rust"],
-    ["/api/chat", "rust"],
-    ["/api/chat/s1/messages/stream", "rust"],
-    ["/api/pages/scout", "rust"],
-    ["/api/chatter", "next"],
-    ["/api/trending?window=week&refresh=true", "rust"],
-    ["/api/trendingtopics", "next"],
-    ["/api/tagsets", "next"],
-    ["/api/authors", "next"],
-    ["/api/classify/repo/acme/alpha", "rust"],
-    ["/api/classifications", "next"],
-  ])("sends %s to the backend that backends.json names", async (path, backend) => {
+    "/api/auth/callback/github?code=1",
+    "/healthz",
+    "/api/tags?id=1",
+    "/api/repos/r1/tags",
+    "/api/chat/s1/messages/stream",
+    "/api/classify/repo/acme/alpha",
+    // Addresses that no handler has. The Rust server answers them with a 404.
+    "/api/chatter",
+    "/api/unknown/deeper?x=1",
+  ])("sends %s to the Rust server", async (path) => {
     const response = await fetch(`${origin}${path}`);
-    expect(await response.json()).toMatchObject({ backend, url: path });
+    expect(await response.json()).toMatchObject({ backend: "rust", url: path });
   });
 
-  it("names every backend's port", () => {
-    expect(new Set(backends.routes.map(({ backend }) => backend))).toEqual(
-      new Set(Object.keys(backends.devPorts)),
-    );
-  });
-
-  it("passes a streamed reply on as it arrives, and tells Next.js when the user cancels", async () => {
+  it("passes a streamed reply on as it arrives, and tells the server when the user cancels", async () => {
     const cancel = new AbortController();
     const response = await fetch(`${origin}/api/stream`, { method: "POST", signal: cancel.signal });
     const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();

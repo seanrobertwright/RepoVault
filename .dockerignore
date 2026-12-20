@@ -1,8 +1,7 @@
 node_modules
-.next
-out
-build
+target
 dist
+build
 .git
 .env
 .env.local
@@ -10,21 +9,12 @@ Dockerfile*
 docker-compose*
 README.md
 WALKTHROUGH.md
-python-agent/venv
-python-agent/__pycache__
 *.db*
 .planning
 knowledge
 daily
 # Only the tests of the image use these
-docker/*.ts
-# The contract suite is not part of the app
+docker
+# The contract suite and the browser tests are not part of the app
 contract
-
-# The Rust server is not in this image yet
-target
-crates
-Cargo.*
-# The build reads RepoVault's version from this one
-!Cargo.toml
-rust-toolchain.toml
+e2e

@@ -163,7 +163,7 @@ export async function startUpstream(port = 0): Promise<{ url: string; close: () 
     if (stub.reply.delayMs) await new Promise((resolve) => setTimeout(resolve, stub.reply.delayMs));
     const { type, body: answer } = content(stub.reply);
     const headers: Record<string, string> = { "content-type": type, ...stub.reply.headers };
-    // The client follows a redirect without passing through the preload again.
+    // The client follows a redirect to the address it is given, so send it here too.
     if (headers.location) headers.location = headers.location.replace(/^https?:\/\//, `${origin}/`);
     response.writeHead(stub.reply.status ?? 200, headers);
     if (stub.reply.stall) {

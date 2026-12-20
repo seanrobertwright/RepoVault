@@ -3,8 +3,7 @@ import { originHeader } from "./harness/browser";
 
 // How the server that answers the API also serves the built UI.
 
-// Next.js serves the UI until the Rust server does (#88).
-const { next: baseUrl } = inject("contract").servers;
+const { baseUrl } = inject("contract");
 
 const send = async (path: string, init?: RequestInit) => {
   const headers = new Headers(originHeader(init?.method ?? "GET", baseUrl));

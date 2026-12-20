@@ -3,6 +3,10 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { TrendingAnswer } from "@/generated/api-types";
 import { TrendingClient } from "./trending-client";
 
+// The star status comes from a second request after the list, which can take over the
+// default 1 s on a busy CI runner.
+const STAR_STATUS = { timeout: 5_000 };
+
 vi.mock("@/shell/navigation", () => ({
   useSearchParams: () => new URLSearchParams("window=day&language=Rust"),
   useRouter: () => router,
@@ -56,7 +60,7 @@ describe("TrendingClient", () => {
     });
     render(<TrendingClient />);
 
-    expect(await screen.findByRole("button", { name: "Starred 5" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Starred 5" }, STAR_STATUS)).toBeInTheDocument();
     expect(screen.getByText("day Rust")).toBeInTheDocument();
     const trending = requests.filter((r) => r.pathname === "/api/trending");
     expect(trending).toHaveLength(1);
@@ -100,7 +104,7 @@ describe("TrendingClient", () => {
     render(<TrendingClient />);
 
     fireEvent.click((await screen.findAllByRole("button", { name: "Dismiss this repo" }))[1]);
-    expect(await screen.findByRole("button", { name: "Starred 5" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Starred 5" }, STAR_STATUS)).toBeInTheDocument();
 
     await release(open);
     expect(screen.getByRole("button", { name: "Starred 5" })).toBeInTheDocument();

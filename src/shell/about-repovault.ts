@@ -138,7 +138,7 @@ export function aboutRepoVault(): { plugin: Plugin; workerPlugin: Plugin } {
     configureServer(server) {
       server.middlewares.use(`/${NOTICES_FILE}`, (_request, response) => {
         response.setHeader("content-type", "text/plain; charset=utf-8");
-        response.end("The development server doesn't have the notices. `npm run build:shell` writes them to dist.");
+        response.end("The development server doesn't have the notices. `npm run build` writes them to dist.");
       });
     },
   };

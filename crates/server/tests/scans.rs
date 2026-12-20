@@ -2,6 +2,8 @@
 //! token, and is unpacked into a folder of the data folder that is always removed. The
 //! contract suite shows the answers. These show what only GitHub and the data folder see.
 
+mod common;
+
 use std::{
     collections::HashMap,
     fs,
@@ -111,9 +113,12 @@ async fn app_in(folder: TempDir) -> App {
         "<title>RepoVault</title>",
     )
     .unwrap();
-    let database = Database::open(DataDir::open(&folder.path().join("data")).unwrap())
-        .await
-        .unwrap();
+    let database = Database::open(
+        DataDir::open(&folder.path().join("data")).unwrap(),
+        common::field_key(),
+    )
+    .await
+    .unwrap();
     let github = || GitHub::new(Some(upstream.parse().unwrap()));
     let home = folder.path().join("home");
     fs::create_dir_all(&home).unwrap();

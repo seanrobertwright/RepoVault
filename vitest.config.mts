@@ -10,13 +10,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    globalSetup: ["./src/__tests__/global-setup.ts"],
     setupFiles: ["./src/__tests__/setup.ts"],
-    // All test files share one throwaway database per run (see global-setup.ts).
-    // Parallel file execution causes SQLITE_BUSY/deadlocks even with
-    // busy_timeout=5000 because the libsql adapter serializes at the connection
-    // level, so files run one at a time.
-    fileParallelism: false,
     coverage: {
       provider: "v8",
       include: ["src/lib/**", "src/hooks/**", "src/components/**", "src/shell/**"],

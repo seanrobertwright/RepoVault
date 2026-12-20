@@ -33,10 +33,32 @@ const ADDED_LATER: [&str; 16] = [
 /// its GitHub ID across the whole instance, and is now unique for each user.
 const REPLACED: [&str; 1] = ["Repo_githubId_key"];
 
+/// Tables of the Prisma schema that a later migration drops, with their indexes: the
+/// Auth.js sessions, the AI tables that everyone shared and the GitHub cache.
+const DROPPED: [&str; 6] = [
+    "Session",
+    "VerificationToken",
+    "AISettings",
+    "AIUsage",
+    "Embedding",
+    "GithubCache",
+];
+
+/// Whether a line of [`schema`] is about a table that a later migration drops.
+fn is_dropped(line: &str) -> bool {
+    line.split(" | ").any(|part| {
+        DROPPED.iter().any(|table| {
+            part == *table
+                || part.starts_with(&format!("{table}_"))
+                || part.starts_with(&format!("sqlite_autoindex_{table}_"))
+        })
+    })
+}
+
 #[tokio::test]
 async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
     let ours = folder();
-    let database = Database::open(DataDir::open(ours.path()).unwrap())
+    let database = Database::open(DataDir::open(ours.path()).unwrap(), common::field_key())
         .await
         .unwrap();
     database.close().await;
@@ -46,6 +68,7 @@ async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
 
     let mut expected = schema(&prisma.path().join("prisma.db")).await;
     expected.retain(|line| !REPLACED.iter().any(|index| line.contains(index)));
+    expected.retain(|line| !is_dropped(line));
     assert!(
         expected
             .iter()
@@ -77,7 +100,8 @@ async fn a_new_database_has_the_schema_the_prisma_migrations_make_and_more() {
 async fn opening_it_again_keeps_what_is_in_it() {
     let folder = folder();
     let file = folder.path().join("dev.db");
-    let open = async || Database::open(DataDir::open(folder.path()).unwrap()).await;
+    let open =
+        async || Database::open(DataDir::open(folder.path()).unwrap(), common::field_key()).await;
 
     open().await.unwrap().close().await;
     let mut db = connect(&file).await;
@@ -98,7 +122,7 @@ async fn opening_it_again_keeps_what_is_in_it() {
 #[tokio::test]
 async fn a_folder_in_use_is_refused_until_it_is_released() {
     let folder = folder();
-    let database = Database::open(DataDir::open(folder.path()).unwrap())
+    let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
         .await
         .unwrap();
 

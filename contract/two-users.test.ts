@@ -1,6 +1,5 @@
 import { createClient } from "@libsql/client";
 import { afterAll, expect, inject, it } from "vitest";
-import { urlFor } from "./harness/backends";
 import { connect } from "./harness/database";
 import { SEED } from "./harness/seed";
 import { signIn } from "./harness/sign-in";
@@ -11,7 +10,7 @@ import { upstreamClient } from "./harness/upstream";
  * requests by each of them, so it has no golden file.
  */
 
-const { servers, databaseUrl, upstreamUrl } = inject("contract");
+const { baseUrl, databaseUrl, upstreamUrl } = inject("contract");
 const client = createClient({ url: databaseUrl });
 const database = connect(client);
 const upstream = upstreamClient(upstreamUrl);
@@ -22,7 +21,7 @@ type User = "user-ada" | "user-bob";
 
 /** Sends a request as `user`, as a browser on RepoVault's page, and reads the JSON answer. */
 async function send(user: User, method: string, path: string, json?: object) {
-  const url = urlFor(servers, path);
+  const url = (baseUrl + path);
   const response = await fetch(url, {
     method,
     headers: { ...(await signIn(client, user)), origin: new URL(url).origin, "content-type": "application/json" },

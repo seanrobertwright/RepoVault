@@ -12,9 +12,9 @@
 
 ## Overview
 
-RepoVault is a self-hosted web app that pulls in your GitHub repositories and gives you the tools to actually make sense of them. If you've ever starred hundreds of repos and then completely forgotten why, this is for you.
+RepoVault pulls in your GitHub repositories and gives you the tools to actually make sense of them. If you've ever starred hundreds of repos and then completely forgotten why, this is for you.
 
-It's built with **React and Vite** on the frontend, with a **Next.js** API and a **Python AI agent** on the backend for smart repo recommendations. You can group repos into collections, tag them, compare them side-by-side, track trending projects, and let the AI Scout suggest new repos based on your interests — all from a single dashboard with a slick cyberpunk-inspired UI.
+It is one program, written in **Rust**, that serves a **React and Vite** UI and its API. It runs as a self-hosted web app, in Docker or straight from the source, and as a Windows desktop app. There is no Node server, no Python service and no ORM: the Rust server keeps everything in one SQLite file. You can group repos into collections, tag them, compare them side-by-side, track trending projects, and let the AI Scout suggest new repos based on your interests — all from a single dashboard with a slick cyberpunk-inspired UI.
 
 ![Dashboard](public/screenshots/dashboard.png)
 
@@ -24,9 +24,9 @@ It's built with **React and Vite** on the frontend, with a **Next.js** API and a
 
 - A **GitHub account** with an OAuth App configured (see [Configuration](#configuration))
 
-### Option 1 — Local Development (npm)
+### Option 1 — From the source
 
-**Requirements:** Node.js 20+, npm, Python 3.9+
+**Requirements:** [Rust](https://rustup.rs/), Node.js 20+ and npm. Node only builds the UI and runs its development server; the app itself doesn't need it.
 
 1. **Clone the repo**
 
@@ -35,21 +35,13 @@ It's built with **React and Vite** on the frontend, with a **Next.js** API and a
    cd repovault
    ```
 
-2. **Install Node dependencies**
+2. **Install the UI's dependencies**
 
    ```bash
-   npm install
+   npm ci
    ```
 
-3. **Install Python dependencies** (for the AI Scout agent)
-
-   ```bash
-   cd python-agent
-   pip install -r requirements.txt
-   cd ..
-   ```
-
-4. **Configure environment variables**
+3. **Configure environment variables**
 
    ```bash
    cp .env.example .env
@@ -57,22 +49,15 @@ It's built with **React and Vite** on the frontend, with a **Next.js** API and a
 
    Open `.env` and fill in your `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. See [Configuration](#configuration) for details.
 
-5. **Set up the database**
+4. **Start the development server**
 
    ```bash
-   npx prisma generate
-   npx prisma db push
+   npm run dev
    ```
 
-6. **Start the development server**
+   This starts the UI's development server on port 6809 and the Rust server behind it on port 6811, with the settings in `.env`. The UI's server passes every request below `/api`, and `/healthz`, to the Rust server. The Rust server keeps its data in the repository's folder: the database `dev.db`, its `backups` and the `master-key` file, which Git ignores. It creates the database on its first start.
 
-   ```bash
-   npm run dev:all
-   ```
-
-   This starts the UI's dev server (port 6809), the two backends behind it and the Python AI agent. The Rust server (port 6811) owns sign-in and Next.js (port 6810) the rest of the API, as `backends.json` lists. Building the Rust server needs [Rust](https://rustup.rs/). On its first start, the Rust server backs up `dev.db` into `backups/` and takes it over, as an upgrade does.
-
-7. **Open the app**
+5. **Open the app**
 
    Navigate to [http://localhost:6809](http://localhost:6809) and sign in with GitHub.
 
@@ -93,9 +78,7 @@ It's built with **React and Vite** on the frontend, with a **Next.js** API and a
    cp .env.example .env
    ```
 
-   Fill in `GITHUB_ID` and `GITHUB_SECRET` in `.env`. The Docker Compose file reads these automatically.
-
-   > The image on `master` can't sign anyone in: sign-in moved to the Rust server, which the image gets in #88. Use the `1.1.0` image until then.
+   Fill in `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `AUTH_ALLOWED_GITHUB_LOGINS` in `.env`. The Docker Compose file reads these automatically. The container listens on every address inside Docker, so the server refuses to start without an allowlist.
 
 3. **Build and start the containers**
 
@@ -107,8 +90,8 @@ It's built with **React and Vite** on the frontend, with a **Next.js** API and a
 
    | Service | Container | Port | Description |
    |---------|-----------|------|-------------|
-   | **app** | `Repo-Vault` | `6809` | Next.js server for the UI and the API |
-   | **agent** | `Repo-Vault-Agent` | `8008` | Python AI Scout API |
+   | **app** | `Repo-Vault` | `6809` | The Rust server, with the UI and the API |
+   | **searxng** | `repovault-searxng` | none | Web search for the AI Scout |
 
    The database is persisted in a Docker volume (`db_data`), so your data survives container restarts and [upgrades](#upgrading).
 
@@ -130,30 +113,25 @@ Get the new version, then rebuild:
 
 ```bash
 git pull
-docker compose up --build -d
+docker compose up --build -d --remove-orphans
 ```
+
+`--remove-orphans` removes the Python agent's container, which 2.0.0 no longer has.
 
 Version 1.1.0 is the last that runs on Node. Install it before 2.0.0, which can adopt your database only once 1.1.0 has migrated it. Its [release notes](docs/releases/v1.1.0.md) say what to do first.
 
-Each time the app container starts, it backs up the database and then applies any new migrations with `prisma migrate deploy`. It never replaces an existing database. If there isn't one, the migrations create it.
+The first start of 2.0.0 adopts the 1.1.0 database in place, in one start:
 
-**Backups** are in `/app/data/backups`, on the same `db_data` volume, named by their UTC time. Those ending in `-before-upgrade.db` are kept until you delete them. Of the others, only the newest is kept. They contain your GitHub token, so store copies safely.
+- It checks that the tables are the ones 1.1.0 made. If they aren't, it lists the differences, stops and leaves the file as it was.
+- It backs the database up into `backups` in the data folder, then migrates it. If a step fails, the database stays as it was.
+- It signs everyone out once: sessions from 1.x are deleted, and each person signs in with GitHub again.
+- It encrypts the stored GitHub tokens with the master key. A start that is cut short finishes the job the next time.
+- With one user, the saved AI settings, usage and search data become theirs. With several, each person keeps the provider choice but enters their own AI key, old usage counts for nobody, and AI search data is made again. The old shared AI tables and the GitHub response cache are dropped.
 
-**If a migration fails**, the container stops and prints the error and the newest backup. `docker compose logs app` shows it again. Later starts stop as well, until you go back to the backup. Replace `<backup>` with its file name:
+> [!WARNING]
+> **Backups taken before the upgrade still hold GitHub tokens in plain text.** That includes the backup that 2.0.0 itself takes in `backups` before it migrates, named `repovault-<UTC time>-before-upgrade.db`, the backups that 1.x kept in the same folder, and any copy of `dev.db` you made yourself. Once 2.0.0 works, delete them or keep them somewhere only you can read. Revoking RepoVault's access on GitHub and signing in again also makes the old tokens useless.
 
-```bash
-docker compose stop app
-docker compose cp app:/app/data/backups/. ./repovault-backups
-docker compose run --rm --no-deps --entrypoint sh app -c "cd /app/data && rm -f dev.db-wal dev.db-shm && cp backups/<backup> dev.db"
-```
-
-Starting the same version then tries the migration again. Versions from before this upgrade process can replace the whole database when they start, so before you run one, check that `./repovault-backups` has your backup.
-
-**If the database was made with `prisma db push`**, it has no record of its first migration, so the container stops without changing it and prints the steps to follow once: back up the data, run `prisma db push` without `--accept-data-loss`, then record the migrations as applied. To see the steps and their commands again:
-
-```bash
-docker compose logs app
-```
+**Backups** are in `/app/data/backups`, on the same `db_data` volume. Before each upgrade that changes the database, the server saves one, and keeps the last three. They hold your data and, from 2.0.0 on, encrypted GitHub tokens that the master key opens, so store copies safely.
 
 ## Usage
 
@@ -263,11 +241,12 @@ The About page shows the version you run, RepoVault's licence and the licences o
 
 | Technology | Purpose |
 |------------|---------|
+| Rust ([axum](https://github.com/tokio-rs/axum), [sqlx](https://github.com/launchbadge/sqlx)) | The server: the API, sign-in, the database, GitHub, AI providers and background work |
+| [SQLite](https://sqlite.org/) | The database, one file in the data folder |
+| [Tauri](https://tauri.app/) | The Windows desktop app |
 | [Vite](https://vite.dev/) + [TanStack Router](https://tanstack.com/router) | Builds the static UI and routes its pages |
-| [Next.js](https://nextjs.org/) | API routes, and serving the built UI |
 | [React 19](https://react.dev/) | UI library |
-| [TypeScript](https://www.typescriptlang.org/) | Type safety |
-| [Prisma ORM](https://www.prisma.io/) | Database access (SQLite / libsql) |
+| [TypeScript](https://www.typescriptlang.org/) | Type safety in the UI, with types generated from the Rust API |
 | [shadcn/ui](https://ui.shadcn.com/) + [TheGridCN](https://thegrid.cn/) | Component system with cyberpunk theming |
 | [Tailwind CSS v4](https://tailwindcss.com/) | Utility-first styling |
 | [Shiki](https://shiki.matsu.io/) | Syntax highlighting for code views |
@@ -275,20 +254,18 @@ The About page shows the version you run, RepoVault's licence and the licences o
 | [KaTeX](https://katex.org/) + [Mermaid](https://mermaid.js.org/) | Maths and diagrams in READMEs |
 | [Monaco](https://microsoft.github.io/monaco-editor/) | Code editor |
 | [Zustand](https://zustand-demo.pmnd.rs/) | Client-side state management |
-| Rust ([axum](https://github.com/tokio-rs/axum), [sqlx](https://github.com/launchbadge/sqlx)) | GitHub sign-in and sessions, and the API as it moves from Next.js |
-| Python AI Agent | AI-powered repo recommendations (Scout) |
+| [SearXNG](https://docs.searxng.org/) (optional) | Web search for the AI Scout |
 
 ## Configuration
 
-RepoVault uses environment variables for configuration. Copy `.env.example` to `.env` and fill in the values:
+The server reads its settings from environment variables and flags, listed under [The Rust server](#the-rust-server). It doesn't read `.env` itself: `npm run dev` and Docker Compose pass it on. Copy `.env.example` to `.env` and fill in at least these:
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `DATABASE_URL` | Database connection string. Defaults to `file:./dev.db` (local SQLite). | Yes |
 | `REPOVAULT_PUBLIC_URL` | The address people open, such as `http://localhost:6809`. It builds GitHub's callback address, and a request that changes something must come from a page at exactly this address. `NEXTAUTH_URL` is read too. | No |
 | `GITHUB_CLIENT_ID` | Your GitHub OAuth App Client ID. `GITHUB_ID` is read too. The server stops without it. | Yes |
 | `GITHUB_CLIENT_SECRET` | Your GitHub OAuth App Client Secret. `GITHUB_SECRET` is read too. The server stops without it. | Yes |
-| `AUTH_ALLOWED_GITHUB_LOGINS` | GitHub logins and numeric IDs that may sign in, separated by commas. A login stands for the account that first signs in with it, so renaming an account neither gains nor loses access. Each start ends the sessions of people no longer on the list. Empty lets anyone in, which the server allows only when it listens on loopback. | Before exposing it |
+| `AUTH_ALLOWED_GITHUB_LOGINS` | GitHub logins and numeric IDs that may sign in, separated by commas. A login stands for the account that first signs in with it, so renaming an account neither gains nor loses access. Each start ends the sessions of people no longer on the list. Empty lets anyone in, which the server allows only when it listens on loopback. | Before exposing it, and in Docker |
 
 <details>
 <summary><strong>Setting up GitHub OAuth</strong></summary>
@@ -350,23 +327,21 @@ Contributions are welcome! Here's how to get started:
 The UI is static files, built with Vite and TanStack Router. Its pages and routes are in `src/shell`, and its components in `src/components`.
 
 ```bash
-npm run dev          # the UI on http://localhost:6809, with the API behind it on port 6810
-npm run build        # the UI in dist/, then the Next.js server that serves it
-npm run build:shell  # only the UI
-npm run start        # the built app on http://localhost:6809
+npm run dev    # the UI on http://localhost:6809, with the Rust server behind it on port 6811
+npm run build  # the UI in dist/, which the Rust server serves
 ```
 
 Stop anything else on port 6809 first, including the Docker container. GitHub sign-in comes back to that port.
 
-Next.js has no pages of its own. `src/app/[[...path]]/route.ts` answers every address that no API route and no file in `public/` has:
+The Rust server serves the built UI from `REPOVAULT_UI_DIR`:
 
 - Files with a hash in their name can be cached for a year.
-- `index.html` is never cached. Every other address that reaches this route from outside `/api` gets it, and the UI's router takes over from there.
+- `index.html` is never cached. Every address outside `/api` that has no file gets it, and the UI's router takes over from there.
 - Unknown addresses below `/api` get a `404`.
 
-Lint fails when UI code imports Next.js. Links, navigation and the session come from `link.tsx`, `navigation.ts` and `session.ts` in `src/shell`.
+Lint fails when UI code imports Next.js, which RepoVault no longer has. Links, navigation and the session come from `link.tsx`, `navigation.ts` and `session.ts` in `src/shell`.
 
-The UI loads no scripts, styles or fonts from other sites, and its Content Security Policy blocks any that slip in. Only images may come from other hosts. `src/shell/security-headers.json` holds that policy and the other security headers. Next.js, the Rust server and `vite preview` all send them from that file. The licences of Orbitron, Rajdhani and Fira Code are in `public/licenses/fonts`.
+The UI loads no scripts, styles or fonts from other sites, and its Content Security Policy blocks any that slip in. Only images may come from other hosts. `src/shell/security-headers.json` holds that policy and the other security headers. The Rust server and `vite preview` both send them from that file. The licences of Orbitron, Rajdhani and Fira Code are in `public/licenses/fonts`.
 
 ### Licences and privacy
 
@@ -380,12 +355,12 @@ A pull request that makes RepoVault contact a new outside service must update th
 
 ### The Rust server
 
-One Rust program is replacing the Next.js server and the Python agent. So far it creates or adopts a database and serves the UI, but it has no API yet, so the pages only show an error. It needs [Rust](https://rustup.rs). From the root of the repo:
+One Rust program serves the API and the UI. It needs [Rust](https://rustup.rs). From the root of the repo:
 
 ```bash
-npm run build:shell
-cargo run -- --data-dir ./target/data               # http://localhost:6809
-cargo run -- --data-dir ./target/data healthcheck   # fails unless that server is ready
+npm run build
+cargo run --package repovault-server -- --data-dir ./target/data               # http://localhost:6809
+cargo run --package repovault-server -- --data-dir ./target/data healthcheck   # fails unless that server is ready
 ```
 
 Each setting is an environment variable. Most have a flag too, and the flag wins. The server doesn't read `.env`. An empty or invalid value stops it, except that an empty `AI_ENCRYPTION_KEY`, `DEPLOYMENT_MODE` or default AI key counts as none.
@@ -398,9 +373,10 @@ Each setting is an environment variable. Most have a flag too, and the flag wins
 | `REPOVAULT_PORT` | `--port` | `6809` | Port to listen on, from 1 to 65535 |
 | `REPOVAULT_PUBLIC_URL` | `--public-url` | `http://localhost:<port>` | Address people open in their browser, without a path. `NEXTAUTH_URL` works too. |
 | `LOG_LEVEL` | `--log-level` | `info` | `error`, `warn`, `info` or `debug` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | none | none | The GitHub OAuth App. `GITHUB_ID` and `GITHUB_SECRET` work too. |
 | `AUTH_ALLOWED_GITHUB_LOGINS` | none | the saved allowlist | GitHub logins and numeric IDs that may sign in, separated by commas. When it names anyone, each start saves it as the allowlist and the Settings → Instance page can't change it. Empty counts as not set, and the list saved on that page applies. The server stops when the allowlist that applies is empty and the bind address isn't loopback. |
 | `REPOVAULT_MASTER_KEY` | none | the `master-key` file | Key that protects stored credentials, as 64 hexadecimal digits. Make one with `openssl rand -hex 32`. |
-| `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js app used. The first start with it stores the saved AI keys again under the master key, and you can then remove it. The Next.js app can no longer read those keys. A database with one user gives that user the saved key; with several, nobody gets it, and each person enters their own. |
+| `AI_ENCRYPTION_KEY` | none | none | Key that the Next.js version used. The first start with it stores the saved AI keys again under the master key, and you can then remove it. A database with one user gives that user the saved key; with several, nobody gets it, and each person enters their own. |
 | `DEPLOYMENT_MODE` | none | `local` | `remote` when people reach the server over the internet. It then offers no AI provider that uses the host's own sign-ins, and refuses AI addresses on private networks. |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` | none | none | AI keys for everyone without one of their own. Each is sent only to its provider's own address, and each call counts toward the daily limit of the person who made it. `GOOGLE_GENERATIVE_AI_API_KEY` works for Gemini too. |
 
@@ -408,7 +384,7 @@ The **Settings → Instance** page saves the instance settings in the database: 
 
 | Variable | Setting |
 |----------|---------|
-| `SEARXNG_URL` | SearXNG address, http or https. Without one, Scout leaves out web search, searches GitHub only, and its page says how to turn web search on. |
+| `SEARXNG_URL` | SearXNG address, http or https. Without one, Scout leaves out web search, searches GitHub only, and its page says how to turn web search on. `docker compose -f docker-compose.dev.yml up -d` runs one on port 8888 for development. |
 | `REPOVAULT_CLAUDE_PATH`, `REPOVAULT_CODEX_PATH`, `REPOVAULT_GH_PATH` | Full path of `claude`, `codex` or `gh`, when it isn't found by itself |
 | `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY` | Langfuse address and public key. Only when the address and both keys are set does each AI call go to that address as a trace, with its model, token counts and estimated cost. AI keys, GitHub tokens and session cookies are left out. |
 | `LANGFUSE_SECRET_KEY` | Langfuse secret key. The page saves it encrypted with the master key and never shows it again. |
@@ -416,18 +392,18 @@ The **Settings → Instance** page saves the instance settings in the database: 
 
 On the web, the page can be changed only while exactly one person is on the allowlist, because a CLI path is a program the server runs and Langfuse receives prompts. With an empty allowlist, or more than one person on it, the page is read-only, says why, and the settings come from environment variables. The server refuses a change from anyone else too. On desktop, the owner can always change them. Saving an allowlist ends the sessions of people it no longer lets in, and the page warns before a change that would sign you out or leave the page read-only.
 
-Without `REPOVAULT_MASTER_KEY`, the first start makes a random key and keeps it in the file `master-key` in the data folder. On Linux and macOS, only the server's user can read that file. On Windows, the folder's permissions apply. Back the key up with the database: without it, stored credentials count as not set and have to be entered again.
+Without `REPOVAULT_MASTER_KEY`, the first start makes a random key and keeps it in the file `master-key` in the data folder. On Linux and macOS, only the server's user can read that file. On Windows, the folder's permissions apply. Back the key up with the database: without it, stored credentials, such as GitHub tokens and AI keys, count as not set and have to be entered again.
 
-To keep the data from the Next.js app, stop that app, then put its `dev.db` in the data folder, with `dev.db-wal` if there is one. The server changes the file so that the Next.js app can no longer migrate it, so use a copy.
+To keep the data from a Node version, run 1.1.0 on it first, stop it, then put its `dev.db` in the data folder, with `dev.db-wal` if there is one. The server changes the file so that the Node version can no longer use it, so use a copy.
 
-- Its tables must match the newest Prisma migration. If they don't, the server lists the differences, stops and leaves the file as it was. It also refuses a database that a newer version has used. The only change it makes to a refused file is to undo a write that a crash or power cut ended, if there is one.
-- Before it changes an existing database, it saves a copy in the `backups` folder, named `repovault-<UTC time>-before-upgrade.db`, and keeps the last three. They contain your GitHub token. If a change fails, the database stays as it was.
+- Its tables must match the newest Prisma migration of 1.1.0. If they don't, the server lists the differences, stops and leaves the file as it was. It also refuses a database that a newer version has used. The only change it makes to a refused file is to undo a write that a crash or power cut ended, if there is one.
+- Before it changes an existing database, it saves a copy in the `backups` folder, named `repovault-<UTC time>-before-upgrade.db`, and keeps the last three. If a change fails, the database stays as it was.
+- [Upgrading](#upgrading) says what else the first start changes. Backups taken before it still hold plain-text GitHub tokens.
 
 `GET /healthz` returns `{"status":"ok"}`, or a `503` with `{"status":"unavailable"}` when the database doesn't answer.
 
 - `crates/core` holds the domain logic and the database, and knows nothing about HTTP. `crates/server` holds the API and the program. `crates/desktop` holds the [desktop app](#the-desktop-app).
-- Migrations are in `crates/core/migrations`. Never edit one that has been released.
-- The tests adopt databases made by `prisma migrate deploy` and `prisma db push`. `node scripts/gen-adoption-fixtures.mjs` saves them in `crates/core/tests/fixtures`.
+- Migrations are in `crates/core/migrations`. The first is the schema of the last Node version. Never edit one that has been released.
 - `src/generated/api-types.ts` is generated from `crates/server/src/api.rs` with `npm run generate:types`.
 - It sends the security headers in `src/shell/security-headers.json`. The desktop build adds the addresses of Tauri's IPC to the policy.
 
@@ -490,15 +466,15 @@ Both need [Tauri's CLI](https://tauri.app/reference/cli/), in the version that `
 Every pull request runs these, and `ci-ok` passes only when all the ones it needed have passed. A pull request that changes only documentation runs only the last group. The Rust checks and the installer test run on Windows only when a file that `WINDOWS_INPUT` in `scripts/ci/changed-jobs.mjs` names changes. The installer also brings the UI, but npm packages and most files of the UI aren't in that list. A push to `master` runs everything.
 
 ```bash
-# Frontend (after npm ci and npx prisma generate)
+# Frontend (after npm ci)
 npm run type-check
 npm run lint
 npm test
 npm run build
 
-# API contract (builds the app and tests it over HTTP)
+# API contract (builds the Rust server and tests it over HTTP)
 npm run contract
-npm run contract:coverage        # lists the handlers that have no cases yet
+npm run contract:coverage        # lists the handlers, and fails on one without every kind of case
 
 # Rust (on Linux and macOS, add --exclude repovault-desktop after --workspace)
 cargo fmt --all --check
@@ -508,21 +484,20 @@ npm run generate:notices -- --check  # licences of the crates (needs cargo-about
 npm run test:installer           # installs and uninstalls the desktop app (Windows only)
 
 # Docker image (needs Docker)
-npm run test:docker              # builds the app image and starts it on older databases
+npm run test:docker              # builds the app image and checks that it serves the UI
 
 # Hygiene
 npm run check:text               # text that must never be committed
 npm run lint:md                  # Markdown
 npm run check:licences           # licences of the npm packages
 npm run check:advisories         # new high or critical npm advisories
-npm run check:advisories:python  # any advisory for the Python agent (needs pipx)
 ```
 
 The browser tests run each night instead, when `master` has changed. A failed run opens an issue.
 
 ```bash
 npx playwright install chromium  # once
-npm run test:e2e                 # builds the app and tests it as it ships
+npm run test:e2e                 # builds the UI and the Rust server, and tests them as they ship
 npm run test:e2e:shell           # the UI with its security policy on, and a made-up API
 ```
 
@@ -530,8 +505,8 @@ To run the first hygiene check before each commit, turn on the hook once per clo
 
 CI also scans the Git history for secrets with [gitleaks](https://github.com/gitleaks/gitleaks).
 
-- **Tests never touch your database.** `npm test` migrates a throwaway one for each run. `npm run test:e2e` uses `e2e/test.db` and starts its own server, so stop `npm run dev` first.
-- **The contract suite** checks that the API behaves the same on any backend. See [contract/README.md](contract/README.md) before you add or change an API handler.
+- **Tests never touch your database.** The Rust tests and the contract suite use throwaway data folders. `npm run test:e2e` uses `e2e/data` and starts its own server on port 6809, so stop `npm run dev` first.
+- **The contract suite** checks the API over HTTP. See [contract/README.md](contract/README.md) before you add or change an API handler.
 - **Known advisories** are listed in `scripts/ci/known-advisories.json`. Remove entries as dependencies are upgraded.
 
 ## License

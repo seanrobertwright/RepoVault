@@ -2,6 +2,8 @@
 //! server stands in for the update server, and serves a manifest signed the way a release
 //! is. The installer and the dialogs are stand-ins, since the real ones end the app.
 
+mod common;
+
 use std::{
     io::Cursor,
     sync::{
@@ -203,7 +205,7 @@ fn app_at(server: Server, address: String) -> App {
     let folder = tempfile::tempdir().unwrap();
     let key = Key::new();
     let (database, scans) = block_on(async {
-        let database = Database::open(DataDir::open(folder.path()).unwrap())
+        let database = Database::open(DataDir::open(folder.path()).unwrap(), common::field_key())
             .await
             .unwrap();
         let scans = Scans::start(database.clone(), GitHub::new(Some(silent_github().await)))

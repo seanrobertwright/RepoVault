@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures";
 import { navigateToRepo } from "./helpers";
-import { createE2EClient } from "./client";
+import { createE2EClient, removeRepo, seedGraphRepo } from "./client";
 
 /**
  * 24-07 pre-UAT smoke gate — a THIN, environment-tolerant security/route sanity
@@ -27,11 +27,10 @@ test.describe.configure({ mode: "serial" });
 // Wide screens show the commit beside the graph instead of in the drawer.
 test.use({ viewport: { width: 800, height: 900 } });
 
-const prisma = createE2EClient();
+const db = createE2EClient();
 
 const OWNER = "e2euser";
 const REPO = "uatsmokedemo";
-const FULL_NAME = `${OWNER}/${REPO}`;
 const REPO_ID = "e2e-uat-smoke-repo";
 const TEST_USER_ID = "e2e-test-user"; // seeded by e2e/auth-setup.ts
 const GRAPH_URL = `/${OWNER}/${REPO}/graph`;
@@ -46,79 +45,19 @@ const PARENT_SHA = "5m0ke000000000000000000000000000000000a2".replace(
 const FOREIGN_SHA = "abcdef0123456789abcdef0123456789abcdef01";
 
 test.beforeAll(async () => {
-  await prisma.repo.upsert({
-    where: { id: REPO_ID },
-    update: { userId: TEST_USER_ID, fullName: FULL_NAME },
-    create: {
-      id: REPO_ID,
-      githubId: 990000003,
-      fullName: FULL_NAME,
-      name: REPO,
-      owner: OWNER,
-      url: `https://github.com/${FULL_NAME}`,
-      userId: TEST_USER_ID,
-    },
-  });
-
-  const commits = [
-    { sha: SHA, lane: 0, row: 0 },
-    { sha: PARENT_SHA, lane: 0, row: 1 },
-  ];
-  for (const c of commits) {
-    await prisma.commit.upsert({
-      where: { repoId_sha: { repoId: REPO_ID, sha: c.sha } },
-      update: {},
-      create: {
-        repoId: REPO_ID,
-        sha: c.sha,
-        authorName: "E2E Author",
-        authorEmail: "e2e@test.local",
-        authoredAt: new Date(),
-        committerName: "E2E Committer",
-        committerEmail: "e2e@test.local",
-        committedAt: new Date(),
-        message: `seed ${c.sha.slice(0, 7)}`,
-        unreachable: false,
-      },
-    });
-    await prisma.commitLayout.upsert({
-      where: { repoId_commitSha: { repoId: REPO_ID, commitSha: c.sha } },
-      update: { x: c.lane, y: c.row, laneIdx: c.lane, layoutVersion: 1 },
-      create: {
-        repoId: REPO_ID,
-        commitSha: c.sha,
-        x: c.lane,
-        y: c.row,
-        laneIdx: c.lane,
-        layoutVersion: 1,
-      },
-    });
-  }
-
-  await prisma.commitParent.upsert({
-    where: {
-      repoId_childSha_parentSha: {
-        repoId: REPO_ID,
-        childSha: SHA,
-        parentSha: PARENT_SHA,
-      },
-    },
-    update: {},
-    create: {
-      repoId: REPO_ID,
-      childSha: SHA,
-      parentSha: PARENT_SHA,
-      parentIndex: 0,
-    },
+  await seedGraphRepo(db, {
+    id: REPO_ID,
+    githubId: 990000003,
+    owner: OWNER,
+    name: REPO,
+    userId: TEST_USER_ID,
+    commits: [SHA, PARENT_SHA],
   });
 });
 
 test.afterAll(async () => {
-  await prisma.commitParent.deleteMany({ where: { repoId: REPO_ID } });
-  await prisma.commitLayout.deleteMany({ where: { repoId: REPO_ID } });
-  await prisma.commit.deleteMany({ where: { repoId: REPO_ID } });
-  await prisma.repo.deleteMany({ where: { id: REPO_ID } });
-  await prisma.$disconnect();
+  await removeRepo(db, REPO_ID);
+  db.close();
 });
 
 test.describe("graph UAT smoke (route mount + deep-link input validation)", () => {
