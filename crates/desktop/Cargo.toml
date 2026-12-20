@@ -52,7 +52,7 @@ tauri-winrt-notification = "0.8.1"
 
 [dev-dependencies]
 # Signs the test updates, the way Tauri's CLI signs a release.
-base64 = "0.22.1"
+base64 = "0.23.1"
 minisign = "0.10.0"
 futures-util = { version = "0.3", default-features = false }
 sqlx.workspace = true
