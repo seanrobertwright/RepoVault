@@ -1559,6 +1559,11 @@ export type NotificationRepo = {
 	name: string,
 };
 
+/**  What `GET` and `PUT /api/settings/notifications` send, and what `PUT` takes. */
+export type NotificationSetting = {
+	enabled: boolean,
+};
+
 /**  The state a change gives an issue. */
 export type OpenOrClosed = "open" | "closed";
 
