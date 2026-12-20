@@ -251,6 +251,16 @@ describe("Publish", () => {
     }
   });
 
+  it("refuses first of all unless the repository's owner started it", () => {
+    const [first] = publish.jobs.publish.steps ?? [];
+    expect(first.env).toEqual({
+      STARTED_BY: "${{ github.triggering_actor }}",
+      OWNER: "${{ github.repository_owner }}",
+    });
+    expect(first.run).toContain('if [ "$STARTED_BY" != "$OWNER" ]; then');
+    expect(first.run).toContain("exit 1");
+  });
+
   it("refuses before changing anything unless the checks pass", () => {
     const steps = publish.jobs.publish.steps ?? [];
     const check = steps.findIndex((step) => (step.run ?? "").includes("node scripts/release/publish-check.mjs"));

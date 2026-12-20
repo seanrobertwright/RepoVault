@@ -51,7 +51,7 @@ jobs:
   publish:
     runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
-    # Limited to version tags, with the owner as its reviewer. It holds RELEASES_TOKEN, and
+    # Limited to version tags, which only the owner may create. It holds RELEASES_TOKEN, and
     # never the updater key.
     environment: publish
     permissions:
@@ -62,6 +62,17 @@ jobs:
       TAG: ${{ github.ref_name }}
       RELEASES_REPO: ${{ vars.RELEASES_REPO }}
     steps:
+      # GitHub refuses a required reviewer on this private repo's environment, so the job
+      # itself refuses anyone but the owner, including on a re-run.
+      - name: Check that the owner started it
+        env:
+          STARTED_BY: ${{ github.triggering_actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ "$STARTED_BY" != "$OWNER" ]; then
+            echo "::error::Only $OWNER may publish, and $STARTED_BY started this run."
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
