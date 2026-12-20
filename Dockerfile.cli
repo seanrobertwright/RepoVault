@@ -1,0 +1,73 @@
+# RepoVault's published image with three AI command-line tools added: `claude` (Claude
+# Code), `codex` (OpenAI Codex) and `gh` (GitHub CLI, for GitHub Models). We don't publish
+# this image: build it yourself, with the version your Compose file names. See
+# docs/cli-image.md.
+#
+#   docker build -f Dockerfile.cli -t repovault-cli:1.1.0 .
+#
+# Each program comes from its maker, pinned by version and by the SHA-256 of each
+# platform's download. The monthly "CLI versions" workflow updates the ARG lines below;
+# keep the version and both checksums of a program together.
+
+# The published image this one adds to. Pass --build-arg REPOVAULT_IMAGE=... to start from
+# another, such as one you built from Dockerfile.app.
+ARG REPOVAULT_IMAGE=ghcr.io/seanrobertwright/repovault:1.1.0
+
+# Downloads and checks the programs. Only their files reach the final image.
+FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS download
+RUN apt-get update -y && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+# amd64 or arm64, set by Docker for the platform being built.
+ARG TARGETARCH
+WORKDIR /download
+SHELL ["/bin/sh", "-eu", "-c"]
+
+# Claude Code, from Anthropic. The checksums are those of its release manifest.
+ARG CLAUDE_VERSION=2.1.352
+ARG CLAUDE_SHA256_AMD64=8bc94a846d365351c589c3e249b3c15de0f4fa7b17e32b903ad137d9cfdfa2fa
+ARG CLAUDE_SHA256_ARM64=c8cb45c2b0d99c8ff8c8d5c82bee3164a367da500de74635afb656278edf8588
+RUN case "$TARGETARCH" in \
+        amd64) platform=linux-x64; sum="$CLAUDE_SHA256_AMD64" ;; \
+        arm64) platform=linux-arm64; sum="$CLAUDE_SHA256_ARM64" ;; \
+        *) echo "No claude for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL --retry 3 -o claude \
+        "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/${CLAUDE_VERSION}/${platform}/claude"; \
+    echo "${sum}  claude" | sha256sum -c; \
+    chmod 755 claude
+
+# Codex, from OpenAI's GitHub releases. The checksums are those GitHub lists for each file.
+ARG CODEX_VERSION=0.179.0
+ARG CODEX_SHA256_AMD64=8b465d21c85547983e2b4c789f5c05075b746fcff7cd67455b65481c78c93e74
+ARG CODEX_SHA256_ARM64=822d7addc8c196cb61a6e34a6f5f95bbd8a60932c348784e70d6535582097a04
+RUN case "$TARGETARCH" in \
+        amd64) target=x86_64-unknown-linux-musl; sum="$CODEX_SHA256_AMD64" ;; \
+        arm64) target=aarch64-unknown-linux-musl; sum="$CODEX_SHA256_ARM64" ;; \
+        *) echo "No codex for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL --retry 3 -o codex.tar.gz \
+        "https://github.com/openai/codex/releases/download/rust-v${CODEX_VERSION}/codex-${target}.tar.gz"; \
+    echo "${sum}  codex.tar.gz" | sha256sum -c; \
+    tar -xzf codex.tar.gz "codex-${target}"; \
+    mv "codex-${target}" codex; \
+    chmod 755 codex
+
+# GitHub CLI, from GitHub's releases. The checksums are those of its checksums file.
+ARG GH_VERSION=2.108.0
+ARG GH_SHA256_AMD64=09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e
+ARG GH_SHA256_ARM64=46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02
+RUN case "$TARGETARCH" in \
+        amd64) sum="$GH_SHA256_AMD64" ;; \
+        arm64) sum="$GH_SHA256_ARM64" ;; \
+        *) echo "No gh for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    name="gh_${GH_VERSION}_linux_${TARGETARCH}"; \
+    curl -fsSL --retry 3 -o gh.tar.gz \
+        "https://github.com/cli/cli/releases/download/v${GH_VERSION}/${name}.tar.gz"; \
+    echo "${sum}  gh.tar.gz" | sha256sum -c; \
+    tar -xzf gh.tar.gz "${name}/bin/gh"; \
+    mv "${name}/bin/gh" gh; \
+    chmod 755 gh
+
+FROM ${REPOVAULT_IMAGE}
+COPY --from=download /download/claude /download/codex /download/gh /usr/local/bin/
