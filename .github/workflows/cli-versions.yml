@@ -2,7 +2,7 @@ name: CLI versions
 
 # Pins the latest claude, codex and gh in Dockerfile.cli, with their checksums, and opens
 # a pull request, or updates the one still open. CI then builds the image and starts each
-# program on it. Dependabot updates everything else (.github/dependabot.yml).
+# program on it. Other dependencies are updated by hand.
 #
 # The repository's Settings → Actions → General must allow GitHub Actions to create pull
 # requests.
