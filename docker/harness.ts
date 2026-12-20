@@ -1,7 +1,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-const DATA_DIR = "/app/data";
+/** Where the image keeps its data, the volume's mount point. */
+export const DATA_DIR = "/app/data";
+/** The user and group the app runs as, who must own its files. */
+export const APP_USER = "10001:10001";
 
 const containers: string[] = [];
 const volumes: string[] = [];
