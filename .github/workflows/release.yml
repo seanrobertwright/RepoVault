@@ -71,9 +71,8 @@ jobs:
           REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh api --method POST "repos/$REPO/statuses/$GITHUB_SHA" -f state=pending \
-            -f context="release-tests/$TAG" -f description="The release tests are running." \
-            -f target_url="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          node scripts/release/release-tests.mjs "$TAG" "$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" --pending \
+            | gh api --method POST "repos/$REPO/statuses/$GITHUB_SHA" --input - > /dev/null
       - name: Check the release settings
         env:
           RELEASES_REPO: ${{ vars.RELEASES_REPO }}

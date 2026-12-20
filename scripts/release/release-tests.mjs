@@ -7,18 +7,28 @@
 // cancelled, was skipped or isn't in `needs` at all makes it `failure`, and then this
 // script ends with code 1 after printing it.
 //
-// Its context is `release-tests/<tag>`, so a trial of the same commit never stands in for
-// the release.
+// Its context is `release-tests/<tag>` (release-tests-status.mjs), so a trial of the same
+// commit never stands in for the release.
 //
-// Usage: node scripts/release/release-tests.mjs <tag> <run url> < needs.json
+// With --pending, it prints the status that marks the tests as running, and reads nothing.
+//
+// Usage: node scripts/release/release-tests.mjs <tag> <run url> [--pending] < needs.json
 import { readFileSync } from "node:fs";
+import { RELEASE_TEST_JOBS, releaseTestsContext } from "./release-tests-status.mjs";
 
-/** The release tests, as release.yml names their jobs. */
-const JOBS = ["installer-tests", "docker-tests", "browser-tests", "contract-tests"];
 /** GitHub's limit for a status's description. */
 const DESCRIPTION_LIMIT = 140;
 
-const [tag, url] = process.argv.slice(2);
+const [tag, url, flag] = process.argv.slice(2);
+
+/** Prints the status for `tag`. */
+const print = (state, description) =>
+  console.log(JSON.stringify({ state, context: releaseTestsContext(tag), description, target_url: url }));
+
+if (flag === "--pending") {
+  print("pending", "The release tests are running.");
+  process.exit(0);
+}
 
 let needs = {};
 try {
@@ -28,23 +38,12 @@ try {
   // Every job then counts as never run.
 }
 
-const failed = JOBS.filter((job) => {
-  const result = Object.hasOwn(needs, job) ? needs[job]?.result : undefined;
-  return result !== "success";
-}).map((job) => {
-  const result = Object.hasOwn(needs, job) ? needs[job]?.result : undefined;
-  return `${job} ${result ?? "never ran"}`;
-});
+const failed = RELEASE_TEST_JOBS.map((job) => [job, Object.hasOwn(needs, job) ? needs[job]?.result : undefined])
+  .filter(([, result]) => result !== "success")
+  .map(([job, result]) => `${job} ${result ?? "never ran"}`);
 
 let description = failed.length ? `Not passed: ${failed.join(", ")}.` : "Every release test passed.";
 if (description.length > DESCRIPTION_LIMIT) description = `${description.slice(0, DESCRIPTION_LIMIT - 1)}…`;
 
-console.log(
-  JSON.stringify({
-    state: failed.length ? "failure" : "success",
-    context: `release-tests/${tag}`,
-    description,
-    target_url: url,
-  }),
-);
+print(failed.length ? "failure" : "success", description);
 process.exit(failed.length ? 1 : 0);

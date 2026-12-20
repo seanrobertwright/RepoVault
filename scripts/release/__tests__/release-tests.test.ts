@@ -2,14 +2,12 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { RELEASE_TEST_JOBS as JOBS } from "../release-tests-status.mjs";
 
 const SCRIPT = resolve("scripts/release/release-tests.mjs");
 const RUN = "https://github.com/owner/repo/actions/runs/1";
 
 type Result = "success" | "failure" | "cancelled" | "skipped";
-
-/** The release tests, as the release workflow names its jobs. */
-const JOBS = ["installer-tests", "docker-tests", "browser-tests", "contract-tests"];
 
 /** A `needs` context like the one GitHub Actions gives the job that records the result. */
 const needs = (results: Partial<Record<string, Result>> = {}) =>
@@ -20,9 +18,9 @@ const needs = (results: Partial<Record<string, Result>> = {}) =>
     ]),
   );
 
-function record(tag: string, context: unknown) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT, tag, RUN], {
-    input: JSON.stringify(context),
+function record(tag: string, context: unknown, ...flags: string[]) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT, tag, RUN, ...flags], {
+    input: typeof context === "string" ? context : JSON.stringify(context),
     encoding: "utf8",
   });
   return { code: status, status: stdout ? JSON.parse(stdout) : undefined, stderr };
@@ -53,6 +51,17 @@ describe("the release tests' status", () => {
       expect(status.context).toBe("release-tests/v2.0.0");
       expect(status.description).toContain(job);
       expect(status.description.length).toBeLessThanOrEqual(140);
+    });
+  });
+
+  it("is pending with --pending, whatever the results say, so an older result never stands", () => {
+    const { code, status } = record("v2.0.0", needs(), "--pending");
+    expect(code).toBe(0);
+    expect(status).toEqual({
+      state: "pending",
+      context: "release-tests/v2.0.0",
+      description: expect.any(String),
+      target_url: RUN,
     });
   });
 

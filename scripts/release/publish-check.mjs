@@ -14,6 +14,7 @@
 //
 // Usage: gh api ... | INPUTS='{...}' node scripts/release/publish-check.mjs <ref>
 import { readFileSync } from "node:fs";
+import { releaseTestsContext } from "./release-tests-status.mjs";
 
 /** What the owner checks by hand before each release, as the workflow names its inputs. */
 const CHECKLIST = [
@@ -50,7 +51,7 @@ try {
   // No statuses, so the release tests count as not run.
 }
 /** The commit status that the release tests of this tag set. */
-const RELEASE_TESTS = `release-tests/${ref?.replace(/^refs\/tags\//, "")}`;
+const RELEASE_TESTS = releaseTestsContext(ref?.replace(/^refs\/tags\//, ""));
 // GitHub lists only the newest status of each context.
 const tests = statuses.find((status) => status?.context === RELEASE_TESTS);
 if (tests?.state !== "success") {

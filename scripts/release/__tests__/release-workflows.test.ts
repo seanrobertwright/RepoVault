@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { RELEASE_TEST_JOBS } from "../release-tests-status.mjs";
 
 const DIR = resolve(".github/workflows");
 
@@ -120,14 +121,15 @@ describe("the release workflow", () => {
 
 describe("the release tests", () => {
   const release = read("release.yml");
-  const TESTS = ["installer-tests", "docker-tests", "browser-tests", "contract-tests"];
+  const TESTS = RELEASE_TEST_JOBS;
   const step = (job: string, pattern: string) =>
     (release.jobs[job]?.steps ?? []).find((found) => (found.run ?? "").includes(pattern));
 
   it("mark the tag's tests as running before anything is built, so an older result never stands", () => {
     const pending = step("check", "/statuses/");
-    expect(pending?.run).toContain("state=pending");
-    expect(pending?.run).toContain('context="release-tests/$TAG"');
+    // The status's name comes from the script that names it for Publish too.
+    expect(pending?.run).toMatch(/node scripts\/release\/release-tests\.mjs "\$TAG" [^|]*--pending[^]*--input/);
+    expect(pending?.run).not.toContain("release-tests/$TAG");
     expect(release.jobs.check.permissions?.statuses).toBe("write");
   });
 
