@@ -24,7 +24,12 @@ env:
   IMAGE: ghcr.io/seanrobertwright/repovault
 
 # Releases build on GitHub's own runners, without caches, so that nothing left by another
-# build ends up in a release.
+# build ends up in a release. The release tests run there too, on a clean machine.
+#
+# The release tests install, update and uninstall the draft's installer on Windows, start the
+# candidate image on an empty volume and on the previous release's, and run Playwright and
+# the contract suite. Their result is the commit status release-tests/<tag>, which Publish
+# requires to be success.
 jobs:
   # Stops the release unless the tag matches the Cargo version, is on master and passed CI,
   # and the repository has what a release needs.
@@ -34,6 +39,8 @@ jobs:
     permissions:
       contents: read
       checks: read
+      # Only to mark the release tests of this tag as running.
+      statuses: write
     outputs:
       version: ${{ steps.tag.outputs.version }}
       trial: ${{ steps.tag.outputs.trial }}
@@ -56,6 +63,17 @@ jobs:
         run: |
           gh api "repos/$REPO/commits/$GITHUB_SHA/check-runs?check_name=ci-ok" \
             | node scripts/release/check-tag.mjs "$TAG" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+      # Until the release tests of this run finish, Publish sees them as not passed, even
+      # when an earlier run of the tag passed them.
+      - name: Mark this tag's release tests as running
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh api --method POST "repos/$REPO/statuses/$GITHUB_SHA" -f state=pending \
+            -f context="release-tests/$TAG" -f description="The release tests are running." \
+            -f target_url="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" > /dev/null
       - name: Check the release settings
         env:
           RELEASES_REPO: ${{ vars.RELEASES_REPO }}
@@ -129,6 +147,18 @@ jobs:
         with:
           name: installer
           path: target/release/bundle/nsis/RepoVault_${{ needs.check.outputs.version }}_x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+      # For the first release, which has no previous one to update from: the same app in an
+      # installer with a lower version. Made after the upload, from the same build.
+      - name: Make an installer with a lower version for the release tests
+        shell: bash
+        run: |
+          cargo tauri bundle --ci --config crates/desktop/tauri.installer.conf.json --config '{"version":"0.0.1"}'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: older-test-installer
+          path: target/release/bundle/nsis/RepoVault_0.0.1_x64-setup.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -321,3 +351,187 @@ jobs:
             echo "- Releases repo: https://github.com/$RELEASES_REPO/releases"
             echo "- Image: \`$IMAGE:$IMAGE_TAG\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The release the tests update from: the highest published version below this one, or
+  # none for the first release. The releases repo is public.
+  previous:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.previous.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - id: previous
+        name: Find the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_REPO: ${{ vars.RELEASES_REPO }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release list --repo "$RELEASES_REPO" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName \
+            | node scripts/release/previous-release.mjs "$VERSION" | tee -a "$GITHUB_OUTPUT"
+
+  # Installs the previous release, makes data, updates to this installer, and checks the
+  # data, the master key and the migrations. Then a default uninstall keeps both, a new
+  # install finds them, and an uninstall with the box ticked deletes both.
+  installer-tests:
+    needs: [check, desktop, previous]
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      PREVIOUS: ${{ needs.previous.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      # The check reads the database with the repo's packages.
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+          path: ${{ runner.temp }}/installers
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.previous.outputs.version == ''
+        with:
+          name: older-test-installer
+          path: ${{ runner.temp }}/installers
+      - name: Download the previous release's installer
+        if: needs.previous.outputs.version != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_REPO: ${{ vars.RELEASES_REPO }}
+        run: |
+          gh release download "v$PREVIOUS" --repo "$RELEASES_REPO" --dir "$(cygpath -u "$RUNNER_TEMP")/installers" \
+            --pattern "RepoVault_${PREVIOUS}_x64-setup.exe"
+      - name: Install, update and uninstall
+        shell: pwsh
+        run: |
+          $older = if ($env:PREVIOUS) { $env:PREVIOUS } else { '0.0.1' }
+          $folder = Join-Path $env:RUNNER_TEMP 'installers'
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/installer/check.ps1 `
+            -Installer (Join-Path $folder "RepoVault_${env:VERSION}_x64-setup.exe") `
+            -OlderInstaller (Join-Path $folder "RepoVault_${older}_x64-setup.exe")
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  # Starts the candidate image on an empty volume and on one that the previous release
+  # used, waits for /healthz, and checks the data and the master key. For the first
+  # release, the candidate makes that volume itself.
+  docker-tests:
+    needs: [check, image, previous]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: Sign in to the container registry
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      - name: Start the candidate on an empty volume and on the previous release's
+        env:
+          REPOVAULT_TEST_IMAGE: ${{ env.IMAGE }}:${{ needs.check.outputs.image-tag }}
+          PREVIOUS: ${{ needs.previous.outputs.version }}
+        run: |
+          if [ -n "$PREVIOUS" ]; then export REPOVAULT_PREVIOUS_IMAGE="$IMAGE:$PREVIOUS"; fi
+          npm run test:docker -- docker/release.test.ts
+      - name: Sign out of the container registry
+        if: ${{ always() }}
+        run: docker logout ghcr.io
+
+  # The end-to-end tests, as the nightly run has them.
+  browser-tests:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The end-to-end tests run the Rust server.
+      - run: rustup toolchain install
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      # One failing suite must not hide the other.
+      - run: npm run test:e2e:shell
+        if: ${{ !cancelled() }}
+
+  # The API of the Rust server over HTTP. See contract/README.md.
+  contract-tests:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run contract:coverage
+      - run: npm run contract
+
+  # Records the result as the status release-tests/<tag>: success only when every release
+  # test passed. Runs even when one failed, was cancelled or never ran, and then records
+  # failure.
+  release-tests:
+    needs: [installer-tests, docker-tests, browser-tests, contract-tests]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - name: Record the result for Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          passed=0
+          printf '%s' "$NEEDS" | node scripts/release/release-tests.mjs "$TAG" \
+            "$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" > "$RUNNER_TEMP/status.json" || passed=$?
+          gh api --method POST "repos/$REPO/statuses/$GITHUB_SHA" --input "$RUNNER_TEMP/status.json" > /dev/null
+          node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).description' "$RUNNER_TEMP/status.json"
+          exit "$passed"

@@ -43,12 +43,24 @@ No workflow asks GitHub for an identity token, and none runs on pull requests.
 
 Running the workflow again for the same tag replaces its draft, never a published release.
 
+## Release tests
+
+The release workflow runs them for every tag, on GitHub's own runners, next to the build of the draft:
+
+- **Installer**, on a clean Windows machine. It installs the previous release, makes data, updates to the draft's installer, and checks that the data and the master key are unchanged and that every migration is applied. Then a default uninstall keeps both, a new install finds them, and an uninstall with the box ticked deletes both. The previous release is the highest version published in the releases repo below this one. The first release has none, so it updates from an installer of the same build with the version `0.0.1`, which the desktop job makes for this.
+- **Docker.** It starts the candidate image on an empty volume, and on a volume that the previous release's image used and that has the same data. Each time it waits for `/healthz`, then checks the data, the migrations and the master key. For the first release, the candidate makes that volume itself.
+- **Playwright**, both suites, as the nightly run has them, and the **contract suite**, as CI runs it.
+
+The installer check is `scripts/installer/check.ps1`, and CI's Windows job also runs it, with two builds of its own, when the files it covers change. The Docker check is `docker/release.test.ts`, which `npm run test:docker` runs.
+
+When the workflow starts, it sets the commit status `release-tests/vX.Y.Z` to pending. Its last job sets it to `success` only when all of these passed, and to `failure` when one failed, was cancelled or didn't run, naming it. The status links to the run. To try again after a fix that needs no new commit, such as a flaky test, re-run the failed jobs of the release workflow.
+
 ## Publishing
 
 Publish refuses unless all of these hold:
 
 - It runs on the tag `vX.Y.Z`, not on a branch or a trial tag.
-- The release tests of the tagged commit are recorded as passed: the commit's newest status named `release-tests` is `success`. The release tests (#91) set that status. Until they exist, Publish refuses every release.
+- The release tests of this tag passed: the tagged commit's newest status named `release-tests/vX.Y.Z` is `success`. See [Release tests](#release-tests). A trial of the same commit sets its own status, which doesn't count.
 - You ticked every item of the checklist, which you check by hand with the draft's installer:
   - `signed-in-with-github`: you signed in with GitHub in the installed app.
   - `chatted-with-each-ai-provider`: you had one Scout chat with each AI provider.

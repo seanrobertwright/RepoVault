@@ -118,6 +118,82 @@ describe("the release workflow", () => {
   });
 });
 
+describe("the release tests", () => {
+  const release = read("release.yml");
+  const TESTS = ["installer-tests", "docker-tests", "browser-tests", "contract-tests"];
+  const step = (job: string, pattern: string) =>
+    (release.jobs[job]?.steps ?? []).find((found) => (found.run ?? "").includes(pattern));
+
+  it("mark the tag's tests as running before anything is built, so an older result never stands", () => {
+    const pending = step("check", "/statuses/");
+    expect(pending?.run).toContain("state=pending");
+    expect(pending?.run).toContain('context="release-tests/$TAG"');
+    expect(release.jobs.check.permissions?.statuses).toBe("write");
+  });
+
+  it("find the previous release in the releases repo", () => {
+    const run = commands(release.jobs.previous);
+    expect(run).toMatch(/gh release list[^|]*--exclude-drafts[^|]*--exclude-pre-releases[^|]*\|\s*node scripts\/release\/previous-release\.mjs/);
+    expect(before(release, "previous")).toContain("check");
+  });
+
+  it("make a second installer with a lower version, for the first release", () => {
+    const steps = release.jobs.desktop.steps ?? [];
+    const candidate = steps.findIndex((found) => found.with?.name === "installer");
+    const older = steps.findIndex((found) => (found.run ?? "").includes("cargo tauri bundle"));
+    expect(older).toBeGreaterThan(candidate);
+    expect(steps[older].run).toContain('{"version":"0.0.1"}');
+    expect(steps.some((found) => found.with?.name === "older-test-installer")).toBe(true);
+  });
+
+  it("install, update and uninstall on a clean Windows machine, from the previous release or the older build", () => {
+    const job = release.jobs["installer-tests"];
+    expect(job["runs-on"]).toBe("windows-2025");
+    expect(needs(job)).toEqual(expect.arrayContaining(["desktop", "previous"]));
+    const run = commands(job);
+    expect(run).toContain("gh release download");
+    expect(run).toContain("scripts/installer/check.ps1");
+    expect(run).toContain("-OlderInstaller");
+    expect(run).toContain("npm ci");
+  });
+
+  it("start the candidate image on an empty volume and on the previous release's", () => {
+    const job = release.jobs["docker-tests"];
+    expect(needs(job)).toEqual(expect.arrayContaining(["image", "previous"]));
+    const tests = step("docker-tests", "npm run test:docker");
+    expect(tests?.run).toContain("docker/release.test.ts");
+    expect(tests?.env?.REPOVAULT_TEST_IMAGE).toBe("${{ env.IMAGE }}:${{ needs.check.outputs.image-tag }}");
+    expect(commands(job)).toContain("REPOVAULT_PREVIOUS_IMAGE");
+    expect(job.permissions?.packages).toBe("read");
+  });
+
+  it("run Playwright and the contract suite", () => {
+    const browser = commands(release.jobs["browser-tests"]);
+    expect(browser).toContain("npm run test:e2e");
+    expect(browser).toContain("npm run test:e2e:shell");
+    const contract = commands(release.jobs["contract-tests"]);
+    expect(contract).toContain("npm run contract:coverage");
+    expect(contract).toContain("npm run contract");
+  });
+
+  it("record one status from all of them, even when one failed or never ran", () => {
+    const job = release.jobs["release-tests"];
+    expect(needs(job).sort()).toEqual([...TESTS].sort());
+    expect(job.if).toBe("${{ always() }}");
+    expect(job.permissions).toEqual({ contents: "read", statuses: "write" });
+    const record = step("release-tests", "scripts/release/release-tests.mjs");
+    expect(record?.env?.NEEDS).toBe("${{ toJSON(needs) }}");
+    expect(record?.run).toContain("/statuses/");
+  });
+
+  it("run every test job on GitHub's own runners, after the tag was checked", () => {
+    for (const job of TESTS) {
+      expect(release.jobs[job]["runs-on"]).not.toContain("vars.");
+      expect(before(release, job)).toContain("check");
+    }
+  });
+});
+
 describe("Publish", () => {
   const publish = read("publish.yml");
   const run = commands(publish.jobs.publish);

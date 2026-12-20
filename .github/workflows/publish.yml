@@ -6,8 +6,8 @@ name: Publish
 #
 #   gh workflow run publish.yml --ref vX.Y.Z -f signed-in-with-github=true ...
 #
-# It refuses unless every item is ticked and the release tests of the tagged commit are
-# recorded as passed.
+# It refuses unless every item is ticked and the release tests of the tag are recorded as
+# passed, as the status release-tests/vX.Y.Z of the tagged commit.
 on:
   workflow_dispatch:
     inputs:

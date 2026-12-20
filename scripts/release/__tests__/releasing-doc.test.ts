@@ -50,6 +50,16 @@ describe("the release guide", () => {
     }
   });
 
+  it("says what the release tests check, and that Publish needs this tag's status", () => {
+    const text = section("Release tests");
+    for (const words of ["previous release", "master key", "migration", "uninstall", "/healthz", "Playwright", "contract suite", "0.0.1"]) {
+      expect(text).toContain(words);
+    }
+    expect(text).toContain("release-tests/vX.Y.Z");
+    expect(section("Publishing")).toContain("release-tests/vX.Y.Z");
+    expect(doc).not.toMatch(/Until they exist/);
+  });
+
   it("says how to make a trial release", () => {
     expect(section("Trial releases")).toMatch(/v\d+\.\d+\.\d+-trial\.1/);
   });
