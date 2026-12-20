@@ -49,7 +49,7 @@ env:
 
 jobs:
   publish:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     # Limited to version tags, with the owner as its reviewer. It holds RELEASES_TOKEN, and
     # never the updater key.

@@ -23,8 +23,11 @@ permissions:
 env:
   IMAGE: ghcr.io/seanrobertwright/repovault
 
-# Releases build on GitHub's own runners, without caches, so that nothing left by another
-# build ends up in a release. The release tests run there too, on a clean machine.
+# Each job runs on GitHub's hosted runner unless the repository variable LINUX_RUNNER or
+# WINDOWS_RUNNER names a self-hosted runner's label, as in CI. Releases build without
+# caches, from a clean checkout, so that nothing left by another build ends up in a release.
+# On a self-hosted runner the release job's signing step, and the release tests, run on
+# that machine too.
 #
 # The release tests install, update and uninstall the draft's installer on Windows, start the
 # candidate image on an empty volume and on the previous release's, and run Playwright and
@@ -34,7 +37,7 @@ jobs:
   # Stops the release unless the tag matches the Cargo version, is on master and passed CI,
   # and the repository has what a release needs.
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -97,7 +100,7 @@ jobs:
   # The installer, unsigned. The release job signs its update files.
   desktop:
     needs: check
-    runs-on: windows-2025
+    runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-2025' }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -109,6 +112,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A self-hosted runner may have lost rustup. GitHub's image has it.
+      - name: Install rustup if the runner has none
+        shell: pwsh
+        run: |
+          if (Get-Command rustup -ErrorAction SilentlyContinue) { exit 0 }
+          $base = 'https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe'
+          $init = Join-Path $env:RUNNER_TEMP 'rustup-init.exe'
+          Invoke-WebRequest -Uri $base -OutFile $init
+          Invoke-WebRequest -Uri "$base.sha256" -OutFile "$init.sha256"
+          $expected = ((Get-Content -Raw "$init.sha256").Trim() -split '\s+')[0]
+          if ((Get-FileHash -Algorithm SHA256 $init).Hash -ne $expected) { throw 'rustup-init.exe does not match its published SHA-256.' }
+          & $init -y --profile minimal --default-toolchain none --no-modify-path
+          "$env:USERPROFILE\.cargo\bin" >> $env:GITHUB_PATH
       - run: rustup toolchain install
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -161,7 +177,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # One image for each platform, on a runner of that platform, pushed by its digest only.
+  # One image for each platform, pushed by its digest only. On GitHub's runners each builds
+  # on a runner of its own platform. A self-hosted runner builds both, arm64 under QEMU
+  # emulation, which is much slower.
   docker:
     needs: check
     strategy:
@@ -171,13 +189,16 @@ jobs:
             runner: ubuntu-24.04
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    runs-on: ${{ vars.LINUX_RUNNER || matrix.runner }}
+    timeout-minutes: 240
     permissions:
       contents: read
       packages: write
     env:
       PLATFORM: ${{ matrix.platform }}
+      # One builder for each job, removed at its end, so that none is left on a runner that
+      # keeps its Docker between jobs.
+      BUILDER: release-${{ github.run_id }}-${{ strategy.job-index }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -187,10 +208,15 @@ jobs:
           TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      # Lets an amd64 machine run arm64 programs, for the build. It changes the Docker host's
+      # kernel settings, which stay until it restarts.
+      - name: Emulate arm64
+        if: matrix.platform == 'linux/arm64' && runner.arch != 'ARM64'
+        run: docker run --privileged --rm tonistiigi/binfmt:qemu-v10.0.4@sha256:8f58e6214f4cc9dc83ce8f5acad1ece508eb6b20e696a8c1e9f274481982c541 --install arm64
       - name: Build and push the image
         run: |
           # Pushing by digest needs BuildKit in a container.
-          docker buildx create --use --driver docker-container
+          docker buildx create --name "$BUILDER" --use --driver docker-container
           docker buildx build --platform "$PLATFORM" --file Dockerfile.app --provenance=false \
             --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true" \
             --metadata-file "$RUNNER_TEMP/metadata.json" .
@@ -207,6 +233,9 @@ jobs:
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
           retention-days: 7
+      - name: Remove the builder
+        if: ${{ always() }}
+        run: docker buildx rm "$BUILDER" || true
       - name: Sign out of the container registry
         if: ${{ always() }}
         run: docker logout ghcr.io
@@ -215,7 +244,7 @@ jobs:
   # version tag.
   image:
     needs: [check, docker]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:
       packages: write
@@ -257,7 +286,7 @@ jobs:
   # release environment. Signs the installer, writes the update manifest and makes the draft.
   release:
     needs: [check, desktop, image]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     environment: release
     permissions:
@@ -357,7 +386,7 @@ jobs:
   # published no installer, and the desktop app no image of its own.
   previous:
     needs: check
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -388,7 +417,7 @@ jobs:
   # install finds them, and an uninstall with the box ticked deletes both.
   installer-tests:
     needs: [check, desktop, previous]
-    runs-on: windows-2025
+    runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-2025' }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -422,6 +451,12 @@ jobs:
         run: |
           gh release download "v$PREVIOUS" --repo "$RELEASES_REPO" --dir "$(cygpath -u "$RUNNER_TEMP")/installers" \
             --pattern "RepoVault_${PREVIOUS}_x64-setup.exe"
+      # A self-hosted runner keeps its account between jobs, so a check that was cancelled
+      # part way leaves RepoVault behind, and the next check refuses to start.
+      - name: Remove what a stopped installer check left
+        if: runner.environment == 'self-hosted'
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/installer/check.ps1 -RemoveLeftovers
       - name: Install, update and uninstall
         shell: pwsh
         run: |
@@ -439,7 +474,7 @@ jobs:
   # docker/upgrade.test.ts starts it on a volume as 1.1.0 leaves it instead.
   docker-tests:
     needs: [check, image]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -480,7 +515,7 @@ jobs:
   # The end-to-end tests, as the nightly run has them.
   browser-tests:
     needs: check
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -503,7 +538,7 @@ jobs:
   # The API of the Rust server over HTTP. See contract/README.md.
   contract-tests:
     needs: check
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -525,7 +560,7 @@ jobs:
   release-tests:
     needs: [installer-tests, docker-tests, browser-tests, contract-tests]
     if: ${{ always() }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read

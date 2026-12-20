@@ -10,6 +10,7 @@ import { RELEASE_TEST_JOBS } from "../release-tests-status.mjs";
 const DIR = resolve(".github/workflows");
 
 interface Step {
+  if?: string;
   name?: string;
   id?: string;
   uses?: string;
@@ -39,6 +40,11 @@ const text = (file: string) => readFileSync(join(DIR, file), "utf8");
 const read = (file: string) => parse(text(file)) as Workflow;
 const needs = (job: Job) => [job.needs ?? []].flat();
 const commands = (job: Job | undefined) => (job?.steps ?? []).map((step) => step.run ?? "").join("\n");
+const LINUX = "${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}";
+const WINDOWS = "${{ vars.WINDOWS_RUNNER || 'windows-2025' }}";
+/** The first step of `job` whose command contains `pattern`. */
+const step = (workflow: Workflow, job: string, pattern: string) =>
+  (workflow.jobs[job]?.steps ?? []).find((found) => (found.run ?? "").includes(pattern));
 const environment = (job: Job) =>
   typeof job.environment === "string" ? job.environment : job.environment?.name;
 
@@ -73,15 +79,31 @@ describe("the release workflow", () => {
     }
   });
 
-  it("builds the installer on Windows and each image on a runner of its own platform", () => {
-    expect(release.jobs.desktop["runs-on"]).toBe("windows-2025");
+  it("builds the installer on Windows and each image on a runner of its own platform, or under emulation", () => {
+    expect(release.jobs.desktop["runs-on"]).toBe(WINDOWS);
     expect(commands(release.jobs.desktop)).toContain("npm run build:installer");
     expect(release.jobs.docker.strategy?.matrix?.include).toEqual([
       { platform: "linux/amd64", runner: "ubuntu-24.04" },
       { platform: "linux/arm64", runner: "ubuntu-24.04-arm" },
     ]);
-    expect(release.jobs.docker["runs-on"]).toBe("${{ matrix.runner }}");
+    expect(release.jobs.docker["runs-on"]).toBe("${{ vars.LINUX_RUNNER || matrix.runner }}");
     expect(commands(release.jobs.docker)).toContain('--platform "$PLATFORM"');
+    const emulate = step(release, "docker", "tonistiigi/binfmt");
+    expect(emulate?.if).toBe("matrix.platform == 'linux/arm64' && runner.arch != 'ARM64'");
+    expect(emulate?.run).toMatch(/tonistiigi\/binfmt:[^@\s]+@sha256:[0-9a-f]{64} --install arm64/);
+  });
+
+  it("removes the image builder it made, even when the build failed", () => {
+    expect(commands(release.jobs.docker)).toContain('docker buildx create --name "$BUILDER"');
+    const remove = step(release, "docker", 'docker buildx rm "$BUILDER"');
+    expect(remove?.if).toBe("${{ always() }}");
+  });
+
+  it("runs every other job on the runner the repository variables name, as CI does", () => {
+    for (const [name, job] of Object.entries(release.jobs)) {
+      if (name === "docker") continue;
+      expect([LINUX, WINDOWS], name).toContain(job["runs-on"]);
+    }
   });
 
   it("gives the image only its candidate tag, never a version or latest", () => {
@@ -123,11 +145,9 @@ describe("the release workflow", () => {
 describe("the release tests", () => {
   const release = read("release.yml");
   const TESTS = RELEASE_TEST_JOBS;
-  const step = (job: string, pattern: string) =>
-    (release.jobs[job]?.steps ?? []).find((found) => (found.run ?? "").includes(pattern));
 
   it("mark the tag's tests as running before anything is built, so an older result never stands", () => {
-    const pending = step("check", "/statuses/");
+    const pending = step(release, "check", "/statuses/");
     // The status's name comes from the script that names it for Publish too.
     expect(pending?.run).toMatch(/node scripts\/release\/release-tests\.mjs "\$TAG" [^|]*--pending[^]*--input/);
     expect(pending?.run).not.toContain("release-tests/$TAG");
@@ -135,7 +155,7 @@ describe("the release tests", () => {
   });
 
   it("update the installer from the previous release in the releases repo that has an installer", () => {
-    const find = step("previous", "previous-release.mjs");
+    const find = step(release, "previous", "previous-release.mjs");
     expect(find?.run).toMatch(/gh api --paginate "repos\/\$RELEASES_REPO\/releases"/);
     expect(find?.run).toContain("(.draft or .prerelease) | not");
     expect(find?.run).toContain('_x64-setup.exe")');
@@ -153,9 +173,11 @@ describe("the release tests", () => {
     expect(steps.some((found) => found.with?.name === "older-test-installer")).toBe(true);
   });
 
-  it("install, update and uninstall on a clean Windows machine, from the previous release or the older build", () => {
+  it("install, update and uninstall on Windows, from the previous release or the older build", () => {
     const job = release.jobs["installer-tests"];
-    expect(job["runs-on"]).toBe("windows-2025");
+    expect(job["runs-on"]).toBe(WINDOWS);
+    const clear = step(release, "installer-tests", "-RemoveLeftovers");
+    expect(clear?.if).toBe("runner.environment == 'self-hosted'");
     expect(needs(job)).toEqual(expect.arrayContaining(["desktop", "previous"]));
     const run = commands(job);
     expect(run).toContain("gh release download");
@@ -168,10 +190,10 @@ describe("the release tests", () => {
     const job = release.jobs["docker-tests"];
     expect(needs(job)).toEqual(expect.arrayContaining(["image"]));
     expect(needs(job)).not.toContain("previous");
-    const find = step("docker-tests", "previous-release.mjs");
+    const find = step(release, "docker-tests", "previous-release.mjs");
     expect(find?.run).toMatch(/skopeo list-tags "docker:\/\/\$IMAGE"/);
     expect(find?.shell).toBe("bash");
-    const tests = step("docker-tests", "npm run test:docker");
+    const tests = step(release, "docker-tests", "npm run test:docker");
     expect(tests?.env?.PREVIOUS).toBe(`\${{ steps.${find?.id}.outputs.version }}`);
     expect(tests?.run).toContain("docker/release.test.ts");
     expect(tests?.run).toContain("docker/upgrade.test.ts");
@@ -194,14 +216,13 @@ describe("the release tests", () => {
     expect(needs(job).sort()).toEqual([...TESTS].sort());
     expect(job.if).toBe("${{ always() }}");
     expect(job.permissions).toEqual({ contents: "read", statuses: "write" });
-    const record = step("release-tests", "scripts/release/release-tests.mjs");
+    const record = step(release, "release-tests", "scripts/release/release-tests.mjs");
     expect(record?.env?.NEEDS).toBe("${{ toJSON(needs) }}");
     expect(record?.run).toContain("/statuses/");
   });
 
-  it("run every test job on GitHub's own runners, after the tag was checked", () => {
+  it("run every test job after the tag was checked", () => {
     for (const job of TESTS) {
-      expect(release.jobs[job]["runs-on"]).not.toContain("vars.");
       expect(before(release, job)).toContain("check");
     }
   });

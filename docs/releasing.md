@@ -2,7 +2,7 @@
 
 The desktop app and the Docker image share one version, the one in `[workspace.package]` of `Cargo.toml`, and are released together: one tag makes a draft of both, and one **Publish** releases both.
 
-- `.github/workflows/release.yml` runs when a version tag is pushed. It builds the installer on Windows and the image on an `amd64` and an `arm64` runner, each on its own platform. The release job then signs the installer's update files and makes a **draft** release in the public releases repo, and the image gets a **candidate** tag, `X.Y.Z-candidate`. Nothing reaches users yet.
+- `.github/workflows/release.yml` runs when a version tag is pushed. It builds the installer on Windows and the image for `amd64` and `arm64`. On GitHub's runners each image builds on a runner of its own platform; on a self-hosted runner `arm64` builds under emulation, which takes much longer. The release job then signs the installer's update files and makes a **draft** release in the public releases repo, and the image gets a **candidate** tag, `X.Y.Z-candidate`. Nothing reaches users yet.
 - `.github/workflows/publish.yml` is started by hand, on the tag. It gives the candidate image its version tag `X.Y.Z` without building it again, and releases the draft, which makes its update manifest the one installed apps read.
 
 The source stays in this private repo. Installers, update manifests and release notes are in the releases repo that the variable `RELEASES_REPO` names.
@@ -21,6 +21,10 @@ Do this once. The workflows stop with a message that names anything missing.
 8. **The image.** The first release creates the package `ghcr.io/seanrobertwright/repovault`, private like this repo. Decide whether to make it public in the package's settings: Docker users can't pull a private one without signing in to the registry.
 
 No workflow asks GitHub for an identity token, and none runs on pull requests.
+
+### Where it runs
+
+Like CI, each job runs on GitHub's hosted runner unless the repository variable `LINUX_RUNNER` or `WINDOWS_RUNNER` names a self-hosted runner's label. With them set, the release job signs on the self-hosted Linux runner, so the updater key's secret reaches that machine for that one step, and the installer tests run in the self-hosted Windows runner's account. A self-hosted Linux runner needs Docker, `skopeo` and `jq`, and builds the `arm64` image under QEMU emulation.
 
 ## Making a release
 
@@ -45,9 +49,9 @@ Running the workflow again for the same tag replaces its draft, never a publishe
 
 ## Release tests
 
-The release workflow runs them for every tag, on GitHub's own runners, next to the build of the draft:
+The release workflow runs them for every tag, next to the build of the draft, on the runners that [Where it runs](#where-it-runs) describes:
 
-- **Installer**, on a clean Windows machine. It installs the previous release, makes data, updates to the draft's installer, and checks that the data and the master key are unchanged and that every migration is applied. Then a default uninstall keeps both, a new install finds them, and an uninstall with the box ticked deletes both. The previous release is the highest version below this one that the releases repo published with an installer. The first release has none, so it updates from an installer of the same build with the version `0.0.1`, which the desktop job makes for this.
+- **Installer**, on Windows: a clean machine on GitHub's runner, or the self-hosted runner's own account, which a step first clears of anything an earlier, stopped check left. It installs the previous release, makes data, updates to the draft's installer, and checks that the data and the master key are unchanged and that every migration is applied. Then a default uninstall keeps both, a new install finds them, and an uninstall with the box ticked deletes both. The previous release is the highest version below this one that the releases repo published with an installer. The first release has none, so it updates from an installer of the same build with the version `0.0.1`, which the desktop job makes for this.
 - **Docker.** It starts the candidate image on an empty volume, and on a volume that the previous release's image used and that has the same data. Each time it waits for `/healthz`, then checks the data, the migrations and the master key. The previous release is the image's highest `X.Y.Z` tag below this one. The Node version (`1.x`) published no image, so `2.0.0` has none, and the candidate makes that volume itself. Every release also starts the candidate under Compose on a volume as `1.1.0` leaves it, with root-owned files and a database that Prisma migrated.
 - **Playwright**, both suites, as the nightly run has them, and the **contract suite**, as CI runs it.
 
