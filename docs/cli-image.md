@@ -127,5 +127,4 @@ node scripts/cli-image/update-versions.mjs Dockerfile.cli
 npm run test:docker
 ```
 
-Dependabot updates the base images of both Dockerfiles, as well as crates, npm packages and
-Actions (`.github/dependabot.yml`).
+The base images of both Dockerfiles, crates, npm packages and Actions are updated by hand.
