@@ -444,7 +444,7 @@ The desktop app updates itself with Tauri's updater plugin, driven from Rust in 
 - Nothing else downloads until the user chooses **Update and restart**. If a sync, scan or Scout answer is running, the app says so first, and the user may keep working. Then it downloads the update and checks its signature, stops the work and closes the database as quitting does, and starts the installer, which opens the new version.
 - An update whose signature is missing or wasn't made with the release key is refused, with a message that says so, before anything stops.
 - Without a connection, or when the update server doesn't answer, a check started by the app is only logged, and **Check now** says what went wrong. Nothing waits for it.
-- Set `REPOVAULT_UPDATE_MANIFEST` to the manifest's `https` address and `REPOVAULT_UPDATER_PUBLIC_KEY` to the public key that `cargo tauri signer generate` prints, when you build the app, and they're built into it. Without both, the app can't update, and says so on the About page. The release job also needs the private key in `TAURI_SIGNING_PRIVATE_KEY` and `bundle.createUpdaterArtifacts` set, so that the installer gets its `.sig` file.
+- Set `REPOVAULT_UPDATE_MANIFEST` to the manifest's `https` address and `REPOVAULT_UPDATER_PUBLIC_KEY` to the public key that `cargo tauri signer generate` prints, when you build the app, and they're built into it. Without both, the app can't update, and says so on the About page. The release workflow builds the app with the releases repo's manifest and the variable `UPDATER_PUBLIC_KEY`, then signs the installer with `cargo tauri signer sign`, which writes its `.sig` file. See [docs/releasing.md](docs/releasing.md).
 - `crates/desktop/tests/updates.rs` runs the commands against a local manifest: no update, an update, a wrong signature, a missing one, and no connection. The installer and the dialogs are stand-ins there.
 
 #### The installer
@@ -511,6 +511,10 @@ CI also scans the Git history for secrets with [gitleaks](https://github.com/git
 - **Tests never touch your database.** The Rust tests and the contract suite use throwaway data folders. `npm run test:e2e` uses `e2e/data` and starts its own server on port 6809, so stop `npm run dev` first.
 - **The contract suite** checks the API over HTTP. See [contract/README.md](contract/README.md) before you add or change an API handler.
 - **Known advisories** are listed in `scripts/ci/known-advisories.json`. Remove entries as dependencies are upgraded.
+
+### Releases
+
+A version tag `vX.Y.Z` makes a draft of the desktop installer, with its signed update files, in the public releases repo, and of the Docker image under the tag `X.Y.Z-candidate`. The **Publish** workflow releases both. [docs/releasing.md](docs/releasing.md) covers the setup, releasing and publishing, trial releases, and what to do when a release goes wrong: stopping a bad release, restoring a backup and replacing a leaked updater key.
 
 ## License
 
