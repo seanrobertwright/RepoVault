@@ -58,7 +58,6 @@ interface Service {
   security_opt?: string[];
   stop_grace_period?: string;
   depends_on?: Record<string, { condition: string }>;
-  restart?: string;
 }
 
 function services(): Record<string, Service> {
