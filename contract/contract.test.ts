@@ -188,12 +188,28 @@ function readEvents(text: string): Json[] {
 /** How long work that a request started in the background may take. */
 const SETTLE_LIMIT_MS = 30_000;
 
-/** Waits until `sql` returns no rows, which means that the work a request started has ended. */
+/**
+ * How long `sql` must go on returning no rows. One piece of background work can start the
+ * next a moment after the first looks finished: a sync lays out its commits, and only then
+ * does its classification take the repo's lock.
+ */
+const SETTLE_QUIET_MS = 500;
+
+/**
+ * Waits until `sql` returns no rows, and still none `SETTLE_QUIET_MS` later, which means
+ * that the work a request started has ended.
+ */
 async function settle(sql: string) {
   const deadline = Date.now() + SETTLE_LIMIT_MS;
-  while ((await client.execute(sql)).rows.length > 0) {
-    if (Date.now() > deadline) throw new Error(`The work in the background didn't end: ${sql}`);
-    await new Promise((resolve) => setTimeout(resolve, 100));
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const busy = async () => (await client.execute(sql)).rows.length > 0;
+  for (;;) {
+    while (await busy()) {
+      if (Date.now() > deadline) throw new Error(`The work in the background didn't end: ${sql}`);
+      await pause(100);
+    }
+    await pause(SETTLE_QUIET_MS);
+    if (!(await busy())) return;
   }
 }
 

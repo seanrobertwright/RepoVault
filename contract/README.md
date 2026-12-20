@@ -41,7 +41,7 @@ A case can add `headers` that replace the suite's own, such as another `cookie` 
 
 The suite gives the server a home folder of its own, through `HOME` and `USERPROFILE`. A case can name files to put in it with `home`, as the local skills scan's cases do. The folder is emptied before every case, and recordings name it `<home>`.
 
-A request that starts work in the background, such as a security scan or a sync, names that work in `settled`: SQL that returns rows while it is still going. The suite reads the database once it returns none. Columns in `varies`, such as how long a scan took, show `<varies>`. A timestamp written while the suite waits counts as `<time:now>`.
+A request that starts work in the background, such as a security scan or a sync, names that work in `settled`: SQL that returns rows while it is still going. The suite reads the database once it returns none, and still none half a second later, since one piece of work can start the next a moment after the first ends. Columns in `varies`, such as how long a scan took, show `<varies>`. A timestamp written while the suite waits counts as `<time:now>`.
 
 Only the database is reset. The server keeps running, so what it holds in memory carries over to the next case.
 
