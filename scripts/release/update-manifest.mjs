@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes the update manifest, latest.json, that the desktop app reads to find a new
 // version. First checks the installer's signature against the updater key's public half
-// in REPOVAULT_UPDATER_PUBLIC_KEY, the value built into the app, and fails if it doesn't
+// in REPOVAULT_UPDATER_PUBLIC_KEY, the one that installed apps trust, and fails if it doesn't
 // verify: an update the app would refuse must never be offered.
 //
 // The signature is the `.sig` file that `cargo tauri signer sign` writes: a minisign

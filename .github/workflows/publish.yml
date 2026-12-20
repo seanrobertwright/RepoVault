@@ -95,7 +95,7 @@ jobs:
       # The app shows the manifest's notes, so they follow the edits made in the draft.
       - name: Write the update manifest with the notes as edited
         env:
-          REPOVAULT_UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_PUBLIC_KEY }}
+          REPOVAULT_UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_TRUSTED_KEY || vars.UPDATER_PUBLIC_KEY }}
           VERSION: ${{ steps.check.outputs.version }}
         run: |
           installer="RepoVault_${VERSION}_x64-setup.exe"

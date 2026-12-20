@@ -283,10 +283,11 @@ jobs:
         run: |
           gh pr list --repo "$REPO" --state merged --base master --limit 1000 --json number,title,mergeCommit \
             | node scripts/release/notes.mjs "$GITHUB_SHA" > "$RUNNER_TEMP/release/notes.md"
-      # Fails unless the signature verifies with the public half that the app was built with.
+      # Fails unless the signature verifies with the key that installed apps trust. That is the
+      # key the app is built with, except while a new key takes over (docs/releasing.md).
       - name: Write the update manifest
         env:
-          REPOVAULT_UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_PUBLIC_KEY }}
+          REPOVAULT_UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_TRUSTED_KEY || vars.UPDATER_PUBLIC_KEY }}
         run: |
           cd "$RUNNER_TEMP/release"
           node "$GITHUB_WORKSPACE/scripts/release/update-manifest.mjs" "$VERSION" \

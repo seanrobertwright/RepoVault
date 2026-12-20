@@ -167,6 +167,23 @@ describe("Publish", () => {
 describe("the updater key", () => {
   const files = readdirSync(DIR);
 
+  it("is checked against the key installed apps trust, which differs only while a new key takes over", () => {
+    const manifestSteps = ["release.yml", "publish.yml"].flatMap((file) =>
+      Object.values(read(file).jobs).flatMap((job) =>
+        (job.steps ?? []).filter((step) => (step.run ?? "").includes("scripts/release/update-manifest.mjs")),
+      ),
+    );
+    expect(manifestSteps).toHaveLength(2);
+    for (const step of manifestSteps) {
+      expect(step.env?.REPOVAULT_UPDATER_PUBLIC_KEY).toBe(
+        "${{ vars.UPDATER_TRUSTED_KEY || vars.UPDATER_PUBLIC_KEY }}",
+      );
+    }
+    // The app is always built with the newest key.
+    const build = read("release.yml").jobs.desktop.steps?.find((step) => step.run === "npm run build:installer");
+    expect(build?.env?.REPOVAULT_UPDATER_PUBLIC_KEY).toBe("${{ vars.UPDATER_PUBLIC_KEY }}");
+  });
+
   it("is read only by the release job, in the release environment, on version tags", () => {
     const readers = files.flatMap((file) =>
       Object.entries(read(file).jobs)
