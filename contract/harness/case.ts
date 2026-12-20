@@ -28,7 +28,8 @@ export interface ContractCase {
   upstream?: Stub[];
   /**
    * For a request that starts work in the background, such as a scan: SQL that returns
-   * rows while the work is still going. The suite reads the database once it returns none.
+   * rows while the work is still going. The suite reads the database once it returns none,
+   * and still none half a second later.
    */
   settled?: string;
   /** Columns whose values differ on every run, such as how long a scan took. */

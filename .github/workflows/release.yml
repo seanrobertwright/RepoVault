@@ -23,8 +23,9 @@ permissions:
 env:
   IMAGE: ghcr.io/seanrobertwright/repovault
 
-# Each job runs on GitHub's hosted runner unless the repository variable LINUX_RUNNER or
-# WINDOWS_RUNNER names a self-hosted runner's label, as in CI. Releases build without
+# Each job runs on GitHub's hosted runner unless a repository variable names a self-hosted
+# runner's label: RELEASE_RUNNER for Linux jobs, which no CI or pull request job uses, else
+# LINUX_RUNNER as in CI, and WINDOWS_RUNNER. Releases build without
 # caches, from a clean checkout, so that nothing left by another build ends up in a release.
 # On a self-hosted runner the release job's signing step, and the release tests, run on
 # that machine too.
@@ -37,7 +38,7 @@ jobs:
   # Stops the release unless the tag matches the Cargo version, is on master and passed CI,
   # and the repository has what a release needs.
   check:
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -189,7 +190,7 @@ jobs:
             runner: ubuntu-24.04
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
-    runs-on: ${{ vars.LINUX_RUNNER || matrix.runner }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || matrix.runner }}
     timeout-minutes: 240
     permissions:
       contents: read
@@ -244,7 +245,7 @@ jobs:
   # version tag.
   image:
     needs: [check, docker]
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:
       packages: write
@@ -286,7 +287,7 @@ jobs:
   # release environment. Signs the installer, writes the update manifest and makes the draft.
   release:
     needs: [check, desktop, image]
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     environment: release
     permissions:
@@ -386,7 +387,7 @@ jobs:
   # published no installer, and the desktop app no image of its own.
   previous:
     needs: check
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -474,7 +475,7 @@ jobs:
   # docker/upgrade.test.ts starts it on a volume as 1.1.0 leaves it instead.
   docker-tests:
     needs: [check, image]
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -515,7 +516,7 @@ jobs:
   # The end-to-end tests, as the nightly run has them.
   browser-tests:
     needs: check
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -538,7 +539,7 @@ jobs:
   # The API of the Rust server over HTTP. See contract/README.md.
   contract-tests:
     needs: check
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -560,7 +561,7 @@ jobs:
   release-tests:
     needs: [installer-tests, docker-tests, browser-tests, contract-tests]
     if: ${{ always() }}
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read

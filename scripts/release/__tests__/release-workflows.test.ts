@@ -40,7 +40,7 @@ const text = (file: string) => readFileSync(join(DIR, file), "utf8");
 const read = (file: string) => parse(text(file)) as Workflow;
 const needs = (job: Job) => [job.needs ?? []].flat();
 const commands = (job: Job | undefined) => (job?.steps ?? []).map((step) => step.run ?? "").join("\n");
-const LINUX = "${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}";
+const LINUX = "${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}";
 const WINDOWS = "${{ vars.WINDOWS_RUNNER || 'windows-2025' }}";
 /** The first step of `job` whose command contains `pattern`. */
 const step = (workflow: Workflow, job: string, pattern: string) =>
@@ -86,7 +86,7 @@ describe("the release workflow", () => {
       { platform: "linux/amd64", runner: "ubuntu-24.04" },
       { platform: "linux/arm64", runner: "ubuntu-24.04-arm" },
     ]);
-    expect(release.jobs.docker["runs-on"]).toBe("${{ vars.LINUX_RUNNER || matrix.runner }}");
+    expect(release.jobs.docker["runs-on"]).toBe("${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || matrix.runner }}");
     expect(commands(release.jobs.docker)).toContain('--platform "$PLATFORM"');
     const emulate = step(release, "docker", "tonistiigi/binfmt");
     expect(emulate?.if).toBe("matrix.platform == 'linux/arm64' && runner.arch != 'ARM64'");
