@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@libsql/client";
 import { afterEach, expect, inject, it } from "vitest";
-import { cleanUp, Installation, reach } from "./harness";
+import { asRoot as runAsRoot, cleanUp, docker, Installation, runningApp } from "./harness";
 
 // Moving a Docker install of the Node version (1.x) to this one. 1.x ran as root, so its
 // volumes hold root's files.
@@ -57,10 +57,6 @@ async function query<T>(bytes: Buffer, sql: string) {
   }
 }
 
-function docker(args: string[], options: { input?: Buffer } = {}) {
-  return execFileSync("docker", args, { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], ...options });
-}
-
 /** The checked-in Compose file, as its own project, running the image under test. */
 class ComposeProject {
   readonly name = `repovault-upgrade-${randomUUID().slice(0, 8)}`;
@@ -95,13 +91,13 @@ class ComposeProject {
   }
 
   run(...command: string[]) {
-    return docker(this.args(...command));
+    return docker(...this.args(...command));
   }
 
   /** A volume of the project, made the way Compose makes it. */
   volume(name: string) {
     const full = `${this.name}_${name}`;
-    docker([
+    docker(
       "volume",
       "create",
       "--label",
@@ -109,13 +105,13 @@ class ComposeProject {
       "--label",
       `com.docker.compose.volume=${name}`,
       full,
-    ]);
+    );
     return full;
   }
 
   exitCode(service: string) {
     const id = this.run("ps", "--all", "--quiet", service).trim();
-    return Number(docker(["inspect", "--format", "{{.State.ExitCode}}", id]).trim());
+    return Number(docker("inspect", "--format", "{{.State.ExitCode}}", id).trim());
   }
 }
 
@@ -125,10 +121,7 @@ it("upgrades a 1.x volume with root-owned files under Compose, and keeps the dat
   const data = project.volume("db_data");
   const home = project.volume("claude_data");
   const asRoot = (script: string, input?: Buffer) =>
-    docker(
-      ["run", "--rm", "-i", "--user", "0", "-v", `${data}:/app/data`, "-v", `${home}:/root`, "--entrypoint", "sh", image, "-c", script],
-      { input },
-    );
+    runAsRoot(image, { [data]: "/app/data", [home]: "/root" }, script, input);
   asRoot(
     "cat > /app/data/dev.db && mkdir -p /app/data/backups /root/.claude " +
       "&& echo 1.x > /app/data/backups/from-1.x.db && echo '{}' > /root/.claude/.credentials.json " +
@@ -139,7 +132,7 @@ it("upgrades a 1.x volume with root-owned files under Compose, and keeps the dat
 
   project.run("up", "--detach", "app");
   expect(project.exitCode("volume-owner")).toBe(0);
-  const app = reach(project.run("ps", "--quiet", "app").trim());
+  const app = runningApp(project.run("ps", "--quiet", "app").trim());
   await app.ready();
 
   // Stopping takes much less than the grace period Compose gives, and is clean.
@@ -181,12 +174,7 @@ it("without Compose, stops on a root-owned volume with the command that fixes it
   const command = refused.log.match(/run: (docker run .+ \/app\/data)/)?.[1];
   expect(command, refused.log).toBeDefined();
 
-  // The printed command, for this volume and the image under test.
-  const args = command!
-    .split(" ")
-    .slice(1)
-    .map((arg) => arg.replace("<volume>", installation.volume).replace(/^ghcr\.io\/seanrobertwright\/repovault:.+$/, image));
-  docker(args);
+  installation.runPrinted(command!);
   await installation.serve();
   expect(installation.asRoot("stat -c %u /app/data/notes").trim()).toBe("10001");
 });

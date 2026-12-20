@@ -1,15 +1,11 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, inject, it } from "vitest";
+import { docker } from "./harness";
 
 // What the image is made of, and how Docker runs it.
 
 const dockerfile = readFileSync("Dockerfile.app", "utf8");
 const bases = [...dockerfile.matchAll(/^FROM\s+(?:--platform=\S+\s+)?(\S+)/gm)].map(([, image]) => image);
-
-function docker(...args: string[]) {
-  return execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-}
 
 it("starts from images pinned by digest, and runs on Debian slim", () => {
   expect(bases.length).toBeGreaterThan(0);

@@ -6,8 +6,22 @@ const DATA_DIR = "/app/data";
 const containers: string[] = [];
 const volumes: string[] = [];
 
-function docker(...args: string[]) {
+/** Runs `docker` with `args` and returns its output. */
+export function docker(...args: string[]) {
   return execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+}
+
+/**
+ * Runs `script` with `sh` as root in `image`, with each volume in `mounts` mounted at its
+ * path, and returns its output. `input` goes to the script's standard input.
+ */
+export function asRoot(image: string, mounts: Record<string, string>, script: string, input?: Buffer | string) {
+  const volumes = Object.entries(mounts).flatMap(([volume, path]) => ["-v", `${volume}:${path}`]);
+  return execFileSync("docker", ["run", "--rm", "-i", "--user", "0", ...volumes, "--entrypoint", "sh", image, "-c", script], {
+    input,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
+  });
 }
 
 interface Answer {
@@ -31,7 +45,7 @@ const SETTINGS = [
 
 /** A data volume, and the containers started on it one after another. */
 export class Installation {
-  readonly volume = `repovault-test-${randomUUID()}`;
+  private readonly volume = `repovault-test-${randomUUID()}`;
 
   constructor(private readonly image: string) {
     docker("volume", "create", this.volume);
@@ -40,11 +54,21 @@ export class Installation {
 
   /** Runs `script` with `sh` as root, with the data volume mounted, and returns its output. */
   asRoot(script: string, input?: Buffer | string) {
-    return execFileSync(
-      "docker",
-      ["run", "--rm", "-i", "--user", "0", "-v", `${this.volume}:${DATA_DIR}`, "--entrypoint", "sh", this.image, "-c", script],
-      { input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
-    );
+    return asRoot(this.image, { [this.volume]: DATA_DIR }, script, input);
+  }
+
+  /**
+   * Runs a `docker` command the app printed for a person to run, with this installation's
+   * volume in place of `<volume>` and the image under test in place of the published one.
+   */
+  runPrinted(command: string) {
+    const args = command
+      .split(" ")
+      .slice(1)
+      .map((arg) =>
+        arg.replace("<volume>", this.volume).replace(/^ghcr\.io\/seanrobertwright\/repovault:.+$/, this.image),
+      );
+    return docker(...args);
   }
 
   /** Starts the app where it should stop by itself, and returns its exit code and log. */
@@ -73,7 +97,7 @@ export class Installation {
     ).trim();
     containers.push(id);
     docker("start", id);
-    const app = reach(id);
+    const app = runningApp(id);
     await app.ready();
     await check(app);
     docker("stop", "--time", "5", id);
@@ -81,7 +105,7 @@ export class Installation {
 }
 
 /** The app in a running container that publishes port 6809. */
-export function reach(id: string) {
+export function runningApp(id: string) {
   const port = docker("port", id, "6809/tcp").trim().split("\n")[0].split(":").pop();
   // The published port is on the computer that runs Docker. When these tests run in a
   // container themselves (a self-hosted CI runner that shares that Docker), they reach
