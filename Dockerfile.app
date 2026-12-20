@@ -13,7 +13,7 @@ COPY . .
 RUN npm run build
 
 # The server, built on the platform it runs on.
-FROM rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS server
+FROM rust:1.100.0-slim-trixie@sha256:24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67 AS server
 WORKDIR /app
 COPY . .
 RUN cargo build --release --package repovault-server --locked
