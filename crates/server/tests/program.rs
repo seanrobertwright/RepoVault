@@ -21,7 +21,7 @@ use tempfile::TempDir;
 
 /// Every variable the program reads, so that a developer's own don't reach it. The
 /// default AI keys are in `DefaultKeys::VARIABLES`.
-const VARIABLES: [&str; 23] = [
+const VARIABLES: [&str; 30] = [
     "REPOVAULT_DATA_DIR",
     "REPOVAULT_UI_DIR",
     "REPOVAULT_BIND_ADDRESS",
@@ -45,6 +45,14 @@ const VARIABLES: [&str; 23] = [
     "LANGFUSE_PUBLIC_KEY",
     "LANGFUSE_SECRET_KEY",
     "DEPLOYMENT_MODE",
+    // The Next.js version's, which it names when they are set.
+    "DATABASE_URL",
+    "NEXTAUTH_SECRET",
+    "AUTH_SECRET",
+    "AUTH_TRUST_HOST",
+    "PYTHON_AGENT_URL",
+    "PYTHON_AGENT_TOKEN",
+    "CLAUDE_OAUTH_CREDENTIALS",
 ];
 
 const MASTER_KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"; // gitleaks:allow
@@ -146,6 +154,105 @@ async fn starts_with_a_new_database_and_serves_the_ui() {
     assert_eq!(health.text().await.unwrap(), r#"{"status":"ok"}"#);
     assert!(folder.path().join("data/dev.db").is_file());
     assert!(folder.path().join("data/master-key").is_file());
+}
+
+/// Starts the program, stops it once it is healthy, and returns what it logged.
+fn log_of_a_start(command: &mut Command, folder: &Path, port: &str) -> String {
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !healthy(folder, port) {
+        if child.try_wait().unwrap().is_some() || Instant::now() > deadline {
+            break;
+        }
+    }
+    let _ = child.kill();
+    let output = child.wait_with_output().unwrap();
+    String::from_utf8(output.stdout).unwrap() + &String::from_utf8(output.stderr).unwrap()
+}
+
+#[test]
+fn the_old_public_address_variable_still_works_with_a_warning() {
+    let folder = folder();
+    let port = free_port();
+    let mut command = repovault(folder.path(), &port);
+    command.env("NEXTAUTH_URL", "https://old.example.com");
+    let log = log_of_a_start(&mut command, folder.path(), &port);
+
+    let warning = log
+        .lines()
+        .find(|line| line.contains("NEXTAUTH_URL"))
+        .unwrap_or_else(|| panic!("no warning: {log}"));
+    assert!(warning.contains("WARN"), "{warning}");
+    assert!(warning.contains("REPOVAULT_PUBLIC_URL"), "{warning}");
+    assert!(
+        log.contains("RepoVault is ready at https://old.example.com"),
+        "it applies: {log}"
+    );
+}
+
+#[test]
+fn old_settings_that_do_nothing_are_named_in_one_line() {
+    let folder = folder();
+    let port = free_port();
+    let mut command = repovault(folder.path(), &port);
+    let old = [
+        "DATABASE_URL",
+        "NEXTAUTH_SECRET",
+        "AUTH_SECRET",
+        "AUTH_TRUST_HOST",
+        "PYTHON_AGENT_URL",
+        "PYTHON_AGENT_TOKEN",
+    ];
+    for name in old {
+        command.env(name, "old-value");
+    }
+    // Set together with the new name, the old one does nothing either.
+    command.envs([
+        ("REPOVAULT_PUBLIC_URL", "http://localhost:6809"),
+        ("NEXTAUTH_URL", "http://localhost:6809"),
+    ]);
+    let log = log_of_a_start(&mut command, folder.path(), &port);
+
+    let lines: Vec<_> = log
+        .lines()
+        .filter(|line| old.iter().any(|name| line.contains(name)))
+        .collect();
+    assert_eq!(lines.len(), 1, "{log}");
+    assert!(lines[0].contains("WARN"), "{}", lines[0]);
+    for name in old.into_iter().chain(["NEXTAUTH_URL"]) {
+        assert!(lines[0].contains(name), "{name}: {}", lines[0]);
+    }
+    assert!(!log.contains("old-value"), "values aren't printed: {log}");
+}
+
+#[test]
+fn nothing_old_is_named_when_nothing_old_is_set() {
+    let folder = folder();
+    let port = free_port();
+    let log = log_of_a_start(&mut repovault(folder.path(), &port), folder.path(), &port);
+    assert!(log.contains("RepoVault is ready"), "{log}");
+    assert!(!log.contains("WARN"), "{log}");
+}
+
+#[test]
+fn claude_sign_in_in_a_variable_gets_a_warning_with_the_sign_in_command() {
+    let folder = folder();
+    let port = free_port();
+    let mut command = repovault(folder.path(), &port);
+    command.env("CLAUDE_OAUTH_CREDENTIALS", "not-to-be-printed");
+    let log = log_of_a_start(&mut command, folder.path(), &port);
+
+    let warning = log
+        .lines()
+        .find(|line| line.contains("CLAUDE_OAUTH_CREDENTIALS"))
+        .unwrap_or_else(|| panic!("no warning: {log}"));
+    assert!(warning.contains("WARN"), "{warning}");
+    assert!(warning.contains("claude auth login"), "{warning}");
+    assert!(!log.contains("not-to-be-printed"), "{log}");
 }
 
 /// Saves a user's AI settings with this key in a new database, where an upgrade puts the
@@ -464,6 +571,24 @@ fn a_data_folder_it_cannot_write_to_stops_it() {
     });
     assert!(message.contains("REPOVAULT_DATA_DIR"), "{message}");
     assert!(message.contains("can't be written to"), "{message}");
+    // A volume that a root container of the Node version left gets the command that gives
+    // it to the image's user.
+    let data = folder_of(&message);
+    assert!(
+        message.contains(&format!(
+            "docker run --rm --user 0 --volume <volume>:{data} --entrypoint chown \
+             ghcr.io/seanrobertwright/repovault:{} -R 10001:10001 {data}",
+            env!("CARGO_PKG_VERSION")
+        )),
+        "{message}"
+    );
+}
+
+/// The data folder that a refusal names.
+fn folder_of(message: &str) -> String {
+    let start = message.find("the data folder ").unwrap() + "the data folder ".len();
+    let end = start + message[start..].find(" can't").unwrap();
+    message[start..end].to_owned()
 }
 
 #[test]

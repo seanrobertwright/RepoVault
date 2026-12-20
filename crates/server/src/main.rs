@@ -78,12 +78,20 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
         .with_max_level(settings.log_level)
         .with_ansi(io::stdout().is_terminal())
         .init();
+    settings.old.warn();
 
     let address = settings.address();
     let ui = Ui::open(&settings.ui_dir.value)
         .map_err(|error| format!("{}: {error}.", settings.ui_dir.source))?;
     let in_data_dir = |error| format!("{}: {error}.", settings.data_dir.source);
-    let folder = DataDir::open(&settings.data_dir.value).map_err(in_data_dir)?;
+    let folder = DataDir::open(&settings.data_dir.value).map_err(|error| match error {
+        not_writable @ repovault_core::Error::DataDirNotWritable { .. } => format!(
+            "{}{}",
+            in_data_dir(not_writable),
+            fix_ownership(&settings.data_dir.value)
+        ),
+        error => in_data_dir(error),
+    })?;
     let master_key = match settings.master_key.take() {
         Some(key) => key,
         None => MasterKey::from_data_dir(&folder).map_err(in_data_dir)?,
@@ -212,6 +220,21 @@ async fn serve(flags: Flags) -> Result<(), Box<dyn Error>> {
     served?;
     tracing::info!("RepoVault has stopped");
     Ok(())
+}
+
+/// The user and group the Docker image runs as.
+const IMAGE_USER: &str = "10001:10001";
+
+/// How to give a Docker volume that a root container left to [`IMAGE_USER`].
+fn fix_ownership(data_dir: &std::path::Path) -> String {
+    let data_dir = data_dir.display();
+    format!(
+        " If it is a Docker volume from an older version, Docker Compose gives it to \
+         RepoVault's user before the server starts. Without Docker Compose, run: docker run \
+         --rm --user 0 --volume <volume>:{data_dir} --entrypoint chown \
+         ghcr.io/seanrobertwright/repovault:{} -R {IMAGE_USER} {data_dir}",
+        env!("CARGO_PKG_VERSION")
+    )
 }
 
 /// Resolves when the server is told to stop: by `SIGTERM`, as a container is stopped, or

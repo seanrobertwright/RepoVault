@@ -6,11 +6,12 @@ between a tailnet and a public VPS.
 
 ## 1. Overview
 
-RepoVault is a **single-user** application. It may be made internet-reachable
-via a tailnet (Tailscale) or a public VPS, but it is **never multi-tenant** —
-exactly one GitHub identity is allowed to sign in, enforced by the
-`AUTH_ALLOWED_GITHUB_LOGINS` allowlist, which the Rust server applies when
-people sign in.
+RepoVault may be made internet-reachable via a tailnet (Tailscale) or a public
+VPS. Only the GitHub accounts on the `AUTH_ALLOWED_GITHUB_LOGINS` allowlist can
+sign in, which the Rust server checks when people sign in. Each person on it has
+their own repos, notes, tags, collections, AI keys and spend. The AI
+command-line tools and the Settings → Instance page work only while the list has
+exactly one person, because they act for the whole server.
 
 The deployment shape is always the same:
 
@@ -54,7 +55,7 @@ Do not expose the app until every one of these is set:
 | Variable | Value / Notes |
 | --- | --- |
 | `AUTH_ALLOWED_GITHUB_LOGINS` | **REQUIRED.** Comma-separated GitHub logins or numeric IDs allowed to sign in. When set, it replaces the list saved on Settings → Instance at each start. The Rust server refuses to start when neither names anyone, unless it listens on loopback — **with an empty allowlist, any GitHub account can sign in** to your instance. |
-| `REPOVAULT_PUBLIC_URL` | `https://<domain>` — the public HTTPS URL served by the proxy. `NEXTAUTH_URL` works too. |
+| `REPOVAULT_PUBLIC_URL` | `https://<domain>` — the public HTTPS URL served by the proxy. `NEXTAUTH_URL` still works, with a warning at each start. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | OAuth app client ID/secret (see rotation runbook below). `GITHUB_ID` / `GITHUB_SECRET` work too. |
 | `DEPLOYMENT_MODE` | `remote`, so that no AI provider uses the host's own sign-ins and no AI address on a private network is accepted. |
 
@@ -78,7 +79,8 @@ existing database, and it creates a missing one. If the backup or a migration fa
 the server stops with a message and the app stays down, so check it after each upgrade:
 
 ```sh
-docker compose up --build -d
+docker compose pull
+docker compose up -d --remove-orphans
 docker compose logs app
 ```
 
@@ -93,7 +95,8 @@ They contain the same data as the database. Backups taken before the first start
 2.0.0, including the one it takes itself, hold the GitHub token in plain text. Keep them
 private, or delete them once 2.0.0 works.
 
-See [Upgrading](../README.md#upgrading) for what the first start of 2.0.0 changes.
+To move from 1.x, follow [the upgrade guide](upgrading-to-2.md). See
+[Upgrading](../README.md#upgrading) for what the first start of 2.0.0 changes.
 
 ## 5. GitHub OAuth token rotation runbook (HARD-10)
 

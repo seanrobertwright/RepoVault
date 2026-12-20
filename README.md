@@ -78,20 +78,23 @@ It is one program, written in **Rust**, that serves a **React and Vite** UI and 
    cp .env.example .env
    ```
 
-   Fill in `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `AUTH_ALLOWED_GITHUB_LOGINS` in `.env`. The Docker Compose file reads these automatically. The container listens on every address inside Docker, so the server refuses to start without an allowlist.
+   Fill in `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `AUTH_ALLOWED_GITHUB_LOGINS` in `.env`. The Docker Compose file reads these automatically. The container listens on every address inside Docker, so Docker Compose stops with a message when the allowlist isn't set.
 
-3. **Build and start the containers**
+3. **Start the containers**
 
    ```bash
-   docker compose up --build -d
+   docker compose up -d
    ```
 
-   This starts two services:
+   The Compose file pulls the published image, `ghcr.io/seanrobertwright/repovault`, at the exact version it names. There is no `latest` tag. It starts these services:
 
    | Service | Container | Port | Description |
    |---------|-----------|------|-------------|
+   | **volume-owner** | generated | none | Runs once before the app: gives the files in the volumes to the user the app runs as, then exits |
    | **app** | `Repo-Vault` | `6809` | The Rust server, with the UI and the API |
    | **searxng** | `repovault-searxng` | none | Web search for the AI Scout |
+
+   The app runs as user `10001`, with a read-only filesystem, a temporary `/tmp`, no capabilities and no new privileges. Its health check runs `repovault healthcheck`. To build the image yourself instead, run `docker build -f Dockerfile.app -t ghcr.io/seanrobertwright/repovault:<version> .` with the version the Compose file names.
 
    The database is persisted in a Docker volume (`db_data`), so your data survives container restarts and [upgrades](#upgrading).
 
@@ -109,16 +112,15 @@ It is one program, written in **Rust**, that serves a **React and Vite** UI and 
 
 #### Upgrading
 
-Get the new version, then rebuild:
+Moving from 1.x to 2.0.0? Follow [the upgrade guide](docs/upgrading-to-2.md). It starts with installing 1.1.0, the last version that runs on Node, and covers the allowlist that Compose now requires and `--remove-orphans`, which removes the Python agent's container.
+
+Between later versions, get the new Compose file, then pull and restart:
 
 ```bash
 git pull
-docker compose up --build -d --remove-orphans
+docker compose pull
+docker compose up -d --remove-orphans
 ```
-
-`--remove-orphans` removes the Python agent's container, which 2.0.0 no longer has.
-
-Version 1.1.0 is the last that runs on Node. Install it before 2.0.0, which can adopt your database only once 1.1.0 has migrated it. Its [release notes](docs/releases/v1.1.0.md) say what to do first.
 
 The first start of 2.0.0 adopts the 1.1.0 database in place, in one start:
 
@@ -262,7 +264,7 @@ The server reads its settings from environment variables and flags, listed under
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `REPOVAULT_PUBLIC_URL` | The address people open, such as `http://localhost:6809`. It builds GitHub's callback address, and a request that changes something must come from a page at exactly this address. `NEXTAUTH_URL` is read too. | No |
+| `REPOVAULT_PUBLIC_URL` | The address people open, such as `http://localhost:6809`. It builds GitHub's callback address, and a request that changes something must come from a page at exactly this address. `NEXTAUTH_URL` is read too, with a warning. | No |
 | `GITHUB_CLIENT_ID` | Your GitHub OAuth App Client ID. `GITHUB_ID` is read too. The server stops without it. | Yes |
 | `GITHUB_CLIENT_SECRET` | Your GitHub OAuth App Client Secret. `GITHUB_SECRET` is read too. The server stops without it. | Yes |
 | `AUTH_ALLOWED_GITHUB_LOGINS` | GitHub logins and numeric IDs that may sign in, separated by commas. A login stands for the account that first signs in with it, so renaming an account neither gains nor loses access. Each start ends the sessions of people no longer on the list. Empty lets anyone in, which the server allows only when it listens on loopback. | Before exposing it, and in Docker |
@@ -371,7 +373,7 @@ Each setting is an environment variable. Most have a flag too, and the flag wins
 | `REPOVAULT_UI_DIR` | `--ui-dir` | `dist` | Folder with the built UI |
 | `REPOVAULT_BIND_ADDRESS` | `--bind-address` | `127.0.0.1` | IP address to listen on |
 | `REPOVAULT_PORT` | `--port` | `6809` | Port to listen on, from 1 to 65535 |
-| `REPOVAULT_PUBLIC_URL` | `--public-url` | `http://localhost:<port>` | Address people open in their browser, without a path. `NEXTAUTH_URL` works too. |
+| `REPOVAULT_PUBLIC_URL` | `--public-url` | `http://localhost:<port>` | Address people open in their browser, without a path. `NEXTAUTH_URL` works too, with a warning. Settings of the Node version that do nothing now are named in one warning when the server starts. |
 | `LOG_LEVEL` | `--log-level` | `info` | `error`, `warn`, `info` or `debug` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | none | none | The GitHub OAuth App. `GITHUB_ID` and `GITHUB_SECRET` work too. |
 | `AUTH_ALLOWED_GITHUB_LOGINS` | none | the saved allowlist | GitHub logins and numeric IDs that may sign in, separated by commas. When it names anyone, each start saves it as the allowlist and the Settings → Instance page can't change it. Empty counts as not set, and the list saved on that page applies. The server stops when the allowlist that applies is empty and the bind address isn't loopback. |
@@ -485,7 +487,7 @@ npm run generate:notices -- --check  # licences of the crates (needs cargo-about
 npm run test:installer           # installs and uninstalls the desktop app (Windows only)
 
 # Docker image (needs Docker)
-npm run test:docker              # builds the app image and checks that it serves the UI
+npm run test:docker              # builds the app image; checks it, the Compose file and an upgrade from 1.x
 
 # Hygiene
 npm run check:text               # text that must never be committed

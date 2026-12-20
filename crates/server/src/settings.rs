@@ -82,6 +82,19 @@ const TEST_UPSTREAM: &str = "REPOVAULT_TEST_UPSTREAM_URL";
 /// `remote` when people reach the server over the internet. It then offers no AI provider
 /// that uses the host's own sign-ins, and no private AI address.
 const DEPLOYMENT_MODE: &str = "DEPLOYMENT_MODE";
+/// The Next.js version's name for the public address, which still works.
+const OLD_PUBLIC_URL: &str = "NEXTAUTH_URL";
+/// Settings of the Next.js version and its Python agent that do nothing now.
+const IGNORED: [&str; 6] = [
+    "DATABASE_URL",
+    "NEXTAUTH_SECRET",
+    "AUTH_SECRET",
+    "AUTH_TRUST_HOST",
+    "PYTHON_AGENT_URL",
+    "PYTHON_AGENT_TOKEN",
+];
+/// Where the Python agent took a `claude` sign-in from. Nothing reads it now.
+const CLAUDE_CREDENTIALS: &str = "CLAUDE_OAUTH_CREDENTIALS";
 
 // Read as text, so that a bad flag and a bad variable get the same message.
 #[derive(Args)]
@@ -133,6 +146,65 @@ pub struct Settings {
     pub deployment_mode: DeploymentMode,
     /// AI keys that everyone may use. No flag, like the other keys.
     pub default_ai_keys: DefaultKeys,
+    /// The old settings that are set, to warn about once the log is ready.
+    pub old: OldSettings,
+}
+
+/// Settings of the Next.js version that are set. None of their values is kept.
+#[derive(Default)]
+pub struct OldSettings {
+    /// [`OLD_PUBLIC_URL`] gave the public address.
+    pub public_url_alias: bool,
+    /// The names of those that do nothing, in a fixed order.
+    pub ignored: Vec<&'static str>,
+    /// [`CLAUDE_CREDENTIALS`] is set.
+    pub claude_credentials: bool,
+}
+
+impl OldSettings {
+    fn read(public_url_source: &str) -> Result<Self, InvalidSetting> {
+        let set = |name: &str| -> Result<bool, InvalidSetting> {
+            Ok(variable(name)?.is_some_and(|value| !value.trim().is_empty()))
+        };
+        let public_url_alias = public_url_source == OLD_PUBLIC_URL;
+        let mut ignored = Vec::new();
+        if !public_url_alias && set(OLD_PUBLIC_URL)? {
+            ignored.push(OLD_PUBLIC_URL);
+        }
+        for name in IGNORED {
+            if set(name)? {
+                ignored.push(name);
+            }
+        }
+        Ok(Self {
+            public_url_alias,
+            ignored,
+            claude_credentials: set(CLAUDE_CREDENTIALS)?,
+        })
+    }
+
+    /// Logs a warning for each kind of old setting that is set, without their values.
+    pub fn warn(&self) {
+        if self.public_url_alias {
+            tracing::warn!(
+                "{OLD_PUBLIC_URL} sets the public address. It still works, but rename it to {}.",
+                PUBLIC_URL.variables[0]
+            );
+        }
+        if !self.ignored.is_empty() {
+            tracing::warn!(
+                "These settings do nothing now, so remove them: {}.",
+                self.ignored.join(", ")
+            );
+        }
+        if self.claude_credentials {
+            tracing::warn!(
+                "{CLAUDE_CREDENTIALS} does nothing now, so remove it. To use claude, sign it in \
+                 where the server runs with `claude auth login`, in Docker with \
+                 `docker compose exec app claude auth login`."
+            );
+        }
+    }
 }
 
 /// A value, and the setting to name when it turns out not to work.
@@ -196,7 +268,9 @@ impl Settings {
             default: &public_url,
             ..PUBLIC_URL
         };
-        let public_url = public_url.read(flags.public_url, parse_origin)?.value;
+        let public_url = public_url.read(flags.public_url, parse_origin)?;
+        let old = OldSettings::read(&public_url.source)?;
+        let public_url = public_url.value;
         let callback = format!("{public_url}{CALLBACK_PATH}");
         let github = |names: [&str; 2]| -> Result<Option<String>, InvalidSetting> {
             for name in names {
@@ -235,6 +309,7 @@ impl Settings {
             test_upstream: read_test_upstream()?,
             deployment_mode: read_deployment_mode()?,
             default_ai_keys: read_default_ai_keys()?,
+            old,
         })
     }
 

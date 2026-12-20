@@ -1,18 +1,35 @@
+# RepoVault and the web search its AI Scout uses. Put your settings in `.env` first: see
+# `.env.example` and the README. docs/upgrading-to-2.md covers the move from 1.x.
 services:
+  # Runs once before the app and exits. The Node version (1.x) ran as root, so the files it
+  # left in the volumes belong to root. This gives them to the user the app runs as.
+  volume-owner:
+    image: ghcr.io/seanrobertwright/repovault:1.1.0
+    user: "0:0"
+    entrypoint: ["chown", "-R", "10001:10001", "/app/data", "/home/repovault"]
+    command: []
+    read_only: true
+    network_mode: none
+    cap_drop: [ALL]
+    # Only what chown needs to reach and change every file.
+    cap_add: [CHOWN, DAC_OVERRIDE, DAC_READ_SEARCH, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - db_data:/app/data
+      - claude_data:/home/repovault
+
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile.app
-    container_name:  Repo-Vault
+    image: ghcr.io/seanrobertwright/repovault:1.1.0
+    container_name: Repo-Vault
     ports:
       - "127.0.0.1:6809:6809"
     environment:
       - REPOVAULT_PUBLIC_URL=${REPOVAULT_PUBLIC_URL:-http://localhost:6809}
       - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID}
       - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET}
-      # GitHub logins or numeric IDs, separated by commas. The server refuses to start
-      # without them, because the container listens on every address.
-      - AUTH_ALLOWED_GITHUB_LOGINS=${AUTH_ALLOWED_GITHUB_LOGINS}
+      # GitHub logins or numeric IDs, separated by commas. The container listens on every
+      # address, so Compose stops here without them.
+      - AUTH_ALLOWED_GITHUB_LOGINS=${AUTH_ALLOWED_GITHUB_LOGINS:?Set AUTH_ALLOWED_GITHUB_LOGINS in .env to the GitHub logins or numeric IDs of the people who may sign in, separated by commas}
       - SEARXNG_URL=http://searxng:8080
       # Read once, to keep the AI keys that the Node version saved.
       - AI_ENCRYPTION_KEY=${AI_ENCRYPTION_KEY:-}
@@ -22,13 +39,24 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
     volumes:
       - db_data:/app/data
-      # Where the AI command-line tools keep their sign-ins.
-      - claude_data:/root
+      # The home folder, where AI command-line tools keep their sign-ins in an image that
+      # has them. The Node version mounted it at /root.
+      - claude_data:/home/repovault
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # The server gives running requests 20 seconds, then takes a few more to quit.
+    stop_grace_period: 30s
     depends_on:
-      - searxng
+      volume-owner:
+        condition: service_completed_successfully
+      searxng:
+        condition: service_started
 
   searxng:
-    image: searxng/searxng:latest
+    image: searxng/searxng:2026.12.18-f1f69fe65
     container_name: repovault-searxng
     volumes:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
