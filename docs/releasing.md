@@ -24,7 +24,9 @@ No workflow asks GitHub for an identity token, and none runs on pull requests.
 
 ### Where it runs
 
-Like CI, each job runs on GitHub's hosted runner unless the repository variable `LINUX_RUNNER` or `WINDOWS_RUNNER` names a self-hosted runner's label. With them set, the release job signs on the self-hosted Linux runner, so the updater key's secret reaches that machine for that one step, and the installer tests run in the self-hosted Windows runner's account. A self-hosted Linux runner needs Docker, `skopeo` and `jq`, and builds the `arm64` image under QEMU emulation.
+Each job runs on GitHub's hosted runner unless a repository variable names a self-hosted runner's label. Linux jobs use `RELEASE_RUNNER`, else `LINUX_RUNNER` as CI does; Windows jobs use `WINDOWS_RUNNER`. With them set, the release job signs on a self-hosted Linux runner, so the updater key's secret reaches that machine for that one step, and the installer tests run in the self-hosted Windows runner's account.
+
+Give `RELEASE_RUNNER` a label that no CI or pull request job uses, on runners that take one job each in a fresh container. Every self-hosted Linux runner can reach the Docker host, and through it any container on it, so the CI runners should be single-use too: then nothing that a pull request's packages leave behind outlasts its own job. A self-hosted Linux runner needs Docker, `skopeo` and `jq`, and builds the `arm64` image under QEMU emulation.
 
 ## Making a release
 
