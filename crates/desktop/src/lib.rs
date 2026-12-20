@@ -119,6 +119,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             import::import_database,
             scout::stream_scout_reply,
             scout::cancel_scout_reply,
+            scout::answer_scout_approval,
             updates::check_for_update,
             updates::install_update,
             updates::update_settings,

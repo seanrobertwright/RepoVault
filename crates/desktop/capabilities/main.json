@@ -8,6 +8,7 @@
     "allow-import-database",
     "allow-stream-scout-reply",
     "allow-cancel-scout-reply",
+    "allow-answer-scout-approval",
     "allow-check-for-update",
     "allow-install-update",
     "allow-update-settings",

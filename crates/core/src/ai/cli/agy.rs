@@ -7,10 +7,11 @@
 //! time; the others wait their turn as the other programs' requests do.
 //!
 //! RepoVault's tools reach `agy` through the MCP bridge (see [`super::bridge`]), and the
-//! session folder's hook denies every other tool. RepoVault approves its own tools, which
-//! only read. Hooks fail open, so if any other tool completes, `agy` is stopped, which
-//! ends the session, and the answer is discarded. A new version must first fail to read a
-//! planted file.
+//! session folder's hook denies every other tool. RepoVault lets `agy` call its own
+//! tools; one that changes data then waits for the user to allow that one call, in the
+//! chat, before it runs (see [`crate::ai::approvals`]). Hooks fail open, so if any other
+//! tool completes, `agy` is stopped, which ends the session, and the answer is discarded.
+//! A new version must first fail to read a planted file.
 //!
 //! RepoVault never bundles, downloads or updates `agy`, and never reads its sign-in.
 //!
@@ -70,6 +71,8 @@ impl Default for Agy {
 /// The running process, and a session for each chat it answered in.
 struct Live {
     connection: Arc<Connection>,
+    /// Whether `agy` can reopen a session it started before, with `session/load`.
+    can_reopen: bool,
     sessions: HashMap<String, Session>,
     /// The empty folder `agy` runs in.
     _folder: tempfile::TempDir,
@@ -276,6 +279,8 @@ pub(crate) struct AgyTurn {
     /// The text the turn sent: the message, or the message with the chat's history.
     prompt: String,
     desk: Arc<Desk>,
+    /// Whether the session is new in a chat whose saved session couldn't be reopened.
+    forgot_history: bool,
     incoming: mpsc::UnboundedReceiver<Incoming>,
     tools: mpsc::UnboundedReceiver<ToolRequest>,
     answer: oneshot::Receiver<Value>,
@@ -296,6 +301,26 @@ impl AgyTurn {
     /// The text the turn sent.
     pub(crate) fn prompt(&self) -> &str {
         &self.prompt
+    }
+
+    /// `agy`'s ID of the chat's session, to save for reopening it later.
+    pub(crate) fn session_id(&self) -> &str {
+        &self.session_id
+    }
+
+    /// Whether the chat's saved session couldn't be reopened, so that this one is new and
+    /// knows nothing of the chat's earlier messages.
+    pub(crate) fn forgot_history(&self) -> bool {
+        self.forgot_history
+    }
+
+    /// Waits for `waiting`, such as the user's answer to an approval, without counting
+    /// the time towards the turn's limits.
+    pub(crate) async fn outside_limits<F: std::future::Future>(&mut self, waiting: F) -> F::Output {
+        let started = Instant::now();
+        let output = waiting.await;
+        self.deadline += started.elapsed();
+        output
     }
 
     /// What happens next. An error ends the turn, and the answer is discarded.
@@ -366,7 +391,8 @@ impl AgyTurn {
         }
     }
 
-    /// Approves RepoVault's own tools, which only read, and refuses everything else.
+    /// Lets `agy` call RepoVault's own tools, and refuses everything else. A tool that
+    /// changes data still waits for the user when it runs.
     fn answer_request(&self, id: &Value, method: &str, params: &Value) {
         if method != "session/request_permission" {
             self.connection.refuse(id);
@@ -439,11 +465,16 @@ pub(crate) struct TurnRequest<'a> {
     pub chat: &'a str,
     /// Scout's instructions, added to `agy`'s own when the session starts.
     pub instructions: &'a str,
-    /// The message, for a session that already exists.
+    /// The message, for a session that already exists or was reopened.
     pub message: String,
-    /// The message with what came before it in the chat, for a new session.
+    /// The message with what came before it in the chat, for a new session in a chat that
+    /// had none.
     pub message_with_history: String,
     pub tools: &'a [Tool],
+    /// `agy`'s ID of the chat's session, saved when an earlier turn started it. It is
+    /// reopened when `agy` no longer has it open. If it can't be, a new session starts
+    /// with only the message.
+    pub saved_session: Option<String>,
 }
 
 impl Clis {
@@ -474,12 +505,31 @@ impl Clis {
         }
         let current = live.as_mut().expect("it was just started");
         let connection = current.connection.clone();
+        let mut forgot = false;
         let text = if current.sessions.contains_key(request.chat) {
             request.message
         } else {
-            let session = self.new_session(&connection, &request).await?;
+            let reopened = match &request.saved_session {
+                Some(id) if current.can_reopen => self
+                    .open_session(&connection, &request, Some(id))
+                    .await
+                    .ok(),
+                _ => None,
+            };
+            let (session, text) = match reopened {
+                Some(session) => (session, request.message),
+                None => {
+                    let session = self.open_session(&connection, &request, None).await?;
+                    if request.saved_session.is_some() {
+                        forgot = true;
+                        (session, request.message)
+                    } else {
+                        (session, request.message_with_history)
+                    }
+                }
+            };
             current.sessions.insert(request.chat.to_owned(), session);
-            request.message_with_history
+            text
         };
         let session = &current.sessions[request.chat];
         let (session_id, desk) = (session.id.clone(), session.desk.clone());
@@ -500,6 +550,7 @@ impl Clis {
             session_id,
             prompt: text,
             desk,
+            forgot_history: forgot,
             incoming,
             tools,
             // Replaced below once the request is sent.
@@ -549,10 +600,13 @@ impl Clis {
                 QUICK_LIMIT,
             )
             .await;
-        if let Err(error) = initialized {
-            connection.stop();
-            return Err(error);
-        }
+        let can_reopen = match initialized {
+            Ok(initialized) => initialized["agentCapabilities"]["loadSession"] == true,
+            Err(error) => {
+                connection.stop();
+                return Err(error);
+            }
+        };
         tokio::spawn(stop_when_idle(
             Arc::downgrade(&self.agy.live),
             Arc::downgrade(&connection),
@@ -560,17 +614,21 @@ impl Clis {
         ));
         Ok(Live {
             connection,
+            can_reopen,
             sessions: HashMap::new(),
             _folder: folder,
         })
     }
 
-    /// Starts a chat's session: its folder with the hook, its endpoint for the bridge,
-    /// and the session in `agy`, which loads RepoVault's tools at once.
-    async fn new_session(
+    /// Opens a chat's session: its folder with the hook, its endpoint for the bridge, and
+    /// the session in `agy`, which loads RepoVault's tools at once. A new session, or the
+    /// one with the ID `reopen`, which `agy` started before. While `agy` reopens one, it
+    /// replays the session's history; no turn runs, so that is left out.
+    async fn open_session(
         &self,
         connection: &Connection,
         request: &TurnRequest<'_>,
+        reopen: Option<&str>,
     ) -> Result<Session, CliError> {
         let helper = self.helper()?;
         let folder = self.folder("agy-session")?;
@@ -588,34 +646,39 @@ impl Clis {
                 "RepoVault can't open the bridge for `agy`: {error}"
             ))
         })?;
-        let created = connection
-            .request(
-                "session/new",
-                json!({
-                    "cwd": folder.path(),
-                    "mcpServers": [{
-                        "name": bridge::SERVER_NAME,
-                        "command": helper,
-                        "args": ["mcp-bridge"],
-                        "env": [
-                            { "name": bridge::ADDRESS_VARIABLE, "value": endpoint.address },
-                            { "name": bridge::TOKEN_VARIABLE, "value": endpoint.token },
-                        ],
-                    }],
-                    "_meta": { "antigravity": {
-                        "systemPrompt": { "append": request.instructions },
-                        // Loads the tools up front. Without it, `agy` looks them up
-                        // with its own file tool.
-                        "eagerMcpServers": [bridge::SERVER_NAME],
-                    } },
-                }),
-                self.config.limits.idle,
-            )
-            .await?;
-        let id = created["sessionId"]
-            .as_str()
-            .ok_or(CliError::BadOutput(PROGRAM))?
-            .to_owned();
+        let mut params = json!({
+            "cwd": folder.path(),
+            "mcpServers": [{
+                "name": bridge::SERVER_NAME,
+                "command": helper,
+                "args": ["mcp-bridge"],
+                "env": [
+                    { "name": bridge::ADDRESS_VARIABLE, "value": endpoint.address },
+                    { "name": bridge::TOKEN_VARIABLE, "value": endpoint.token },
+                ],
+            }],
+            "_meta": { "antigravity": {
+                "systemPrompt": { "append": request.instructions },
+                // Loads the tools up front. Without it, `agy` looks them up
+                // with its own file tool.
+                "eagerMcpServers": [bridge::SERVER_NAME],
+            } },
+        });
+        let id = match reopen {
+            Some(id) => {
+                params["sessionId"] = json!(id);
+                connection
+                    .request("session/load", params, self.config.limits.idle)
+                    .await?;
+                id.to_owned()
+            }
+            None => connection
+                .request("session/new", params, self.config.limits.idle)
+                .await?["sessionId"]
+                .as_str()
+                .ok_or(CliError::BadOutput(PROGRAM))?
+                .to_owned(),
+        };
         Ok(Session {
             id,
             desk,
@@ -675,6 +738,7 @@ impl Clis {
                     message: prompt.clone(),
                     message_with_history: prompt,
                     tools: &[],
+                    saved_session: None,
                 },
             )
             .await?;

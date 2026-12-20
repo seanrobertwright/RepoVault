@@ -19,10 +19,10 @@ use axum::{
     http::{Method, Request, StatusCode},
 };
 use repovault_core::{
-    Ai, AiConfig, CliConfig, CliLimits, CliPolicy, DataDir, Database, FieldKey, GitHubUser,
+    Ai, AiConfig, CliConfig, CliLimits, CliPolicy, DataDir, Database, Error, FieldKey, GitHubUser,
     LangfuseSettings, MasterKey, github::GitHub, security::Scans,
 };
-use repovault_server::{Build, SESSION_COOKIE, Ui};
+use repovault_server::{Build, SESSION_COOKIE, ScoutReplies, Ui};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::{
@@ -172,7 +172,7 @@ async fn answer(mut socket: TcpStream, seen: Seen) {
     socket.flush().await.unwrap();
 }
 
-const ALPHA: &str = r#"{"full_name":"acme/alpha","name":"alpha","owner":{"login":"acme"},
+const ALPHA: &str = r#"{"id":4242,"full_name":"acme/alpha","name":"alpha","owner":{"login":"acme"},
 "description":"A Rust parser","html_url":"https://github.com/acme/alpha","language":"Rust",
 "stargazers_count":12,"forks_count":3,"topics":["parser"],"license":{"spdx_id":"MIT"},
 "open_issues_count":2,"pushed_at":"2026-01-02T09:00:00Z","created_at":"2025-01-01T09:00:00Z",
@@ -210,9 +210,88 @@ impl Default for Setup {
 struct App {
     router: Router,
     ai: Ai,
+    replies: ScoutReplies,
     seen: Seen,
+    session: String,
     cookie: String,
+    /// The master key's text.
+    key: String,
+    setup: Setup,
+    upstream: Url,
     folder: TempDir,
+}
+
+/// The app's AI, Scout's answers and routes, on `database`, with the files in `folder`.
+async fn assemble(
+    database: Database,
+    folder: &Path,
+    key: &str,
+    setup: &Setup,
+    upstream: &Url,
+) -> (Ai, ScoutReplies, Router) {
+    let bin = folder.join("bin").join("agy");
+    let ui = folder.join("ui");
+    let home = folder.join("home");
+    fs::create_dir_all(&home).unwrap();
+    let mut environment: Vec<(OsString, OsString)> = SECRETS
+        .iter()
+        .map(|(name, value)| (name.into(), value.into()))
+        .collect();
+    environment.push(("HOME".into(), home.clone().into()));
+    environment.push(("USERPROFILE".into(), home.into()));
+    if let Ok(root) = std::env::var("SystemRoot") {
+        environment.push(("SystemRoot".into(), root.into()));
+    }
+    if let Ok(spec) = std::env::var("ComSpec") {
+        environment.push(("ComSpec".into(), spec.into()));
+    }
+    environment.push(("PATH".into(), bin.into()));
+
+    let ai = Ai::new(
+        database.clone(),
+        // The same after a restart, so that the app reads its keys.
+        FieldKey::new(&MasterKey::parse(key).unwrap()),
+        AiConfig {
+            upstream: Some(upstream.clone()),
+            cli: CliConfig {
+                policy: setup.policy,
+                environment,
+                known_folders: Some(Vec::new()),
+                limits: setup.limits,
+                temp_root: Some(folder.join("tmp")),
+                helper: Some(PathBuf::from(env!("CARGO_BIN_EXE_agy-helper"))),
+                ..CliConfig::default()
+            },
+            langfuse: if setup.traced {
+                LangfuseSettings {
+                    base_url: Some(upstream.clone()),
+                    public_key: Some("pk-lf-1".to_owned()),
+                    secret_key: Some("sk-lf-1".to_owned().into()),
+                }
+            } else {
+                LangfuseSettings::default()
+            },
+            ..AiConfig::default()
+        },
+    );
+    let replies = ScoutReplies::new(
+        database.clone(),
+        ai.clone(),
+        GitHub::new(Some(upstream.clone())),
+    );
+    let router = repovault_server::router(
+        database.clone(),
+        ai.clone(),
+        Ui::open(&ui).unwrap(),
+        Build::Web,
+        None,
+        None,
+        GitHub::new(Some(upstream.clone())),
+        Scans::start(database.clone(), GitHub::new(Some(upstream.clone())))
+            .await
+            .unwrap(),
+    );
+    (ai, replies, router)
 }
 
 impl App {
@@ -241,70 +320,27 @@ impl App {
             .unwrap()
             .unwrap();
         let (session, _) = database.start_session(&user_id).await.unwrap().unwrap();
+        let key = {
+            use secrecy::ExposeSecret;
+            MasterKey::generate().to_text().expose_secret().to_owned()
+        };
 
         let bin = folder.path().join("bin").join("agy");
         if let Some(agy) = &setup.agy {
             Stub::install(&bin, agy);
         }
-        let home = folder.path().join("home");
-        fs::create_dir_all(&home).unwrap();
-        let mut environment: Vec<(OsString, OsString)> = SECRETS
-            .iter()
-            .map(|(name, value)| (name.into(), value.into()))
-            .collect();
-        environment.push(("HOME".into(), home.clone().into()));
-        environment.push(("USERPROFILE".into(), home.into()));
-        if let Ok(root) = std::env::var("SystemRoot") {
-            environment.push(("SystemRoot".into(), root.into()));
-        }
-        if let Ok(spec) = std::env::var("ComSpec") {
-            environment.push(("ComSpec".into(), spec.into()));
-        }
-        environment.push(("PATH".into(), bin.into()));
-
-        let ai = Ai::new(
-            database.clone(),
-            FieldKey::new(&MasterKey::generate()),
-            AiConfig {
-                upstream: Some(upstream.clone()),
-                cli: CliConfig {
-                    policy: setup.policy,
-                    environment,
-                    known_folders: Some(Vec::new()),
-                    limits: setup.limits,
-                    temp_root: Some(folder.path().join("tmp")),
-                    helper: Some(PathBuf::from(env!("CARGO_BIN_EXE_agy-helper"))),
-                    ..CliConfig::default()
-                },
-                langfuse: if setup.traced {
-                    LangfuseSettings {
-                        base_url: Some(upstream.clone()),
-                        public_key: Some("pk-lf-1".to_owned()),
-                        secret_key: Some("sk-lf-1".to_owned().into()),
-                    }
-                } else {
-                    LangfuseSettings::default()
-                },
-                ..AiConfig::default()
-            },
-        );
-        let router = repovault_server::router(
-            database.clone(),
-            ai.clone(),
-            Ui::open(&ui).unwrap(),
-            Build::Web,
-            None,
-            None,
-            GitHub::new(Some(upstream.clone())),
-            Scans::start(database.clone(), GitHub::new(Some(upstream)))
-                .await
-                .unwrap(),
-        );
+        let (ai, replies, router) =
+            assemble(database, folder.path(), &key, &setup, &upstream).await;
         let app = Self {
             router,
             ai,
+            replies,
             seen,
+            session: session.expose().to_string(),
             cookie: format!("{SESSION_COOKIE}={}", session.expose()),
+            key,
+            setup,
+            upstream,
             folder,
         };
         for chat in ["chat", "other"] {
@@ -316,6 +352,54 @@ impl App {
             .await;
         }
         app
+    }
+
+    /// Quits the app, which stops `agy`, and starts it again on the same data.
+    async fn restart(self) -> Self {
+        let Self {
+            ai,
+            replies,
+            router,
+            seen,
+            session,
+            cookie,
+            key,
+            setup,
+            upstream,
+            folder,
+        } = self;
+        ai.stop_programs();
+        drop((ai, replies, router));
+        // A quitting process lets go of the data folder's lock when it ends. Here the old
+        // app's background tasks still hold the database for a moment, and let go of it
+        // as they end.
+        let data = folder.path().join("data");
+        let mut waited = Duration::ZERO;
+        let data_dir = loop {
+            match DataDir::open(&data) {
+                Err(Error::DataDirInUse(_)) if waited < Duration::from_secs(5) => {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                    waited += Duration::from_millis(20);
+                }
+                opened => break opened.unwrap(),
+            }
+        };
+        // The same key as at the first start, as the database needs.
+        let database = Database::open(data_dir, common::field_key()).await.unwrap();
+        let (ai, replies, router) =
+            assemble(database, folder.path(), &key, &setup, &upstream).await;
+        Self {
+            router,
+            ai,
+            replies,
+            seen,
+            session,
+            cookie,
+            key,
+            setup,
+            upstream,
+            folder,
+        }
     }
 
     fn stub(&self) -> Stub {
@@ -398,6 +482,48 @@ impl App {
         events(text)
     }
 
+    /// Asks Scout in a chat, and returns its answer as it streams.
+    async fn ask_live(&self, chat: &str, content: &str) -> Live {
+        let response = self
+            .request(
+                Method::POST,
+                &format!("/api/chat/{chat}/messages/stream"),
+                Some(json!({ "content": content })),
+            )
+            .await;
+        assert_eq!(response.status(), StatusCode::OK);
+        Live {
+            body: response.into_body().into_data_stream(),
+            buffer: String::new(),
+            seen: Vec::new(),
+        }
+    }
+
+    /// Answers an approval in a chat, as the desktop app's command does.
+    async fn answer(&self, chat: &str, approval: &Value, allow: bool) -> Result<(), StatusCode> {
+        self.replies
+            .answer_approval(
+                Some(&self.session),
+                chat,
+                approval["id"].as_str().unwrap(),
+                allow,
+            )
+            .await
+            .map_err(|refusal| refusal.status)
+    }
+
+    /// The full names of the user's saved repos.
+    async fn saved_repos(&self) -> Vec<String> {
+        let (status, list) = self.send(Method::GET, "/api/repos", None).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        list["repos"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|repo| repo["fullName"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
     async fn messages(&self, chat: &str) -> Vec<Value> {
         let chat = self
             .send(Method::GET, &format!("/api/chat/{chat}"), None)
@@ -421,6 +547,50 @@ impl App {
             .find(|provider| provider["id"] == ANTIGRAVITY)
             .cloned()
             .unwrap_or(Value::Null)
+    }
+}
+
+/// An answer as it streams.
+struct Live {
+    body: axum::body::BodyDataStream,
+    buffer: String,
+    /// Every event read so far.
+    seen: Vec<(String, Value)>,
+}
+
+impl Live {
+    /// The next event, or `None` once the stream has ended.
+    async fn next(&mut self) -> Option<(String, Value)> {
+        use futures_util::StreamExt;
+        loop {
+            if let Some(at) = self.buffer.find("\n\n") {
+                let block: String = self.buffer.drain(..at + 2).collect();
+                let event = events(&block).pop()?;
+                self.seen.push(event.clone());
+                return Some(event);
+            }
+            let bytes = tokio::time::timeout(Duration::from_secs(20), self.body.next())
+                .await
+                .expect("the answer stalled")?
+                .unwrap();
+            self.buffer.push_str(std::str::from_utf8(&bytes).unwrap());
+        }
+    }
+
+    /// Reads up to the first event named `name`, and returns its data.
+    async fn until(&mut self, name: &str) -> Value {
+        while let Some((found, data)) = self.next().await {
+            if found == name {
+                return data;
+            }
+        }
+        panic!("no {name} event: {:?}", self.seen);
+    }
+
+    /// Reads to the end, and returns every event.
+    async fn rest(mut self) -> Vec<(String, Value)> {
+        while self.next().await.is_some() {}
+        self.seen
     }
 }
 
@@ -715,7 +885,7 @@ async fn repovault_tools_reach_agy_through_the_bridge_and_nothing_else_can_conne
     // The tools were loaded when the session started, through the bridge.
     assert_eq!(
         session["tools"],
-        json!(["github_search", "github_repo_info"])
+        json!(["github_search", "github_repo_info", "save_repo"])
     );
     assert_eq!(
         session["params"]["_meta"]["antigravity"]["eagerMcpServers"],
@@ -1005,6 +1175,13 @@ async fn agy_stops_once_it_has_been_idle_long_enough() {
     let events = app.ask("chat", "Two").await;
     assert_eq!(events.last().unwrap().0, "done", "{events:?}");
     assert_eq!(starts(), before + 1);
+    // It reopened the chat's session, which gets only the new message.
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 1, "{sessions:?}");
+    let id = sessions[0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&stub), [(id, true)]);
+    assert_eq!(prompts_in(&stub, &sessions[0]).last().unwrap(), "Two");
 }
 
 #[tokio::test]
@@ -1018,4 +1195,265 @@ async fn agy_keeps_running_between_answers_until_it_is_idle() {
     app.ask("chat", "One").await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(app.ai.programs_running(), 1);
+}
+
+// ---------------------------------------------------------------------------------------
+// Approvals
+
+/// A turn that saves acme/alpha to the vault, then says so.
+fn saving_alpha() -> Value {
+    script(vec![json!({ "steps": [
+        { "tool": "save_repo", "args": { "owner": "acme", "repo": "alpha" } },
+        { "say": "Done." },
+    ] })])
+}
+
+#[tokio::test]
+async fn a_tool_that_changes_data_waits_for_allow_and_then_runs_once() {
+    let app = App::start(Setup {
+        agy: Some(saving_alpha()),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let mut live = app.ask_live("chat", "Save alpha for me").await;
+    let approval = live.until("approval").await;
+    assert_eq!(approval["tool"], "save_repo", "{approval}");
+    assert_eq!(approval["action"], "Save acme/alpha to your vault");
+    // Nothing changed while it waits.
+    assert!(app.saved_repos().await.is_empty());
+
+    app.answer("chat", &approval, true).await.unwrap();
+    let events = live.rest().await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    assert_eq!(app.saved_repos().await, ["acme/alpha"]);
+    let results = app.stub().events("tool_result");
+    assert_eq!(results.last().unwrap()["is_error"], false, "{results:?}");
+    // The approval covered that one action, and is used up.
+    assert_eq!(
+        app.answer("chat", &approval, true).await,
+        Err(StatusCode::NOT_FOUND)
+    );
+}
+
+#[tokio::test]
+async fn a_denied_tool_changes_nothing_and_the_answer_goes_on() {
+    let app = App::start(Setup {
+        agy: Some(saving_alpha()),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let mut live = app.ask_live("chat", "Save alpha for me").await;
+    let approval = live.until("approval").await;
+    // Only the chat it was asked in can answer it.
+    assert_eq!(
+        app.answer("other", &approval, true).await,
+        Err(StatusCode::NOT_FOUND)
+    );
+    app.answer("chat", &approval, false).await.unwrap();
+    let events = live.rest().await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    assert!(
+        !events.iter().any(|(name, _)| name == "tool_call"),
+        "{events:?}"
+    );
+    assert!(app.saved_repos().await.is_empty());
+    let results = app.stub().events("tool_result");
+    assert!(
+        results.last().unwrap()["text"]
+            .as_str()
+            .unwrap()
+            .contains("denied"),
+        "{results:?}"
+    );
+}
+
+#[tokio::test]
+async fn closing_the_chat_while_it_waits_denies_it() {
+    let app = App::start(Setup {
+        agy: Some(saving_alpha()),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let mut live = app.ask_live("chat", "Save alpha for me").await;
+    let approval = live.until("approval").await;
+    drop(live);
+    // The answer stops once nobody reads it, and its approval goes with it.
+    let mut waited = Duration::ZERO;
+    while app.answer("chat", &approval, true).await.is_ok() && waited < Duration::from_secs(5) {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        waited += Duration::from_millis(50);
+    }
+    assert_eq!(
+        app.answer("chat", &approval, true).await,
+        Err(StatusCode::NOT_FOUND)
+    );
+    assert!(app.saved_repos().await.is_empty());
+    // The question is kept; there is no answer to keep.
+    let messages = app.messages("chat").await;
+    assert_eq!(messages.len(), 1, "{messages:?}");
+}
+
+#[tokio::test]
+async fn waiting_for_approval_doesnt_count_towards_the_time_limit() {
+    let app = App::start(Setup {
+        agy: Some(saving_alpha()),
+        limits: CliLimits {
+            idle: Duration::from_millis(1500),
+            total: Duration::from_millis(1500),
+            ..CliLimits::default()
+        },
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let mut live = app.ask_live("chat", "Save alpha for me").await;
+    let approval = live.until("approval").await;
+    tokio::time::sleep(Duration::from_millis(2500)).await;
+    app.answer("chat", &approval, true).await.unwrap();
+    let events = live.rest().await;
+    assert_eq!(events.last().unwrap().0, "done", "{events:?}");
+    assert_eq!(app.saved_repos().await, ["acme/alpha"]);
+}
+
+// ---------------------------------------------------------------------------------------
+// Recovery
+
+/// The sessions RepoVault asked `agy` to reopen, and whether each was.
+fn loads(stub: &Stub) -> Vec<(String, bool)> {
+    stub.events("session/load")
+        .iter()
+        .map(|load| {
+            (
+                load["session"].as_str().unwrap().to_owned(),
+                load["loaded"].as_bool().unwrap(),
+            )
+        })
+        .collect()
+}
+
+fn contents(messages: &[Value]) -> Vec<String> {
+    messages
+        .iter()
+        .map(|message| message["content"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Turns that answer, except for a message with "Crash", where `agy` crashes part way.
+fn crashing(load_fails: bool) -> Value {
+    let mut script = script(vec![
+        json!({ "when": "Crash", "steps": [{ "say": "Partly " }, { "exit": 3 }] }),
+        json!({ "steps": [{ "say": "Here." }] }),
+    ]);
+    script["load_fails"] = json!(load_fails);
+    script
+}
+
+#[tokio::test]
+async fn after_a_crash_the_next_message_reopens_the_session() {
+    let app = App::start(Setup {
+        agy: Some(crashing(false)),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    let first = app.ask("chat", "First").await;
+    assert_eq!(first.last().unwrap().0, "done", "{first:?}");
+    let crashed = app.ask("chat", "Crash now").await;
+    assert_eq!(crashed.last().unwrap().0, "error", "{crashed:?}");
+
+    let next = app.ask("chat", "Third").await;
+    assert_eq!(next.last().unwrap().0, "done", "{next:?}");
+    // What `agy` replayed while it reopened the session isn't part of the answer.
+    assert_eq!(text_of(&next), "Here.");
+    assert!(!next.iter().any(|(name, _)| name == "notice"), "{next:?}");
+
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 1, "{sessions:?}");
+    let id = sessions[0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&stub), [(id, true)]);
+    // The reopened session has the chat already, so it gets only the new message.
+    assert_eq!(prompts_in(&stub, &sessions[0]).last().unwrap(), "Third");
+    // Every saved message is still there.
+    assert_eq!(
+        contents(&app.messages("chat").await),
+        ["First", "Here.", "Crash now", "Third", "Here."]
+    );
+}
+
+#[tokio::test]
+async fn a_session_that_cant_be_reopened_starts_again_and_the_chat_says_so() {
+    let app = App::start(Setup {
+        agy: Some(crashing(true)),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    app.ask("chat", "First").await;
+    app.ask("chat", "Crash now").await;
+
+    let next = app.ask("chat", "Third").await;
+    assert_eq!(next.last().unwrap().0, "done", "{next:?}");
+    let notices: Vec<&Value> = next
+        .iter()
+        .filter(|(name, _)| name == "notice")
+        .map(|(_, data)| data)
+        .collect();
+    assert_eq!(notices.len(), 1, "{next:?}");
+    assert!(
+        notices[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("forgotten the earlier messages"),
+        "{notices:?}"
+    );
+    assert_eq!(next[0].0, "notice", "{next:?}");
+
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 2, "{sessions:?}");
+    let first = sessions[0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&stub), [(first, false)]);
+    // The new session knows nothing of the chat, and is told only the new message.
+    assert_eq!(prompts_in(&stub, &sessions[1]), ["Third"]);
+    assert_eq!(
+        contents(&app.messages("chat").await),
+        ["First", "Here.", "Crash now", "Third", "Here."]
+    );
+
+    // The new session is the one reopened from now on.
+    app.ask("chat", "Crash again").await;
+    let after = app.ask("chat", "Fifth").await;
+    assert_eq!(after.last().unwrap().0, "done", "{after:?}");
+    let second = sessions[1]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&app.stub()).last().unwrap(), &(second, false));
+}
+
+#[tokio::test]
+async fn after_the_app_restarts_the_next_message_reopens_the_session() {
+    let app = App::start(Setup {
+        agy: Some(script(vec![json!({ "steps": [{ "say": "Here." }] })])),
+        ..Setup::default()
+    })
+    .await;
+    app.choose_antigravity().await;
+    app.ask("chat", "First").await;
+    let app = app.restart().await;
+
+    let next = app.ask("chat", "Second").await;
+    assert_eq!(next.last().unwrap().0, "done", "{next:?}");
+    assert!(!next.iter().any(|(name, _)| name == "notice"), "{next:?}");
+    let stub = app.stub();
+    let sessions = chat_sessions(&stub);
+    assert_eq!(sessions.len(), 1, "{sessions:?}");
+    let id = sessions[0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(loads(&stub), [(id, true)]);
+    assert_eq!(prompts_in(&stub, &sessions[0]).last().unwrap(), "Second");
+    assert_eq!(
+        contents(&app.messages("chat").await),
+        ["First", "Here.", "Second", "Here."]
+    );
 }
