@@ -351,8 +351,10 @@ jobs:
             echo "- Image: \`$IMAGE:$IMAGE_TAG\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The release the tests update from: the highest published version below this one, or
-  # none for the first release. The releases repo is public.
+  # The release the installer tests update from: the highest version below this one that
+  # the releases repo published with an installer, or none for the first release. The
+  # releases repo is public. Docker finds its own in docker-tests: the Node version (1.x)
+  # published no installer, and the desktop app no image of its own.
   previous:
     needs: check
     runs-on: ubuntu-24.04
@@ -369,13 +371,16 @@ jobs:
         with:
           node-version: 20
       - id: previous
-        name: Find the previous release
+        name: Find the previous release with an installer
+        # With pipefail, so that a failed listing stops the job instead of finding nothing.
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASES_REPO: ${{ vars.RELEASES_REPO }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          gh release list --repo "$RELEASES_REPO" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName \
+          gh api --paginate "repos/$RELEASES_REPO/releases" --jq '.[] | select((.draft or .prerelease) | not)
+            | .tag_name as $tag | select(any(.assets[]; .name == "RepoVault_\($tag | ltrimstr("v"))_x64-setup.exe")) | $tag' \
             | node scripts/release/previous-release.mjs "$VERSION" | tee -a "$GITHUB_OUTPUT"
 
   # Installs the previous release, makes data, updates to this installer, and checks the
@@ -428,10 +433,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   # Starts the candidate image on an empty volume and on one that the previous release
-  # used, waits for /healthz, and checks the data and the master key. For the first
-  # release, the candidate makes that volume itself.
+  # used, waits for /healthz, and checks the data and the master key. The previous release
+  # is the highest X.Y.Z tag of the image below this one. The Node version (1.x) published
+  # no image, so for 2.0.0 there is none, and the candidate makes that volume itself;
+  # docker/upgrade.test.ts starts it on a volume as 1.1.0 leaves it instead.
   docker-tests:
-    needs: [check, image, previous]
+    needs: [check, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -450,13 +457,22 @@ jobs:
           TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
-      - name: Start the candidate on an empty volume and on the previous release's
+      # skopeo signs in with what docker login saved.
+      - id: previous
+        name: Find the previous release's image
+        shell: bash
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          skopeo list-tags "docker://$IMAGE" | jq -r '.Tags[]' \
+            | node scripts/release/previous-release.mjs "$VERSION" | tee -a "$GITHUB_OUTPUT"
+      - name: Start the candidate on an empty volume, the previous release's and a 1.x one
         env:
           REPOVAULT_TEST_IMAGE: ${{ env.IMAGE }}:${{ needs.check.outputs.image-tag }}
-          PREVIOUS: ${{ needs.previous.outputs.version }}
+          PREVIOUS: ${{ steps.previous.outputs.version }}
         run: |
           if [ -n "$PREVIOUS" ]; then export REPOVAULT_PREVIOUS_IMAGE="$IMAGE:$PREVIOUS"; fi
-          npm run test:docker -- docker/release.test.ts
+          npm run test:docker -- docker/release.test.ts docker/upgrade.test.ts
       - name: Sign out of the container registry
         if: ${{ always() }}
         run: docker logout ghcr.io

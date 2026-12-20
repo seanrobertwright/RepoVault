@@ -14,6 +14,7 @@ interface Step {
   id?: string;
   uses?: string;
   run?: string;
+  shell?: string;
   env?: Record<string, string>;
   with?: Record<string, unknown>;
 }
@@ -133,9 +134,13 @@ describe("the release tests", () => {
     expect(release.jobs.check.permissions?.statuses).toBe("write");
   });
 
-  it("find the previous release in the releases repo", () => {
-    const run = commands(release.jobs.previous);
-    expect(run).toMatch(/gh release list[^|]*--exclude-drafts[^|]*--exclude-pre-releases[^|]*\|\s*node scripts\/release\/previous-release\.mjs/);
+  it("update the installer from the previous release in the releases repo that has an installer", () => {
+    const find = step("previous", "previous-release.mjs");
+    expect(find?.run).toMatch(/gh api --paginate "repos\/\$RELEASES_REPO\/releases"/);
+    expect(find?.run).toContain("(.draft or .prerelease) | not");
+    expect(find?.run).toContain('_x64-setup.exe")');
+    // GitHub sets pipefail only for an explicit bash, so a failed listing can't find nothing.
+    expect(find?.shell).toBe("bash");
     expect(before(release, "previous")).toContain("check");
   });
 
@@ -159,11 +164,17 @@ describe("the release tests", () => {
     expect(run).toContain("npm ci");
   });
 
-  it("start the candidate image on an empty volume and on the previous release's", () => {
+  it("start the candidate image on an empty volume, the previous image's and a 1.x one", () => {
     const job = release.jobs["docker-tests"];
-    expect(needs(job)).toEqual(expect.arrayContaining(["image", "previous"]));
+    expect(needs(job)).toEqual(expect.arrayContaining(["image"]));
+    expect(needs(job)).not.toContain("previous");
+    const find = step("docker-tests", "previous-release.mjs");
+    expect(find?.run).toMatch(/skopeo list-tags "docker:\/\/\$IMAGE"/);
+    expect(find?.shell).toBe("bash");
     const tests = step("docker-tests", "npm run test:docker");
+    expect(tests?.env?.PREVIOUS).toBe(`\${{ steps.${find?.id}.outputs.version }}`);
     expect(tests?.run).toContain("docker/release.test.ts");
+    expect(tests?.run).toContain("docker/upgrade.test.ts");
     expect(tests?.env?.REPOVAULT_TEST_IMAGE).toBe("${{ env.IMAGE }}:${{ needs.check.outputs.image-tag }}");
     expect(commands(job)).toContain("REPOVAULT_PREVIOUS_IMAGE");
     expect(job.permissions?.packages).toBe("read");
