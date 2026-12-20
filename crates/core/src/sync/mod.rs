@@ -141,6 +141,7 @@ impl Database {
             owner: owner.to_owned(),
             name: name.to_owned(),
             ai,
+            started_at,
         };
         let work = RunningWork {
             id: job_id.clone(),
