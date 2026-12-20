@@ -42,6 +42,10 @@ RepoVault runs it and asks again with `<tool_result name="github_search">…</to
 
 A program is looked for at the path in Settings → Instance (or its environment variable on the web, which wins), then on `PATH`, then in the folders its installer uses, such as `~/.local/bin` for `claude`. Its status is kept for a minute, and the settings page's refresh button checks again (`GET /api/ai/cli-status?refresh=true`).
 
+## In Docker
+
+The published image has none of the programs. [An image with the AI command-line tools](cli-image.md) describes `Dockerfile.cli`, which adds `claude`, `codex` and `gh` to it, how to sign them in, and what happens to sign-ins saved by 1.x.
+
 ## Who may use them
 
 On desktop, the owner always may. On the web, the programs use the sign-ins of the computer the server runs on, so they work only while the allowlist has exactly one person; otherwise every user sees why they are off and uses an API key. `DEPLOYMENT_MODE=remote` hides them.
