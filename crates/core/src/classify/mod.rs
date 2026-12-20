@@ -40,7 +40,7 @@ use crate::{
     date::Timestamp,
     github::{Address, GitHub},
     new_id,
-    work::{RunningWork, WorkKind},
+    work::{EndedWork, Outcome, RunningWork, SyncOutcome, WorkEnded, WorkKind},
 };
 pub use prompt::CommitType;
 use prompt::{CommitInput, DiffFile, TruncatedFiles};
@@ -114,6 +114,8 @@ struct Job {
     repo_id: String,
     owner: String,
     name: String,
+    /// When the sync that started it started, if a sync did.
+    after_sync: Option<Timestamp>,
 }
 
 impl Database {
@@ -140,19 +142,22 @@ impl Database {
             repo_id,
             owner: owner.to_owned(),
             name: name.to_owned(),
+            after_sync: None,
         };
         self.start_locked(ai, github, job).await
     }
 
-    /// Classifies the new commits of the user's repo after a sync, unless it is being
-    /// classified already.
+    /// Classifies the new commits of the user's repo after a sync that started at
+    /// `sync_started_at`, unless it is being classified already. Returns whether it
+    /// started. If it did, it ends as the sync, when it ends: see [`WorkEnded`].
     pub(crate) async fn classify_after_sync(
         &self,
         ai: Ai,
         github: Arc<GitHub>,
         user_id: &str,
         repo_id: &str,
-    ) -> Result<(), Error> {
+        sync_started_at: Timestamp,
+    ) -> Result<bool, Error> {
         let Some(full_name): Option<String> =
             sqlx::query_scalar("SELECT fullName FROM Repo WHERE id = ? AND userId = ?")
                 .bind(repo_id)
@@ -160,7 +165,7 @@ impl Database {
                 .fetch_optional(self.pool())
                 .await?
         else {
-            return Ok(());
+            return Ok(false);
         };
         let (owner, name) = full_name.split_once('/').unwrap_or((&full_name, ""));
         let job = Job {
@@ -168,9 +173,10 @@ impl Database {
             repo_id: repo_id.to_owned(),
             owner: owner.to_owned(),
             name: name.to_owned(),
+            after_sync: Some(sync_started_at),
         };
-        self.start_locked(ai, github, job).await?;
-        Ok(())
+        let started = self.start_locked(ai, github, job).await?;
+        Ok(matches!(started, ClassifyStart::Started(_)))
     }
 
     /// Takes the lock of the job's repo and runs the job in the background. The lock's
@@ -206,22 +212,34 @@ impl Database {
     /// Runs the job, whose lock is held, in the background, and releases the lock at the
     /// end.
     fn run_classification(&self, ai: Ai, github: Arc<GitHub>, job: Job) {
+        let repo = format!("{}/{}", job.owner, job.name);
         let work = RunningWork {
             id: new_id(),
-            kind: WorkKind::Classify {
-                repo: format!("{}/{}", job.owner, job.name),
-            },
+            kind: WorkKind::Classify { repo: repo.clone() },
             started_at: Timestamp::now(),
         };
         let database = self.clone();
         let user_id = job.user_id.clone();
+        // A classification that a sync started ends as that sync, which has finished.
+        let started_at = job.after_sync.unwrap_or(work.started_at);
+        let after_sync = job.after_sync.is_some();
         self.work().start(work, &user_id, async move {
-            if let Err(error) = database.classify(&ai, &github, &job).await {
+            let classified = database.classify(&ai, &github, &job).await;
+            if let Err(error) = &classified {
                 tracing::warn!(repo = job.repo_id, %error, "A classification failed");
             }
             if let Err(error) = database.release_classifier(&job.user_id, &job.repo_id).await {
                 tracing::error!(repo = job.repo_id, %error, "A classifier lock couldn't be released");
             }
+            let ended = match (after_sync, classified.is_ok()) {
+                (true, true) => EndedWork::Sync(SyncOutcome::Finished),
+                (true, false) => EndedWork::Sync(SyncOutcome::FinishedButNotClassified),
+                (false, true) => EndedWork::Classify(Outcome::Finished),
+                (false, false) => EndedWork::Classify(Outcome::Failed),
+            };
+            database
+                .work()
+                .ended(WorkEnded::now(&job.user_id, repo, ended, started_at));
         });
     }
 

@@ -45,10 +45,16 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 windows-native-keyring-store = { version = "1.1.0", default-features = false }
 
+# Windows' notifications, which report a click while the app runs. Sent from Rust, so the
+# UI needs no notification plugin or permission.
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.8.1"
+
 [dev-dependencies]
 # Signs the test updates, the way Tauri's CLI signs a release.
 base64 = "0.22.1"
 minisign = "0.10.0"
 futures-util = { version = "0.3", default-features = false }
+sqlx.workspace = true
 tauri = { version = "2.13.0", default-features = false, features = ["test"] }
 tokio.workspace = true

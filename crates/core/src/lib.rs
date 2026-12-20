@@ -25,6 +25,7 @@ mod keys;
 pub mod layout;
 pub mod manage;
 mod migrations;
+mod notification_setting;
 pub mod notifications;
 pub mod people;
 mod projects;
@@ -80,6 +81,7 @@ pub use instance_settings::{
     Changed, Editors, InstanceChange, InstanceSetting, ReadOnly, Standing, Warning,
 };
 pub use keys::MasterKey;
+pub use notification_setting::NotificationSetting;
 pub use projects::{
     AddRefused, Added, AddedProjectRepos, ExportedRepo, NewProject, NewProjectRepo,
     NewProjectRepos, PreviewLink, PreviewRepo, Project, ProjectCard, ProjectChange, ProjectChanges,
@@ -107,7 +109,7 @@ pub use trending::{
     TrendingQuery, TrendingRepo, TrendingRepos, TrendingSort, TrendingSources, trending,
 };
 pub use user_settings::{InvalidSetting, SettingsChange, UserSettings};
-pub use work::{RunningWork, WorkKind};
+pub use work::{EndedWork, Outcome, RunningWork, SyncOutcome, WorkEnded, WorkKind};
 
 /// Text that is missing when it is empty, as `||` treats it in JavaScript and as the
 /// Next.js handlers treated their parameters.
