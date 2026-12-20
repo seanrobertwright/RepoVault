@@ -384,7 +384,8 @@ impl App {
                 opened => break opened.unwrap(),
             }
         };
-        let database = Database::open(data_dir).await.unwrap();
+        // The same key as at the first start, as the database needs.
+        let database = Database::open(data_dir, common::field_key()).await.unwrap();
         let (ai, replies, router) =
             assemble(database, folder.path(), &key, &setup, &upstream).await;
         Self {
