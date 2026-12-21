@@ -30,6 +30,9 @@ RUN groupadd --gid 10001 repovault \
     && chown 10001:10001 /app/data
 COPY --from=server /app/target/release/repovault /usr/local/bin/repovault
 COPY --from=ui /app/dist /app/dist
+# RepoVault's licence. The notices for other people's software are in the UI's folder, as
+# third-party-notices.txt, which the About page shows.
+COPY LICENSE /app/LICENSE
 
 # Other computers reach the server through Docker's published port, so it listens on
 # every address. It then refuses to start without an allowlist.

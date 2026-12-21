@@ -30,7 +30,7 @@ Give `RELEASE_RUNNER` a label that no CI or pull request job uses, on runners th
 
 ## Making a release
 
-1. In a pull request, set the new version `X.Y.Z` in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, set it in npm with `npm version X.Y.Z --no-git-tag-version`, and give the image in `docker-compose.yml` the same version. Merge it.
+1. In a pull request, set the new version `X.Y.Z` in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, set it in npm with `npm version X.Y.Z --no-git-tag-version`, and give the image in `docker-compose.yml` and in `Dockerfile.cli` the same version. Merge it.
 2. Wait for `ci-ok` to pass on that commit of `master`.
 3. Tag the commit and push the tag:
 
