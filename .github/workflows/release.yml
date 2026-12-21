@@ -517,7 +517,9 @@ jobs:
   browser-tests:
     needs: check
     runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 30
+    # Each release runner starts empty, so this builds the Rust server with no cache, often
+    # while the desktop and Docker builds share the machine.
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -540,7 +542,8 @@ jobs:
   contract-tests:
     needs: check
     runs-on: ${{ vars.RELEASE_RUNNER || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 20
+    # As for browser-tests: an uncached build of the Rust server comes first.
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
