@@ -31,5 +31,11 @@ export default defineConfig({
     // before running these tests.
     reuseExistingServer: false,
     timeout: 600_000,
+    // The server won't start without a GitHub OAuth App. The tests never reach GitHub:
+    // global-setup.ts seeds the signed-in session, so these stand-ins are enough.
+    env: {
+      GITHUB_CLIENT_ID: "e2e-client",
+      GITHUB_CLIENT_SECRET: "e2e-secret",
+    },
   },
 });
