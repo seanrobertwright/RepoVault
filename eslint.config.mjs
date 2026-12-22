@@ -116,6 +116,7 @@ const eslintConfig = defineConfig([
     // Agent worktrees are separate checkouts of this repo
     ".claude/worktrees/**",
     ".worktrees/**",
+    ".wt/**",
     // Vendored design prototype, not our code
     "docs/Repository design improvements/**",
   ]),
