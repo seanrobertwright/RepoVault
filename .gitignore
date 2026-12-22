@@ -109,6 +109,7 @@ dist
 
 # What the server printed in the last contract run
 contract/rust-server.log
+contract/live-server.log
 
 # Rust build
 target/

@@ -61,6 +61,16 @@ The installer check is `scripts/installer/check.ps1`, and CI's Windows job also 
 
 When the workflow starts, it sets the commit status `release-tests/vX.Y.Z` to pending. Its last job sets it to `success` only when all of these passed, and to `failure` when one failed, was cancelled or didn't run, naming it. The status links to the run. To try again after a fix that needs no new commit, such as a flaky test, re-run the failed jobs of the release workflow.
 
+### The live check
+
+The release tests stand in for GitHub and the AI services. Before you publish, run the live check on the tagged commit, which uses the real ones with your own token and keys:
+
+```bash
+LIVE_GITHUB_TOKEN="$(gh auth token)" ANTHROPIC_API_KEY=... npm run check:live
+```
+
+It imports, reads and syncs a public repo, asks each AI provider you have a key for, and any you list in `LIVE_AI_PROVIDERS`, for a short answer with its default model, and classifies the repo's commits with Claude. CI never runs it. [contract/live/README.md](../contract/live/README.md) lists its settings.
+
 ## Publishing
 
 Publish refuses unless all of these hold:

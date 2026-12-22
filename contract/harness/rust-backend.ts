@@ -30,7 +30,7 @@ export async function freePort(): Promise<number> {
 export const homeEnv = (homeDir: string) => ({ HOME: homeDir, USERPROFILE: homeDir });
 
 /** The environment without the settings the server reads, so a developer's own don't reach it. */
-function withoutSettings(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+export function withoutSettings(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const read =
     /^(REPOVAULT_|GITHUB_|LANGFUSE_|NEXTAUTH_URL$|AUTH_ALLOWED_GITHUB_LOGINS$|AI_ENCRYPTION_KEY$|LOG_LEVEL$|SEARXNG_URL$|DEPLOYMENT_MODE$|ANTHROPIC_API_KEY$|OPENAI_API_KEY$|OPENROUTER_API_KEY$|GEMINI_API_KEY$|GOOGLE_GENERATIVE_AI_API_KEY$)/i;
   const left = { ...env };
@@ -50,15 +50,8 @@ export async function startRust(
   upstreamUrl: string,
   { skipBuild, homeDir }: { skipBuild: boolean; homeDir: string },
 ) {
-  if (!skipBuild) {
-    console.log("[contract] Building the Rust server");
-    execFileSync("cargo", ["build", "--package", "repovault-server", "--locked"], { stdio: "pipe" });
-  }
-  const port = await freePort();
-  const baseUrl = `http://127.0.0.1:${port}`;
-  const log = openSync(LOG, "w");
-  const server = spawn(binary, [], {
-    env: {
+  return spawnRust(
+    (baseUrl, port) => ({
       ...withoutSettings(process.env),
       REPOVAULT_DATA_DIR: dataDir,
       REPOVAULT_UI_DIR: resolve("dist"),
@@ -75,9 +68,28 @@ export async function startRust(
       // A key for everyone who has none of their own.
       OPENROUTER_API_KEY: DEFAULT_OPENROUTER_KEY,
       ...homeEnv(homeDir),
-    },
-    stdio: ["ignore", log, log],
-  });
+    }),
+    { skipBuild, log: LOG },
+  );
+}
+
+/**
+ * Builds the Rust server unless `skipBuild` is set, then starts it on a free port of
+ * 127.0.0.1, with the environment that `env` makes from its address and port, and waits
+ * until `/healthz` answers. What the server prints goes to the file `log`.
+ */
+export async function spawnRust(
+  env: (baseUrl: string, port: number) => NodeJS.ProcessEnv,
+  { skipBuild, log: logFile }: { skipBuild: boolean; log: string },
+) {
+  if (!skipBuild) {
+    console.log("[contract] Building the Rust server");
+    execFileSync("cargo", ["build", "--package", "repovault-server", "--locked"], { stdio: "pipe" });
+  }
+  const port = await freePort();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const log = openSync(logFile, "w");
+  const server = spawn(binary, [], { env: env(baseUrl, port), stdio: ["ignore", log, log] });
   closeSync(log);
 
   async function stop() {
@@ -92,7 +104,7 @@ export async function startRust(
   while (!(await fetch(`${baseUrl}/healthz`).then((response) => response.ok).catch(() => false))) {
     if (server.exitCode !== null || Date.now() > deadline) {
       await stop();
-      throw new Error(`The Rust server didn't start:\n${readFileSync(LOG, "utf8")}`);
+      throw new Error(`The Rust server didn't start:\n${readFileSync(logFile, "utf8")}`);
     }
     await new Promise((done) => setTimeout(done, 200));
   }
