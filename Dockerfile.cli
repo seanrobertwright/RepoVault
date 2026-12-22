@@ -3,7 +3,7 @@
 # this image: build it yourself, with the version your Compose file names. See
 # docs/cli-image.md.
 #
-#   docker build -f Dockerfile.cli -t repovault-cli:1.1.0 .
+#   docker build -f Dockerfile.cli -t repovault-cli:2.0.0 .
 #
 # Each program comes from its maker, pinned by version and by the SHA-256 of each
 # platform's download. The monthly "CLI versions" workflow updates the ARG lines below;
@@ -11,7 +11,7 @@
 
 # The published image this one adds to. Pass --build-arg REPOVAULT_IMAGE=... to start from
 # another, such as one you built from Dockerfile.app.
-ARG REPOVAULT_IMAGE=ghcr.io/seanrobertwright/repovault:1.1.0
+ARG REPOVAULT_IMAGE=ghcr.io/seanrobertwright/repovault:2.0.0
 
 # Downloads and checks the programs. Only their files reach the final image.
 FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS download

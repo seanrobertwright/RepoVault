@@ -4,7 +4,7 @@ services:
   # Runs once before the app and exits. The Node version (1.x) ran as root, so the files it
   # left in the volumes belong to root. This gives them to the user the app runs as.
   volume-owner:
-    image: ghcr.io/seanrobertwright/repovault:1.1.0
+    image: ghcr.io/seanrobertwright/repovault:2.0.0
     user: "0:0"
     entrypoint: ["chown", "-R", "10001:10001", "/app/data", "/home/repovault"]
     command: []
@@ -19,7 +19,7 @@ services:
       - claude_data:/home/repovault
 
   app:
-    image: ghcr.io/seanrobertwright/repovault:1.1.0
+    image: ghcr.io/seanrobertwright/repovault:2.0.0
     container_name: Repo-Vault
     ports:
       - "127.0.0.1:6809:6809"

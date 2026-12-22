@@ -49,3 +49,21 @@ it("has the program and CA certificates, and no Node, git or AI command-line too
   );
   expect(found.trim().split("\n")).toEqual(["/usr/local/bin/repovault", "certificates"]);
 });
+
+it("has RepoVault's licence and the notices for other people's software", () => {
+  const found = docker(
+    "run",
+    "--rm",
+    "--entrypoint",
+    "sh",
+    inject("image"),
+    "-c",
+    "head -n 1 /app/LICENSE; " +
+      "grep -x -e 'npm packages in the user interface' -e 'Rust crates in the programs' /app/dist/third-party-notices.txt",
+  );
+  expect(found.trim().split(/\r?\n/)).toEqual([
+    "MIT License",
+    "npm packages in the user interface",
+    "Rust crates in the programs",
+  ]);
+});

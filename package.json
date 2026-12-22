@@ -1,6 +1,6 @@
 {
   "name": "tp1",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n rust,vite -c yellow,green \"node scripts/dev/rust-server.mjs\" \"vite\"",

@@ -1,4 +1,5 @@
-// The last Node release (1.x). Users must install it before 2.0.0, which moves to Rust.
+// The last Node release, 1.1.0. Users must install it before 2.0.0, which moves to Rust.
+// Its notes stay in the repo, and the upgrade guide links to them.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -7,8 +8,8 @@ const read = (file: string) => readFileSync(file, "utf8").replaceAll("\r\n", "\n
 /** The version of the Cargo workspace, which the About page shows. */
 const version = /^\[workspace\.package\]\n(?:(?!\[).*\n)*?version = "([^"]+)"/m.exec(read("Cargo.toml"))?.[1];
 
-it("is a 1.x version, the same in Cargo and npm", () => {
-  expect(version).toMatch(/^1\.\d+\.\d+$/);
+it("has the same version in Cargo and npm", () => {
+  expect(version).toMatch(/^\d+\.\d+\.\d+$/);
   expect(JSON.parse(read("package.json")).version).toBe(version);
   const lock = JSON.parse(read("package-lock.json"));
   expect(lock.version).toBe(version);
@@ -19,10 +20,10 @@ it("is a 1.x version, the same in Cargo and npm", () => {
   }
 });
 
-describe("the release notes", () => {
-  const notes = () => read(`docs/releases/v${version}.md`);
+describe("the release notes of 1.1.0", () => {
+  const notes = () => read("docs/releases/v1.1.0.md");
 
-  it("say to install this version before 2.0.0", () => {
+  it("say to install it before 2.0.0", () => {
     expect(notes()).toMatch(/install[^.]*\bbefore\b[^.]*`2\.0\.0`/i);
   });
 
