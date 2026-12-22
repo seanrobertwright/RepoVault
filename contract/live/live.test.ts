@@ -1,6 +1,7 @@
 // The live check: the Rust server against the real GitHub and the real AI services, with
 // the owner's own token and keys. It runs by hand before a release, never in CI. See
 // README.md in this folder.
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -8,13 +9,18 @@ import { type Client, createClient } from "@libsql/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { encryptedForRust } from "../harness/ai-keys";
 import { liveSettings } from "../harness/live-settings";
-import { MASTER_KEY, spawnRust, withoutSettings } from "../harness/rust-backend";
+import { spawnRust, withoutSettings } from "../harness/rust-backend";
 import { signIn } from "../harness/sign-in";
 
 const settings = liveSettings(process.env);
 
 /** What the server printed. Git ignores it. */
 const LOG = resolve("contract/live-server.log");
+/**
+ * A master key for this run only, never written down. The database holds a real GitHub
+ * token, and a data folder that Windows keeps from being deleted then can't be read.
+ */
+const MASTER_KEY = randomBytes(32).toString("hex");
 /** How long to wait for a sync or a classification of the small repo. */
 const BACKGROUND_WORK = 180_000;
 
@@ -122,7 +128,7 @@ beforeAll(async () => {
   await client.execute({
     sql: `INSERT INTO Account (id, userId, type, provider, providerAccountId, access_token)
           VALUES ('live-check-account', ?, 'oauth', 'github', ?, ?)`,
-    args: [userId, String(account.id), encryptedForRust(settings.githubToken)],
+    args: [userId, String(account.id), encryptedForRust(settings.githubToken, MASTER_KEY)],
   });
   headers = await signIn(client, userId);
 }, 600_000);
