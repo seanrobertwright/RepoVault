@@ -11,7 +11,7 @@ The source stays in this private repo. Installers, update manifests and release 
 
 Do this once. The workflows stop with a message that names anything missing.
 
-1. **The releases repo.** Create a public repo for the releases, with RepoVault's `LICENSE` in it. Set the repository variable `RELEASES_REPO` here to it, as `owner/name`.
+1. **The releases repo.** Create a public repo for the releases, with RepoVault's `LICENSE` in it, and the privacy note, `src/components/about/privacy-note.md`, as `PRIVACY.md`. Set the repository variable `RELEASES_REPO` here to it, as `owner/name`.
 2. **Its token.** Create a fine-grained personal access token that can reach only the releases repo, with **Contents: Read and write** and nothing else. It goes in the environments below as `RELEASES_TOKEN`.
 3. **The updater key.** Make it with `cargo tauri signer generate -w repovault-updater.key` and a strong password. Keep one copy in the password manager and one offline. Set the repository variable `UPDATER_PUBLIC_KEY` to the public half, the text of `repovault-updater.key.pub`.
 4. **The desktop OAuth App.** Set the repository variable `DESKTOP_GITHUB_CLIENT_ID` and the repository secret `DESKTOP_GITHUB_CLIENT_SECRET` to the desktop app's own GitHub OAuth App. They're built into the app, where anyone can read them.
@@ -61,6 +61,16 @@ The installer check is `scripts/installer/check.ps1`, and CI's Windows job also 
 
 When the workflow starts, it sets the commit status `release-tests/vX.Y.Z` to pending. Its last job sets it to `success` only when all of these passed, and to `failure` when one failed, was cancelled or didn't run, naming it. The status links to the run. To try again after a fix that needs no new commit, such as a flaky test, re-run the failed jobs of the release workflow.
 
+### The live check
+
+The release tests stand in for GitHub and the AI services. Before you publish, run the live check on the tagged commit, which uses the real ones with your own token and keys:
+
+```bash
+LIVE_GITHUB_TOKEN="$(gh auth token)" ANTHROPIC_API_KEY=... npm run check:live
+```
+
+It imports, reads and syncs a public repo, asks each AI provider you have a key for, and any you list in `LIVE_AI_PROVIDERS`, for a short answer with its default model, and classifies the repo's commits with Claude. CI never runs it. [contract/live/README.md](../contract/live/README.md) lists its settings.
+
 ## Publishing
 
 Publish refuses unless all of these hold:
@@ -68,6 +78,7 @@ Publish refuses unless all of these hold:
 - You, the repo's owner, started it, or re-ran it.
 - It runs on the tag `vX.Y.Z`, not on a branch or a trial tag.
 - The release tests of this tag passed: the tagged commit's newest status named `release-tests/vX.Y.Z` is `success`. See [Release tests](#release-tests). A trial of the same commit sets its own status, which doesn't count.
+- `PRIVACY.md` in the releases repo is the privacy note the app shows, `src/components/about/privacy-note.md`. A pull request that changes the note doesn't change the copy, so copy it there before you publish.
 - You ticked every item of the checklist, which you check by hand with the draft's installer:
   - `signed-in-with-github`: you signed in with GitHub in the installed app.
   - `chatted-with-each-ai-provider`: you had one Scout chat with each AI provider.

@@ -271,6 +271,16 @@ describe("Publish", () => {
     expect(run).toContain("/status");
   });
 
+  it("refuses before changing anything unless the releases repo has the app's privacy note", () => {
+    const steps = publish.jobs.publish.steps ?? [];
+    const check = steps.findIndex((step) => (step.run ?? "").includes("node scripts/release/privacy-note.mjs"));
+    const firstChange = steps.findIndex((step) => /gh release (edit|upload)|imagetools create/.test(step.run ?? ""));
+    expect(check).toBeGreaterThan(-1);
+    expect(firstChange).toBeGreaterThan(check);
+    expect(steps[check].run).toContain('"repos/$RELEASES_REPO/contents/PRIVACY.md"');
+    expect(steps[check].run).toContain("src/components/about/privacy-note.md");
+  });
+
   it("gives the candidate image its version tag without building it again", () => {
     expect(run).toContain('docker buildx imagetools create --tag "$IMAGE:$VERSION" "$IMAGE:$VERSION-candidate"');
     expect(run).not.toMatch(/docker (buildx )?build /);

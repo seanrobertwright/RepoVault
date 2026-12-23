@@ -4,6 +4,8 @@ Proves how the API behaves. The suite sends HTTP requests to a running Rust serv
 
 The golden files were first recorded on the Next.js version, and each route was ported to Rust against them before its TypeScript was deleted. The suite now starts the Rust server on an empty data folder, where it makes the database.
 
+It stands in for GitHub and the AI services. The [live check](live/README.md) uses the real ones, by hand, before a release.
+
 ## Run it
 
 ```bash

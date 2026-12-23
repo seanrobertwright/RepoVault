@@ -20,12 +20,15 @@ function encrypt(key: Buffer, value: string): string {
   return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("base64")).join(":");
 }
 
-/** The key the Rust server derives from the master key for the credentials it stores. */
-const fieldKey = () =>
-  Buffer.from(hkdfSync("sha256", Buffer.from(MASTER_KEY, "hex"), Buffer.alloc(0), "repovault/field-encryption", 32));
+/** The key the Rust server derives from a master key for the credentials it stores. */
+const fieldKey = (masterKey = MASTER_KEY) =>
+  Buffer.from(hkdfSync("sha256", Buffer.from(masterKey, "hex"), Buffer.alloc(0), "repovault/field-encryption", 32));
 
-/** A key as the Rust server stores it: under the key it derives from the master key. */
-export const encryptedForRust = (value: string) => encrypt(fieldKey(), value);
+/**
+ * A credential as the Rust server stores it: under the key it derives from the master
+ * key, the suite's own unless `masterKey` names another, as 64 hexadecimal digits.
+ */
+export const encryptedForRust = (value: string, masterKey?: string) => encrypt(fieldKey(masterKey), value);
 
 /** What the Rust server stored encrypted, such as a GitHub token, in plain text. */
 export function decryptedByRust(stored: string): string {

@@ -19,6 +19,7 @@
     "test:docker": "vitest run --config docker/vitest.config.ts",
     "contract": "vitest run --config contract/vitest.config.ts",
     "contract:coverage": "node contract/coverage.mjs",
+    "check:live": "vitest run --config contract/live/vitest.config.ts",
     "build:installer": "npm run build && cargo tauri build --ci --config crates/desktop/tauri.installer.conf.json -- --locked",
     "test:installer": "npm run build:installer && node scripts/installer/test.mjs",
     "desktop": "npm run build && cargo run --package repovault-desktop",

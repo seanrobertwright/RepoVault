@@ -88,6 +88,18 @@ jobs:
         run: |
           gh api "repos/$REPO/commits/$GITHUB_SHA/status" \
             | node scripts/release/publish-check.mjs "$GITHUB_REF" | tee -a "$GITHUB_OUTPUT"
+      # People read the privacy note in the releases repo before they install, so it must
+      # be the one the app shows.
+      - name: Check the privacy note in the releases repo
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if ! gh api -H "Accept: application/vnd.github.raw" "repos/$RELEASES_REPO/contents/PRIVACY.md" \
+            > "$RUNNER_TEMP/PRIVACY.md"; then
+            echo "::error::$RELEASES_REPO has no PRIVACY.md. Copy src/components/about/privacy-note.md there."
+            exit 1
+          fi
+          node scripts/release/privacy-note.mjs src/components/about/privacy-note.md "$RUNNER_TEMP/PRIVACY.md"
       - name: Download the draft
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
